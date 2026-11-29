@@ -49,7 +49,7 @@ const NYW = (function () {
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
   <div class="site-header__inner">
     <a href="index.html" class="site-logo" aria-label="NY Workcafe, inicio">
-      <img src="assets/img/logo.png" alt="" width="66" height="48">
+      <img src="assets/img/logo-400.png" alt="" width="66" height="48">
     </a>
 
     <nav class="nav" aria-label="Principal">
@@ -81,7 +81,7 @@ const NYW = (function () {
 <div class="mobile-nav" id="mobile-nav" role="dialog" aria-modal="true" aria-label="Menú">
   <div class="mobile-nav__top">
     <a href="index.html" class="site-logo" aria-label="NY Workcafe, inicio">
-      <img src="assets/img/logo.png" alt="" width="55" height="40">
+      <img src="assets/img/logo-400.png" alt="" width="55" height="40">
     </a>
     <button class="icon-btn" id="nav-close" type="button" aria-label="Cerrar menú">${icon('x')}</button>
   </div>
@@ -102,7 +102,7 @@ const NYW = (function () {
   <div class="container site-footer__grid">
     <div class="site-footer__col">
       <a href="index.html" class="site-logo site-logo--footer" aria-label="NY Workcafe, inicio">
-        <img src="assets/img/logo.png" alt="" width="99" height="72">
+        <img src="assets/img/logo-400.png" alt="" width="99" height="72">
       </a>
       <p class="site-footer__lema">Nueva York en el centro de Manizales: café de especialidad, brunch y mesas para trabajar.</p>
       <ul class="site-footer__links">
