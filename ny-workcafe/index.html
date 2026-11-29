@@ -31,7 +31,9 @@
     /* HOME: una historia en 7 secciones. Componentes compartidos en styles.css. */
 
     /* 1 · Hook: secuencia con scrub en escritorio, vídeo en bucle en móvil, póster con reduced motion */
-    .hook {
+    .hook { background: var(--c-carbon); }
+    /* El escenario es lo que se fija: así el pin-spacer queda dentro de la sección. */
+    .hook__stage {
       position: relative;
       display: grid;
       align-items: end;
@@ -57,7 +59,7 @@
     html[data-motion="full"] .hero-canvas { display: block; }
     html[data-motion="mobile"] .hero-video { display: block; }
     /* Velo de carbón: el texto se lee sobre el tercio inferior oscuro. */
-    .hook::after {
+    .hook__stage::after {
       content: '';
       position: absolute;
       inset: 0;
@@ -235,6 +237,7 @@
 
     <!-- 1 · HOOK: la cámara entra al local mientras la sección está fijada -->
     <section class="hook" data-section="hook" aria-labelledby="hook-title">
+      <div class="hook__stage">
       <div class="hook__media">
         <picture class="hero-poster">
           <source media="(max-width: 47.99rem)" srcset="assets/video/hero-movil-poster.webp" width="720" height="1280">
@@ -257,6 +260,7 @@
             <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#whatsapp"></use></svg>Pedir por WhatsApp
           </a>
         </div>
+      </div>
       </div>
     </section>
 
@@ -531,5 +535,16 @@
   <script src="assets/vendor/ScrollTrigger.min.js"></script>
   <script src="assets/vendor/lenis.min.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/hero-sequence.js"></script>
+  <script>
+    // Después de NYWMotion.init (que también corre en DOMContentLoaded y se registró antes).
+    (function () {
+      var arrancar = function () {
+        NYWHero.init({ canvas: document.querySelector('.hero-canvas'), base: 'assets/img/hero-seq/f-', count: 48, pad: 3, ext: '.webp' });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
+      else arrancar();
+    })();
+  </script>
 </body>
 </html>
