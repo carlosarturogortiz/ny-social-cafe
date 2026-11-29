@@ -1,0 +1,70 @@
+/* NY Workcafe: tokens de diseño (color, tipo, espacio, radios, movimiento).
+   Criterio de uso: docs/superpowers/specs/2026-11-28-brief-estilo.md
+   Los colores que mide tests/contraste.spec.js (tinta, tinta-suave, crema, carbon, oro, lienzo)
+   van siempre en hex de 6 dígitos. */
+
+:root {
+  /* Superficies oscuras: el negro de las paredes del local (muestreado en cafe2 y cafe6) */
+  --c-carbon: #1b1a18;
+  --c-carbon-2: #262421;
+
+  /* Marca */
+  --c-cafe: #4b2e2b;
+  --c-oro: #c5a05a; /* único acento */
+
+  /* Superficies claras */
+  --c-crema: #f4e5d3;
+  --c-lienzo: #f7f2ec;
+
+  /* Texto y líneas */
+  --c-tinta: #1f1b18;
+  --c-tinta-suave: #6a5d54;
+  --c-linea: rgb(31 27 24 / 0.14); /* tinta al 14 %: separadores sobre lienzo o crema */
+  --c-linea-oscura: rgb(244 229 211 / 0.14); /* crema al 14 %: separadores sobre carbón o café */
+
+  /* Familias */
+  --f-display: 'Instrument Serif', Georgia, serif;
+  --f-text: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  /* Escala de tipo fluida: mínimo a 390 px de ancho, máximo a 1440 px */
+  --t-1: clamp(0.875rem, 0.852rem + 0.095vw, 0.9375rem); /* 14 → 15: meta, avisos, etiquetas */
+  --t-2: clamp(1rem, 0.977rem + 0.095vw, 1.0625rem); /* 16 → 17: texto corrido */
+  --t-3: clamp(1.125rem, 1.055rem + 0.286vw, 1.3125rem); /* 18 → 21: entradilla, nombre de producto */
+  --t-4: clamp(1.375rem, 1.189rem + 0.762vw, 1.875rem); /* 22 → 30: título de tarjeta */
+  --t-5: clamp(1.75rem, 1.379rem + 1.524vw, 2.75rem); /* 28 → 44: título de sección */
+  --t-6: clamp(2.25rem, 1.6rem + 2.667vw, 4rem); /* 36 → 64: título de página */
+  --t-7: clamp(3rem, 1.886rem + 4.571vw, 6rem); /* 48 → 96: display, una vez por página */
+
+  /* Espacio: base de 4 px; de --s-7 en adelante crece con la pantalla */
+  --s-1: 0.25rem; /* 4 */
+  --s-2: 0.5rem; /* 8 */
+  --s-3: 0.75rem; /* 12 */
+  --s-4: 1rem; /* 16 */
+  --s-5: 1.5rem; /* 24 */
+  --s-6: 2rem; /* 32 */
+  --s-7: clamp(2.5rem, 2.129rem + 1.524vw, 3.5rem); /* 40 → 56 */
+  --s-8: clamp(3.5rem, 2.571rem + 3.81vw, 6rem); /* 56 → 96 */
+  --s-9: clamp(5rem, 3.886rem + 4.571vw, 8rem); /* 80 → 128 */
+
+  /* Radios */
+  --r-1: 0.25rem; /* 4: campos, chips, anillo de foco */
+  --r-2: 0.5rem; /* 8: fotos y tarjetas dentro de una sección */
+  --r-3: 999px; /* píldora: botones y grupo flotante; solo arriba = arco del local */
+
+  /* Movimiento */
+  --ease: cubic-bezier(.22,1,.36,1);
+  --d-1: .25s; /* micro: hover, pulsar, subrayado */
+  --d-2: .5s; /* interfaz: cajón, menú, acordeón */
+  --d-3: .9s; /* entradas y zoom lento de foto */
+  --stagger: .3s; /* entre titular, subtítulo, imagen y CTA */
+}
+
+/* Con movimiento reducido las duraciones caen a casi cero (0,01 ms y no 0, para que transitionend siga llegando). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-1: 0.01ms;
+    --d-2: 0.01ms;
+    --d-3: 0.01ms;
+    --stagger: 0s;
+  }
+}
