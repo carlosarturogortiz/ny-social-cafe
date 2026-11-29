@@ -59,11 +59,11 @@ test.describe('reduced motion', () => {
   });
 });
 
-test('CTA alcanzable con teclado', async ({ page }) => {
+test('CTA alcanzable con teclado', async ({ page, browserName }) => {
   await page.goto('/index.html');
   let encontrado = false;
   for (let i = 0; i < 8 && !encontrado; i++) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     encontrado = await page.evaluate(() => (document.activeElement?.textContent || '').trim() === 'Ver la carta');
   }
   expect(encontrado).toBe(true);

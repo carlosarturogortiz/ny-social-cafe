@@ -198,9 +198,10 @@ test('menú móvil: abre, Escape lo cierra y el foco vuelve al botón', async ({
   await expect(boton).toBeFocused();
 });
 
-test('el foco con teclado se ve', async ({ page }) => {
+test('el foco con teclado se ve', async ({ page, browserName }) => {
   await page.goto('/index.html');
-  await page.keyboard.press('Tab');
+  // Safari de macOS no enfoca enlaces con Tab (hace falta Option+Tab).
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   const anillo = await page.evaluate(() => {
     const cs = getComputedStyle(document.activeElement);
     return { estilo: cs.outlineStyle, grosor: parseFloat(cs.outlineWidth), dentro: document.activeElement.closest('header') !== null };
