@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
   <style>
     .healthy-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; }
     .healthy-card {
@@ -70,7 +71,7 @@
       <div class="container">
         <div class="menu-container">
 
-          <div class="benefit-strip reveal">
+          <div class="benefit-strip" data-reveal>
             <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#leaf"></use></svg>
             <div>
               <strong style="font-size:0.9rem">100% Natural</strong>
@@ -78,7 +79,7 @@
             </div>
           </div>
 
-          <div class="section-header reveal" style="text-align:left;margin-bottom:1.5rem">
+          <div class="section-header" style="text-align:left;margin-bottom:1.5rem" data-reveal>
             <div class="section-divider" style="max-width:120px;margin:0 0 0.75rem"><span>✦</span></div>
             <h2>Funcionales & Detox</h2>
             <p>Diseñadas para nutrir, energizar y proteger tu cuerpo</p>
@@ -86,7 +87,7 @@
 
           <div class="healthy-grid">
 
-            <div class="healthy-card reveal">
+            <div class="healthy-card" data-reveal>
               <div class="healthy-card-icon">🫚</div>
               <h3>Anti-inflamatorio</h3>
               <p class="ingredients">Piña, Jengibre, Cúrcuma, Limón</p>
@@ -102,7 +103,7 @@
               </div>
             </div>
 
-            <div class="healthy-card reveal delay-1">
+            <div class="healthy-card" data-reveal>
               <div class="healthy-card-icon">🍊</div>
               <h3>Refuerzo Inmune</h3>
               <p class="ingredients">Naranja, Fresa, Banano, Miel</p>
@@ -118,7 +119,7 @@
               </div>
             </div>
 
-            <div class="healthy-card reveal delay-2">
+            <div class="healthy-card" data-reveal>
               <div class="healthy-card-icon">🫐</div>
               <h3>Antioxidante</h3>
               <p class="ingredients">Fresa, Mora, Arándano, Banano</p>
@@ -134,7 +135,7 @@
               </div>
             </div>
 
-            <div class="healthy-card reveal">
+            <div class="healthy-card" data-reveal>
               <div class="healthy-card-icon">🥬</div>
               <h3>Detox & Energizante</h3>
               <p class="ingredients">Manzana Verde, Pepino, Espinaca</p>
@@ -150,7 +151,7 @@
               </div>
             </div>
 
-            <div class="healthy-card reveal delay-1">
+            <div class="healthy-card" data-reveal>
               <div class="healthy-card-icon">🌿</div>
               <h3>Digestivo & Calmante</h3>
               <p class="ingredients">Papaya, Banano, Avena, Miel</p>
@@ -170,17 +171,17 @@
 
           <!-- OTRAS OPCIONES -->
           <div style="margin-top:3rem">
-            <div class="section-header reveal" style="text-align:left;margin-bottom:1.5rem">
+            <div class="section-header" style="text-align:left;margin-bottom:1.5rem" data-reveal>
               <h2>Más Opciones</h2>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem">
-              <a href="sodas-saborizadas.html" class="price-card reveal" style="text-decoration:none">
+              <a href="sodas-saborizadas.html" class="price-card" style="text-decoration:none" data-reveal>
                 <span class="badge badge-cream" style="margin-bottom:0.75rem">Sodas Saborizadas</span>
                 <h3 style="font-size:1.1rem;color:var(--color-primary);margin-bottom:0.5rem">Frutos Verdes, Maracuyá o Fresa</h3>
                 <p style="font-size:0.82rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">Burbujeante y refrescante</p>
                 <div class="price-amount">Desde $8.000</div>
               </a>
-              <a href="jugos-naturales.html" class="price-card reveal delay-1" style="text-decoration:none">
+              <a href="jugos-naturales.html" class="price-card" style="text-decoration:none" data-reveal>
                 <span class="badge badge-cream" style="margin-bottom:0.75rem">Jugos Naturales</span>
                 <h3 style="font-size:1.1rem;color:var(--color-primary);margin-bottom:0.5rem">Maracuyá, Mora o Guanábana</h3>
                 <p style="font-size:0.82rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">En leche o en agua fresca</p>
@@ -189,7 +190,7 @@
             </div>
           </div>
 
-          <div class="reveal" style="text-align:center;padding:2rem 0">
+          <div style="text-align:center;padding:2rem 0" data-reveal>
             <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20bebida%20saludable" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
               <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
             </a>
@@ -208,5 +209,9 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="assets/vendor/lenis.min.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>

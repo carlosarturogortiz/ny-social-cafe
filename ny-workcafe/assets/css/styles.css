@@ -684,13 +684,10 @@ body > .cart-fab {
 
 /* 11. Movimiento ========================================================== */
 
-/* main.js añade .visible al entrar en pantalla (la Tarea 4 lo cambia por motion.js). */
-.reveal {
-  opacity: 0;
-  transform: translateY(1.5rem);
-  transition: opacity var(--d-3) var(--ease), transform var(--d-3) var(--ease);
-}
-.reveal.visible { opacity: 1; transform: none; }
+/* motion.js pone html.js-motion solo si GSAP cargó y no hay reduced motion;
+   sin esa clase los [data-reveal] se ven completos. */
+html.js-motion [data-reveal] { opacity: 0; transform: translateY(1.5rem); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(1.5rem); }
@@ -703,7 +700,7 @@ body > .cart-fab {
 .delay-4 { animation-delay: calc(var(--stagger) * 4 / 3); }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
+  html.js-motion [data-reveal] { opacity: 1; transform: none; }
   .anim-fade-up { animation: none; }
 }
 

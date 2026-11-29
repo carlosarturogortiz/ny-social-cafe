@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
   <style>
     .menu-container { max-width: 900px; margin: 0 auto; }
     .menu-card {
@@ -115,7 +116,7 @@
         <div class="menu-container">
 
           <!-- PROMO XL BANNER -->
-          <div class="promo-xl-banner reveal" id="promo-xl">
+          <div class="promo-xl-banner" id="promo-xl" data-reveal>
             <div>
               <span class="badge badge-gold" style="margin-bottom:0.75rem">Oferta Exclusiva</span>
               <h3>Extra Tamaño, Extra Actitud</h3>
@@ -128,7 +129,7 @@
           </div>
 
           <!-- CAFÉS ESPRESSO -->
-          <div class="menu-card reveal">
+          <div class="menu-card" data-reveal>
             <div class="menu-card-header">
               <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg>
               <h2>Cafés & Espresso</h2>
@@ -159,7 +160,7 @@
           </div>
 
           <!-- CHOCOLATES Y MALTEADAS CALIENTES -->
-          <div class="menu-card reveal">
+          <div class="menu-card" data-reveal>
             <div class="menu-card-header">
               <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg>
               <h2>Chocolates & Malteadas</h2>
@@ -177,7 +178,7 @@
           </div>
 
           <!-- ESPECIALES -->
-          <div class="menu-card reveal">
+          <div class="menu-card" data-reveal>
             <div class="menu-card-header">
               <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#sparkles"></use></svg>
               <h2>Especialidades</h2>
@@ -198,7 +199,7 @@
           </div>
 
           <!-- NOTA SOBRE TAMAÑOS -->
-          <div class="reveal" style="background:rgba(197,160,90,0.08);border-radius:var(--radius-md);padding:1.5rem;border-left:4px solid var(--color-gold);margin-bottom:2rem">
+          <div style="background:rgba(197,160,90,0.08);border-radius:var(--radius-md);padding:1.5rem;border-left:4px solid var(--color-gold);margin-bottom:2rem" data-reveal>
             <div style="display:flex;gap:0.75rem;align-items:flex-start">
               <svg class="icon" aria-hidden="true" style="color:var(--color-gold)"><use href="assets/img/icons.svg#info"></use></svg>
               <div>
@@ -209,7 +210,7 @@
           </div>
 
           <!-- CTA -->
-          <div class="reveal" style="text-align:center;padding:2rem 0">
+          <div style="text-align:center;padding:2rem 0" data-reveal>
             <p style="font-size:1rem;color:rgba(75,46,43,0.7);margin-bottom:1rem">¿Listo para pedir? Escríbenos por WhatsApp</p>
             <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20bebida%20caliente" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
               <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
@@ -231,5 +232,9 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="assets/vendor/lenis.min.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>

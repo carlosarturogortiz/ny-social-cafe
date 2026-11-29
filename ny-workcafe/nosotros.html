@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
   <style>
     .about-hero-content h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
     .values-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem; }
@@ -80,11 +81,11 @@
     <section style="background:#fff">
       <div class="container">
         <div class="about-split">
-          <div class="about-split-img reveal">
+          <div class="about-split-img" data-reveal>
             <img src="assets/img/cafe3.webp"
                  alt="Barista preparando café en NY Workcafe">
           </div>
-          <div class="about-split-text reveal delay-2">
+          <div class="about-split-text" data-reveal>
             <div class="section-divider" style="max-width:120px;margin:0 0 1.25rem"><span>✦</span></div>
             <h2>Inspirados en Nueva York.<br>Hechos para Manizales.</h2>
             <p style="font-size:0.97rem;line-height:1.85;margin-bottom:1rem;">En NY WorkCafé creemos que una taza de café puede inspirar una gran idea. Somos un espacio que fusiona la esencia vibrante de Nueva York con el corazón de Manizales, creando un lugar donde trabajar, conectar y compartir.</p>
@@ -100,27 +101,27 @@
     <!-- VALORES -->
     <section class="section-pad" style="background:var(--color-bg)">
       <div class="container">
-        <div class="section-header reveal">
+        <div class="section-header" data-reveal>
           <div class="section-divider"><span>✦</span></div>
           <h2>Lo Que Nos Define</h2>
         </div>
         <div class="values-grid">
-          <div class="value-card reveal">
+          <div class="value-card" data-reveal>
             <span class="value-icon">☕</span>
             <h3>Calidad Premium</h3>
             <p>Seleccionamos los mejores granos y ingredientes para que cada bebida sea una experiencia sensorial única.</p>
           </div>
-          <div class="value-card reveal delay-1">
+          <div class="value-card" data-reveal>
             <span class="value-icon">🤝</span>
             <h3>Comunidad</h3>
             <p>Somos más que un café. Somos un espacio donde las personas se conectan, colaboran y crecen juntas.</p>
           </div>
-          <div class="value-card reveal delay-2">
+          <div class="value-card" data-reveal>
             <span class="value-icon">💡</span>
             <h3>Innovación</h3>
             <p>Constantemente buscamos nuevos sabores y experiencias para sorprenderte con cada visita.</p>
           </div>
-          <div class="value-card reveal delay-3">
+          <div class="value-card" data-reveal>
             <span class="value-icon">❤️</span>
             <h3>Pasión</h3>
             <p>Todo lo que hacemos, lo hacemos con amor. Desde la primera extracción hasta el último bocado.</p>
@@ -132,10 +133,10 @@
     <!-- INFO PRÁCTICA -->
     <section class="section-pad" style="background:var(--color-cream)">
       <div class="container">
-        <div class="section-header reveal" style="margin-bottom:2rem">
+        <div class="section-header" style="margin-bottom:2rem" data-reveal>
           <h2>Información del Local</h2>
         </div>
-        <div class="info-strip reveal">
+        <div class="info-strip" data-reveal>
           <div class="info-strip-item">
             <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin"></use></svg>
             <strong>Dirección</strong>
@@ -170,7 +171,7 @@
             </span>
           </div>
         </div>
-        <div class="reveal" style="text-align:center;margin-top:2rem">
+        <div style="text-align:center;margin-top:2rem" data-reveal>
           <a href="https://wa.me/573102017139" target="_blank" rel="noopener" class="btn btn-primary">
             <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Escríbenos
           </a>
@@ -188,5 +189,9 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="assets/vendor/lenis.min.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>

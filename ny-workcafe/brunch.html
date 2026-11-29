@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
   <style>
     .brunch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.5rem; }
     .brunch-item {
@@ -119,7 +120,7 @@
       <div class="container">
 
         <!-- COMBO BRUNCH ESTRELLA -->
-        <div class="combo-brunch reveal" id="combo-brunch">
+        <div class="combo-brunch" id="combo-brunch" data-reveal>
           <div class="combo-brunch-img"></div>
           <div class="combo-brunch-info">
             <span class="badge badge-gold" style="margin-bottom:1rem;font-size:0.82rem;padding:0.4rem 1.2rem;width:fit-content">⭐ Combo Estrella</span>
@@ -147,14 +148,14 @@
         </div>
 
         <!-- A LA CARTA -->
-        <div class="section-header reveal" style="text-align:left;margin-bottom:2rem">
+        <div class="section-header" style="text-align:left;margin-bottom:2rem" data-reveal>
           <h2>A la Carta</h2>
           <p>Elige exactamente lo que se te antoja, a la hora que quieras.</p>
         </div>
 
         <div class="brunch-grid">
 
-          <div class="brunch-item reveal">
+          <div class="brunch-item" data-reveal>
             <div class="brunch-img" style="background-image:url('assets/img/parfait.webp')"></div>
             <div class="brunch-body">
               <h3>Parfait</h3>
@@ -164,7 +165,7 @@
             </div>
           </div>
 
-          <div class="brunch-item reveal delay-1">
+          <div class="brunch-item" data-reveal>
             <div class="brunch-img" style="background-image:url('assets/img/tostadas.webp')"></div>
             <div class="brunch-body">
               <h3>Tostadas con Guacamole y Huevo</h3>
@@ -174,7 +175,7 @@
             </div>
           </div>
 
-          <div class="brunch-item reveal delay-2">
+          <div class="brunch-item" data-reveal>
             <div class="brunch-img" style="background-image:url('assets/img/wrap-frutas.webp')"></div>
             <div class="brunch-body">
               <h3>Wrap de Frutas <span class="brunch-new-badge">NEW</span></h3>
@@ -184,7 +185,7 @@
             </div>
           </div>
 
-          <div class="brunch-item reveal delay-3">
+          <div class="brunch-item" data-reveal>
             <div class="brunch-img" style="background-image:url('assets/img/wrap-pollo.webp')"></div>
             <div class="brunch-body">
               <h3>Wrap de Pollo <span class="brunch-new-badge">NEW</span></h3>
@@ -194,7 +195,7 @@
             </div>
           </div>
 
-          <div class="brunch-item reveal delay-2">
+          <div class="brunch-item" data-reveal>
             <div class="brunch-img" style="background-image:url('assets/img/panaderia-hero.webp')"></div>
             <div class="brunch-body">
               <h3>Sandwich Jamón y Queso <span class="brunch-new-badge">NEW</span></h3>
@@ -204,7 +205,7 @@
             </div>
           </div>
 
-          <div class="brunch-item reveal">
+          <div class="brunch-item" data-reveal>
             <div class="brunch-img" style="background-image:url('assets/img/cafe3.webp')"></div>
             <div class="brunch-body">
               <h3>Sandwich Hawaiano <span class="brunch-new-badge">NEW</span></h3>
@@ -218,25 +219,25 @@
 
         <!-- COMBOS CLÁSICOS -->
         <div style="margin-top: 3.5rem">
-          <div class="section-header reveal" style="text-align:left;margin-bottom:1.5rem">
+          <div class="section-header" style="text-align:left;margin-bottom:1.5rem" data-reveal>
             <h2>Combos del Día</h2>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem">
-            <div class="price-card reveal">
+            <div class="price-card" data-reveal>
               <span class="badge badge-primary" style="margin-bottom:0.75rem">Combo AM</span>
               <h3 style="font-family:var(--font-display);font-size:1.15rem;color:var(--color-primary);margin-bottom:0.5rem">Desayuno Perfecto</h3>
               <p style="font-size:0.85rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">1 Cappuccino 12 Oz + 1 Croissant Regular</p>
               <div class="price-amount">$10.500</div>
               <button class="btn-add-cart" onclick="NYWCart.add('Combo AM - Cappuccino + Croissant',10500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar</button>
             </div>
-            <div class="price-card featured reveal delay-1">
+            <div class="price-card featured" data-reveal>
               <span class="badge badge-gold" style="margin-bottom:0.75rem;font-size:0.85rem;padding:0.45rem 1.4rem">Más Pedido</span>
               <h3 style="font-family:var(--font-display);font-size:1.15rem;color:var(--color-primary);margin-bottom:0.5rem">Brunch Completo</h3>
               <p style="font-size:0.85rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">Parfait + Cappuccino + Tostadas con Guacamole</p>
               <div class="price-amount">$23.500</div>
               <button class="btn-add-cart" onclick="NYWCart.add('Brunch Completo',23500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar</button>
             </div>
-            <div class="price-card reveal delay-2">
+            <div class="price-card" data-reveal>
               <span class="badge badge-primary" style="margin-bottom:0.75rem">Combo PM</span>
               <h3 style="font-family:var(--font-display);font-size:1.15rem;color:var(--color-primary);margin-bottom:0.5rem">Snack de Tarde</h3>
               <p style="font-size:0.85rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">1 Bebida Fría 16 Oz + 1 Mini Hotdog x4<br><em style="font-size:0.75rem">*No aplica Matcha y Chai</em></p>
@@ -246,7 +247,7 @@
           </div>
         </div>
 
-        <div class="reveal" style="text-align:center;padding:2.5rem 0">
+        <div style="text-align:center;padding:2.5rem 0" data-reveal>
           <p style="font-size:1rem;color:rgba(75,46,43,0.65);margin-bottom:1rem">Disponible durante nuestro horario de atención</p>
           <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20el%20Brunch" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
             <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
@@ -265,5 +266,9 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="assets/vendor/lenis.min.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>

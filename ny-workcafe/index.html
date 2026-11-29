@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
 
   <style>
     /* HOME-SPECIFIC */
@@ -410,20 +411,20 @@
     <!-- ═══════════════ STATS BAR ═══════════════ -->
     <section class="stats-bar" aria-label="Datos de NY Workcafe">
       <div class="container">
-        <div class="stats-grid">
-          <div class="reveal">
+        <div class="stats-grid" data-reveal-group>
+          <div data-reveal>
             <span class="stat-num">1</span>
             <span class="stat-label">Años de experiencia</span>
           </div>
-          <div class="reveal delay-1">
+          <div data-reveal>
             <span class="stat-num">20+</span>
             <span class="stat-label">Variedad de bebidas</span>
           </div>
-          <div class="reveal delay-2">
+          <div data-reveal>
             <span class="stat-num">+1.000</span>
             <span class="stat-label">Clientes felices al mes</span>
           </div>
-          <div class="reveal delay-3">
+          <div data-reveal>
             <span class="stat-num">100%</span>
             <span class="stat-label">Preparación artesanal</span>
           </div>
@@ -434,14 +435,14 @@
     <!-- ═══════════════ CATEGORÍAS ═══════════════ -->
     <section class="section-pad" style="background:#fff" aria-labelledby="cat-heading">
       <div class="container">
-        <div class="section-header reveal">
+        <div class="section-header" data-reveal>
           <div class="section-divider"><span>✦</span></div>
           <h2 id="cat-heading">Explorar Nuestra Carta</h2>
           <p>Desde el espresso más intenso hasta jugos naturales frescos — tenemos exactamente lo que necesitas.</p>
         </div>
 
-        <div class="cat-grid">
-          <a href="bebidas-calientes.html" class="cat-card reveal">
+        <div class="cat-grid" data-reveal-group>
+          <a href="bebidas-calientes.html" class="cat-card" data-reveal>
             <div class="cat-card-bg" style="background-image:url('assets/img/bebida-caliente.webp')"></div>
             <div class="cat-card-overlay"></div>
             <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
@@ -451,7 +452,7 @@
             </div>
           </a>
 
-          <a href="bebidas-frias.html" class="cat-card reveal delay-1">
+          <a href="bebidas-frias.html" class="cat-card" data-reveal>
             <div class="cat-card-bg" style="background-image:url('assets/img/bebidas-frias.webp')"></div>
             <div class="cat-card-overlay"></div>
             <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
@@ -461,7 +462,7 @@
             </div>
           </a>
 
-          <a href="bebidas-saludables.html" class="cat-card reveal delay-2">
+          <a href="bebidas-saludables.html" class="cat-card" data-reveal>
             <div class="cat-card-bg" style="background-image:url('assets/img/bebidas-saludables.webp')"></div>
             <div class="cat-card-overlay"></div>
             <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
@@ -471,7 +472,7 @@
             </div>
           </a>
 
-          <a href="brunch.html" class="cat-card reveal">
+          <a href="brunch.html" class="cat-card" data-reveal>
             <div class="cat-card-bg" style="background-image:url('assets/img/brunch-cat.webp')"></div>
             <div class="cat-card-overlay"></div>
             <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
@@ -481,7 +482,7 @@
             </div>
           </a>
 
-          <a href="panaderia.html" class="cat-card reveal delay-1">
+          <a href="panaderia.html" class="cat-card" data-reveal>
             <div class="cat-card-bg" style="background-image:url('assets/img/panaderia-cat.webp')"></div>
             <div class="cat-card-overlay"></div>
             <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
@@ -491,7 +492,7 @@
             </div>
           </a>
 
-          <a href="reposteria.html" class="cat-card reveal delay-2">
+          <a href="reposteria.html" class="cat-card" data-reveal>
             <div class="cat-card-bg" style="background-image:url('assets/img/reposteria-cat.webp')"></div>
             <div class="cat-card-overlay"></div>
             <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
@@ -508,7 +509,7 @@
     <section class="promo-xl" aria-labelledby="promo-heading">
       <div class="promo-xl-badge-bg" aria-hidden="true"></div>
       <div class="container promo-xl-grid">
-        <div class="reveal">
+        <div data-reveal>
           <span class="badge badge-gold" style="margin-bottom:1.5rem">Oferta Especial</span>
           <h2 id="promo-heading">
             Extra tamaño,
@@ -528,7 +529,7 @@
             <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Lo Quiero
           </a>
         </div>
-        <div class="reveal delay-2">
+        <div data-reveal>
           <img class="promo-xl-img"
                src="assets/img/extra-ta.webp"
                alt="Bebida NY Workcafe — 24 oz con crema chantilly">
@@ -539,13 +540,13 @@
     <!-- ═══════════════ COMBOS ═══════════════ -->
     <section class="combos-section" aria-labelledby="combos-heading">
       <div class="container">
-        <div class="section-header reveal">
+        <div class="section-header" data-reveal>
           <div class="section-divider"><span>✦</span></div>
           <h2 id="combos-heading">Combos del Día</h2>
           <p>La combinación perfecta para tu mañana o tu tarde</p>
         </div>
-        <div class="combos-grid">
-          <div class="combo-card reveal">
+        <div class="combos-grid" data-reveal-group>
+          <div class="combo-card" data-reveal>
             <span class="combo-tag">Combo AM</span>
             <h3>Desayuno Perfecto</h3>
             <p class="combo-items">
@@ -554,7 +555,7 @@
             <div class="combo-price">$10.500</div>
             <p class="combo-note">Disponible toda la mañana</p>
           </div>
-          <div class="combo-card reveal delay-1">
+          <div class="combo-card" data-reveal>
             <span class="combo-tag">Combo PM</span>
             <h3>Snack de Tarde</h3>
             <p class="combo-items">
@@ -585,7 +586,7 @@
       </div>
       <div class="bp-img-frame">
         <div class="bp-img-inner">
-          <img src="assets/img/cafe4.webp" alt="Espacio privado NY Workcafe" class="bp-img-photo">
+          <img src="assets/img/cafe4.webp" alt="Espacio privado NY Workcafe" class="bp-img-photo" data-parallax="0.1">
           <div class="bp-img-decor bp-img-decor--tl"></div>
           <div class="bp-img-decor bp-img-decor--br"></div>
           <div class="bp-img-badge">
@@ -599,7 +600,7 @@
     <!-- ═══════════════ VISÍTANOS ═══════════════ -->
     <section class="visit-section" aria-labelledby="visit-heading">
       <div class="container visit-grid">
-        <div class="visit-text reveal">
+        <div class="visit-text" data-reveal>
           <div class="section-divider" style="max-width:140px;margin:0 0 1rem"><span>✦</span></div>
           <h2 id="visit-heading">Encuéntranos</h2>
           <div class="visit-info">
@@ -646,7 +647,7 @@
             </div>
           </div>
         </div>
-        <div class="reveal delay-2">
+        <div data-reveal>
           <div class="map-placeholder">
             <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin"></use></svg>
             <p>Calle 22 # 23-23, Edificio Concha López, Local 102</p>
@@ -671,5 +672,9 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="assets/vendor/lenis.min.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>

@@ -121,26 +121,10 @@
 
   function init() {
 
-    const mobileNav = initMobileNav();
+    initMobileNav();
     initCartaMenu();
     markCurrentPage();
     initHeaderScroll();
-
-    // ── REVEAL ON SCROLL ────────────────────────
-    const revealEls = document.querySelectorAll('.reveal');
-    if (revealEls.length && 'IntersectionObserver' in window) {
-      const obs = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            obs.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-      revealEls.forEach(el => obs.observe(el));
-    } else {
-      revealEls.forEach(el => el.classList.add('visible'));
-    }
 
     // ── MENU FILTER TABS ────────────────────────
     document.querySelectorAll('[data-filter-btn]').forEach(btn => {
@@ -159,19 +143,6 @@
             item.style.display = 'none';
           }
         });
-      });
-    });
-
-    // ── SMOOTH ANCHOR SCROLL + mobile menu close ─
-    document.querySelectorAll('a[href^="#"]').forEach(a => {
-      a.addEventListener('click', (e) => {
-        const id = a.getAttribute('href').slice(1);
-        const target = document.getElementById(id);
-        if (target) {
-          e.preventDefault();
-          mobileNav?.close({ restoreFocus: false });
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
       });
     });
 
