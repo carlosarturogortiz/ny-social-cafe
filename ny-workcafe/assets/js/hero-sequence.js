@@ -153,12 +153,14 @@
       },
     });
 
-    // El texto cede el paso a la imagen durante el primer tercio del recorrido.
+    // El texto cede el paso a la imagen durante el primer tercio del recorrido. Cuando ya casi
+    // no se ve queda inert: sus enlaces salen del orden de tabulación y del árbol accesible.
     if (body) {
       gsap.to(body, {
         opacity: 0,
         y: -32,
         ease: 'none',
+        onUpdate() { const off = this.progress() > 0.95; if (body.inert !== off) body.inert = off; },
         scrollTrigger: { trigger: hook, start, end: '+=55%', scrub: 0.5, invalidateOnRefresh: true },
       });
     }

@@ -75,3 +75,28 @@ test('mapa estático enlazado a Google Maps', async ({ page }) => {
   await expect(page.locator('a[href*="google.com/maps"] img[src*="mapa.webp"]')).toHaveCount(1);
   await expect(page.locator('iframe')).toHaveCount(0);
 });
+
+test('pasado el hero, sus enlaces (ya invisibles) no reciben foco', async ({ page, browserName }, info) => {
+  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'el fundido del texto es del scrub de escritorio');
+  await page.goto('/index.html');
+  await page.evaluate(() => NYWMotion.ready);
+  await expect(page.locator('[data-section="hook"] canvas')).toHaveAttribute('data-frame', /\d+/, { timeout: 10000 });
+  await page.evaluate(() => {
+    const y = document.querySelector('[data-section="introduce"]').getBoundingClientRect().top + window.scrollY;
+    NYWMotion.lenis ? NYWMotion.lenis.scrollTo(y, { immediate: true }) : window.scrollTo(0, y);
+  });
+  await expect.poll(() => page.evaluate(() => document.querySelector('.hook__body').inert), { timeout: 5000 }).toBe(true);
+  await page.locator('.intro a.cta-link').evaluate((a) => a.focus({ preventScroll: true }));
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+  const r = await page.evaluate(() => {
+    const a = document.activeElement;
+    let o = 1;
+    for (let e = a; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+    return { enHero: !!a.closest('.hook__body'), opacidad: o };
+  });
+  expect(r.enHero).toBe(false);
+  expect(r.opacidad).toBeGreaterThan(0.5);
+  // De vuelta arriba, el texto del hero vuelve a ser accesible.
+  await page.evaluate(() => (NYWMotion.lenis ? NYWMotion.lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0)));
+  await expect.poll(() => page.evaluate(() => document.querySelector('.hook__body').inert), { timeout: 5000 }).toBe(false);
+});
