@@ -1,0 +1,194 @@
+{
+  "estilo_producto": "Re-photograph this exact product without changing it: same shape, same cup or glass with its NY Workcafe logo, same toppings, same size and quantity. Soft natural window light from the left, dark walnut wooden table or matte black table, warm neutral color grade, shallow depth of field, clean uncluttered background, editorial food photography.",
+  "estilo_interior": "Re-photograph this exact café interior without changing it: same black walls, same arches with their New York skyline illustrations, same lettering and signs, same plants, furniture and layout. Warm evening light from the pendant lamps, natural contrast, no people, editorial architecture photography.",
+  "lotes": {
+    "1": [
+      {
+        "fuente": "ny-workcafe/assets/img/croissant.webp",
+        "nombre": "croissant",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/parfait.webp",
+        "nombre": "parfait",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/bebidas-frias.webp",
+        "nombre": "bebidas-frias",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      }
+    ],
+    "2": [
+      {
+        "fuente": "ny-workcafe/assets/img/Almojabana.webp",
+        "nombre": "Almojabana",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Chicharron.webp",
+        "nombre": "Chicharron",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Mini Hotdog x4.webp",
+        "nombre": "Mini Hotdog x4",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Mini Hotdog x8.webp",
+        "nombre": "Mini Hotdog x8",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Pan Holandes.webp",
+        "nombre": "Pan Holandes",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Pastel de pollo.webp",
+        "nombre": "Pastel de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/combo am.webp",
+        "nombre": "combo am",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/combo pm.webp",
+        "nombre": "combo pm",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/dedo de queso.webp",
+        "nombre": "dedo de queso",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panzeroti de pollo.webp",
+        "nombre": "panzeroti de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/tostadas.webp",
+        "nombre": "tostadas",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/wrap-frutas.webp",
+        "nombre": "wrap-frutas",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/wrap-pollo.webp",
+        "nombre": "wrap-pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/brunch-completo.webp",
+        "nombre": "brunch-completo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/brunch-cat.webp",
+        "nombre": "brunch-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/brunch-hero.webp",
+        "nombre": "brunch-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/bebida-caliente.webp",
+        "nombre": "bebida-caliente",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/bebidas-saludables.webp",
+        "nombre": "bebidas-saludables",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panaderia-cat.webp",
+        "nombre": "panaderia-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panaderia-hero.webp",
+        "nombre": "panaderia-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/reposteria-cat.webp",
+        "nombre": "reposteria-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/reposteria-hero.webp",
+        "nombre": "reposteria-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Header Panaderia.webp",
+        "nombre": "Header Panaderia",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/cafe5.webp",
+        "nombre": "cafe5",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/extra-ta.webp",
+        "nombre": "extra-ta",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      }
+    ],
+    "3": [
+      {
+        "fuente": "ny-workcafe/assets/img/hero-bg.webp",
+        "nombre": "hero-bg",
+        "modelo": "nano-banana-pro",
+        "aspect": "16:9",
+        "estilo": "interior"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/cafe3.webp",
+        "nombre": "cafe3",
+        "modelo": "nano-banana-pro",
+        "aspect": "4:5",
+        "estilo": "interior"
+      }
+    ]
+  }
+}

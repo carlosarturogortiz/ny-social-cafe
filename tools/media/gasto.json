@@ -1,0 +1,26 @@
+{
+  "total_usd": 0.18,
+  "items": [
+    {
+      "nombre": "croissant",
+      "modelo": "nano-banana-2",
+      "lote": 1,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-1/nano-banana-2-re-photograph-this-exact-product-without-20261129-115753-54c1d6.png"
+    },
+    {
+      "nombre": "parfait",
+      "modelo": "nano-banana-2",
+      "lote": 1,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-1/nano-banana-2-re-photograph-this-exact-product-without-20261129-115837-6ebc0f.png"
+    },
+    {
+      "nombre": "bebidas-frias",
+      "modelo": "nano-banana-2",
+      "lote": 1,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-1/nano-banana-2-re-photograph-this-exact-product-without-20261129-115910-e13ff0.png"
+    }
+  ]
+}
