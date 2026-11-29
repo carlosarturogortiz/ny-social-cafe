@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,18 +16,26 @@ ITEM = {"fuente": "ny-workcafe/assets/img/croissant.webp", "nombre": "croissant"
 class Fake:
     """Runner falso de la CLI: registra llamadas y responde estimar/generar."""
 
-    def __init__(self, estimado):
+    def __init__(self, estimado, falla_gen=None, est_salida=None):
         self.estimado = estimado
+        self.falla_gen = falla_gen
+        self.est_salida = est_salida  # (code, stdout) para el estimate
         self.llamadas = []
 
-    def __call__(self, args, cwd=None):
+    def __call__(self, args, cwd=None, timeout=None):
         self.llamadas.append(list(args))
         if "--estimate" in args:
+            if self.est_salida is not None:
+                return self.est_salida[0], self.est_salida[1], "err"
             return 0, json.dumps({"amount_usd": self.estimado}), ""
         out = args[args.index("--out") + 1]
         os.makedirs(out, exist_ok=True)
         ruta = os.path.join(out, "gen.png")
         open(ruta, "wb").write(b"x")
+        if self.falla_gen is not None:
+            if self.falla_gen == "timeout":
+                raise subprocess.TimeoutExpired(args, timeout)
+            return self.falla_gen, "", "boom"
         return 0, json.dumps({"files": [ruta]}), ""
 
 
@@ -85,6 +94,67 @@ class TestRealzar(Base):
         self.assertEqual(code, 0)
         self.assertEqual(json.load(open(self.gasto))["total_usd"], 1.00)
         self.assertTrue(all("--estimate" in c for c in fake.llamadas))
+
+
+    def _lote(self, items=None):
+        return {"estilo_producto": "S", "estilo_interior": "I", "lotes": {"1": items or [ITEM]}}
+
+    def test_prohibidas_en_comando(self):
+        for n in ("cafe1", "cafe2", "cafe4", "cafe6"):
+            with self.assertRaises(ValueError):
+                realzar.construir_comando({**ITEM, "fuente": f"x/{n}.webp"}, "P", "/o")
+
+    def test_prohibidas_en_lote_sin_llamar_cli(self):
+        self.escribe_gasto(0.0)
+        fake = Fake(0.06)
+        cfg = self._lote([ITEM, {**ITEM, "nombre": "cafe4", "fuente": "ny-workcafe/assets/img/cafe4.webp"}])
+        for solo in (False, True):
+            self.assertNotEqual(realzar.procesar_lote(cfg, 1, self.gasto, self.crudo, runner=fake,
+                                                      solo_estimar=solo), 0)
+        self.assertEqual(fake.llamadas, [])
+
+    def test_fallo_generacion_registra_gasto(self):
+        self.escribe_gasto(1.0)
+        fake = Fake(0.06, falla_gen=4)
+        code = realzar.procesar_lote(self._lote(), 1, self.gasto, self.crudo, runner=fake)
+        self.assertEqual(code, 4)
+        g = json.load(open(self.gasto))
+        self.assertAlmostEqual(g["total_usd"], 1.06)
+        self.assertTrue(g["items"][0]["fallo"])
+        self.assertEqual(g["items"][0]["archivo"], "")
+
+    def test_timeout_generacion_registra_gasto(self):
+        self.escribe_gasto(1.0)
+        fake = Fake(0.06, falla_gen="timeout")
+        code = realzar.procesar_lote(self._lote(), 1, self.gasto, self.crudo, runner=fake)
+        self.assertNotEqual(code, 0)
+        g = json.load(open(self.gasto))
+        self.assertAlmostEqual(g["total_usd"], 1.06)
+        self.assertTrue(g["items"][0]["fallo"])
+
+    def test_timeouts_configurados(self):
+        self.assertEqual(realzar.TIMEOUT_IMAGEN, 900)
+        self.assertEqual(realzar.TIMEOUT_VIDEO, 1800)
+
+    def _estimado_malo(self, fake):
+        self.escribe_gasto(1.0)
+        code = realzar.procesar_lote(self._lote(), 1, self.gasto, self.crudo, runner=fake)
+        self.assertNotEqual(code, 0)
+        self.assertTrue(all("--estimate" in c for c in fake.llamadas))
+        self.assertEqual(json.load(open(self.gasto)), {"total_usd": 1.0, "items": []})
+
+    def test_estimado_nan(self):
+        self._estimado_malo(Fake(0, est_salida=(0, '{"amount_usd": NaN}')))
+
+    def test_estimado_negativo_o_cero(self):
+        self._estimado_malo(Fake(0, est_salida=(0, '{"amount_usd": -1}')))
+        self._estimado_malo(Fake(0, est_salida=(0, '{"amount_usd": 0}')))
+
+    def test_estimado_no_parseable(self):
+        self._estimado_malo(Fake(0, est_salida=(0, "no es json")))
+
+    def test_estimado_salida_no_cero(self):
+        self._estimado_malo(Fake(0, est_salida=(3, "")))
 
 
 if __name__ == "__main__":

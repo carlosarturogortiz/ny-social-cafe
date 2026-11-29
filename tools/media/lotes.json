@@ -7,7 +7,8 @@
         "fuente": "ny-workcafe/assets/img/croissant.webp",
         "nombre": "croissant",
         "modelo": "nano-banana-2",
-        "aspect": "4:5"
+        "aspect": "4:5",
+        "nota": "Only the croissant on its wooden tray. Do not add any other objects: no glasses, cups, drinks, napkins, cutlery or logos."
       },
       {
         "fuente": "ny-workcafe/assets/img/parfait.webp",

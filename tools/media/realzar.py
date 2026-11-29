@@ -2,6 +2,7 @@
 """Envía las fotos reales a la CLI del estudio para re-fotografiarlas, con tope de gasto."""
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -12,11 +13,22 @@ PYTHON = os.path.join(ESTUDIO, ".venv/bin/python")
 GENMEDIA = os.path.join(ESTUDIO, ".claude/skills/ai-media-gen/scripts/genmedia.py")
 TOPE_USD = 15.0
 MODELOS_VIDEO = {"kling-3.0", "dop"}
+PROHIBIDAS = {"cafe1", "cafe2", "cafe4", "cafe6"}  # fotos con personas: nunca a la IA
+TIMEOUT_IMAGEN = 900
+TIMEOUT_VIDEO = 1800
+TIMEOUT_ESTIMAR = 120
 
 
-def runner_real(args, cwd=None):
-    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+def runner_real(args, cwd=None, timeout=None):
+    try:
+        p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timeout tras {timeout}s"
     return p.returncode, p.stdout, p.stderr
+
+
+def prohibida(fuente):
+    return os.path.splitext(os.path.basename(fuente))[0] in PROHIBIDAS
 
 
 def es_video(item):
@@ -25,6 +37,8 @@ def es_video(item):
 
 def construir_comando(item, prompt, carpeta, estimar=False):
     fuente = item["fuente"]
+    if prohibida(fuente):
+        raise ValueError(f"fuente prohibida (fotos con personas): {fuente}")
     if not os.path.isabs(fuente):
         fuente = os.path.join(RAIZ, fuente)
     video = es_video(item)
@@ -62,10 +76,20 @@ def guardar_gasto(ruta, g):
 
 
 def estimar(item, prompt, carpeta, runner):
-    code, out, err = runner(construir_comando(item, prompt, carpeta, True), cwd=ESTUDIO)
+    try:
+        code, out, err = runner(construir_comando(item, prompt, carpeta, True), cwd=ESTUDIO,
+                                timeout=TIMEOUT_ESTIMAR)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("estimate: timeout")
     if code != 0:
         raise RuntimeError(f"estimate falló ({code}): {err.strip()[:300]}")
-    return float(json.loads(out)["amount_usd"])
+    try:
+        est = float(json.loads(out)["amount_usd"])
+    except (ValueError, KeyError, TypeError) as e:
+        raise RuntimeError(f"estimate no interpretable: {e}")
+    if not (math.isfinite(est) and est > 0):
+        raise RuntimeError(f"estimate inválido: {est}")
+    return est
 
 
 def archivos_de(datos):
@@ -86,10 +110,18 @@ def archivos_de(datos):
 def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_estimar=False):
     items = cfg["lotes"][str(lote)]
     carpeta = os.path.join(base_crudo, f"lote-{lote}")
+    for it in items:
+        if prohibida(it["fuente"]):
+            print(f"RECHAZADO: {it['fuente']} es una foto con personas (prohibida)", file=sys.stderr)
+            return 1
     if solo_estimar:
         total = 0.0
         for it in items:
-            est = estimar(it, prompt_de(cfg, it), carpeta, runner)
+            try:
+                est = estimar(it, prompt_de(cfg, it), carpeta, runner)
+            except RuntimeError as e:
+                print(f"{it['nombre']}: {e}", file=sys.stderr)
+                return 1
             print(f"{it['nombre']}: ~US${est:.2f}")
             total += est
         print(f"TOTAL lote {lote}: ~US${total:.2f}")
@@ -97,15 +129,29 @@ def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_es
     for it in items:
         gasto = leer_gasto(ruta_gasto)
         prompt = prompt_de(cfg, it)
-        est = estimar(it, prompt, carpeta, runner)
+        try:
+            est = estimar(it, prompt, carpeta, runner)
+        except RuntimeError as e:
+            print(f"{it['nombre']}: {e}", file=sys.stderr)
+            return 1
         if gasto["total_usd"] + est > TOPE_USD:
             print(f"RECHAZADO: {gasto['total_usd']:.2f} + {est:.2f} supera el tope de {TOPE_USD:.2f}",
                   file=sys.stderr)
             return 1
         os.makedirs(carpeta, exist_ok=True)
-        code, out, err = runner(construir_comando(it, prompt, carpeta), cwd=ESTUDIO)
+        try:
+            code, out, err = runner(construir_comando(it, prompt, carpeta), cwd=ESTUDIO,
+                                    timeout=TIMEOUT_VIDEO if es_video(it) else TIMEOUT_IMAGEN)
+        except subprocess.TimeoutExpired:
+            code, out, err = 124, "", "timeout"
         if code != 0:
-            print(f"{it['nombre']}: la CLI salió con {code}: {err.strip()[:300]}", file=sys.stderr)
+            # puede haberse facturado: se registra el estimado de forma conservadora
+            gasto["items"].append({"nombre": it["nombre"], "modelo": it["modelo"], "lote": int(lote),
+                                   "estimado_usd": est, "archivo": "", "fallo": True})
+            gasto["total_usd"] += est
+            guardar_gasto(ruta_gasto, gasto)
+            print(f"AVISO {it['nombre']}: la CLI falló ({code}): {err.strip()[:300]}. "
+                  f"Coste real desconocido; se contó {est:.2f} USD por precaución.", file=sys.stderr)
             return code
         try:
             archivos = archivos_de(json.loads(out))
