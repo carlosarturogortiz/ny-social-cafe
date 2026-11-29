@@ -24,355 +24,206 @@
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 
+  <link rel="preload" as="image" href="assets/video/hero-movil-poster.webp" media="(max-width: 47.99rem)" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="assets/img/hero-poster-1280.webp 1280w, assets/img/hero-poster-1920.webp 1920w" imagesizes="100vw" media="(min-width: 48rem)" fetchpriority="high">
+
   <style>
-    /* HOME-SPECIFIC */
-    .hero {
-      position: relative;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      overflow: hidden;
-    }
-    .hero-bg {
-      position: absolute; inset: 0;
-      background: url('assets/img/hero-bg.webp') center/cover no-repeat;
-      transform: scale(1.05);
-      transition: transform 8s ease;
-    }
-    .hero:hover .hero-bg { transform: scale(1); }
-    .hero-overlay {
-      position: absolute; inset: 0;
-      background: linear-gradient(to bottom, rgba(27,16,7,0.55) 0%, rgba(27,16,7,0.82) 100%);
-    }
-    .hero-content {
-      position: relative; z-index: 2;
-      padding: 2rem;
-      max-width: 800px;
-      margin: 0 auto;
-    }
-    .hero h1 {
-      font-size: clamp(2.2rem, 6vw, 4rem);
-      color: #fff;
-      margin: 1rem 0;
-      text-shadow: 0 2px 20px rgba(0,0,0,0.4);
-    }
-    .hero p {
-      color: rgba(244,229,211,0.9);
-      font-size: clamp(1rem, 2.5vw, 1.25rem);
-      font-style: italic;
-      margin-bottom: 2.5rem;
-    }
-    .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-    .scroll-hint {
-      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
-      color: rgba(244,229,211,0.6); z-index: 2;
-      animation: bounce 2s infinite;
-    }
-    @keyframes bounce { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(8px); } }
+    /* HOME: una historia en 7 secciones. Componentes compartidos en styles.css. */
 
-    /* STATS BAR */
-    .stats-bar {
-      background: var(--color-primary);
-      padding: 2.5rem 0;
-    }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1rem;
-      text-align: center;
-    }
-    .stat-num {
-      font-family: var(--font-display);
-      font-size: 2.2rem;
-      color: var(--color-gold);
-      line-height: 1;
-      display: block;
-    }
-    .stat-label {
-      font-size: 0.8rem;
-      color: rgba(244,229,211,0.65);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-top: 0.4rem;
-    }
-
-    /* CATEGORY CARDS */
-    .cat-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.5rem;
-    }
-    .cat-card {
-      border-radius: var(--radius-md);
-      overflow: hidden;
+    /* 1 · Hook: secuencia con scrub en escritorio, vídeo en bucle en móvil, póster con reduced motion */
+    .hook {
       position: relative;
-      aspect-ratio: 4/3;
-      display: block;
-      text-decoration: none;
-      box-shadow: var(--shadow-md);
-      transition: var(--transition);
-    }
-    .cat-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-xl); }
-    .cat-card-bg {
-      position: absolute; inset: 0;
-      background-size: cover; background-position: center;
-      transition: transform 0.5s ease;
-    }
-    .cat-card:hover .cat-card-bg { transform: scale(1.08); }
-    .cat-card-overlay {
-      position: absolute; inset: 0;
-      background: linear-gradient(to top, rgba(27,16,7,0.85) 0%, rgba(27,16,7,0.2) 60%);
-    }
-    .cat-card-content {
-      position: absolute; bottom: 0; left: 0; right: 0;
-      padding: 1.5rem;
-      color: #fff;
-    }
-    .cat-card-content h3 {
-      font-size: 1.15rem;
-      margin-bottom: 0.3rem;
-      color: #fff;
-    }
-    .cat-card-content p {
-      font-size: 0.8rem;
-      color: rgba(244,229,211,0.8);
-    }
-    .cat-card-arrow {
-      position: absolute; top: 1rem; right: 1rem;
-      width: 34px; height: 34px;
-      border-radius: 50%;
-      background: var(--color-gold);
-      display: flex; align-items: center; justify-content: center;
-      color: #fff;
-      opacity: 0;
-      transition: var(--transition);
-    }
-    .cat-card:hover .cat-card-arrow { opacity: 1; }
-
-    /* PROMO XL */
-    .promo-xl {
-      background: var(--color-primary);
-      padding: 5rem 0;
-      overflow: hidden;
-      position: relative;
-    }
-    .promo-xl-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4rem;
-      align-items: center;
+      align-items: end;
+      height: calc(100svh - var(--header-h));
+      min-height: 34rem;
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--c-carbon);
+      color: var(--c-crema);
+      --foco: var(--c-oro);
+      --btn-bg: var(--c-oro);
+      --btn-fg: var(--c-tinta);
+      --btn-bg-hover: var(--c-crema);
+      --texto-suave: rgb(244 229 211 / 0.72);
     }
-    .promo-xl-badge-bg {
+    .hook__media { position: absolute; inset: 0; z-index: -2; }
+    .hook__media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hero-poster img { width: 100%; height: 100%; object-fit: cover; }
+    .hero-poster { transition: opacity 0.45s var(--ease), visibility 0s linear 0.45s; }
+    .hook.is-ready .hero-poster { opacity: 0; visibility: hidden; }
+    .hero-canvas, .hero-video { display: none; }
+    .hero-video { object-fit: cover; }
+    html[data-motion="full"] .hero-canvas { display: block; }
+    html[data-motion="mobile"] .hero-video { display: block; }
+    /* Velo de carbón: el texto se lee sobre el tercio inferior oscuro. */
+    .hook::after {
+      content: '';
       position: absolute;
-      top: -3rem; right: -3rem;
-      width: 300px; height: 300px;
-      background: rgba(197,160,90,0.05);
-      border-radius: 50%;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(to top, rgb(27 26 24 / 0.85) 0%, rgb(27 26 24 / 0.55) 32%, rgb(27 26 24 / 0) 62%);
     }
-    .promo-xl h2 {
-      font-size: clamp(2rem, 4vw, 3rem);
-      color: var(--color-cream);
-      margin-bottom: 1rem;
-      line-height: 1.1;
+    .hook__body { padding-block: var(--s-8) var(--s-7); }
+    .hook__body h1 { max-width: 12ch; font-size: var(--t-7); line-height: 0.98; }
+    .hook__body h1 em { font-style: italic; color: var(--c-oro); }
+    .hook__body .lede { max-width: 36ch; margin-top: var(--s-5); color: rgb(244 229 211 / 0.86); }
+    .hook__body .acciones { margin-top: var(--s-6); }
+    .hook__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; --subrayado: var(--c-oro); }
+    .hook__wa .icon { font-size: 1.25em; }
+
+    /* Enlace de texto con flecha (CTA secundario): mismo trazo en toda la home. */
+    .cta-link { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; }
+    .cta-link .icon { font-size: 1.125em; }
+    .section--carbon .cta-link, .section--cafe .cta-link { --subrayado: var(--c-oro); }
+
+    /* 2 · Introduce: la frase al centro y el local alrededor, con fotos que se solapan un poco */
+    .intro__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+    .intro__text { grid-column: 1 / -1; margin-bottom: var(--s-6); }
+    .intro__text > * + * { margin-top: var(--s-5); }
+    .intro__text p { max-width: 46ch; }
+    .intro__text .cta-link { margin-top: var(--s-6); }
+    .intro__ph { margin: 0; }
+    .intro__ph img { width: 100%; height: auto; object-fit: cover; border-radius: var(--r-2); }
+    .intro__ph--v img { aspect-ratio: 4 / 5; }
+    .intro__ph--h img { aspect-ratio: 4 / 3; }
+    .intro__ph--b, .intro__ph--d { margin-top: var(--s-7); }
+
+    @media (min-width: 48rem) {
+      .intro__grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-rows: auto auto;
+        gap: 0 var(--s-5);
+        align-items: center;
+      }
+      .intro__text {
+        grid-column: 4 / 10;
+        grid-row: 1 / 3;
+        margin: 0;
+        padding-inline: var(--s-5);
+        text-align: center;
+      }
+      .intro__text p { margin-inline: auto; }
+      .intro__ph { position: relative; }
+      .intro__ph--a { grid-column: 1 / 4; grid-row: 1; margin-top: 0; }
+      .intro__ph--b { grid-column: 2 / 4; grid-row: 2; margin: calc(-1 * var(--s-7)) 0 0 calc(-1 * var(--s-6)); z-index: 1; }
+      .intro__ph--c { grid-column: 10 / 13; grid-row: 1; align-self: end; margin-bottom: var(--s-5); }
+      .intro__ph--d { grid-column: 10 / 12; grid-row: 2; margin: 0 0 0 var(--s-7); align-self: start; }
     }
-    .promo-xl h2 span { color: var(--color-gold); display: block; }
-    .promo-xl-desc { color: rgba(244,229,211,0.8); font-size: 1.05rem; margin-bottom: 1.5rem; }
-    .promo-xl-items { list-style: none; margin-bottom: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-    .promo-xl-items li {
-      display: flex; align-items: center; gap: 0.5rem;
-      color: rgba(244,229,211,0.85); font-size: 0.9rem;
+
+    /* 3 · Offer: seis tarjetas de categoría, un solo componente */
+    .offer__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); list-style: none; }
+    .offer__grid .card-cat__title { inset: auto var(--s-4) var(--s-4); }
+    .offer__mas { margin-top: var(--s-6); color: var(--texto-suave); }
+    .offer__mas a { color: var(--c-crema); --subrayado: var(--c-oro); }
+
+    @media (min-width: 48rem) {
+      .offer__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
+      .offer__grid .card-cat__title { inset: auto var(--s-5) var(--s-5); }
     }
-    .promo-xl-items li::before {
-      content: '✦'; color: var(--color-gold); font-size: 0.6rem;
+
+    /* 4 · Ritual: oferta 24 oz y combos, split alternado 50/50 */
+    .ritual__stack > * + * { margin-top: var(--s-8); }
+    .arco { border-radius: var(--r-3) var(--r-3) var(--r-2) var(--r-2) !important; }
+    .split__media.arco { max-width: 30rem; }
+    .split--reverse .split__media.arco { justify-self: start; }
+    .combos { list-style: none; border-top: 1px solid var(--linea); }
+    .combos li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--s-1) var(--s-5);
+      padding-block: var(--s-5);
+      border-bottom: 1px solid var(--linea);
     }
-    .promo-price-tag {
-      display: inline-block;
-      font-family: var(--font-display);
-      font-size: 2.5rem;
-      color: var(--color-gold);
-      background: rgba(197,160,90,0.1);
-      border: 2px solid rgba(197,160,90,0.4);
-      border-radius: var(--radius-md);
-      padding: 0.5rem 1.5rem;
-      margin-bottom: 1.5rem;
+    .combos h3 { font-size: var(--t-4); }
+    .combos .precio { align-self: baseline; font-size: var(--t-3); }
+    .combos p { grid-column: 1 / -1; }
+    .combos .meta { margin-top: 0; }
+    .combos__fotos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
+    .combos__fotos img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-2); }
+    .combos__fotos img + img { margin-top: var(--s-7); }
+
+    /* 5 · Space: el corte visual del local y lo que hay para trabajar (25/75) */
+    .space .visual-break { padding-inline: 0; }
+    .space .visual-break h2 { max-width: 16ch; font-size: var(--t-6); }
+    .space__datos { align-items: start; }
+    .space__datos h3 { font-size: var(--t-5); }
+    .filas { border-top: 1px solid var(--linea); }
+    .filas > div {
+      display: grid;
+      gap: var(--s-1) var(--s-6);
+      padding-block: var(--s-5);
+      border-bottom: 1px solid var(--linea);
     }
-    .promo-price-tag small { font-size: 1rem; font-family: var(--font-body); color: rgba(244,229,211,0.6); }
-    .promo-xl-img {
-      border-radius: var(--radius-lg);
-      aspect-ratio: 4/3;
+    .filas dt { font-family: var(--f-display); font-size: var(--t-4); line-height: 1.1; }
+    .filas dd { max-width: 46ch; color: var(--texto-suave); }
+
+    @media (min-width: 48rem) {
+      .filas > div { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: baseline; }
+    }
+
+    /* 6 · Private: brunch y eventos, sobre la banda café */
+    .private .split__media.arco { justify-self: end; }
+    .private .split__body p:not(.meta) { max-width: 44ch; }
+
+    /* 7 · Invite: CTA final, dirección, horario y mapa estático */
+    .invite h2 { max-width: 16ch; margin-inline: auto; }
+    .invite__grid {
+      display: grid;
+      gap: var(--s-7);
+      margin-top: var(--s-8);
+      text-align: left;
+    }
+    .mapa {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      border-radius: var(--r-2);
+      background: var(--c-carbon-2);
+    }
+    .mapa img {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 22 / 17;
       object-fit: cover;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-      width: 100%;
+      filter: grayscale(1) contrast(0.92) brightness(0.96);
+      transition: transform var(--d-3) var(--ease);
     }
-
-    /* COMBOS */
-    .combos-section { padding: 5rem 0; background: var(--color-cream); }
-    .combos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; max-width: 900px; margin: 0 auto; }
-    .combo-card {
-      background: var(--color-white);
-      border-radius: var(--radius-lg);
-      padding: 2.5rem;
-      text-align: center;
-      border: 2px solid rgba(75,46,43,0.08);
-      box-shadow: var(--shadow-sm);
-      transition: var(--transition);
-    }
-    .combo-card:hover { box-shadow: var(--shadow-lg); border-color: rgba(197,160,90,0.4); transform: translateY(-4px); }
-    .combo-tag {
-      display: inline-block;
-      background: var(--color-primary);
-      color: var(--color-cream);
-      border-radius: var(--radius-full);
-      padding: 0.3rem 1rem;
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 1rem;
-    }
-    .combo-card h3 { font-family: var(--font-display); font-size: 1.3rem; color: var(--color-primary); margin-bottom: 0.75rem; }
-    .combo-items { font-size: 0.9rem; color: rgba(75,46,43,0.65); margin-bottom: 1.25rem; line-height: 1.7; }
-    .combo-price { font-family: var(--font-display); font-size: 2.2rem; color: var(--color-gold); }
-    .combo-note { font-size: 0.72rem; color: rgba(75,46,43,0.45); margin-top: 0.5rem; font-style: italic; }
-
-    /* BRUNCH PRIVADOS — Full Width */
-    .bp-section {
-      position: relative;
-      width: 100vw;
-      margin-left: calc(50% - 50vw);
+    .mapa:hover img { transform: scale(1.02); }
+    .mapa__pin {
+      position: absolute;
+      left: 50%;
+      top: 50%;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      min-height: 560px;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      border-radius: 50%;
+      background: var(--c-carbon);
+      color: var(--c-oro);
+      font-size: 1.375rem;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 0.375rem rgb(197 160 90 / 0.28);
     }
-    .bp-text {
-      background: var(--color-primary);
-      padding: 5rem max(4rem, calc((100vw - 1200px) / 2 + 4rem));
-      display: flex; flex-direction: column; justify-content: center;
-    }
-    .bp-text h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); color: var(--color-cream); margin-bottom: 1rem; }
-    .bp-text p { color: rgba(244,229,211,0.75); font-size: 1rem; line-height: 1.7; margin-bottom: 2rem; }
-    .bp-perks { list-style: none; margin-bottom: 2rem; display: flex; flex-direction: column; gap: 0.6rem; }
-    .bp-perks li { display: flex; gap: 0.75rem; align-items: flex-start; color: rgba(244,229,211,0.8); font-size: 0.9rem; }
-    .bp-perks li .icon { color: var(--color-gold); font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
-    .bp-img { background: url('assets/img/cafe4.webp') center/cover no-repeat; }
-    .bp-img-frame {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--color-primary);
-      padding: 3rem;
-    }
-    .bp-img-inner {
-      position: relative;
-      width: 100%;
-      max-width: 520px;
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.55);
-    }
-    .bp-img-photo {
-      width: 100%;
-      display: block;
-      aspect-ratio: 4/3;
-      object-fit: cover;
-      transition: transform 0.6s ease;
-    }
-    .bp-img-inner:hover .bp-img-photo { transform: scale(1.04); }
-    /* Decorative corner brackets */
-    .bp-img-decor {
+    .mapa__credito {
       position: absolute;
-      width: 40px; height: 40px;
-      border-color: var(--color-gold);
-      border-style: solid;
-      opacity: 0.75;
-      z-index: 2;
-      pointer-events: none;
-    }
-    .bp-img-decor--tl {
-      top: -12px; left: -12px;
-      border-width: 3px 0 0 3px;
-      border-radius: 4px 0 0 0;
-    }
-    .bp-img-decor--br {
-      bottom: -12px; right: -12px;
-      border-width: 0 3px 3px 0;
-      border-radius: 0 0 4px 0;
-    }
-    /* Badge over the image */
-    .bp-img-badge {
-      position: absolute;
-      bottom: 1.25rem; left: 1.25rem;
-      display: flex; align-items: center; gap: 0.4rem;
-      background: rgba(197,160,90,0.92);
-      color: #1b1007;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-      padding: 0.4rem 0.85rem;
-      border-radius: var(--radius-full);
-      backdrop-filter: blur(4px);
-      z-index: 3;
-    }
-    .bp-img-badge .icon { font-size: 0.9rem; }
-
-    /* VISIT SECTION */
-    .visit-section { padding: 5rem 0; background: var(--color-bg); }
-    .visit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
-    .visit-text h2 { font-size: 2.2rem; color: var(--color-primary); margin-bottom: 2rem; }
-    .visit-info { display: flex; flex-direction: column; gap: 1.25rem; }
-    .visit-info-item { display: flex; gap: 1rem; align-items: flex-start; }
-    .visit-info-item .icon { color: var(--color-gold); font-size: 1.3rem; flex-shrink: 0; margin-top: 2px; }
-    .visit-info-item strong { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-gold); margin-bottom: 0.2rem; }
-    .visit-info-item span { font-size: 0.92rem; color: rgba(75,46,43,0.75); }
-    .visit-social-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-    .visit-social-btn {
-      display: flex; align-items: center; gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      border-radius: var(--radius-full);
-      background: rgba(75,46,43,0.06);
-      color: var(--color-primary);
-      font-size: 0.8rem;
-      font-weight: 600;
-      transition: var(--transition);
-      text-decoration: none;
-    }
-    .visit-social-btn:hover { background: var(--color-gold); color: #fff; }
-    .map-placeholder {
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      box-shadow: var(--shadow-lg);
-      background: var(--color-cream);
-      height: 380px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.9rem;
+      right: 0;
+      bottom: 0;
+      padding: 0.125rem var(--s-2);
+      border-top-left-radius: var(--r-1);
+      background: rgb(247 242 236 / 0.92);
       color: var(--c-tinta);
-      border: 1px solid rgba(75,46,43,0.1);
-      flex-direction: column;
-      gap: var(--s-4);
-      text-align: center;
-      padding: var(--s-6);
+      font-size: 0.75rem;
+      line-height: 1.45;
     }
-    .map-placeholder .icon { font-size: 3rem; color: var(--color-gold); }
+    .invite__datos { display: grid; gap: var(--s-5); align-content: start; }
+    .invite__datos dt { margin-bottom: var(--s-1); font-size: var(--t-1); font-weight: 500; color: var(--texto-suave); }
+    .invite__datos dd { font-size: var(--t-3); line-height: 1.45; }
+    .invite__datos dd a { --subrayado: var(--c-oro); }
 
-    @media (max-width: 900px) {
-      .cat-grid { grid-template-columns: repeat(2, 1fr); }
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-      .promo-xl-grid { grid-template-columns: 1fr; }
-      .combos-grid { grid-template-columns: 1fr; }
-      .bp-section { grid-template-columns: 1fr; }
-      .bp-text { padding: 4rem 2rem; }
-      .bp-img { min-height: 280px; }
-      .visit-grid { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 600px) {
-      .cat-grid { grid-template-columns: 1fr; }
-      .hero-actions { flex-direction: column; align-items: center; }
+    @media (min-width: 48rem) {
+      .invite__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--s-8); }
     }
   </style>
 </head>
@@ -382,279 +233,283 @@
 
   <main id="main-content">
 
-    <!-- ═══════════════ HERO ═══════════════ -->
-    <section class="hero" aria-label="Bienvenida a NY Workcafe">
-      <div class="hero-bg"></div>
-      <div class="hero-overlay"></div>
-      <div class="hero-content">
-        <span class="badge badge-gold anim-fade-up" style="margin-bottom:1.25rem">Manizales · Café &amp; WorkCafé</span>
-        <h1 class="anim-fade-up delay-1">Tu café favorito<br>para trabajar y disfrutar</h1>
-        <p class="anim-fade-up delay-2">Bebidas bien hechas, estética cuidada y un espacio pensado para enfocarte, reunirte y avanzar.</p>
-        <div class="hero-actions anim-fade-up delay-3">
-          <a href="bebidas-calientes.html" class="btn btn-gold btn-lg">
-            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Ver Nuestro Menú
-          </a>
-          <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener" class="btn btn-lg" style="background:#25D366;color:#fff;gap:0.5rem">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.119.554 4.107 1.521 5.836L0 24l6.335-1.5C8.04 23.445 9.983 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818c-1.878 0-3.629-.507-5.138-1.39l-.368-.219-3.761.891.942-3.669-.241-.378A9.793 9.793 0 0 1 2.182 12c0-5.423 4.395-9.818 9.818-9.818 5.423 0 9.818 4.395 9.818 9.818 0 5.423-4.395 9.818-9.818 9.818z"/></svg>
-            Ordenar Ahora
-          </a>
-          <a href="brunch-privados.html" class="btn btn-outline-cream btn-lg">
-            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#party-popper"></use></svg> Brunch Privados
+    <!-- 1 · HOOK: la cámara entra al local mientras la sección está fijada -->
+    <section class="hook" data-section="hook" aria-labelledby="hook-title">
+      <div class="hook__media">
+        <picture class="hero-poster">
+          <source media="(max-width: 47.99rem)" srcset="assets/video/hero-movil-poster.webp" width="720" height="1280">
+          <img src="assets/img/hero-poster-1920.webp"
+               srcset="assets/img/hero-poster-1280.webp 1280w, assets/img/hero-poster-1920.webp 1920w"
+               sizes="100vw" width="1920" height="1080" fetchpriority="high" decoding="async"
+               alt="Interior de NY Workcafe: paredes negras, arcos con letreros de calles de Nueva York y plantas colgantes">
+        </picture>
+        <canvas class="hero-canvas" aria-hidden="true"></canvas>
+        <video class="hero-video" muted loop playsinline preload="none" aria-hidden="true"
+               poster="assets/video/hero-movil-poster.webp" data-src="assets/video/hero-movil.mp4"></video>
+      </div>
+
+      <div class="container hook__body" data-reveal-group>
+        <h1 id="hook-title" data-reveal>Café de <em>Nueva York</em> en el centro de Manizales</h1>
+        <p class="lede" data-reveal>Bebidas de café, brunch, panadería y mesas para trabajar. De lunes a sábado desde las 7:30 am.</p>
+        <div class="acciones" data-reveal>
+          <a class="btn btn--primary" href="#carta">Ver la carta <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
+          <a class="link-u hook__wa" href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener">
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#whatsapp"></use></svg>Pedir por WhatsApp
           </a>
         </div>
       </div>
-      <div class="scroll-hint" aria-hidden="true">
-        <svg class="icon" aria-hidden="true" style="font-size:2rem"><use href="assets/img/icons.svg#chevron-down"></use></svg>
+    </section>
+
+    <!-- 2 · INTRODUCE: el lugar, con fotos reales alrededor -->
+    <section class="section section--lienzo intro" data-section="introduce" aria-labelledby="intro-title">
+      <div class="container intro__grid" data-reveal-group>
+        <div class="intro__text">
+          <h2 id="intro-title" data-reveal>Para trabajar, reunirse o tomar un café sin afán</h2>
+          <p class="lede" data-reveal>Paredes negras, arcos con murales de letreros de calles de Nueva York, plantas colgantes y un letrero NY en metal. Hay WiFi y mesas para llegar con el portátil.</p>
+          <a class="link-u cta-link" href="nosotros.html" data-reveal>Leer sobre nosotros <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
+        </div>
+        <figure class="intro__ph intro__ph--v intro__ph--a" data-reveal>
+          <img data-parallax="0.12" loading="lazy" decoding="async" width="1280" height="1708"
+               src="assets/img/v2/cafe6-1280.webp"
+               srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w"
+               sizes="(min-width: 48rem) 25vw, 50vw"
+               alt="Clientes trabajando con portátil bajo el letrero NY en metal">
+        </figure>
+        <figure class="intro__ph intro__ph--h intro__ph--b" data-reveal>
+          <img data-parallax="0.2" loading="lazy" decoding="async" width="1280" height="960"
+               src="assets/img/v2/cafe2-1280.webp"
+               srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w"
+               sizes="(min-width: 48rem) 20vw, 50vw"
+               alt="Arcos de la pared negra con murales de letreros de Nueva York y plantas colgantes">
+        </figure>
+        <figure class="intro__ph intro__ph--h intro__ph--c" data-reveal>
+          <img data-parallax="0.08" loading="lazy" decoding="async" width="1280" height="960"
+               src="assets/img/v2/cafe3-1280.webp"
+               srcset="assets/img/v2/cafe3-640.webp 640w, assets/img/v2/cafe3-1280.webp 1280w"
+               sizes="(min-width: 48rem) 25vw, 50vw"
+               alt="La barra con la vitrina de panadería y la carta en las pantallas">
+        </figure>
+        <figure class="intro__ph intro__ph--v intro__ph--d" data-reveal>
+          <img data-parallax="0.16" loading="lazy" decoding="async" width="1280" height="1708"
+               src="assets/img/v2/cafe5-1280.webp"
+               srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w"
+               sizes="(min-width: 48rem) 18vw, 50vw"
+               alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
+        </figure>
       </div>
     </section>
 
-    <!-- ═══════════════ STATS BAR ═══════════════ -->
-    <section class="stats-bar" aria-label="Datos de NY Workcafe">
+    <!-- 3 · OFFER: la carta -->
+    <section class="section section--carbon offer" id="carta" data-section="offer" aria-labelledby="carta-title">
       <div class="container">
-        <div class="stats-grid" data-reveal-group>
-          <div data-reveal>
-            <span class="stat-num">1</span>
-            <span class="stat-label">Años de experiencia</span>
-          </div>
-          <div data-reveal>
-            <span class="stat-num">20+</span>
-            <span class="stat-label">Variedad de bebidas</span>
-          </div>
-          <div data-reveal>
-            <span class="stat-num">+1.000</span>
-            <span class="stat-label">Clientes felices al mes</span>
-          </div>
-          <div data-reveal>
-            <span class="stat-num">100%</span>
-            <span class="stat-label">Preparación artesanal</span>
-          </div>
+        <div class="section__head" data-reveal-group>
+          <h2 id="carta-title" data-reveal>La carta</h2>
+          <p class="lede" data-reveal>Escoge en la carta, arma tu pedido en el carrito y envíalo por WhatsApp.</p>
         </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════ CATEGORÍAS ═══════════════ -->
-    <section class="section-pad" style="background:#fff" aria-labelledby="cat-heading">
-      <div class="container">
-        <div class="section-header" data-reveal>
-          <div class="section-divider"><span>✦</span></div>
-          <h2 id="cat-heading">Explorar Nuestra Carta</h2>
-          <p>Desde el espresso más intenso hasta jugos naturales frescos — tenemos exactamente lo que necesitas.</p>
-        </div>
-
-        <div class="cat-grid" data-reveal-group>
-          <a href="bebidas-calientes.html" class="cat-card" data-reveal>
-            <div class="cat-card-bg" style="background-image:url('assets/img/bebida-caliente.webp')"></div>
-            <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
-            <div class="cat-card-content">
-              <h3>Bebidas Calientes</h3>
-              <p>Espresso, cappuccino, matcha latte y más</p>
-            </div>
-          </a>
-
-          <a href="bebidas-frias.html" class="cat-card" data-reveal>
-            <div class="cat-card-bg" style="background-image:url('assets/img/bebidas-frias.webp')"></div>
-            <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
-            <div class="cat-card-content">
-              <h3>Bebidas Frías</h3>
-              <p>Shaken espresso, frappés y cold drinks</p>
-            </div>
-          </a>
-
-          <a href="bebidas-saludables.html" class="cat-card" data-reveal>
-            <div class="cat-card-bg" style="background-image:url('assets/img/bebidas-saludables.webp')"></div>
-            <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
-            <div class="cat-card-content">
-              <h3>Bebidas Saludables</h3>
-              <p>Funcionales, detox e inmuno-estimulantes</p>
-            </div>
-          </a>
-
-          <a href="brunch.html" class="cat-card" data-reveal>
-            <div class="cat-card-bg" style="background-image:url('assets/img/brunch-cat.webp')"></div>
-            <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
-            <div class="cat-card-content">
-              <h3>Brunch</h3>
-              <p>Parfait, tostadas, combos y más</p>
-            </div>
-          </a>
-
-          <a href="panaderia.html" class="cat-card" data-reveal>
-            <div class="cat-card-bg" style="background-image:url('assets/img/panaderia-cat.webp')"></div>
-            <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
-            <div class="cat-card-content">
-              <h3>Panadería</h3>
-              <p>Croissants, pasteles y bocadillos frescos</p>
-            </div>
-          </a>
-
-          <a href="reposteria.html" class="cat-card" data-reveal>
-            <div class="cat-card-bg" style="background-image:url('assets/img/reposteria-cat.webp')"></div>
-            <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
-            <div class="cat-card-content">
-              <h3>Repostería</h3>
-              <p>Tortas RedVelvet, galletas y postres de autor</p>
-            </div>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════ PROMO XL ═══════════════ -->
-    <section class="promo-xl" aria-labelledby="promo-heading">
-      <div class="promo-xl-badge-bg" aria-hidden="true"></div>
-      <div class="container promo-xl-grid">
-        <div data-reveal>
-          <span class="badge badge-gold" style="margin-bottom:1.5rem">Oferta Especial</span>
-          <h2 id="promo-heading">
-            Extra tamaño,
-            <span>Extra actitud</span>
-          </h2>
-          <p class="promo-xl-desc">Disfruta nuestras bebidas calientes en presentación de 24 oz, con crema chantilly incluida.</p>
-          <div class="promo-price-tag">
-            $10.000 <small>COP · 24 oz</small>
-          </div>
-          <ul class="promo-xl-items">
-            <li>Cappuccino 24oz</li>
-            <li>Latte 24oz</li>
-            <li>Chocolate 24oz</li>
-            <li>Milo 24oz</li>
-          </ul>
-          <a href="bebidas-calientes.html#promo-xl" class="btn btn-gold">
-            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Lo Quiero
-          </a>
-        </div>
-        <div data-reveal>
-          <img class="promo-xl-img"
-               src="assets/img/extra-ta.webp"
-               alt="Bebida NY Workcafe — 24 oz con crema chantilly">
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════ COMBOS ═══════════════ -->
-    <section class="combos-section" aria-labelledby="combos-heading">
-      <div class="container">
-        <div class="section-header" data-reveal>
-          <div class="section-divider"><span>✦</span></div>
-          <h2 id="combos-heading">Combos del Día</h2>
-          <p>La combinación perfecta para tu mañana o tu tarde</p>
-        </div>
-        <div class="combos-grid" data-reveal-group>
-          <div class="combo-card" data-reveal>
-            <span class="combo-tag">Combo AM</span>
-            <h3>Desayuno Perfecto</h3>
-            <p class="combo-items">
-              1 Cappuccino 12 Oz<br>+ 1 Croissant Regular
-            </p>
-            <div class="combo-price">$10.500</div>
-            <p class="combo-note">Disponible toda la mañana</p>
-          </div>
-          <div class="combo-card" data-reveal>
-            <span class="combo-tag">Combo PM</span>
-            <h3>Snack de Tarde</h3>
-            <p class="combo-items">
-              1 Bebida Fría 16 Oz<br>+ 1 Mini Hotdog x4
-            </p>
-            <div class="combo-price">$15.500</div>
-            <p class="combo-note">*No aplica para Matcha y Chai</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════ BRUNCH PRIVADOS CTA ═══════════════ -->
-    <section class="bp-section" aria-labelledby="bp-heading">
-      <div class="bp-text">
-        <span class="badge badge-gold" style="margin-bottom:1.5rem;width:fit-content">Experiencias Privadas</span>
-        <h2 id="bp-heading">Brunch & Eventos Privados</h2>
-        <p>Contamos con espacios privados y paquetes a tu medida para talleres, reuniones de negocios, cumpleaños y cualquier encuentro especial.</p>
-        <ul class="bp-perks">
-          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#users"></use></svg> Espacios para grupos pequeños y medianos</li>
-          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#utensils"></use></svg> Menús personalizados</li>
-          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#wifi"></use></svg> Proyector, WiFi y mesa de café incluidos</li>
-          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#headset"></use></svg> Coordinación del evento</li>
+        <ul class="offer__grid" role="list" data-reveal-group>
+          <li data-reveal>
+            <a class="card-cat" href="bebidas-calientes.html">
+              <img loading="lazy" decoding="async" width="640" height="858" alt=""
+                   src="assets/img/v2/bebida-caliente-640.webp"
+                   srcset="assets/img/v2/bebida-caliente-640.webp 640w, assets/img/v2/bebida-caliente-1280.webp 1280w"
+                   sizes="(min-width: 48rem) 30vw, 50vw">
+              <span class="card-cat__title">Bebidas calientes <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="card-cat" href="bebidas-frias.html">
+              <img loading="lazy" decoding="async" width="640" height="858" alt=""
+                   src="assets/img/v2/bebidas-frias-640.webp"
+                   srcset="assets/img/v2/bebidas-frias-640.webp 640w, assets/img/v2/bebidas-frias-1280.webp 1280w"
+                   sizes="(min-width: 48rem) 30vw, 50vw">
+              <span class="card-cat__title">Bebidas frías <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="card-cat" href="bebidas-saludables.html">
+              <img loading="lazy" decoding="async" width="640" height="858" alt=""
+                   src="assets/img/v2/bebidas-saludables-640.webp"
+                   srcset="assets/img/v2/bebidas-saludables-640.webp 640w, assets/img/v2/bebidas-saludables-1280.webp 1280w"
+                   sizes="(min-width: 48rem) 30vw, 50vw">
+              <span class="card-cat__title">Bebidas saludables <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="card-cat" href="brunch.html">
+              <img loading="lazy" decoding="async" width="640" height="858" alt=""
+                   src="assets/img/v2/brunch-cat-640.webp"
+                   srcset="assets/img/v2/brunch-cat-640.webp 640w, assets/img/v2/brunch-cat-1280.webp 1280w"
+                   sizes="(min-width: 48rem) 30vw, 50vw">
+              <span class="card-cat__title">Brunch <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="card-cat" href="panaderia.html">
+              <img loading="lazy" decoding="async" width="640" height="858" alt=""
+                   src="assets/img/v2/panaderia-cat-640.webp"
+                   srcset="assets/img/v2/panaderia-cat-640.webp 640w, assets/img/v2/panaderia-cat-1280.webp 1280w"
+                   sizes="(min-width: 48rem) 30vw, 50vw">
+              <span class="card-cat__title">Panadería <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="card-cat" href="reposteria.html">
+              <img loading="lazy" decoding="async" width="640" height="858" alt=""
+                   src="assets/img/v2/reposteria-cat-640.webp"
+                   srcset="assets/img/v2/reposteria-cat-640.webp 640w, assets/img/v2/reposteria-cat-1280.webp 1280w"
+                   sizes="(min-width: 48rem) 30vw, 50vw">
+              <span class="card-cat__title">Repostería <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
+            </a>
+          </li>
         </ul>
-        <a href="brunch-privados.html" class="btn btn-gold">
-          <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#calendar-days"></use></svg> Solicitar Información
-        </a>
+        <p class="offer__mas" data-reveal>También en la carta: <a class="link-u" href="jugos-naturales.html">jugos naturales</a> y <a class="link-u" href="sodas-saborizadas.html">sodas saborizadas</a>.</p>
       </div>
-      <div class="bp-img-frame">
-        <div class="bp-img-inner">
-          <img src="assets/img/cafe4.webp" alt="Espacio privado NY Workcafe" class="bp-img-photo" data-parallax="0.1">
-          <div class="bp-img-decor bp-img-decor--tl"></div>
-          <div class="bp-img-decor bp-img-decor--br"></div>
-          <div class="bp-img-badge">
-            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#star"></use></svg>
-            Experiencia Única
+    </section>
+
+    <!-- 4 · RITUAL: la oferta de 24 oz y los combos del día -->
+    <section class="section section--lienzo ritual" data-section="ritual" aria-labelledby="ritual-title">
+      <div class="container ritual__stack">
+        <div class="split split--reverse" data-reveal-group>
+          <div class="split__body">
+            <h2 id="ritual-title" data-reveal>Bebidas calientes de 24 oz por $10.000</h2>
+            <p class="lede" data-reveal>Cappuccino, latte, chocolate o Milo en vaso de 24 oz, con crema chantilly incluida.</p>
+            <a class="link-u cta-link" href="bebidas-calientes.html#promo-xl" data-reveal>Pedir una de 24 oz <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
+          </div>
+          <figure class="split__media arco" data-reveal>
+            <img loading="lazy" decoding="async" width="1280" height="1708"
+                 src="assets/img/v2/extra-ta-1280.webp"
+                 srcset="assets/img/v2/extra-ta-640.webp 640w, assets/img/v2/extra-ta-1280.webp 1280w"
+                 sizes="(min-width: 48rem) 30rem, 100vw"
+                 alt="Bebida caliente de 24 oz frente al letrero NY de metal">
+          </figure>
+        </div>
+
+        <div class="split" data-reveal-group>
+          <div class="split__body">
+            <h2 data-reveal>Combos para la mañana y la tarde</h2>
+            <ul class="combos" data-reveal>
+              <li>
+                <h3>Combo AM</h3>
+                <span class="precio">$10.500</span>
+                <p>1 cappuccino de 12 oz y 1 croissant regular.</p>
+                <p class="meta">Disponible toda la mañana.</p>
+              </li>
+              <li>
+                <h3>Combo PM</h3>
+                <span class="precio">$15.500</span>
+                <p>1 bebida fría de 16 oz y 1 mini hotdog x4.</p>
+                <p class="meta">No aplica para matcha ni chai.</p>
+              </li>
+            </ul>
+            <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20un%20combo" target="_blank" rel="noopener" data-reveal>Pedir un combo por WhatsApp <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
+          </div>
+          <div class="combos__fotos" data-reveal>
+            <img loading="lazy" decoding="async" width="1280" height="1280"
+                 src="assets/img/v2/combo%20am-1280.webp"
+                 srcset="assets/img/v2/combo%20am-640.webp 640w, assets/img/v2/combo%20am-1280.webp 1280w"
+                 sizes="(min-width: 48rem) 25vw, 50vw"
+                 alt="Combo AM: cappuccino y croissant">
+            <img loading="lazy" decoding="async" width="1280" height="1280"
+                 src="assets/img/v2/combo%20pm-1280.webp"
+                 srcset="assets/img/v2/combo%20pm-640.webp 640w, assets/img/v2/combo%20pm-1280.webp 1280w"
+                 sizes="(min-width: 48rem) 25vw, 50vw"
+                 alt="Combo PM: bebida fría y mini hotdogs">
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ═══════════════ VISÍTANOS ═══════════════ -->
-    <section class="visit-section" aria-labelledby="visit-heading">
-      <div class="container visit-grid">
-        <div class="visit-text" data-reveal>
-          <div class="section-divider" style="max-width:140px;margin:0 0 1rem"><span>✦</span></div>
-          <h2 id="visit-heading">Encuéntranos</h2>
-          <div class="visit-info">
-            <div class="visit-info-item">
-              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin"></use></svg>
-              <div>
-                <strong>Dirección</strong>
-                <span>Calle 22 # 23-23, Edificio Concha López, Local 102</span>
-              </div>
-            </div>
-            <div class="visit-info-item">
-              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg>
-              <div>
-                <strong>Horario</strong>
-                <span>Lun – Vie: 7:30 am – 6:30 pm<br>Sábados: 7:30 am – 1:00 pm</span>
-              </div>
-            </div>
-            <div class="visit-info-item">
-              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#phone"></use></svg>
-              <div>
-                <strong>Teléfono / WhatsApp</strong>
-                <span><a href="tel:+573102017139" style="color:inherit">310 201 7139</a></span>
-              </div>
-            </div>
-            <div class="visit-info-item">
-              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#globe"></use></svg>
-              <div>
-                <strong>Redes Sociales</strong>
-                <div class="visit-social-row" style="margin-top:0.5rem">
-                  <a href="https://instagram.com/nyworkcafe" target="_blank" rel="noopener" class="visit-social-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                    @nyworkcafe
-                  </a>
-                  <a href="https://www.facebook.com/people/Ny-WorkCaf%C3%A9/61584900791807/#" target="_blank" rel="noopener" class="visit-social-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                    Ny WorkCafé
-                  </a>
-                  <a href="https://tiktok.com/@ny.workcafe" target="_blank" rel="noopener" class="visit-social-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
-                    ny.workcafe
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+    <!-- 5 · SPACE: el workcafé -->
+    <section class="section--carbon space" data-section="space" aria-labelledby="space-title">
+      <div class="visual-break">
+        <img loading="lazy" decoding="async" width="1920" height="1440"
+             src="assets/img/v2/cafe1-1920.webp"
+             srcset="assets/img/v2/cafe1-640.webp 640w, assets/img/v2/cafe1-1280.webp 1280w, assets/img/v2/cafe1-1920.webp 1920w"
+             sizes="100vw"
+             alt="Clientes trabajando con portátiles en las mesas del salón">
+        <div class="container" data-reveal-group>
+          <h2 id="space-title" data-reveal>Un workcafé en el centro de Manizales</h2>
         </div>
-        <div data-reveal>
-          <div class="map-placeholder">
-            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin"></use></svg>
-            <p>Calle 22 # 23-23, Edificio Concha López, Local 102</p>
-            <a class="btn btn--primary" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener">
-              Abrir en Google Maps <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg>
+      </div>
+      <div class="container section">
+        <div class="split split--25-75 space__datos" data-reveal-group>
+          <h3 data-reveal>Para trabajar</h3>
+          <dl class="filas" data-reveal>
+            <div>
+              <dt>WiFi</dt>
+              <dd>Conexión para el portátil mientras te tomas el café.</dd>
+            </div>
+            <div>
+              <dt>Mesas</dt>
+              <dd>Para llegar solo con el portátil o con un grupo que se reúne a trabajar.</dd>
+            </div>
+            <div>
+              <dt>Parqueadero</dt>
+              <dd>Hay parqueadero cerca del local.</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 · PRIVATE: brunch y eventos privados -->
+    <section class="section section--cafe private" data-section="private" aria-labelledby="private-title">
+      <div class="container">
+        <div class="split" data-reveal-group>
+          <div class="split__body">
+            <h2 id="private-title" data-reveal>Brunch y eventos privados para 8 a 25 personas</h2>
+            <p class="lede" data-reveal>Cumpleaños, reuniones de trabajo, talleres y lanzamientos en un espacio privado del café, con menú a tu medida. Hay WiFi, proyector, pantalla y sonido.</p>
+            <p class="meta" data-reveal>Tres paquetes: Básico, Medio y Full.</p>
+            <a class="btn btn--primary" href="brunch-privados.html" data-reveal>Solicitar información <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
+          </div>
+          <figure class="split__media arco" data-reveal>
+            <img loading="lazy" decoding="async" width="1280" height="1708"
+                 src="assets/img/v2/cafe4-1280.webp"
+                 srcset="assets/img/v2/cafe4-640.webp 640w, assets/img/v2/cafe4-1280.webp 1280w"
+                 sizes="(min-width: 48rem) 30rem, 100vw"
+                 alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 · INVITE: visita o pide -->
+    <section class="cta-final invite" data-section="invite" aria-labelledby="invite-title">
+      <div class="container">
+        <div data-reveal-group>
+          <h2 id="invite-title" data-reveal>Calle 22 # 23-23, centro de Manizales</h2>
+          <p class="lede" data-reveal>Edificio Concha López, Local 102. Ven a quedarte un rato o haz tu pedido por WhatsApp.</p>
+          <div class="acciones" data-reveal>
+            <a class="btn btn--primary" href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#whatsapp"></use></svg> Pedir por WhatsApp
+            </a>
+            <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener">
+              Cómo llegar <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg>
             </a>
           </div>
+        </div>
+
+        <div class="invite__grid" data-reveal-group>
+          <a class="mapa" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener" data-reveal>
+            <img src="assets/img/mapa.webp" loading="lazy" decoding="async" width="1100" height="850"
+                 alt="Mapa del centro de Manizales con NY Workcafe en la Calle 22 con Carrera 23; abre Google Maps">
+            <span class="mapa__pin" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin"></use></svg></span>
+            <span class="mapa__credito">© colaboradores de OpenStreetMap</span>
+          </a>
+          <dl class="invite__datos" data-reveal>
+            <div>
+              <dt>Horario</dt>
+              <dd>Lunes a viernes: 7:30 am – 6:30 pm<br>Sábados: 7:30 am – 1:00 pm</dd>
+            </div>
+            <div>
+              <dt>Teléfono y WhatsApp</dt>
+              <dd><a class="link-u" href="tel:+573102017139">310 201 7139</a></dd>
+            </div>
+            <div>
+              <dt>Dirección</dt>
+              <dd>Calle 22 # 23-23<br>Edificio Concha López, Local 102</dd>
+            </div>
+          </dl>
         </div>
       </div>
     </section>
