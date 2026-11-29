@@ -182,13 +182,6 @@
         "modelo": "nano-banana-pro",
         "aspect": "3:2",
         "estilo": "interior"
-      },
-      {
-        "fuente": "ny-workcafe/assets/img/cafe3.webp",
-        "nombre": "cafe3",
-        "modelo": "nano-banana-pro",
-        "aspect": "4:3",
-        "estilo": "interior"
       }
     ],
     "4": [

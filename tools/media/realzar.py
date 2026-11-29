@@ -13,7 +13,7 @@ PYTHON = os.path.join(ESTUDIO, ".venv/bin/python")
 GENMEDIA = os.path.join(ESTUDIO, ".claude/skills/ai-media-gen/scripts/genmedia.py")
 TOPE_USD = 15.0
 MODELOS_VIDEO = {"kling-3.0", "dop"}
-PROHIBIDAS = {"cafe1", "cafe2", "cafe4", "cafe6"}  # fotos con personas: nunca a la IA
+PROHIBIDAS = {"cafe1", "cafe2", "cafe3", "cafe4", "cafe6"}  # fotos con personas: nunca a la IA
 TIMEOUT_IMAGEN = 900
 TIMEOUT_VIDEO = 1800
 TIMEOUT_ESTIMAR = 120
@@ -28,7 +28,15 @@ def runner_real(args, cwd=None, timeout=None):
 
 
 def prohibida(fuente):
-    return os.path.splitext(os.path.basename(fuente))[0] in PROHIBIDAS
+    return os.path.splitext(os.path.basename(fuente))[0].lower() in PROHIBIDAS
+
+
+def relativa(ruta):
+    """Ruta relativa a la raíz del repo (para gasto.json); vacía o ajena se deja como está."""
+    if not ruta or not os.path.isabs(ruta):
+        return ruta
+    rel = os.path.relpath(ruta, RAIZ)
+    return ruta if rel.startswith("..") else rel
 
 
 def es_video(item):
@@ -164,7 +172,7 @@ def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_es
             archivos = archivos_de(json.loads(out))
         except ValueError:
             archivos = []
-        archivo = archivos[0] if archivos else ""
+        archivo = relativa(archivos[0]) if archivos else ""
         gasto["items"].append({"nombre": it["nombre"], "modelo": it["modelo"], "lote": int(lote),
                                "estimado_usd": est, "archivo": archivo})
         gasto["total_usd"] += est

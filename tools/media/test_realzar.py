@@ -121,9 +121,50 @@ class TestRealzar(Base):
         self.assertEqual(cmd[cmd.index("--prompt") + 1], "Slow dolly-in.")
 
     def test_prohibidas_en_comando(self):
-        for n in ("cafe1", "cafe2", "cafe4", "cafe6"):
+        for n in ("cafe1", "cafe2", "cafe3", "cafe4", "cafe6"):
             with self.assertRaises(ValueError):
                 realzar.construir_comando({**ITEM, "fuente": f"x/{n}.webp"}, "P", "/o")
+
+    def test_cafe3_prohibida(self):
+        # cafe3 muestra a una barista: nunca a la IA.
+        self.assertTrue(realzar.prohibida("ny-workcafe/assets/img/cafe3.webp"))
+
+    def test_prohibida_sin_distinguir_mayusculas(self):
+        for f in ("x/CAFE1.webp", "x/Cafe3.WEBP", "/abs/CaFe6.jpg"):
+            self.assertTrue(realzar.prohibida(f), f)
+        self.assertFalse(realzar.prohibida("x/croissant.webp"))
+
+    def test_lotes_json_sin_fotos_prohibidas(self):
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        cfg = json.load(open(os.path.join(aqui, "lotes.json")))
+        malas = [it["fuente"] for items in cfg["lotes"].values() for it in items
+                 if realzar.prohibida(it["fuente"])]
+        self.assertEqual(malas, [])
+
+    def test_gasto_guarda_ruta_relativa(self):
+        self.escribe_gasto(0.0)
+        crudo = os.path.join(realzar.RAIZ, "tools", "media", "crudo-test-" + os.path.basename(self.tmp))
+        try:
+            code = realzar.procesar_lote(self._lote(), 1, self.gasto, crudo, runner=Fake(0.06))
+            self.assertEqual(code, 0)
+            archivo = json.load(open(self.gasto))["items"][0]["archivo"]
+            self.assertFalse(os.path.isabs(archivo), archivo)
+            self.assertTrue(archivo.startswith(os.path.join("tools", "media", "crudo-test-")), archivo)
+            self.assertTrue(os.path.exists(os.path.join(realzar.RAIZ, archivo)))
+        finally:
+            import shutil
+            shutil.rmtree(crudo, ignore_errors=True)
+
+    def test_relativa(self):
+        self.assertEqual(realzar.relativa(os.path.join(realzar.RAIZ, "tools/media/crudo/a.png")),
+                         os.path.join("tools", "media", "crudo", "a.png"))
+        self.assertEqual(realzar.relativa(""), "")
+        self.assertEqual(realzar.relativa("tools/x.png"), "tools/x.png")
+
+    def test_gasto_json_sin_rutas_absolutas(self):
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        g = json.load(open(os.path.join(aqui, "gasto.json")))
+        self.assertEqual([i["archivo"] for i in g["items"] if os.path.isabs(i.get("archivo", ""))], [])
 
     def test_prohibidas_en_lote_sin_llamar_cli(self):
         self.escribe_gasto(0.0)

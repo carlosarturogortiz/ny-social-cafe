@@ -71,7 +71,8 @@ Each page: `<head>` with SEO tags + font preloads (the italic serif is preloaded
 ## Media pipeline (`tools/media/`)
 
 Image generation and enhancement for the photos in `assets/img/v2/`.
-- `python3 tools/media/realzar.py --lote N [--estimate] [--solo nombre]`: runs batch N from `lotes.json`. `--estimate` prints the cost without spending. Total spend is capped at US$15 in `tools/media/gasto.json` (about US$4.41 used); the script refuses to go over. A denylist blocks photos of people.
+- `python3 tools/media/realzar.py --lote N [--estimate] [--solo nombre]`: runs batch N from `lotes.json`. `--estimate` prints the cost without spending. Total spend is capped at US$15 in `tools/media/gasto.json` (about US$4.41 used); the script refuses to go over. `PROHIBIDAS` in `realzar.py` is a denylist of source photos that show people (`cafe1`, `cafe2`, `cafe3`, `cafe4`, `cafe6`, matched by file name, case-insensitive); the script refuses any batch that contains one. It does not detect people in other photos: check every new source by eye before adding it to `lotes.json`. `gasto.json` stores output paths relative to the repo root.
+- Incident note: two runs sent photos with a staff member to a model: batch 3 `cafe3` (nano-banana-pro, output discarded; `cafe3` is now on the denylist and out of `lotes.json`) and batch 7 `loop` (kling, output discarded and deleted). No published image or video contains AI-altered people; `assets/img/v2/cafe3-*.webp` is the color-graded original.
 - `exportar.sh` (resize/export to webp at 640/1280/1920), `color.sh` (grading), `png2webp.cjs` (webp fallback through Chromium, because this Mac's ffmpeg has no libwebp).
 - Raw outputs go to `tools/media/crudo/` (gitignored). Never edit that folder or call the studio from a task without the owner's go-ahead.
 
