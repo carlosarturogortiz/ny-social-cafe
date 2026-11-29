@@ -2,7 +2,7 @@
 
 Una página por artículo en `ny-workcafe/blog-<slug>.html` (plana, junto a las demás páginas, para que las rutas relativas de assets, header y footer sigan funcionando). Plantilla: hero `.cat-hero--articulo` con la foto de la tarjeta del blog, `<article>` con h1 y h2, fecha en `<time>`, tiempo de lectura, lista "Fuentes" y "Consultado en noviembre de 2026". Cada página tiene su propio title, meta description, canonical, og:* y JSON-LD `Article`. blog.html: enlace "Leer" en las 7 tarjetas (el head no cambió). sitemap.xml: 7 URLs nuevas. Tests: `tests/blog.spec.js` (más `ARTICULOS` en `tests/paginas.js`).
 
-El recuento de palabras es del cuerpo más la entradilla, sin la lista de fuentes. A 200 palabras por minuto, los de 4 minutos quedan algo cortos (730 a 775 palabras). Todos los precios citados coinciden con la carta (el test lo comprueba contra `tests/fixtures/catalogo.json`).
+El recuento de palabras es del cuerpo más la entradilla, sin la lista de fuentes. Los recuentos de abajo son los de la **primera versión**; los actuales y los tiempos de lectura están en la sección "Revisión" al final. Todos los precios citados coinciden con la carta (el test lo comprueba contra `tests/fixtures/catalogo.json`).
 
 ## 1. ¿Por qué el espresso colombiano es diferente al resto del mundo?
 - Archivo: `blog-espresso-colombiano.html`, 981 palabras, 5 min. Fecha: **Mayo 2025** (blog.html no muestra fecha para el destacado; la elegí como la más reciente. Hay que confirmarla).
@@ -61,6 +61,26 @@ El recuento de palabras es del cuerpo más la entradilla, sin la lista de fuente
   - https://thebetterindia.com/78265/chai-tea-history-india
 - Matices: no aparece la cifra popular de "5.000 años" (está en disputa). El chai de NY Workcafe se describe solo como "té negro con canela y cardamomo", tal como dice la carta. **La tarjeta de blog.html nombra además clavo, jengibre y pimienta negra; la carta no los menciona.**
 
-## Pendiente para el dueño
-- Confirmar la fecha del artículo destacado (Mayo 2025 es una suposición).
-- Revisar las entradillas de las tarjetas de cold brew, matcha y chai en blog.html. No las cambié porque el encargo era dejar blog.html igual salvo los enlaces "Leer".
+## Pendiente para el dueño (primera versión, ya resuelto en la revisión)
+- La fecha del destacado y las entradillas de cold brew, matcha y chai se resolvieron más abajo.
+
+## Revisión (29 de noviembre de 2026, tras la revisión contra las fuentes)
+
+**Fechas.** Las fechas de las tarjetas viejas (nov. 2024 a abr. 2025) nunca fueron publicaciones reales, y el artículo del espresso cita una fuente de septiembre de 2026. Decisión: los 7 artículos se publican ahora. `datePublished`, `article:published_time`, `<time datetime="2026-11-29">` y las fechas visibles en blog.html y en los artículos dicen "Noviembre 2026". El test `contenido.spec.js` › "el blog conserva sus artículos" ya no exige las fechas del sitio viejo; ahora comprueba "Noviembre 2026" en las 6 tarjetas.
+
+**Entradillas de las tarjetas en blog.html** (el head sigue idéntico byte a byte), reemplazadas por textos fieles a cada artículo. Esto resuelve los problemas señalados arriba: cold brew ("más cafeína, menos acidez", "cómo lo preparamos"), matcha ("energía sostenida sin el bajón") y chai (clavo, jengibre, pimienta). En el destacado y en la entradilla del artículo ya no aparecen "nuestro grano" ni "mayores productores".
+
+**Pasajes reescritos para no seguir una sola fuente en orden ni casi con sus palabras:**
+- Espresso: la sección de regiones se rearmó alrededor de la idea de que la diversidad de alturas, suelos y lluvias cambia la taza, con muchas menos cifras. Se quitaron el orden de Huila, Antioquia, Tolima y Cauca, los suelos volcánicos del Huila, la Sierra Nevada y el Paisaje Cultural, el dato de catar cerca de la cosecha y la frase de que los perfiles regionales "funcionan bien" en espresso. Volví a leer la cita de Gamboa en PDG; el original dice "Colombia can feel like many coffee origins within one country" y ahora va traducida fielmente: "puede sentirse como muchos orígenes de café dentro de un solo país". Lo de las competencias y los precios ahora sigue lo que dice la nota ("a very visible economic reward for quality"), parafraseado.
+- Cold brew: el marco pasa a ser "cinco cosas que conviene saber", con tres razones y dos ideas para matizar. Las dos ideas pasaron a ser las secciones 4 ("No es mucho menos ácido") y 5 ("No siempre tiene más cafeína"), y se eliminó la antigua razón 5 sobre el hielo que se derrite. La receta de ATK quedó en una instrucción genérica, sin la sal, sin revolver a los diez minutos y sin "12 a 72 horas". La lista de factores de Healthline quedó en una frase con dos factores. El título y el h1 no cambiaron.
+- Trabajar: las listas de pasos de Todoist (bloques y Pomodoro) se juntaron en una sola sección con un punto propio: en un café lo que cuesta es retomar el tema después de cada interrupción. Se quitaron "cinco minutos", agrupar tareas atribuido a Todoist o Newport y los temas por día. Lo del ruido de fondo ahora "podría ayudar a explicar".
+- Matcha: "menos nerviosismo" pasó a "calma y concentración", con "la evidencia es limitada".
+- Croissant: de King Arthur queda un solo dato (menos dobleces, miga más abierta). Se quitaron 163 y 25 capas, "textura de pan", "un doblez casi triplica", la Coupe du Monde y la miga "como pan de molde". Los descriptores de Ansel se cambiaron por una lista propia de cuatro puntos, y lo de Ansel ahora dice "según Simply Recipes". Se quitaron "si no deja rastro…" y un párrafo que repetía cosas.
+- Eventos: los consejos de Ellis quedaron en una sola sección, con tres de ellos (recorrido del invitado, comodidad, que cada persona se sienta tenida en cuenta) y ejemplos propios.
+- Chai: lo de The Takeout se corrigió. Los estadounidenses conocieron en India *el chai*, no el chai latte, y las marcas popularizaron después una versión occidental. La comparación entre masala chai y chai latte está reescrita, sin lista. Se eliminaron los párrafos de The Better India sobre la leche, la hora del té, la *assamica* y el CTC. Los trucos de Dishoom quedaron en dos líneas.
+
+**Palabras y tiempo de lectura actuales (a unas 200 palabras por minuto):** espresso 838 → 4 min; cold brew 553 → 3 min; trabajar 804 → 4 min; matcha 550 → 3 min; croissant 600 → 3 min; eventos 824 → 4 min; chai 566 → 3 min. Las tarjetas muestran los mismos minutos (un test lo comprueba).
+
+**Tests añadidos:** `datePublished` y `<time>` iguales a 2026-11-29; fecha y minutos de cada tarjeta iguales a los del artículo.
+
+Ya no hay pendientes de fechas ni de entradillas para el dueño.

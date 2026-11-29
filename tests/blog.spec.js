@@ -114,7 +114,8 @@ test('cada artículo tiene title, descripción, canonical y JSON-LD propios', as
     expect(seo.articulo, archivo).toBeTruthy();
     expect(seo.articulo.headline).toBe(titulo);
     expect(seo.articulo.author.name).toBe('NY Workcafe');
-    expect(seo.articulo.datePublished).toMatch(/^20\d\d-\d\d-\d\d$/);
+    expect(seo.articulo.datePublished).toBe('2026-11-29');
+    expect(await page.locator('main time').getAttribute('datetime')).toBe('2026-11-29');
     expect(seo.articulo.image).toMatch(/^https:\/\/nyworkcafe\.com\/assets\/img\/v2\//);
     for (const k of ['titulo', 'descripcion', 'canonical']) {
       expect(vistos[k].has(seo[k]), `${archivo}: ${k} repetido`).toBe(false);
@@ -135,6 +136,16 @@ test('cada "Leer" de blog.html lleva a un artículo que existe', async ({ page, 
     expect(art, href).toBeTruthy();
     expect(art.titulo).toBe(titulo);
     expect((await request.get(`/${href}`)).status(), href).toBe(200);
+  }
+  // La fecha y el tiempo de lectura de cada tarjeta coinciden con los del artículo.
+  const tarjetas = await page.$$eval('.post', (ps) => ps.map((p) => ({
+    href: p.querySelector('a.cta-link').getAttribute('href'),
+    meta: [...p.querySelectorAll('.post__meta')].pop().textContent.trim(),
+  })));
+  for (const { href, meta } of tarjetas) {
+    await page.goto(`/${href}`);
+    const enArticulo = await page.locator('.cat-hero__body .meta').last().innerText();
+    expect(enArticulo.replace(/\s+/g, ' '), href).toContain(meta.replace(/\s+/g, ' '));
   }
 });
 
