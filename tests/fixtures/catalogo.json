@@ -1,0 +1,610 @@
+{
+  "bebidas-calientes.html": [
+    [
+      "Americano (M)",
+      5500
+    ],
+    [
+      "Americano (P)",
+      4500
+    ],
+    [
+      "Aromática (M)",
+      3500
+    ],
+    [
+      "Aromática (P)",
+      3000
+    ],
+    [
+      "Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)",
+      10000
+    ],
+    [
+      "Café con Leche (M)",
+      7500
+    ],
+    [
+      "Café con Leche (P)",
+      6500
+    ],
+    [
+      "Campesino",
+      6500
+    ],
+    [
+      "Cappuccino (M)",
+      8500
+    ],
+    [
+      "Cappuccino (P)",
+      7500
+    ],
+    [
+      "Chai Latte (M)",
+      11500
+    ],
+    [
+      "Chai Latte (P)",
+      10500
+    ],
+    [
+      "Chocolate (M)",
+      7500
+    ],
+    [
+      "Chocolate (P)",
+      6500
+    ],
+    [
+      "Espresso",
+      4500
+    ],
+    [
+      "Infusión con Té (M)",
+      7000
+    ],
+    [
+      "Infusión con Té (P)",
+      6000
+    ],
+    [
+      "Infusiones con Fruta (M)",
+      6500
+    ],
+    [
+      "Infusiones con Fruta (P)",
+      5500
+    ],
+    [
+      "Latte (M)",
+      8500
+    ],
+    [
+      "Latte (P)",
+      7500
+    ],
+    [
+      "Macchiato (M)",
+      9500
+    ],
+    [
+      "Macchiato (P)",
+      8500
+    ],
+    [
+      "Matcha Latte (M)",
+      11500
+    ],
+    [
+      "Matcha Latte (P)",
+      10500
+    ],
+    [
+      "Milo Caliente (M)",
+      8500
+    ],
+    [
+      "Milo Caliente (P)",
+      7500
+    ],
+    [
+      "Mocaccino (M)",
+      10500
+    ],
+    [
+      "Mocaccino (P)",
+      9500
+    ]
+  ],
+  "bebidas-frias.html": [
+    [
+      "Americano Frío (G)",
+      8000
+    ],
+    [
+      "Americano Frío (M)",
+      6000
+    ],
+    [
+      "Americano Frío (P)",
+      5000
+    ],
+    [
+      "Café con Leche Frío (G)",
+      9500
+    ],
+    [
+      "Café con Leche Frío (M)",
+      7500
+    ],
+    [
+      "Café con Leche Frío (P)",
+      6500
+    ],
+    [
+      "Cappuccino Frío (G)",
+      12500
+    ],
+    [
+      "Cappuccino Frío (M)",
+      9500
+    ],
+    [
+      "Cappuccino Frío (P)",
+      8500
+    ],
+    [
+      "Frappé de Café (G)",
+      13000
+    ],
+    [
+      "Frappé de Café (M)",
+      11000
+    ],
+    [
+      "Frappé de Café (P)",
+      10000
+    ],
+    [
+      "Latte Frío (G)",
+      10500
+    ],
+    [
+      "Latte Frío (M)",
+      8500
+    ],
+    [
+      "Latte Frío (P)",
+      7500
+    ],
+    [
+      "Macchiato Frío (G)",
+      11500
+    ],
+    [
+      "Macchiato Frío (M)",
+      9500
+    ],
+    [
+      "Macchiato Frío (P)",
+      8500
+    ],
+    [
+      "Milo con Espuma Fría (G)",
+      11500
+    ],
+    [
+      "Milo con Espuma Fría (M)",
+      9500
+    ],
+    [
+      "Milo con Espuma Fría (P)",
+      8500
+    ],
+    [
+      "Milo Frío (G)",
+      10500
+    ],
+    [
+      "Milo Frío (M)",
+      8500
+    ],
+    [
+      "Milo Frío (P)",
+      7500
+    ],
+    [
+      "Mocaccino Frío (G)",
+      13000
+    ],
+    [
+      "Mocaccino Frío (M)",
+      11000
+    ],
+    [
+      "Mocaccino Frío (P)",
+      10000
+    ],
+    [
+      "Shaken Espresso",
+      6000
+    ],
+    [
+      "Té Chai Frío (G)",
+      14000
+    ],
+    [
+      "Té Chai Frío (M)",
+      12000
+    ],
+    [
+      "Té Chai Frío (P)",
+      11000
+    ],
+    [
+      "Té Chai Latte Frío (G)",
+      15000
+    ],
+    [
+      "Té Chai Latte Frío (M)",
+      13000
+    ],
+    [
+      "Té Chai Latte Frío (P)",
+      12000
+    ],
+    [
+      "Té Matcha Frío (G)",
+      14000
+    ],
+    [
+      "Té Matcha Frío (M)",
+      12000
+    ],
+    [
+      "Té Matcha Frío (P)",
+      11000
+    ],
+    [
+      "Té Matcha Latte Frío (G)",
+      15000
+    ],
+    [
+      "Té Matcha Latte Frío (M)",
+      13000
+    ],
+    [
+      "Té Matcha Latte Frío (P)",
+      12000
+    ]
+  ],
+  "bebidas-saludables.html": [
+    [
+      "Anti-inflamatorio (G)",
+      13000
+    ],
+    [
+      "Anti-inflamatorio (M)",
+      11000
+    ],
+    [
+      "Anti-inflamatorio (P)",
+      9000
+    ],
+    [
+      "Antioxidante (G)",
+      13000
+    ],
+    [
+      "Antioxidante (M)",
+      11000
+    ],
+    [
+      "Antioxidante (P)",
+      9000
+    ],
+    [
+      "Detox & Energizante (G)",
+      13000
+    ],
+    [
+      "Detox & Energizante (M)",
+      11000
+    ],
+    [
+      "Detox & Energizante (P)",
+      9000
+    ],
+    [
+      "Digestivo & Calmante (G)",
+      13000
+    ],
+    [
+      "Digestivo & Calmante (M)",
+      11000
+    ],
+    [
+      "Digestivo & Calmante (P)",
+      9000
+    ],
+    [
+      "Refuerzo Inmune (G)",
+      13000
+    ],
+    [
+      "Refuerzo Inmune (M)",
+      11000
+    ],
+    [
+      "Refuerzo Inmune (P)",
+      9000
+    ]
+  ],
+  "brunch.html": [
+    [
+      "Brunch Completo",
+      23500
+    ],
+    [
+      "Combo AM - Cappuccino + Croissant",
+      10500
+    ],
+    [
+      "Combo PM - Bebida Fría + HotDog x4",
+      15500
+    ],
+    [
+      "Parfait",
+      11000
+    ],
+    [
+      "Sandwich Hawaiano",
+      11000
+    ],
+    [
+      "Sandwich Jamón y Queso",
+      10000
+    ],
+    [
+      "Tostadas con Guacamole y Huevo",
+      8000
+    ],
+    [
+      "Wrap de Frutas",
+      12500
+    ],
+    [
+      "Wrap de Pollo",
+      14500
+    ]
+  ],
+  "jugos-naturales.html": [
+    [
+      "Jugo Guanábana en Agua (G)",
+      9000
+    ],
+    [
+      "Jugo Guanábana en Agua (M)",
+      7000
+    ],
+    [
+      "Jugo Guanábana en Agua (P)",
+      6000
+    ],
+    [
+      "Jugo Guanábana en Leche (G)",
+      10000
+    ],
+    [
+      "Jugo Guanábana en Leche (M)",
+      8000
+    ],
+    [
+      "Jugo Guanábana en Leche (P)",
+      7000
+    ],
+    [
+      "Jugo Maracuyá en Agua (G)",
+      9000
+    ],
+    [
+      "Jugo Maracuyá en Agua (M)",
+      7000
+    ],
+    [
+      "Jugo Maracuyá en Agua (P)",
+      6000
+    ],
+    [
+      "Jugo Maracuyá en Leche (G)",
+      10000
+    ],
+    [
+      "Jugo Maracuyá en Leche (M)",
+      8000
+    ],
+    [
+      "Jugo Maracuyá en Leche (P)",
+      7000
+    ],
+    [
+      "Jugo Mora en Agua (G)",
+      9000
+    ],
+    [
+      "Jugo Mora en Agua (M)",
+      7000
+    ],
+    [
+      "Jugo Mora en Agua (P)",
+      6000
+    ],
+    [
+      "Jugo Mora en Leche (G)",
+      10000
+    ],
+    [
+      "Jugo Mora en Leche (M)",
+      8000
+    ],
+    [
+      "Jugo Mora en Leche (P)",
+      7000
+    ]
+  ],
+  "panaderia.html": [
+    [
+      "Almojabana",
+      2500
+    ],
+    [
+      "Chicharrón",
+      4500
+    ],
+    [
+      "Combo AM - Cappuccino + Croissant",
+      10500
+    ],
+    [
+      "Combo PM - Bebida Fría + HotDog x4",
+      15500
+    ],
+    [
+      "Croissant de Chocolate",
+      7500
+    ],
+    [
+      "Croissant Jamón y Queso",
+      5000
+    ],
+    [
+      "Dedo Queso y Bocadillo",
+      5000
+    ],
+    [
+      "Dedos de Queso",
+      4500
+    ],
+    [
+      "MiniHotDogs x2",
+      4300
+    ],
+    [
+      "MiniHotDogs x4",
+      8500
+    ],
+    [
+      "MiniHotDogs x8",
+      16000
+    ],
+    [
+      "Pan Holandés",
+      7000
+    ],
+    [
+      "Panzeroti Hawaiano",
+      5000
+    ],
+    [
+      "Pastel de Pollo",
+      6000
+    ],
+    [
+      "Pastel Hawaiano",
+      6500
+    ],
+    [
+      "Rollo de Queso",
+      6000
+    ],
+    [
+      "Tartaleta de Melocotón",
+      9000
+    ]
+  ],
+  "reposteria.html": [
+    [
+      "Galleta de Chocolate",
+      6500
+    ],
+    [
+      "Galleta Mantequilla Maní",
+      6500
+    ],
+    [
+      "Galleta RedVelvet",
+      6500
+    ],
+    [
+      "Postre Maracuyá",
+      9500
+    ],
+    [
+      "Postre Mora",
+      9500
+    ],
+    [
+      "Torta Almojabana",
+      9500
+    ],
+    [
+      "Torta Amapola",
+      8500
+    ],
+    [
+      "Torta de Chocolate",
+      8500
+    ],
+    [
+      "Torta de Milo",
+      8500
+    ],
+    [
+      "Torta RedVelvet",
+      8000
+    ],
+    [
+      "Torta Zanahoria",
+      8500
+    ]
+  ],
+  "sodas-saborizadas.html": [
+    [
+      "Soda Fresa (G)",
+      12000
+    ],
+    [
+      "Soda Fresa (M)",
+      10000
+    ],
+    [
+      "Soda Fresa (P)",
+      8000
+    ],
+    [
+      "Soda Frutos Verdes (G)",
+      12000
+    ],
+    [
+      "Soda Frutos Verdes (M)",
+      10000
+    ],
+    [
+      "Soda Frutos Verdes (P)",
+      8000
+    ],
+    [
+      "Soda Maracuyá (G)",
+      12000
+    ],
+    [
+      "Soda Maracuyá (M)",
+      10000
+    ],
+    [
+      "Soda Maracuyá (P)",
+      8000
+    ]
+  ]
+}
