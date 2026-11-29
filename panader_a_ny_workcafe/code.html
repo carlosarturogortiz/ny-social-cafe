@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&amp;family=DM+Sans:wght@400;500;700&amp;family=Work+Sans:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3e2723",
+                        "accent-gold": "#c5a05a",
+                        "cream-soft": "#f4e5d3",
+                        "background-light": "#f7f7f6",
+                        "background-dark": "#1c1716",
+                    },
+                    fontFamily: {
+                        "display": ["Cinzel", "serif"],
+                        "body": ["DM Sans", "sans-serif"],
+                        "sans": ["Work Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'DM Sans', sans-serif; }
+        h1, h2, h3 { font-family: 'Cinzel', serif; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
+<div class="relative flex h-auto min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-50 w-full border-b border-primary/10 bg-background-light/80 backdrop-blur-md px-6 md:px-20 py-4 dark:border-white/10 dark:bg-background-dark/80">
+<div class="max-w-[1200px] mx-auto flex items-center justify-between">
+<div class="flex items-center gap-12">
+<div class="flex items-center gap-3 text-primary dark:text-accent-gold">
+<span class="material-symbols-outlined text-4xl">bakery_dining</span>
+<h2 class="text-xl font-bold tracking-tight font-display uppercase">NY Workcafe</h2>
+</div>
+<nav class="hidden lg:flex items-center gap-8">
+<a class="text-sm font-medium hover:text-accent-gold transition-colors" href="#">Bebidas</a>
+<a class="text-sm font-medium hover:text-accent-gold transition-colors" href="#">Repostería</a>
+<a class="text-sm font-medium text-accent-gold border-b-2 border-accent-gold" href="#">Panadería</a>
+<a class="text-sm font-medium hover:text-accent-gold transition-colors" href="#">Comunidad</a>
+</nav>
+</div>
+<div class="flex items-center gap-6">
+<div class="hidden md:flex items-center bg-primary/5 dark:bg-white/5 rounded-full px-4 py-2">
+<span class="material-symbols-outlined text-primary/60 dark:text-slate-400">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-48 placeholder:text-primary/40 dark:placeholder:text-slate-500" placeholder="Buscar pan fresco..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="relative p-2 text-primary dark:text-slate-100">
+<span class="material-symbols-outlined">shopping_bag</span>
+<span class="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent-gold text-[10px] font-bold text-white">3</span>
+</button>
+<div class="h-10 w-10 rounded-full bg-cover bg-center border-2 border-accent-gold" data-alt="User profile portrait for coffee shop member" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAe5AU42t8lEY2NoByufHoii8vRqTJvfP1UwCuM7stLFL9AIcVTmjol9IhPLjBmCC4ei1XbTuc1iMElv2DazAYeTlY8N-OliG5QQvADCOYivMqxSrvFxQtWN9SX_cFkDP1XU6OfoJu1xo69lgjbAnWXAIf2eFzODi1vRdLh0_GznLFX0BahJI_1Gvua4aAtShXljAbAqzONTFW16IbraGachc0bmR68KiJxOOq5tICt5sDDOU7X2oF21HMvKr5pkkeYRC5Wf7Sck6UV')"></div>
+</div>
+</div>
+</div>
+</header>
+<main class="max-w-[1200px] mx-auto w-full px-6 py-12">
+<!-- Hero Section / Title -->
+<div class="flex flex-col md:flex-row justify-between items-end gap-6 mb-12 border-b border-primary/10 pb-8 dark:border-white/10">
+<div class="max-w-2xl">
+<h1 class="text-4xl md:text-6xl font-display text-primary dark:text-accent-gold mb-4 leading-tight">Nuestra Panadería</h1>
+<p class="text-lg text-primary/70 dark:text-slate-400 font-body">Artesanal, cálido y recién horneado. Una tradición neoyorquina con el sabor de casa.</p>
+</div>
+<div class="flex gap-2">
+<button class="flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
+<span class="material-symbols-outlined text-sm">filter_list</span>
+<span class="text-sm font-bold uppercase tracking-wider">Filtrar</span>
+</button>
+</div>
+</div>
+<!-- Categories Scroller -->
+<div class="flex gap-4 mb-10 overflow-x-auto pb-4 no-scrollbar">
+<button class="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-accent-gold px-6 text-white text-sm font-bold uppercase tracking-widest">Todo</button>
+<button class="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary/10 dark:bg-white/5 px-6 text-primary dark:text-slate-100 text-sm font-bold uppercase tracking-widest hover:bg-primary/20 transition-colors">Salado</button>
+<button class="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary/10 dark:bg-white/5 px-6 text-primary dark:text-slate-100 text-sm font-bold uppercase tracking-widest hover:bg-primary/20 transition-colors">Dulce</button>
+<button class="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary/10 dark:bg-white/5 px-6 text-primary dark:text-slate-100 text-sm font-bold uppercase tracking-widest hover:bg-primary/20 transition-colors">Especialidades</button>
+<button class="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary/10 dark:bg-white/5 px-6 text-primary dark:text-slate-100 text-sm font-bold uppercase tracking-widest hover:bg-primary/20 transition-colors">Tradicional</button>
+</div>
+<!-- Product Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+<!-- Product 1 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Warm cheese and guava bread fingers" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB29YYhGFEt5B9Avw-uUn27gSFN32oGNFU9d6D7JWpArSbHXTC34va5D4RXA28C2VAU-hNMQC1V7ZWO993zqWt4MtrkT5QiQ3Box_DmvJrx9rEjDnA0KSX7deeE55O8H5dkE1DJHop-HfmMisBV429ZxfOsTgacF1MAhAa_uaGcThDKvMPJmvZjuim3NcoKuObHuaQh2Ja00nGG3Z3lA7vOgyPFcQuTcwOVgnTfJksBOk6v99ZWX2orujX-7RmJ-1FUGRvsKjBqvsLR')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-primary/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Artesanal</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Dedo Queso y Bocadillo</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$4.500</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">add_shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 2 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Traditional cheese filled bread fingers" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCXZt06elYnLoVa1Q8710odPuLBfnY7c-V8YHCzSIB3X7j86CfncLfVxuPvdq9AQdJMvOzSmJujyEVwFtIqfxkwK6wMVo5MuoR1XXjUU2bR3cQxR4zlsvzl-5TvoVVqY275_1sYd2dgPyD3oRlbylveonkBxJf7Na3oIagMdxCwv7X43q1lrKCH3WTyNa52jXwJpNZiPPv0KxCsEuFzILupxDG8amY7tJ_29QSt1qPRQr3cGA_5UkmDPqzgwDzsz2p2lXCZA5qqcbuB')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-accent-gold/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Recién Horneado</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Dedos de Queso</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$4.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 3 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Classic butter croissant" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDYwB-5BQGzCN214G_9-uHaB-Ozl_yf4emu0SXUKkxadxd-kyMMFD4waM-zdNdcgCzl3UgF6UVoVvw2yM5jzxtMBBky3VwS7myAuZjybYCGcrUQ6wdJcsaTCL6Zlfoz-2hEz__KsYzGjsBhxzzitzRMWJamCgLovPt3eOpQQwTwmGWXG3BZQZiXM8AtpLrTI0ax3soSfl8ta4LQ_fPkb_XlwPpt0RNJigxZmdBjJXEc-3Np_FTuu-Qk-FUPEt6MVSQh3divCtiQTQz-')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-primary/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Clásico</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Croissant Regular</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$4.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 4 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Ham and cheese stuffed croissant" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCXyWrjF8CDYD79yGCarIEX1BdYbUfAt9Raw7VI-VkGsRen5dE6AlaBFy-L-r4WklEKYSWN6XtLkzSPt9KXoyQq1MOjY5ZibddhuI1ZcEgrKsr_cOB0yB-S9ckaD2LiKBwHsojA1LaLrgaStCBqOq80Cu9XjyoLAPAvdmbmYaUggKV5MaXQsSH7twtODuVO0VA3ljpmuR2paHLPwpFd7-QtQn2ulNyPzB9y4WI4h4fOYI3WjsYrJbPfkHCBUToJ75NSaWJuXlKuUU_T')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-accent-gold/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Favorito</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Croissant Jamón y Queso</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$5.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 5 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Crispy chicken puff pastry" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBJ9WMR-YTcTuVu6I8GB_FBBzXeHjGvlk8XK5H1OwIDG50zKyr1tNixwESdVJTEta93QXnE4qBFalDb-ebc1S8dwjvjNT-LwnlQbjQfABszXX7jlNXoDBjpmtQ6kTLINL3ht6VX6_fUIBMeidRnmqCfSMouafLbRGdeYUqFJDHYMcFB5tTOlqKXtwzbjDtpLnLHmRKuqcRIrj_PqtAthqRMJPKPQHW3ZfxeGscBVaHS2-slHBUuTEDlpLk2ErHXmMpL33QpvdQnFQL2')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-primary/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Especial</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Pastel de Pollo</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$6.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 6 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Mini hot dogs in soft pastry 4 units" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBFZLEa07uvNCjVF5hdqZXDcm87clcbDqKS0lA44bD7E5qhZtjfEYReIaHa9S44_h2K792PV4dbg-6CO6f6TL-bzpP4IhH58idASHOKnUpKy5dQZihiHQCCd05lXFdtgvFxDzbxRaIjhzWA9_yiNU75vrfVqDwUy6zpWQTvJYDIuR_gynMrK_3pvQozu-AvQ6XpfnNkbunzIEgWRHwxXGTO8-zR26xAslO1Lng0yPPO3ZGtDBMeorZN805LpkRcYsWkHwo1t0g4ua_m')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-accent-gold/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Para Compartir</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">MiniHotDogs x4</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$8.500</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 7 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Mini hot dogs in soft pastry 8 units" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCXeo2ang3UGOH1Lwl7O43KhUWmY7tb0PiDw6eH5dmOhIZGKNDXgErHZju0Uy5KM0IWX8kItTbmscctYE7AkAk-Nfrz2BYyTh1CtLZ1ddRf_yAJTPoMi20S6KOk-wep8YU0SbMkme87tCOQk1Y9QAg6sndfTDgTrkY6Y4DN-0s1en1aceH_V9P7ybXT1RWqhJ7pZh5yXrQTQlshW-SqdisyFX_qeqrIMtu9ZI5UVM4Udg46pNQ9hYGxb_t0YRkUyUtkZa2ZKRjz80fp')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-primary/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Familiar</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">MiniHotDogs x8</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$16.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 8 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Crispy pork skin bread" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAwqlClWLF-92-wcSC-uzpls8cuSGeKC9intrk6fgZmBiJaL3YawZ3t3lI7liLNlUHUZGvZTr20ZO3F_uJ2TViHKRfHhboo-Qqh0Daa3yRXgdtx5opQtmlvW8qCj5HO-TXPc7PMMavyoZCkx_us9ls1NfT41SsmdwF0IFM3Rd-IfMxe25BuWqwsIDOvXPcNh-ZLIsK5KVnkBRtcKiQCT2sSitGsMM4SA_6B6WhjKnFpnxwVCIfvRBRMZu9AmpS9aYnHrtWi32XClogs')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-accent-gold/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Crujiente</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Chicharrón</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$4.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 9 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Hawaiian sweet and salty puff pastry" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAOHQrSjWWmKrxfCV4aaEWqBqtoauVIyUyv-e1ByMPjpKRaFZZ7M8RcT4DQ84fDNfAtOG7jPWvn1M0fg_opgncw95JYhb1hs9Hq-7V-02pz33QX363BVw5xVGmhIPQFtR95Mc4vD3-61jZajUYHV1NDzFgJtrRFjL5G9eHTppNC2TMWUwql6A1afnq2w3HMVwsiTdNP1G9zPMzh6fvrhTYnB4Ag3elb7J09C9KPxSSzWGholodaFkJ7f7sZgrmZ_CS8-iXep1a2IqQW')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-primary/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Tropical</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Pastel Hawayano</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$4.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 10 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Dutch style crusty artisan bread" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBUuOpvcjk-eq3qFKEvY9BiG-8YEugtmLpU1Ldtl3NEHCWK2_rB-VsDQzz59WbAUqYZuJqVUYL0VYkicw3BikWSQZrr7cESUWWwyoEsWrA90dMXtSULLNzF8xgm8h0tD5HrPSz_KERQqvWVYrnvnd3k9ktgZCtIXA4unIGA_vXvwQNJN0uspacrex1vHhtfN7Nn5Gh9uB-nJBcId86NL5W7MiE_tTj6sDXErTsG18LWf1idQ-yoUvsiyw42HyOHJ42CWAH7zYbwwxAM')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-accent-gold/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Premium</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Pan Holandés</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$6.300</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 11 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Soft traditional almojabana cheese bread" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBIU8CQrkji3WPhMcDHp85EXR9Ye9a-32-2VUXXsVAG2c0t61u3qrkIWEKqp-jL28oSjIKoXOVYi5u0bvERGbYxFiYpOUvLRH_0wNU3XcBm2qPr5lJejPSfh4HB4pkEQf6a7nk4nG97l3E1lAcsnxUhmxMixIIVQEhrVfVWawOMDkLLvTSQHP7q3F5yYtxTrHtYoPURKq8SYjQALRU8EX_7_dAj-AvjHvwG9n6TnevBKWT6ITMA49J9ByN131mt6aRqJ2EghmoKeiY_')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-primary/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Tradicional</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Almojabana</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$2.500</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 12 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Deep fried hawaiian panzerotti" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCDUMrZZ1UA8dQUultT2Uxyt10-ktodeaCDYdy3TrHrmG8PEs05MUrSzfHMJ7oLxYiSay22dCk3QDit6wiPX0X-BPNP3lmUrnxTXga-SsFqUlAQ1Iri3rdgB6i28fhuF9xGot7f2tHk-9jetGUMjLrLj0EXCjcJu9Bekf6HZUXYfe0t4TpXxDUOk6XXxPLA7WCJVAF0G7lA8SouqBKhfAMbMcC8rnpSFATrpbw7eKE-dSrw4st1A4EKZfhxs_uzP5UJXywLe1-KANt7')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-accent-gold/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Especialidad</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Panzeroti Hawaiano</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$5.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+<!-- Product 13 -->
+<div class="group flex flex-col bg-white dark:bg-background-dark/40 border border-primary/5 dark:border-white/5 rounded-xl overflow-hidden hover:shadow-2xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Deep fried chicken panzerotti" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuA7WIiQmwOQLQS_uzJfAcIs5ho7YxsCD9ECLPSbpszJ3zWsIhlkmLU_p-Dsss5Tep_DDvkuoCPppteGT3xp_5DBxOkokb-SgIFOuPPj0LW8NvsHaGphSjXL6FKP10oVX27EuJEY9YaXrnXsGs4hx4GV2cdr7Mqu7FQMEXkM0vDdRN5KsI3Ufrn7SWIuTcgKgVbQAbLKFPRxhtmhdXOGD8Twx8KEd30dIwP0a7wdE-j24GFVgKF1f_bVboARkpexnPQJIuZ7PyX8sMbk')"></div>
+<div class="absolute top-4 left-4">
+<span class="bg-primary/90 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full backdrop-blur-sm">Pollo &amp; Queso</span>
+</div>
+</div>
+<div class="p-6 flex flex-col grow">
+<h3 class="text-xl font-display text-primary dark:text-accent-gold mb-1">Panzeroti Pollo</h3>
+<p class="text-accent-gold font-bold text-lg mb-4">$6.000</p>
+<button class="mt-auto w-full bg-primary text-white py-3 rounded-lg font-bold uppercase tracking-wider text-xs hover:bg-accent-gold transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">shopping_cart</span> Order
+                    </button>
+</div>
+</div>
+</div>
+<!-- Footer / Order Info -->
+<div class="mt-20 p-10 bg-primary rounded-xl text-cream-soft flex flex-col md:flex-row items-center justify-between gap-8">
+<div class="text-center md:text-left">
+<h2 class="text-3xl font-display mb-2">¿Listo para ordenar?</h2>
+<p class="text-cream-soft/70">Visítanos o pide a domicilio para disfrutar de la experiencia NY Workcafe.</p>
+</div>
+<div class="flex flex-wrap justify-center gap-4">
+<button class="px-8 py-4 bg-accent-gold text-primary font-bold uppercase tracking-widest rounded-full hover:bg-white transition-all shadow-xl">Hacer Pedido</button>
+<button class="px-8 py-4 border border-cream-soft text-cream-soft font-bold uppercase tracking-widest rounded-full hover:bg-cream-soft hover:text-primary transition-all">Ver Ubicaciones</button>
+</div>
+</div>
+</main>
+<footer class="bg-primary/5 dark:bg-white/5 py-12 px-20 border-t border-primary/10 dark:border-white/10">
+<div class="max-w-[1200px] mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+<div class="flex items-center gap-3 text-primary dark:text-accent-gold opacity-50">
+<span class="material-symbols-outlined text-2xl">bakery_dining</span>
+<h2 class="text-sm font-bold tracking-tight font-display uppercase">NY Workcafe</h2>
+</div>
+<div class="flex gap-8 text-primary/60 dark:text-slate-500 text-xs font-bold uppercase tracking-widest">
+<a class="hover:text-accent-gold" href="#">Privacidad</a>
+<a class="hover:text-accent-gold" href="#">Términos</a>
+<a class="hover:text-accent-gold" href="#">Contacto</a>
+</div>
+<div class="text-primary/40 dark:text-slate-600 text-[10px] font-body">
+                © 2024 NY Workcafe Premium Bakery &amp; Coffee.
+            </div>
+</div>
+</footer>
+</div>
+</body></html>

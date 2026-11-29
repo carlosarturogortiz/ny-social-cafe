@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="assets/img/logo.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repostería | NY Workcafe, Manizales — Tortas, Postres & Galletas Artesanales</title>
+  <meta name="description" content="Repostería artesanal en NY Workcafe: Torta RedVelvet, Torta Zanahoria, Postre Maracuyá, Galletas de Chocolate y mucho más. Postres hechos con amor. Desde $6.500 COP.">
+  <link rel="canonical" href="https://nyworkcafe.com/reposteria.html">
+  <meta property="og:title" content="Repostería | NY Workcafe">
+  <meta property="og:url" content="https://nyworkcafe.com/reposteria.html">
+  <meta property="og:description" content="Repostería artesanal en NY Workcafe Manizales: Torta RedVelvet, Torta Zanahoria, Postre Maracuyá, Galletas de Chocolate y más. Desde $6.500 COP.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .dessert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; }
+    .dessert-card {
+      background: var(--color-white);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(75,46,43,0.07);
+      transition: var(--transition);
+      display: flex; flex-direction: column;
+    }
+    .dessert-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-4px); border-color: rgba(197,160,90,0.4); }
+    .dessert-img {
+      height: 160px;
+      background: linear-gradient(to bottom right, var(--color-cream) 0%, #e8d4ba 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3.5rem;
+    }
+    .dessert-body { padding: 1.25rem; flex: 1; display: flex; flex-direction: column; }
+    .dessert-body h3 { font-size: 0.95rem; font-weight: 700; color: var(--color-primary); margin-bottom: auto; padding-bottom: 0.75rem; }
+    .dessert-price { font-family: var(--font-display); font-size: 1.2rem; color: var(--color-gold); }
+
+    .category-section { margin-bottom: 3.5rem; }
+    .category-label {
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .category-label h2 { font-size: 1.4rem; color: var(--color-primary); }
+    .category-label::after { content: ''; flex: 1; height: 1px; background: rgba(197,160,90,0.3); }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+  <main>
+    <div class="page-hero">
+      <div class="page-hero-bg" style="background-image:url('assets/img/reposteria-hero.webp')"></div>
+      <div class="page-hero-overlay"></div>
+      <div class="page-hero-content">
+        <div class="container">
+          <span class="badge badge-gold" style="margin-bottom:1rem">Menú · Repostería</span>
+          <h1>Tortas & Postres</h1>
+          <p>"Dulce arte hecho con pasión y los mejores ingredientes"</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="section-pad">
+      <div class="container" style="max-width:1100px">
+
+        <!-- TORTAS -->
+        <div class="category-section">
+          <div class="category-label reveal">
+            <h2>🎂 Tortas</h2>
+          </div>
+          <div class="dessert-grid">
+            <div class="dessert-card reveal">
+              <div class="dessert-img">❤️</div>
+              <div class="dessert-body">
+                <h3>Torta RedVelvet</h3>
+                <div class="dessert-price">$8.000</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Torta RedVelvet',8000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal delay-1">
+              <div class="dessert-img">🥕</div>
+              <div class="dessert-body">
+                <h3>Torta Zanahoria</h3>
+                <div class="dessert-price">$8.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Torta Zanahoria',8500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal delay-2">
+              <div class="dessert-img">🌸</div>
+              <div class="dessert-body">
+                <h3>Torta Amapola</h3>
+                <div class="dessert-price">$8.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Torta Amapola',8500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal delay-3">
+              <div class="dessert-img">🍫</div>
+              <div class="dessert-body">
+                <h3>Torta de Chocolate</h3>
+                <div class="dessert-price">$8.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Torta de Chocolate',8500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal">
+              <div class="dessert-img">🧉</div>
+              <div class="dessert-body">
+                <h3>Torta de Milo</h3>
+                <div class="dessert-price">$8.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Torta de Milo',8500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal delay-1">
+              <div class="dessert-img">🫧</div>
+              <div class="dessert-body">
+                <h3>Torta Almojabana</h3>
+                <div class="dessert-price">$9.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Torta Almojabana',9500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- POSTRES -->
+        <div class="category-section">
+          <div class="category-label reveal">
+            <h2>🍮 Postres</h2>
+          </div>
+          <div class="dessert-grid">
+            <div class="dessert-card reveal">
+              <div class="dessert-img">🌺</div>
+              <div class="dessert-body">
+                <h3>Postre Maracuyá</h3>
+                <div class="dessert-price">$9.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Postre Maracuyá',9500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal delay-1">
+              <div class="dessert-img">🫐</div>
+              <div class="dessert-body">
+                <h3>Postre Mora</h3>
+                <div class="dessert-price">$9.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Postre Mora',9500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GALLETAS -->
+        <div class="category-section">
+          <div class="category-label reveal">
+            <h2>🍪 Galletas</h2>
+          </div>
+          <div class="dessert-grid">
+            <div class="dessert-card reveal">
+              <div class="dessert-img">🍫</div>
+              <div class="dessert-body">
+                <h3>Galleta de Chocolate</h3>
+                <div class="dessert-price">$6.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Galleta de Chocolate',6500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal delay-1">
+              <div class="dessert-img">🥜</div>
+              <div class="dessert-body">
+                <h3>Galleta Mantequilla Maní</h3>
+                <div class="dessert-price">$6.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Galleta Mantequilla Maní',6500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+            <div class="dessert-card reveal delay-2">
+              <div class="dessert-img">❤️</div>
+              <div class="dessert-body">
+                <h3>Galleta RedVelvet</h3>
+                <div class="dessert-price">$6.500</div>
+                <button class="btn-add-cart" onclick="NYWCart.add('Galleta RedVelvet',6500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTE -->
+        <div class="reveal" style="background:rgba(197,160,90,0.08);border-radius:var(--radius-md);padding:1.5rem;border-left:4px solid var(--color-gold);margin-bottom:2rem">
+          <div style="display:flex;gap:0.75rem;align-items:flex-start">
+            <span class="material-symbols-outlined" style="color:var(--color-gold)">cake</span>
+            <div>
+              <strong style="font-size:0.9rem">¿Necesitas una torta personalizada?</strong>
+              <p style="font-size:0.85rem;color:rgba(75,46,43,0.7);margin-top:0.3rem">Hacemos tortas y postres para eventos por encargo. Escríbenos con al menos 48 horas de anticipación.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal" style="text-align:center;padding:1.5rem 0">
+          <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20repostería" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
+            <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="footer-placeholder"></div>
+  <script src="assets/js/components.js"></script>
+  <script>
+    document.getElementById('header-placeholder').innerHTML = NYW.header();
+    document.getElementById('footer-placeholder').innerHTML = NYW.footer();
+    if (typeof NYWCart !== 'undefined') NYWCart.render();
+    document.head.insertAdjacentHTML('beforeend', NYW.schemaScript());
+  </script>
+  <script src="assets/js/cart.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/exit-popup.js"></script>
+</body>
+</html>

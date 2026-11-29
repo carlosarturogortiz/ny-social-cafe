@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NY Workcafe - Bebidas Frías</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&amp;family=DM+Sans:wght@400;500;700&amp;family=Work+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3e2723",
+                        "accent-gold": "#c5a05a",
+                        "cream-soft": "#f4e5d3",
+                        "background-light": "#fdfaf8",
+                        "background-dark": "#1c1716",
+                    },
+                    fontFamily: {
+                        "display": ["Cinzel", "serif"],
+                        "body": ["DM Sans", "sans-serif"],
+                        "sans": ["Work Sans", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "1rem",
+                        "lg": "2rem",
+                        "xl": "3rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .dark .glass-effect {
+            background: rgba(28, 23, 22, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-body text-slate-900 dark:text-slate-100 min-h-screen">
+<div class="flex h-screen overflow-hidden">
+<!-- Sidebar Navigation -->
+<aside class="w-72 flex-shrink-0 border-r border-primary/10 bg-background-light dark:bg-background-dark hidden lg:flex flex-col">
+<div class="p-8 flex items-center gap-3">
+<div class="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-accent-gold">
+<span class="material-symbols-outlined">coffee</span>
+</div>
+<div>
+<h1 class="font-display font-bold text-lg leading-none tracking-wider text-primary">NY WORKCAFE</h1>
+<p class="text-[10px] uppercase tracking-[0.2em] text-accent-gold font-bold">Premium Coffee Shop</p>
+</div>
+</div>
+<nav class="flex-1 px-4 py-4 space-y-2">
+<a class="flex items-center gap-4 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-primary/5 rounded-xl transition-colors" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-medium">Inicio</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 bg-primary text-cream-soft rounded-xl transition-colors shadow-lg shadow-primary/20" href="#">
+<span class="material-symbols-outlined">coffee</span>
+<span class="font-medium">Menú</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-primary/5 rounded-xl transition-colors" href="#">
+<span class="material-symbols-outlined">receipt_long</span>
+<span class="font-medium">Pedidos</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-primary/5 rounded-xl transition-colors" href="#">
+<span class="material-symbols-outlined">favorite</span>
+<span class="font-medium">Favoritos</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-primary/5 rounded-xl transition-colors" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-medium">Perfil</span>
+</a>
+</nav>
+<div class="p-6 border-t border-primary/10">
+<div class="flex items-center gap-3 bg-cream-soft/30 dark:bg-primary/10 p-4 rounded-2xl border border-accent-gold/20">
+<img class="w-10 h-10 rounded-full object-cover border-2 border-accent-gold" data-alt="Profile picture of a professional barista" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZxKfoyXZpzRVX6yscCn1u3FDqhpjjkW9Mh7dBd6LbYGQyiROKnxJDfPUOa5yUuK7pa5ife1-8clSQGTya06EJsgrKONUmyTzFSxpYr7i9mLzPeBk7jmCWhBQNoN9pu_7TFcOzPpFhRb08vhfR1deJWQh9TKQDJn-HTQUyKz90l3lAr2YeGST-usV0uYYsDD0UNMjEl10nNfE6gj-xozUm1KM2aZPC10xVIHbpXKVvwwLBI9w52HMhtSyKC1kmyN4B7vzsR34udKWx"/>
+<div>
+<p class="text-sm font-bold text-primary dark:text-accent-gold">Alex Morgan</p>
+<p class="text-[10px] text-slate-500">Gold Member</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col overflow-y-auto">
+<!-- Header -->
+<header class="h-20 flex items-center justify-between px-8 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md sticky top-0 z-30">
+<div class="flex-1 max-w-md relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">search</span>
+<input class="w-full bg-slate-100 dark:bg-primary/10 border-none rounded-full py-2.5 pl-12 pr-4 focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-slate-400" placeholder="Buscar tu bebida favorita..." type="text"/>
+</div>
+<div class="flex items-center gap-6">
+<button class="relative p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-primary/20 rounded-full transition-colors">
+<span class="material-symbols-outlined">shopping_cart</span>
+<span class="absolute top-1 right-1 w-4 h-4 bg-accent-gold text-white text-[10px] flex items-center justify-center rounded-full font-bold">3</span>
+</button>
+<button class="p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-primary/20 rounded-full transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-accent-gold cursor-pointer">
+<img class="w-full h-full object-cover" data-alt="User avatar icon placeholder" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWRqL9pL-tD5DE8koFrzqbQgVd_w0sL0PvXRt4oznQWgdw6U9k8whRxlO3UtwzX91onTewn-U6i-xYp3yvM0dn0S-PXRknWn9jeKy_Y7lTOAg9-fwzNe-yaA_FIVLqXz2LEieA19dquxMFGw4burqJLZJt-6xxAkJKKIFkk7O_epGDhIeDMc2QyaoIRAD-G3wP7TGrHoEdgpnCXzD45nSrrhqndlUKWrXNtuhxmC2LTC4OpbE5Jc47IpyDzHiO6A3EwCaWbu8dNLHj"/>
+</div>
+</div>
+</header>
+<!-- Hero Section -->
+<div class="px-8 pt-4 pb-8">
+<div class="relative h-[320px] rounded-xl overflow-hidden shadow-2xl group">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="Refreshing iced coffee with condensation and coffee beans" style="background-image: linear-gradient(to right, rgba(62, 39, 35, 0.9), rgba(62, 39, 35, 0.2)), url('https://lh3.googleusercontent.com/aida-public/AB6AXuCMJXOcNJLRS1QmEPAmcFLTE7aMg7JcCMjISKxVyDfqW7OJIJ47cO6ARrHtWYAL62sHfzKgs-aigkxzv4brMMtUSl6viPyIcHOwlymDmzGqZozX2Q7IU2lWkpD6xv1dNoW9_z35DvlShk8VNGgTgZMof9nWhfCWSDth2zVfjfY2XE__DGVVHS0NzU3Rk0Qx3D7O5V0G_krJnTYm9Q9QLGKluxJG2iD7c642sTsrUkegada77hZmivPK5t7rrrXsPk8bak6ffLmhNvNy');">
+</div>
+<div class="relative h-full flex flex-col justify-center px-12 max-w-2xl">
+<span class="inline-block px-3 py-1 bg-accent-gold/20 text-accent-gold rounded-full text-xs font-bold tracking-widest uppercase mb-4 border border-accent-gold/30">
+                            Edición Especial
+                        </span>
+<h2 class="font-display text-5xl text-white mb-4 leading-tight">Bebidas Frías</h2>
+<p class="text-cream-soft/80 text-lg mb-8 leading-relaxed">
+                            Sofisticación refrescante para el profesional moderno. Experimenta nuestra colección exclusiva de Cold Brew y bebidas de especialidad heladas.
+                        </p>
+<div class="flex gap-4">
+<button class="bg-accent-gold hover:bg-accent-gold/90 text-primary font-bold px-8 py-3 rounded-full transition-all transform hover:scale-105 shadow-lg">
+                                Explorar Menú
+                            </button>
+<button class="glass-effect text-white font-bold px-8 py-3 rounded-full hover:bg-white/10 transition-all border border-white/30">
+                                Ver Favoritos
+                            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Menu Grid -->
+<section class="px-8 pb-12">
+<div class="flex items-center justify-between mb-8">
+<h3 class="font-display text-2xl text-primary dark:text-accent-gold">Nuestra Selección Especial</h3>
+<div class="flex gap-2">
+<button class="p-2 border border-primary/10 rounded-lg hover:bg-primary/5 text-primary dark:text-accent-gold"><span class="material-symbols-outlined">filter_list</span></button>
+<button class="p-2 border border-primary/10 rounded-lg hover:bg-primary/5 text-primary dark:text-accent-gold"><span class="material-symbols-outlined">grid_view</span></button>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+<!-- Product Card 1 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Creamy Shaken Espresso with dense foam" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnnNav35oIIEqZ307RbNJc2Q_3KohS50wiU6q4XR6ECP_2XnG_4wFoRnfaehtYgVG5qnxqSOR4Ke3KpdL1-cld99YDFUupNfcKRDcc2-mU_aGv_TJR3c5bqxDDt3cBGg4jZmv2lQ2JYwsmDrgNLtNPUHMEvmwc3bCsC2c8aOxCn819jDbg14WOo__BPDaty_kO9sqzLiuhg_95gjeH5t_XT3O4SS9wX9kub2_qzuJacxHvjGPpO_p64QoDgxfxo3w4a464JGs5EkGM"/>
+<button class="absolute top-3 right-3 p-2 glass-effect rounded-full text-primary hover:text-red-500 transition-colors">
+<span class="material-symbols-outlined">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Shaken Espresso</h4>
+<div class="space-y-1 mb-6">
+<div class="flex justify-between text-xs text-slate-500 font-medium">
+<span>Pequeño</span>
+<span class="text-accent-gold">$4.50</span>
+</div>
+<div class="flex justify-between text-xs text-slate-500 font-medium">
+<span>Mediano</span>
+<span class="text-accent-gold">$5.20</span>
+</div>
+<div class="flex justify-between text-xs text-slate-500 font-medium">
+<span>Grande</span>
+<span class="text-accent-gold">$5.80</span>
+</div>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 2 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Traditional iced coffee with milk" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIaGzzK0HT2RW6EL-3nB-Uu5lr5QiHwDhWOVddNBV_RIZzqjBVPNoWTsBFCgwPCxwXvvDD3GWwNI1IxHMRCFSTqDnOv1cWmZL_OFYs1Gl9EVEwfb-YS0xKBLqA7XbvXdU6BU_kxlxJwtUIUFBGSFTxEuHvsrtXp5NBVXVBXR338pZjF5i12B8DIFi5YV32XgDIraLeWmNTmaGVn5UQhDyKmGNCtjWJ2yl4nWhVLP0rPI6rzKQvSofoyl6c7RvfWfs5l7UxDzUKg27v"/>
+<button class="absolute top-3 right-3 p-2 glass-effect rounded-full text-primary hover:text-red-500 transition-colors">
+<span class="material-symbols-outlined">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Café con Leche Frío</h4>
+<div class="space-y-1 mb-6">
+<div class="flex justify-between text-xs text-slate-500 font-medium"><span>P: $4.00</span> <span>M: $4.70</span> <span>G: $5.30</span></div>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 3 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Cold cappuccino with silky froth" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQiO3cTpf78PA2u7_gklF59a1UoNuhvgPWXsfpYhzfz11aPMwSWY5bIgiwr1JbNYRz6C6nm1T_v3OwmJJoy_LNcv9_nBXZ3n92bP0PZckIhhl8PPlYBMo0CulinCXlatpQakipWVaaVmuB9RVWpXg44qBJKePUxKSr76_fzC_Av9221pZdIxBxY_kva7AXannqYz6vXml8mjKTz9HlZf96yLqdH7h_7Hp8i04w6syzmhBeeXnVuOvSkdLAwtpPomQyDnhFsRYp_fRH"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Cappuccino Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $4.80</span> <span>M: $5.50</span> <span>G: $6.10</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 4 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Iced mocha coffee with chocolate swirls" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEYK4aszLGOWCFJcqUiaap6b3hNAAloMSB1BczKW9be3eazOIdYRD4wVeETXUSLbUAUBVRDtGl_MZPSmk4LUcPthbVEqFnj0k-e9W7MIT45Zz3UfAGPSyUNY20Siga_NU89EGbBPj_eG6LWfBw3Oq5mdy9ZJexQioWq5-DnUbP-o5ZcEvMBtWfQjj-7lridYeYSG8XQweW4LuDg-o3mftNZHtQLT2GbvC6UNyNVCA6AvqdhEBs3FAvEpeq9lIpig9HRpkHZA4Pq1G9"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Mocaccino Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $5.20</span> <span>M: $5.90</span> <span>G: $6.50</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 5 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Classic iced latte with layered milk" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTgXui8bF_511cdzwOfwiflx2F5dndPXzsGfGzJzL_f54RTS1BdqMufABv8TGalAPCcwA0RioZB1KzbBNT5_h2rUfnvPmh9kinAv6ibso8qCK6QZB4OYNsWgNN69eKdydAhpVryujMhubCJGw7m_BMyu3sA5ef0b8FJVYWXj7TSK_NcCD55dU9LTtD5UWjC9aoUmuFe2H2hHHFjR-VPqH-LS-KSxZ4C94w7mu7yV3jfLJmCvwVU6oiQX3_0SAVBP3bqLleDh2MZrGN"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Latte Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $4.80</span> <span>M: $5.50</span> <span>G: $6.10</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 6 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Dark iced americano with ice cubes" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA6K707VtwYS0_l5ufnyVPESxkL8DWAS6YMOfdNJx_IcvNCDK1yTLKLciU-wV5Ot0b7kPE6CHbNLGXv2_Dd3Js3tKCOjIXppkHQoWs4hCpt26m7OJzUQxEGt14x_xHSOzznedXqkSecJ3jDn0KUkphO6exe5CkrtoT5jMpKc-qL20yS-VLwA_Nl7AyqDhvgJR6Vsz0iW7XiRYUhZUvkhAIhfLV-k6M224j0tswPe1FWhYhksXbLgYNi8mMxw6_bdW2hzwoK8rFjLgwo"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Americano / Tinto Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $3.50</span> <span>M: $4.00</span> <span>G: $4.50</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 7 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Layered macchiato with caramel and ice" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDv23s_F4Qly6rYGalm8o_C07-9K_GYc4ucxIB6fdhQr0DK1lHOc-emGFBzsf4MXJJkn6nJjRf4EK2uub6vtsPey-gLr5C1ImYyTkVmmfOb16GjgfWGokLbybxzyV6-YP4w9S12XJsDYE9vCe-h96YgJbG9nbGiFLqSNK9JJwK-x3iVjwzmXTv5di6cQ2OBv3rFsJTT3CzyGZ4-bPXTOi8206ljJClYvjMH63KQST6QlBvc7eKuQFXcLzPWEaK5M94gqihjt_Idmd7T"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Macchiato Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $4.50</span> <span>M: $5.20</span> <span>G: $5.80</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 8 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Bright green iced matcha tea" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCxXw0571VOFe80AVrjdmZHl6A096nDYSq3bcVXjRDipTkayhwX6Fj2p_6uiqOIPGpLapn7NG-nlrapIjofuGKf1l6Vw_PwFidGdAGjf6dNydCAmDdcw9G7wbSafoeydlZ9wnVqYTmkpYLnm9pDhZFoDEpqKYMUYw6uyRvM-evSi0vnXiPqRGk_zNBY9MRITPFiET7WGi3Lk6i78eOMLTvI3kSGgOgVJz93T_A_KfWeyE85akFp_Gqpt0XykcniyWKgpX55R7DVrNpv"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Té Matcha Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $5.00</span> <span>M: $5.70</span> <span>G: $6.30</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 9 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Creamy matcha latte with ice" src="https://lh3.googleusercontent.com/aida-public/AB6AXuABt_KYNYfd8ZBF-OhkHY8QGoXo3R1uZdmE2wv_p7Qo6NO1EH-7eQ-0i_cQSIWIARuyRkI3nwcgCyqvqHjRkg2zW7yLloSn76oJ7RkxUM3voLBUjTzqQQHlNy3dhgLBHhBlhlGKpAnAAseIeQKZHhj3q_aurPEqcMLoTMLJpxSkku0vku4qLCauDdM_Vv1lKVeUq8AEMG7dKJI5o_U7s8zKq8QHzU4hVUSM1vtj-BY4D8ROvvSQMP_udbeECdrg31zV5HQZ1j_70dfm"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Té Matcha Latte Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $5.50</span> <span>M: $6.20</span> <span>G: $6.80</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 10 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Rich iced Milo chocolate drink" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsH-S8B9RH1JT_CbVro9b1HW0Tl9o7pAPngK3RcsyM60nlPgGm66Q518nY5eYc3XGHLyaGvvJeziti9qDJQG_kuUSujp8Cfu4kjnaILYyWD3ulx-EmyUDASEaVnXPa2h4h1aIGMhK6jJZiwSpEIVS3sRLrF79i9aePnwc6Ses47eQw5s4GgzPC3hSsKwmiVcjYqLGE_LcOHEHHO5sumo4I53J6iT09mM4RzrcLk6voeKcnNRF_UfqdzkvK60RUXqYR3z_8qJQyMJVd"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Milo Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $3.80</span> <span>M: $4.50</span> <span>G: $5.00</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 11 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Iced Milo with thick cold foam" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC2YohcNzqN26oF02N1dZw7mS3M5099RWpcL-v3u1_VzBHf5Um72wjDLgaQyfAbW8Qzg9Bd7IVeWFiqPRNZgmfcCWfxpBNsfKoVRiDBOefKBVGTH7BHy_cBRDXYFtd2b0NM_s6O2_Hv8sKRR7Uj6PCC0RqrPIwftHbaAfpsDhj79oxVr2hDRJAUVtYbZZni3KbGTOannEULSqG22yjMNyGu3892HNKvwVfMNhbvdN_7X3nb2QyhKUKxQy8RnW42aIWGTySYA1cCYEig"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Milo con Espuma Fría</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $4.20</span> <span>M: $4.90</span> <span>G: $5.40</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 12 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Blended frozen coffee frappé with cream" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDE83oBt7IHdscNELi6Hc7p5XC_Fan64WE1HOoDJRxl7R-gcUO7Iorj3TPjnUAp7fZe-jcOE8xSCJqi07k4WOvHhYNIkkxA13wjcicIzOJPRr-1F5x9tVJK8x_t7ejWYVB4ZGP084KrI5R1AI5bZS3PVj4P-wYUigGuNeT5gC8Ine5au-q5vqVwlStaG8g6PooJfxXCU4s7uZkBoel_8obg1gY_G3q1N06MVvIEWyhUnktWSdos5PGhIX1WOIN1fEKReTgjB8UUNz4b"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Frappé de Café</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $5.80</span> <span>M: $6.50</span> <span>G: $7.10</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 13 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Spiced iced chai latte with cream" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD7HLlJYahK3FKwH6fA0Kmqr7VX4MhsGUx9-fLkenTbANh0s5KmThSvWJz_fVhs9Ckm_AHqOmxsqGXwNFvC_t0FfPdOoisIBPGp1En2txk0TgX2eDBOfxc-oZfXqaCcnSAvDgsVK9_-06i6NTTnTXx2JIYyct4SOTVIk0MaeWWlqWq8ncSRR_jAsRjGzh2ZEw6jNtax4-moVA2W9JQM3DvirKIXLGxZGdSqk_XikwCXK7VG8uX1QyoZfc1Nn1vT5Kd_sMgZAbBFWvUM"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Té Chai Latte Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $5.50</span> <span>M: $6.20</span> <span>G: $6.80</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+<!-- Product Card 14 -->
+<div class="bg-white dark:bg-primary/10 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-primary/5 group">
+<div class="h-56 overflow-hidden relative">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Refreshing spiced iced chai tea" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCc8PRojpYEZBM4-7UGj8zPadRaSH6IZiaa21-Q6NxrjPmugdpC-RHA3GujnHMIPkItBt5arJd4adAteJ7xQbRbfH6cBGp2QLTbCs0hUEafGsAjIbbFNEKlGyEt8AttYS2sflT4S-Fk2EfONKaz2mFPl1TOx7ge-4jJCHjefy6W9kRuTVr-_it4QRvxH2DewjzrHtMPPXyW__3rLl3y2nnubbih25hN1hQzSXFshhlfXzcGUW_5WeXtCiBtSBH2JuYw-cPMdf544fbE"/>
+</div>
+<div class="p-6">
+<h4 class="font-display font-bold text-lg mb-2 text-primary dark:text-cream-soft">Té Chai Frío</h4>
+<div class="space-y-1 mb-6 text-xs text-slate-500 font-medium flex justify-between">
+<span>P: $5.00</span> <span>M: $5.70</span> <span>G: $6.30</span>
+</div>
+<button class="w-full py-3 bg-primary hover:bg-primary/90 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-sm">add</span> Add to Order
+                            </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="mt-auto px-8 py-10 bg-primary text-cream-soft">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+<div>
+<h4 class="font-display text-xl mb-4">NY WORKCAFE</h4>
+<p class="text-sm opacity-70 mb-4">The ultimate destination for coffee lovers and professionals.</p>
+<div class="flex gap-4">
+<span class="material-symbols-outlined cursor-pointer hover:text-accent-gold transition-colors">language</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-accent-gold transition-colors">share</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-accent-gold transition-colors">location_on</span>
+</div>
+</div>
+<div>
+<h5 class="font-bold text-sm uppercase tracking-widest mb-4 text-accent-gold">Contacto</h5>
+<p class="text-sm mb-2 opacity-70">5th Ave, New York, NY</p>
+<p class="text-sm opacity-70">hola@nyworkcafe.com</p>
+</div>
+<div>
+<h5 class="font-bold text-sm uppercase tracking-widest mb-4 text-accent-gold">Horario</h5>
+<p class="text-sm mb-2 opacity-70">Lun - Vie: 7:00 AM - 9:00 PM</p>
+<p class="text-sm opacity-70">Sáb - Dom: 8:00 AM - 10:00 PM</p>
+</div>
+</div>
+<div class="mt-12 pt-8 border-t border-white/10 text-center text-xs opacity-50">
+                    © 2024 NY Workcafe. All rights reserved. Designed for excellence.
+                </div>
+</footer>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&amp;family=Work+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3e2723",
+                        "accent-gold": "#c5a05a",
+                        "cream-soft": "#f4e5d3",
+                        "background-light": "#f7f7f6",
+                        "background-dark": "#1c1716",
+                    },
+                    fontFamily: {
+                        "display": ["Work Sans", "sans-serif"],
+                        "heading": ["Cinzel", "serif"]
+                    },
+                    borderRadius: {"DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .font-heading { font-family: 'Cinzel', serif; }
+        .font-body { font-family: 'Work Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-body text-primary">
+<div class="relative flex min-h-screen flex-col">
+<!-- Header -->
+<header class="sticky top-0 z-50 w-full bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md border-b border-primary/10">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex items-center justify-between h-20">
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-3">
+<div class="size-10 bg-primary rounded-lg flex items-center justify-center text-accent-gold">
+<span class="material-symbols-outlined text-3xl">coffee</span>
+</div>
+<h1 class="font-heading text-xl font-bold tracking-wider text-primary dark:text-cream-soft">NY Workcafe</h1>
+</div>
+<nav class="hidden md:flex items-center gap-8">
+<a class="text-primary/70 hover:text-primary font-medium transition-colors" href="#">Menú</a>
+<a class="text-primary/70 hover:text-primary font-medium transition-colors" href="#">Combos</a>
+<a class="text-primary/70 hover:text-primary font-medium transition-colors" href="#">Promos</a>
+<a class="text-primary/70 hover:text-primary font-medium transition-colors" href="#">Ubicaciones</a>
+</nav>
+</div>
+<div class="flex items-center gap-6">
+<div class="hidden sm:flex items-center bg-primary/5 rounded-full px-4 py-2 border border-primary/10">
+<span class="material-symbols-outlined text-primary/50 mr-2">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-48 placeholder:text-primary/40" placeholder="Buscar sabor..." type="text"/>
+</div>
+<button class="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">person</span>
+</button>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-grow">
+<!-- Hero Title Section -->
+<section class="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+<div class="space-y-2">
+<span class="text-accent-gold font-bold tracking-[0.2em] uppercase text-xs">Experiencia Artesanal</span>
+<h2 class="font-heading text-5xl md:text-6xl text-primary dark:text-cream-soft">Nuestro Menú</h2>
+<p class="text-primary/60 max-w-lg text-lg">Descubre el balance perfecto entre granos seleccionados y repostería de autor en el corazón de la ciudad.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-6 py-3 bg-primary text-white rounded-full font-bold text-sm hover:bg-primary/90 transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">star</span>
+                            Ver Destacados
+                        </button>
+</div>
+</div>
+</section>
+<!-- Category Filtering Tabs -->
+<nav class="sticky top-20 z-40 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-sm border-y border-primary/5 mb-8">
+<div class="max-w-7xl mx-auto px-4 overflow-x-auto no-scrollbar">
+<div class="flex items-center justify-between min-w-max py-2">
+<a class="px-6 py-4 border-b-2 border-primary text-primary font-bold text-sm" href="#">Bebidas Calientes</a>
+<a class="px-6 py-4 border-b-2 border-transparent text-primary/50 hover:text-primary font-medium text-sm" href="#">Bebidas Frías</a>
+<a class="px-6 py-4 border-b-2 border-transparent text-primary/50 hover:text-primary font-medium text-sm" href="#">Saludables</a>
+<a class="px-6 py-4 border-b-2 border-transparent text-primary/50 hover:text-primary font-medium text-sm" href="#">Repostería</a>
+<a class="px-6 py-4 border-b-2 border-transparent text-primary/50 hover:text-primary font-medium text-sm" href="#">Panadería</a>
+<a class="px-6 py-4 border-b-2 border-transparent text-primary/50 hover:text-primary font-medium text-sm" href="#">Jugos Naturales</a></div>
+</div>
+</nav>
+<!-- Product Grid -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+<h3 class="font-heading text-2xl text-primary mb-8 flex items-center gap-3">
+<span class="w-8 h-px bg-accent-gold"></span>
+                    Favoritos de la Casa
+                </h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+<!-- Product Card 1 -->
+<div class="group flex flex-col bg-white dark:bg-zinc-900 rounded-xl overflow-hidden border border-primary/5 hover:shadow-xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute top-4 left-4 z-10 bg-primary text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Top Choice</div>
+<div class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Close up of a creamy latte with foam art" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDu4D59Ma_V5QkE5S5_Q3oDGBJxByiGtpSCac_nIrlErIx7Uw3jb0WExQ9-dkrfCytxbuqbrYjvast_aKGFniAoF5rmiM6xiRuaR4mENKNv3gm03H2R5X0KXBJAABjXFHu78VJVIEijGwQo3SgmU1P07x5zydft3KnnkG7pIZS8nOxmLljAYBYMnaRgaSPQ3XQ1UVAmEolqk-4jagJvCzzqjGxmyvWARb8oX2AKW7RdNWSeAynlyipMVO5VTkYqJSfpICp-jd9s2PMK')"></div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex justify-between items-start">
+<h4 class="font-heading text-lg text-primary font-bold">Flat White Velvet</h4>
+<span class="text-accent-gold font-bold">$4.75</span>
+</div>
+<p class="text-primary/60 text-sm line-clamp-2">Doble shot de espresso premium con microespuma de leche sedosa.</p>
+<div class="flex items-center gap-4 text-[11px] font-bold text-primary/40 uppercase">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">bolt</span> Intensidad: 4/5</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">local_fire_department</span> 120 kcal</span>
+</div>
+</div>
+</div>
+<!-- Product Card 2 -->
+<div class="group flex flex-col bg-white dark:bg-zinc-900 rounded-xl overflow-hidden border border-primary/5 hover:shadow-xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute top-4 left-4 z-10 bg-accent-gold text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Healthy</div>
+<div class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Artisanal almond milk latte in a clear glass" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAy51KTR9gaAR-LZld-VitnRWumVKLa4HQjlo-h1H54xbtn64Ak0WFnLTK7vxg0zcDWkKox6viLUi6nJpAPk3NlOA3IJTqE-Cs3hPvW7JIE1VBFubA3tzBs5faQg-AXXpajzgQxU548oOxbVa9RCyK1DppVVltlJQ1qsO2vWrhPAmXljKrQ05JKmgLL6GJLWUKcpQXxlxpaKZhhyAH-UUJBz5uzqXe5czulF87KeSRc97kWCcMWiWombcwvqXVOkd9hNkjzeXvFeitc')"></div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex justify-between items-start">
+<h4 class="font-heading text-lg text-primary font-bold">Golden Almond Milk</h4>
+<span class="text-accent-gold font-bold">$5.25</span>
+</div>
+<p class="text-primary/60 text-sm line-clamp-2">Infusión de cúrcuma orgánica, jengibre y leche de almendras artesanal.</p>
+<div class="flex items-center gap-4 text-[11px] font-bold text-primary/40 uppercase">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">bolt</span> Sin Cafeína</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">local_fire_department</span> 85 kcal</span>
+</div>
+</div>
+</div>
+<!-- Product Card 3 -->
+<div class="group flex flex-col bg-white dark:bg-zinc-900 rounded-xl overflow-hidden border border-primary/5 hover:shadow-xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="absolute top-4 left-4 z-10 bg-red-800 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Nuevo</div>
+<div class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Fresh buttery croissant with golden crust" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDh-xEbsNioL8AgWxpuCmpvZnkRodrjNec-DMJbVo5jrxhbfSjFqwQXJOSu4VBPLaN5NKpGFPyv-JBE22DI9MwejcikjKu0FPF-u58lqufUwbx14tLOOPTXPrFeNttRTSeVqejIHHCzGGzYow3IF0zoyGbw3Z8OwqD5E09qFBi9jRsqEEpbhngkUN8BvKUwRhEDdgi-O0EjgoZNYlFc8SGAKub460hjVR930ZjDTt68RPILn8exiJX1R0Ip5CsxsPdXExhCugQjFOjU')"></div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex justify-between items-start">
+<h4 class="font-heading text-lg text-primary font-bold">Croissant Supreme</h4>
+<span class="text-accent-gold font-bold">$3.50</span>
+</div>
+<p class="text-primary/60 text-sm line-clamp-2">Capas infinitas de mantequilla francesa, horneado diariamente cada mañana.</p>
+<div class="flex items-center gap-4 text-[11px] font-bold text-primary/40 uppercase">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">bakery_dining</span> Crujiente</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">local_fire_department</span> 310 kcal</span>
+</div>
+</div>
+</div>
+<!-- Product Card 4 -->
+<div class="group flex flex-col bg-white dark:bg-zinc-900 rounded-xl overflow-hidden border border-primary/5 hover:shadow-xl transition-all duration-300">
+<div class="relative aspect-square overflow-hidden">
+<div class="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Double shot of dark espresso in a ceramic cup" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCT0z1JAu1ZOZgVW3OU9I-wnmH9Xsvah4lwv9jO-qI9K8GEpS6yazNGQwsvB2QqGLvKt9y2vJUKupm_xPKpE4ntaXf3ZSS8LVwBG120eMqxy5IG_YABUTHwtOFzYp07rmY7JxrHAACyzX-xtmeorq0gnXnFp9QMkryWXo3IqhxaMbOrSyGz-GeCuzTYVDAgyS1bCDHn-E3Rdz8GTlEzOK4P6lSpBPLtFDpvClRn1UPbbf6aSR-ky66Wxh2CMU1Kpx8huC-ZEE19GWLU')"></div>
+</div>
+<div class="p-6 space-y-3">
+<div class="flex justify-between items-start">
+<h4 class="font-heading text-lg text-primary font-bold">Double Espresso Solo</h4>
+<span class="text-accent-gold font-bold">$3.00</span>
+</div>
+<p class="text-primary/60 text-sm line-clamp-2">Mezcla exclusiva de granos de altura con notas de chocolate amargo.</p>
+<div class="flex items-center gap-4 text-[11px] font-bold text-primary/40 uppercase">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">bolt</span> Intensidad: 5/5</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">local_fire_department</span> 5 kcal</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Promotions Section -->
+<section class="bg-primary py-20 overflow-hidden relative">
+<div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none" style="background-image: radial-gradient(circle at 2px 2px, #c5a05a 1px, transparent 0); background-size: 40px 40px;"></div>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+<div class="text-center mb-12">
+<h2 class="font-heading text-4xl text-cream-soft mb-4">Combos del Día</h2>
+<div class="w-24 h-1 bg-accent-gold mx-auto rounded-full"></div>
+</div>
+<div class="grid md:grid-cols-2 gap-12">
+<!-- Combo AM -->
+<div class="flex flex-col md:flex-row bg-background-light dark:bg-background-dark rounded-xl overflow-hidden shadow-2xl group">
+<div class="md:w-1/2 aspect-[4/3] md:aspect-auto overflow-hidden">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="Morning combo with coffee and breakfast pastry" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCkaflfzHh8zL_Q3JK_UnZhMHo7mG0clAmxzdbeAijxpRO0O24-a86OTwWsvZppK4hH4EWs34NlZ7PshJJwFR2aMBmi5ZxzZ0AVEV_-6tiM-fY0FykqIwim-z8VtdLdz4r0deTJfjEmE4451KGMi-E0JjP7kJxiONhjwABtCQapswgsStVmPtb2jxwhr9Q76J7o0Jsj3GMOt2c9ylAagcAHMAoBVDmc8jD5HxElQaNZ2s9mqNoNKAXPGuELDHpVwW2NdgoFgV4NOVan')"></div>
+</div>
+<div class="md:w-1/2 p-8 flex flex-col justify-center gap-4">
+<span class="text-accent-gold font-bold text-xs tracking-widest uppercase">7:00 AM - 11:00 AM</span>
+<h3 class="font-heading text-2xl text-primary font-bold">Combo AM</h3>
+<p class="text-primary/60 text-sm">Cualquier Bebida Caliente (M) + Croissant de Mantequilla o Bowl de Avena.</p>
+<div class="flex items-center gap-4">
+<span class="text-2xl font-bold text-primary">$7.50</span>
+<span class="text-primary/30 line-through text-sm">$9.25</span>
+</div>
+<button class="mt-4 px-6 py-3 border-2 border-primary text-primary font-bold rounded-full hover:bg-primary hover:text-white transition-all text-sm">Ordenar Combo</button>
+</div>
+</div>
+<!-- Combo PM -->
+<div class="flex flex-col md:flex-row bg-background-light dark:bg-background-dark rounded-xl overflow-hidden shadow-2xl group">
+<div class="md:w-1/2 aspect-[4/3] md:aspect-auto overflow-hidden">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="Afternoon combo with cold coffee and a snack" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAlH7y4xnqAmtdixQtS6Ek9osqjiqMQGCR8WRe-UpW14wjwW_h3tGgeqp5F0MX2xvCdmlqfIB9U_wXZd9uAHRjzFw5w4C7b3rbjlUpmFMqsge5TCy16MakazwizWfkagRyC3xjbNoJicxkjLnEQZ1k17SjpZV0zvM5m6gfmXqcuMBQ9aLsUQNn1ww_pjGStP0wzitqyqZcGNbSUtN0hx9cNc8tegc873M9xiJqhltW-NvoImivGCv0zLMTnZ180MG2VXais-hjOr6-L')"></div>
+</div>
+<div class="md:w-1/2 p-8 flex flex-col justify-center gap-4">
+<span class="text-accent-gold font-bold text-xs tracking-widest uppercase">3:00 PM - 7:00 PM</span>
+<h3 class="font-heading text-2xl text-primary font-bold">Combo PM</h3>
+<p class="text-primary/60 text-sm">Cold Brew o Iced Latte + Muffin de Temporada o Galleta de la Casa.</p>
+<div class="flex items-center gap-4">
+<span class="text-2xl font-bold text-primary">$8.25</span>
+<span class="text-primary/30 line-through text-sm">$10.50</span>
+</div>
+<button class="mt-4 px-6 py-3 border-2 border-primary text-primary font-bold rounded-full hover:bg-primary hover:text-white transition-all text-sm">Ordenar Combo</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-background-light border-t border-primary/10 pt-16 pb-8">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+<div class="col-span-1 md:col-span-1">
+<div class="flex items-center gap-3 mb-6">
+<div class="size-8 bg-primary rounded flex items-center justify-center text-accent-gold">
+<span class="material-symbols-outlined text-xl">coffee</span>
+</div>
+<h2 class="font-heading text-lg font-bold tracking-wider text-primary">NY Workcafe</h2>
+</div>
+<p class="text-primary/60 text-sm leading-relaxed">Combinamos la pasión por el café de especialidad con un espacio diseñado para la productividad y la conexión.</p>
+</div>
+<div>
+<h4 class="font-heading text-sm font-bold text-primary mb-6 uppercase tracking-widest">Navegación</h4>
+<ul class="space-y-4 text-sm text-primary/60">
+<li><a class="hover:text-accent-gold transition-colors" href="#">Menú Principal</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Programas de Fidelidad</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Eventos</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Gift Cards</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-heading text-sm font-bold text-primary mb-6 uppercase tracking-widest">Soporte</h4>
+<ul class="space-y-4 text-sm text-primary/60">
+<li><a class="hover:text-accent-gold transition-colors" href="#">Preguntas Frecuentes</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Contáctanos</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Trabaja con nosotros</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Sugerencias</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-heading text-sm font-bold text-primary mb-6 uppercase tracking-widest">Síguenos</h4>
+<div class="flex gap-4">
+<a class="size-10 rounded-full border border-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all" href="#">
+<span class="material-symbols-outlined">public</span>
+</a>
+<a class="size-10 rounded-full border border-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all" href="#">
+<span class="material-symbols-outlined">alternate_email</span>
+</a>
+</div>
+</div>
+</div>
+<div class="pt-8 border-t border-primary/5 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-primary/40">
+<p>© 2024 NY Workcafe. Todos los derechos reservados.</p>
+<div class="flex gap-8">
+<a class="hover:text-primary transition-colors" href="#">Política de Privacidad</a>
+<a class="hover:text-primary transition-colors" href="#">Términos y Condiciones</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+</body></html>

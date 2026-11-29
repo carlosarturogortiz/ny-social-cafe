@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="assets/img/logo.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panadería | NY Workcafe, Manizales — Croissants, Pasteles & Bocadillos Frescos</title>
+  <meta name="description" content="Panadería artesanal en NY Workcafe: Croissants, Pasteles de Pollo, Mini Hotdogs, Almojabanas, Rollos de Queso y mucho más. Recién horneados cada día. Desde $2.500 COP.">
+  <link rel="canonical" href="https://nyworkcafe.com/panaderia.html">
+  <meta property="og:title" content="Panadería | NY Workcafe">
+  <meta property="og:url" content="https://nyworkcafe.com/panaderia.html">
+  <meta property="og:description" content="Panadería artesanal en NY Workcafe Manizales: croissants, pandebonos, pasteles de guayaba y más. Recién horneado cada día. Desde $2.500 COP.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    /* Badge grande para hero */
+    .badge-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1.4rem;
+      border-radius: var(--radius-full);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: rgba(197,160,90,0.22);
+      color: var(--color-gold);
+      border: 1.5px solid rgba(197,160,90,0.55);
+      backdrop-filter: blur(6px);
+      margin-bottom: 1rem;
+    }
+
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.25rem; }
+    .menu-item-card {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid rgba(75,46,43,0.08);
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column;
+      transition: var(--transition);
+    }
+    .menu-item-card:hover { box-shadow: var(--shadow-md); border-color: rgba(197,160,90,0.3); transform: translateY(-2px); }
+
+    /* Photo slot inside menu card */
+    .menu-item-photo {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: var(--color-cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .menu-item-photo img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s ease;
+    }
+    .menu-item-card:hover .menu-item-photo img { transform: scale(1.07); }
+    .menu-item-photo .photo-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      color: rgba(75,46,43,0.3);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .menu-item-photo .photo-placeholder .material-symbols-outlined {
+      font-size: 2rem;
+      color: rgba(75,46,43,0.2);
+    }
+
+    .menu-item-body {
+      padding: 1rem 1.25rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .menu-item-card h3 { font-size: 0.92rem; font-weight: 700; color: var(--color-primary); margin-bottom: auto; padding-bottom: 0.75rem; }
+    .menu-item-card .price { font-family: var(--font-display); font-size: 1.15rem; color: var(--color-gold); }
+    .menu-item-card .emoji { font-size: 1.5rem; margin-bottom: 0.6rem; display: block; }
+
+    /* Photo slot inside combo card */
+    .combo-card-photo {
+      width: 100%;
+      aspect-ratio: 16/7;
+      background: var(--color-cream);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+    .combo-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .combo-card-photo .photo-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      color: rgba(75,46,43,0.3);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .combo-card-photo .photo-placeholder .material-symbols-outlined {
+      font-size: 1.8rem;
+      color: rgba(75,46,43,0.2);
+    }
+
+    .frescos-strip {
+      background: var(--color-primary);
+      color: var(--color-cream);
+      padding: 1rem 2rem;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .frescos-strip .material-symbols-outlined { color: var(--color-gold); }
+    .frescos-strip strong { font-size: 0.9rem; }
+    .frescos-strip span { font-size: 0.82rem; color: rgba(244,229,211,0.7); }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+  <main>
+    <div class="page-hero">
+      <div class="page-hero-bg" style="background-image:url('assets/img/Header Panaderia.webp')"></div>
+      <div class="page-hero-overlay"></div>
+      <div class="page-hero-content">
+        <div class="container">
+          <span class="badge-hero">🥖 Menú · Panadería</span>
+          <h1>Panadería</h1>
+          <p>"Recién horneados, cada mañana con amor"</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="section-pad">
+      <div class="container" style="max-width:1100px">
+
+        <div class="frescos-strip reveal">
+          <span class="material-symbols-outlined">bakery_dining</span>
+          <div>
+            <strong>Frescos del día</strong>
+            <span style="display:block">Horneamos cada mañana. Disponibles de 7:30 am hasta agotar existencias.</span>
+          </div>
+        </div>
+
+        <div class="section-header reveal" style="text-align:left;margin-bottom:2rem">
+          <h2>Nuestro Menú de Panadería</h2>
+        </div>
+
+        <div class="menu-grid">
+
+          <div class="menu-item-card reveal">
+            <div class="menu-item-photo">
+              <img src="assets/img/dedo de queso.webp" alt="Dedo Queso y Bocadillo" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Dedo Queso y Bocadillo</h3>
+              <div class="price">$5.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Dedo Queso y Bocadillo',5000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-1">
+            <div class="menu-item-photo">
+              <img src="assets/img/dedo de queso.webp" alt="Dedos de Queso" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Dedos de Queso</h3>
+              <div class="price">$4.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Dedos de Queso',4500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-2">
+            <div class="menu-item-photo">
+              <img src="assets/img/croissant.webp" alt="Croissant Jamón y Queso" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Croissant Jamón y Queso</h3>
+              <div class="price">$5.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Croissant Jamón y Queso',5000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal">
+            <div class="menu-item-photo">
+              <img src="assets/img/Pastel de pollo.webp" alt="Pastel de Pollo" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Pastel de Pollo</h3>
+              <div class="price">$6.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Pastel de Pollo',6000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-1">
+            <div class="menu-item-photo">
+              <img src="assets/img/Mini Hotdog x4.webp" alt="Mini Hotdog x2" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>MiniHotDogs x2</h3>
+              <div class="price">$4.300</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('MiniHotDogs x2',4300)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-2">
+            <div class="menu-item-photo">
+              <img src="assets/img/Mini Hotdog x4.webp" alt="Mini Hotdog x4" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>MiniHotDogs x4</h3>
+              <div class="price">$8.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('MiniHotDogs x4',8500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-2">
+            <div class="menu-item-photo">
+              <img src="assets/img/Mini Hotdog x8.webp" alt="Mini Hotdog x8" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>MiniHotDogs x8</h3>
+              <div class="price">$16.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('MiniHotDogs x8',16000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal">
+            <div class="menu-item-photo">
+              <img src="assets/img/Chicharron.webp" alt="Chicharrón" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Chicharrón</h3>
+              <div class="price">$4.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Chicharrón',4500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-1">
+            <div class="menu-item-photo">
+              <div class="photo-placeholder"><span class="material-symbols-outlined">add_photo_alternate</span>Foto</div>
+            </div>
+            <div class="menu-item-body">
+              <h3>Pastel Hawaiano</h3>
+              <div class="price">$6.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Pastel Hawaiano',6500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-2">
+            <div class="menu-item-photo">
+              <img src="assets/img/Pan Holandes.webp" alt="Pan Holandes" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Pan Holandés</h3>
+              <div class="price">$7.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Pan Holandés',7000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal">
+            <div class="menu-item-photo">
+              <img src="assets/img/Almojabana.webp" alt="Almojabana" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Almojabana</h3>
+              <div class="price">$2.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Almojabana',2500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-1">
+            <div class="menu-item-photo">
+              <img src="assets/img/panzeroti de pollo.webp" alt="Panzeroti Hawaiano" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Panzeroti Hawaiano</h3>
+              <div class="price">$5.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Panzeroti Hawaiano',5000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-2">
+            <div class="menu-item-photo">
+              <div class="photo-placeholder"><span class="material-symbols-outlined">add_photo_alternate</span>Foto</div>
+            </div>
+            <div class="menu-item-body">
+              <h3>Rollo de Queso</h3>
+              <div class="price">$6.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Rollo de Queso',6000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal">
+            <div class="menu-item-photo">
+              <img src="assets/img/croissant.webp" alt="Croissant de Chocolate" loading="lazy">
+            </div>
+            <div class="menu-item-body">
+              <h3>Croissant de Chocolate</h3>
+              <div class="price">$7.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Croissant de Chocolate',7500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+          <div class="menu-item-card reveal delay-1">
+            <div class="menu-item-photo">
+              <div class="photo-placeholder"><span class="material-symbols-outlined">add_photo_alternate</span>Foto</div>
+            </div>
+            <div class="menu-item-body">
+              <h3>Tartaleta de Melocotón</h3>
+              <div class="price">$9.000</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Tartaleta de Melocotón',9000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- COMBOS CON PANADERÍA -->
+        <div style="margin-top:3.5rem">
+          <div class="section-header reveal" style="text-align:left;margin-bottom:1.5rem">
+            <h2>Combos con Panadería</h2>
+            <p>Combina tu favorito de panadería con una bebida al mejor precio.</p>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem">
+            <div class="price-card reveal">
+              <div class="combo-card-photo">
+                <img src="assets/img/combo am.webp" alt="Combo AM - Cappuccino y Croissant" loading="lazy">
+              </div>
+              <span class="badge badge-primary" style="margin-bottom:0.75rem">Combo AM</span>
+              <h3 style="font-size:1.05rem;color:var(--color-primary);margin-bottom:0.5rem">1 Cappuccino + 1 Croissant Regular</h3>
+              <div class="price-amount">$10.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Combo AM - Cappuccino + Croissant',10500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+            <div class="price-card reveal delay-1">
+              <div class="combo-card-photo">
+                <img src="assets/img/combo pm.webp" alt="Combo Bebida Fría + Mini Hotdog x4" loading="lazy">
+              </div>
+              <span class="badge badge-gold" style="margin-bottom:0.75rem">Más Vendido</span>
+              <h3 style="font-size:1.05rem;color:var(--color-primary);margin-bottom:0.5rem">1 Bebida Fría 16oz + Mini Hotdog x4</h3>
+              <p style="font-size:0.75rem;color:rgba(75,46,43,0.5);margin-bottom:0.5rem">*No aplica Matcha y Chai</p>
+              <div class="price-amount">$15.500</div>
+              <button class="btn-add-cart" onclick="NYWCart.add('Combo PM - Bebida Fría + HotDog x4',15500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal" style="text-align:center;padding:2.5rem 0">
+          <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20panadería" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
+            <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="footer-placeholder"></div>
+  <script src="assets/js/components.js"></script>
+  <script>
+    document.getElementById('header-placeholder').innerHTML = NYW.header();
+    document.getElementById('footer-placeholder').innerHTML = NYW.footer();
+    if (typeof NYWCart !== 'undefined') NYWCart.render();
+    document.head.insertAdjacentHTML('beforeend', NYW.schemaScript());
+  </script>
+  <script src="assets/js/cart.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/exit-popup.js"></script>
+</body>
+</html>

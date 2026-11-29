@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NY Workcafe - Repostería Premium</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&amp;family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&amp;family=Work+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3e2723",
+                        "cream": "#f4e5d3",
+                        "gold": "#c5a05a",
+                        "background-light": "#f7f7f6",
+                        "background-dark": "#1c1716",
+                    },
+                    fontFamily: {
+                        "display": ["DM Sans", "sans-serif"],
+                        "header": ["Cinzel", "serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "1rem",
+                        "lg": "2rem",
+                        "xl": "3rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .text-shadow-sm {
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+<!-- Header / Navigation -->
+<header class="sticky top-0 z-50 w-full border-b border-primary/10 bg-background-light/80 backdrop-blur-md px-6 md:px-20 py-4">
+<div class="max-w-7xl mx-auto flex items-center justify-between">
+<div class="flex items-center gap-12">
+<div class="flex items-center gap-3">
+<div class="text-primary">
+<span class="material-symbols-outlined text-4xl">coffee_maker</span>
+</div>
+<h2 class="font-header text-xl font-bold tracking-widest text-primary">NY WORKCAFE</h2>
+</div>
+<nav class="hidden lg:flex items-center gap-8">
+<a class="text-sm font-medium hover:text-gold transition-colors" href="#">Explorar menú</a>
+<a class="text-sm font-medium hover:text-gold transition-colors" href="#">Bebidas</a>
+<a class="text-sm font-bold text-primary border-b-2 border-gold pb-1 transition-colors" href="#">Repostería</a>
+<a class="text-sm font-medium hover:text-gold transition-colors" href="#">Panadería</a>
+<a class="text-sm font-medium hover:text-gold transition-colors" href="#">Comunidad</a>
+<a class="text-sm font-medium hover:text-gold transition-colors" href="#">Mi pedido</a>
+</nav>
+</div>
+<div class="flex items-center gap-6">
+<div class="relative hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary/50">search</span>
+<input class="bg-primary/5 border-none rounded-full pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-gold/50 w-48 transition-all focus:w-64" placeholder="Buscar delicias..." type="text"/>
+</div>
+<button class="flex items-center justify-center p-2 rounded-full hover:bg-primary/5 transition-colors">
+<span class="material-symbols-outlined text-primary">shopping_bag</span>
+</button>
+<div class="size-10 rounded-full border-2 border-gold overflow-hidden bg-cover bg-center" data-alt="User profile avatar portrait" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuANq5GqxpC0cJ8hqlb2JcMhGKeTeVBmz5KUWQUkChGxYp7PYOvs7ry7GLL-U7T2WVKTBZ9fGtYf8k6bQqzYmAK-tEfF06IAwlxGIcfHauulJNruDlr6S22IORPY-yR9r43PnZluDpuJoGOBcnggqFTIdPoBQlOLII5hXGInNr3Tzy7HYfBDrF3FU_NJW6_n_oV43T_1MWHGqy-MLA2IAmaZET1ew2eu9D1LletPVilyzQRcrz9G5i_jFlSEqvwcu5Uo1ngdSxuMFP3Z');"></div>
+</div>
+</div>
+</header>
+<main class="flex-1">
+<!-- Hero Section -->
+<section class="px-6 md:px-20 py-8">
+<div class="max-w-7xl mx-auto">
+<div class="relative overflow-hidden rounded-xl bg-primary h-[350px] flex items-center justify-center text-center p-8 group">
+<div class="absolute inset-0 bg-cover bg-center opacity-40 transition-transform duration-700 group-hover:scale-105" data-alt="Close up of artisanal pastry preparation with flour and chocolate" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCqd9GOWVSVF0WXwBjfc4XmhvPE1qLlc0Z73EQYm0qPPqnpfsz7bmj83fkjMm6tRBdJFo1BGNmSmX1LemspdJj1SYSxaTzWe6M54karJIkTzZeIHty1_FeaekQXGLZ9itCzrXhZMff1gp6NDmkl5db3L3jRhmqkNWy7ubWeMhiZ7cxbQ37zO-DkS0AtjH5xOK_Gm4CZum04V7nvrh9oohSmzEcSWwAirkQqDSqPepuvETc-5NteH7LKx4VCfN5YcSxeEub8BWhVrLy-');"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent"></div>
+<div class="relative z-10 max-w-2xl">
+<h1 class="font-header text-5xl md:text-6xl text-cream mb-4 tracking-tight">Dulces Momentos</h1>
+<p class="text-cream/90 text-lg md:text-xl font-light leading-relaxed mb-8">
+                                Pastelería artesanal horneada diariamente con los mejores ingredientes del mundo para elevar tu experiencia de café.
+                            </p>
+<button class="bg-gold hover:bg-gold/90 text-primary px-8 py-3 rounded-full font-bold transition-all shadow-lg hover:shadow-gold/20">
+                                Ver Recomendados
+                            </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Filter Categories -->
+<section class="px-6 md:px-20 pb-8">
+<div class="max-w-7xl mx-auto flex items-center gap-4 overflow-x-auto pb-4 no-scrollbar">
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-primary text-cream font-medium shadow-md">Todo</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-primary/5 transition-colors border border-primary/10">Tortas</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-primary/5 transition-colors border border-primary/10">Postres</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-primary/5 transition-colors border border-primary/10">Galletas</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-primary/5 transition-colors border border-primary/10">Sin Azúcar</button>
+<button class="whitespace-nowrap px-6 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-primary/5 transition-colors border border-primary/10">Temporada</button>
+</div>
+</section>
+<!-- Product Grid -->
+<section class="px-6 md:px-20 pb-20">
+<div class="max-w-7xl mx-auto">
+<div class="flex items-center justify-between mb-10">
+<h2 class="font-header text-3xl text-primary font-bold">Nuestra Repostería</h2>
+<div class="flex gap-2">
+<button class="p-2 rounded-full border border-primary/20 hover:bg-primary hover:text-white transition-all">
+<span class="material-symbols-outlined">filter_list</span>
+</button>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+<!-- Card 1 -->
+<div class="glass-card rounded-xl overflow-hidden group shadow-sm hover:shadow-xl transition-all duration-300">
+<div class="relative h-64 overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Elegant Red Velvet Cake slice with cream cheese frosting" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCykFXGaysFT6I57UVcoA2FdNvMX6NFdpK6M32caa5Egq88e_IWtA41IpKkexO4O9fiPRmSk6rPksUjwEDhVSjPT5jW2vjMPp4bKdS8yqydVCeLbkQshxnSSeEGz751vlGVg2hliXHbyzDMRfKVaIN_pYYp3c94qKzGpgfZjfA_8hapTXz71RB0EdACxs3JBOTQB8jWNiTyumg9Fxqx-_jqgEjLywKG2bU_XtDqQftQW1u083oU-0rVU3xh-kLsBKc_4TEZ6Nh_5GjZ');"></div>
+<div class="absolute top-4 left-4 flex gap-2">
+<span class="bg-gold text-primary text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Recomendado</span>
+</div>
+<button class="absolute top-4 right-4 bg-white/50 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-primary text-xl">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-header text-xl text-primary font-bold">Torta Red Velvet</h3>
+<span class="text-gold font-bold">$8.000</span>
+</div>
+<p class="text-slate-500 text-sm mb-6 line-clamp-2">Bizcocho aterciopelado de cacao suave con capas generosas de frosting de queso crema premium.</p>
+<button class="w-full flex items-center justify-center gap-2 bg-primary text-cream py-3 rounded-lg hover:bg-primary/90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+<span>Agregar al pedido</span>
+</button>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="glass-card rounded-xl overflow-hidden group shadow-sm hover:shadow-xl transition-all duration-300">
+<div class="relative h-64 overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Handcrafted Carrot Cake with walnuts and spices" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuByc-r9q3e0EzGEZi_jgS29MZLMWVrsR5yDfn_o1ZTo5uXafEPV2TaLelvjCE-5TpK8MPjWKcSJCVK3_VrY2glmfTiItGZ1T50NLIugKoKn4IYgHrUCXxk2aUV2aoVDNafq5QhmBpJsxeCPlFLsUCGVmVLfkAd0u5bShJUNsesbQcEXls8TGNykpm_97eYV1uvs55_jYzcCo1rejOZub_mlDHSTMalWDS1tLUtlGUGUr7xHB3nDswNlqv3Ehm1kEeDnaoepDxq6zJwA');"></div>
+<div class="absolute top-4 left-4 flex gap-2">
+<span class="bg-primary text-cream text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Artesanal</span>
+</div>
+<button class="absolute top-4 right-4 bg-white/50 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-primary text-xl">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-header text-xl text-primary font-bold">Torta de Zanahoria</h3>
+<span class="text-gold font-bold">$8.000</span>
+</div>
+<p class="text-slate-500 text-sm mb-6 line-clamp-2">Receta tradicional con nueces crocantes, zanahoria fresca y un toque sutil de canela.</p>
+<button class="w-full flex items-center justify-center gap-2 bg-primary text-cream py-3 rounded-lg hover:bg-primary/90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+<span>Agregar al pedido</span>
+</button>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="glass-card rounded-xl overflow-hidden group shadow-sm hover:shadow-xl transition-all duration-300">
+<div class="relative h-64 overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Poppy seed cake slice with lemon glaze" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDJCSub7L7rpENt5VoL4Qx5iIb5WWlsGqtMIZu4PUGWbRMilFxRHz9kTWS6KSr7viOgU-2IVTawmbS2s1ycPspA8Q1OUpNtOEBSR5tf3r8MdxJEWaRK08GX2pgNX_OwpwjsBHOyLVRL8d71SkJM-EC8bXY-LMxmgjNY-2AE5vmOk9qE2B0vCipry2-RQpPR0pALhhAzxzkF3naygtBEAwzishbOrRtUA2ptKx5AXD9QOAm8as2QdetoRyA4uSHXuHraLdEQSlvteNrp');"></div>
+<div class="absolute top-4 left-4 flex gap-2">
+<span class="bg-blue-500 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Nuevo</span>
+</div>
+<button class="absolute top-4 right-4 bg-white/50 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-primary text-xl">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-header text-xl text-primary font-bold">Torta Amapola</h3>
+<span class="text-gold font-bold">$8.000</span>
+</div>
+<p class="text-slate-500 text-sm mb-6 line-clamp-2">Esponjoso bizcocho de vainilla con semillas de amapola y un glaseado cítrico refrescante.</p>
+<button class="w-full flex items-center justify-center gap-2 bg-primary text-cream py-3 rounded-lg hover:bg-primary/90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+<span>Agregar al pedido</span>
+</button>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="glass-card rounded-xl overflow-hidden group shadow-sm hover:shadow-xl transition-all duration-300">
+<div class="relative h-64 overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Passion fruit dessert in a glass with gold flakes" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD35Vq2z8CsnVfI5jXYYnt0fDQ3mpC3-RAR5FlujDN4An3pjDBUi4spCMUH39uYTw8JoAGcPzAnI_52K35fGPDZjdeDIaJk-qsnOzAu4jxdwsiXWpFsSKSKX7N8bdvXZdn5Ds3RDRou5qTS2KJnfE1UUswdNeYRdRq_bNst3DzgaK5tVvBGrE0xiYlJLbcM_w9l_UQKlN1JXUW8onKcgyNbONwewftZaPSNzrT1kh1SCzgVQhpSVqNZhOKdvO8-O1PDwYVaK1d17cpS');"></div>
+<div class="absolute top-4 left-4 flex gap-2">
+<span class="bg-primary text-cream text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Artesanal</span>
+</div>
+<button class="absolute top-4 right-4 bg-white/50 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-primary text-xl">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-header text-xl text-primary font-bold">Postre de Maracuyá</h3>
+<span class="text-gold font-bold">$9.000</span>
+</div>
+<p class="text-slate-500 text-sm mb-6 line-clamp-2">Equilibrio perfecto entre la acidez del maracuyá y la suavidad de la crema montada sobre galleta.</p>
+<button class="w-full flex items-center justify-center gap-2 bg-primary text-cream py-3 rounded-lg hover:bg-primary/90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+<span>Agregar al pedido</span>
+</button>
+</div>
+</div>
+<!-- Card 5 -->
+<div class="glass-card rounded-xl overflow-hidden group shadow-sm hover:shadow-xl transition-all duration-300">
+<div class="relative h-64 overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Blackberry cream dessert with fresh fruit topping" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB0rLnIF8aq0m99eoBqLjzIAQN-KqInfjn6kRvfIZWPG7BQJXTRzYfE9WhOzsOH7cXkActgeW5kB7uQbABZRMax8eohnCiVQZIhx7MnUrxl6gJDyVE3PjsG9Wz6wGuUt9SfnTyne88IoBKw08H_0phN7RPx3xTrBe4-_iHWC-mVFIF50QOi6w_DpFmsMeKppcF4sggpTLbXxuqoU7yY5aXQv48K0nYVnDr4V6irpAFXFJeat3745TuEoQHKq0Q1ZhybefHylll55812');"></div>
+<div class="absolute top-4 left-4 flex gap-2">
+<span class="bg-primary text-cream text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Artesanal</span>
+</div>
+<button class="absolute top-4 right-4 bg-white/50 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-primary text-xl">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-header text-xl text-primary font-bold">Postre de Mora</h3>
+<span class="text-gold font-bold">$9.000</span>
+</div>
+<p class="text-slate-500 text-sm mb-6 line-clamp-2">Suave mousse de mora silvestre con trozos de fruta natural y base crujiente.</p>
+<button class="w-full flex items-center justify-center gap-2 bg-primary text-cream py-3 rounded-lg hover:bg-primary/90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+<span>Agregar al pedido</span>
+</button>
+</div>
+</div>
+<!-- Card 6 -->
+<div class="glass-card rounded-xl overflow-hidden group shadow-sm hover:shadow-xl transition-all duration-300">
+<div class="relative h-64 overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" data-alt="Large soft chocolate chip cookie with melting chips" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBH8tQ2m1KwygUQQv0Gv0hohb9Rq7kqQdmKP9hnqam40IiSo7wqzt6pt0Ntd9EXaVDdEL6hvCX6LSVLORflKHmdHGQv_WtI-mjDsGCE0SE_41PVFTay-pxfRLRdKAZ6u7UcfaLN0Emd-PpxNzx3wImSdw32_40nsLNE8HCbC0vSKKx4g3Hk3Lde9mMaSOnfoi-IiBaRGOe5ImykW012ENcsgUtni1rQlBz7n6LbnRUwS_JUQ3cBlSVUKNQxLPfF7mdZCIrb5Ep8t6lN');"></div>
+<div class="absolute top-4 left-4 flex gap-2">
+<span class="bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Clásico</span>
+</div>
+<button class="absolute top-4 right-4 bg-white/50 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-primary text-xl">favorite</span>
+</button>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-header text-xl text-primary font-bold">Cookies Chips</h3>
+<span class="text-gold font-bold">$3.000</span>
+</div>
+<p class="text-slate-500 text-sm mb-6 line-clamp-2">Nuestra famosa galleta suave por dentro y crujiente por fuera con abundantes chips de chocolate belga.</p>
+<button class="w-full flex items-center justify-center gap-2 bg-primary text-cream py-3 rounded-lg hover:bg-primary/90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+<span>Agregar al pedido</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-primary text-cream px-6 md:px-20 py-16">
+<div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
+<div class="col-span-1 md:col-span-1">
+<div class="flex items-center gap-3 mb-6">
+<span class="material-symbols-outlined text-gold">coffee_maker</span>
+<h2 class="font-header text-lg font-bold tracking-widest">NY WORKCAFE</h2>
+</div>
+<p class="text-cream/60 text-sm leading-relaxed mb-6">
+                        Creamos el espacio perfecto donde el café de especialidad y la productividad se encuentran. Inspiración en cada sorbo.
+                    </p>
+<div class="flex gap-4">
+<a class="hover:text-gold transition-colors" href="#"><span class="material-symbols-outlined">public</span></a>
+<a class="hover:text-gold transition-colors" href="#"><span class="material-symbols-outlined">alternate_email</span></a>
+<a class="hover:text-gold transition-colors" href="#"><span class="material-symbols-outlined">share</span></a>
+</div>
+</div>
+<div>
+<h4 class="font-bold text-white mb-6 uppercase tracking-widest text-sm">Menú</h4>
+<ul class="space-y-4 text-cream/60 text-sm">
+<li><a class="hover:text-gold transition-colors" href="#">Nuevos lanzamientos</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Bebidas Calientes</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Cold Brew</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Repostería Fina</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold text-white mb-6 uppercase tracking-widest text-sm">Comunidad</h4>
+<ul class="space-y-4 text-cream/60 text-sm">
+<li><a class="hover:text-gold transition-colors" href="#">Coworking Space</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Eventos &amp; Talleres</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Puntos de Lealtad</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Membresías</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold text-white mb-6 uppercase tracking-widest text-sm">Ubicación</h4>
+<p class="text-cream/60 text-sm mb-4">Calle Principal 123, Distrito Central<br/>Lunes - Domingo: 7am - 9pm</p>
+<div class="rounded-xl overflow-hidden h-32 w-full bg-cream/10">
+<div class="w-full h-full bg-cover bg-center grayscale hover:grayscale-0 transition-all duration-500" data-alt="Simplified map of New York city area" data-location="New York" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCx2PU9sOopzlbZzn5A-svl0NWXIskn86GktQcDVOINKt6YtcBd6wr6wo7nNS9-ORTHSvMyw9aFAkIUg8A7WG_XcH4Dsa2-x_XP7Qvd6sLu0Wk1BQTdQkJO1GixLpdSBSbmDghYevZM6pLT4c6BoOR25DWQ9HQjiv_T_36mmvgcHE0SlW5aM-iFQUKrgVFSgKfOc3kymsPXV3n4yMSlx-9Dj_CGcBk2QV5dder8z_vvnHIccrEwYuDrco6u010lbi5Y35_CrOe1ZTbM');"></div>
+</div>
+</div>
+</div>
+<div class="max-w-7xl mx-auto border-t border-cream/10 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+<p class="text-cream/40 text-xs">© 2024 NY Workcafe. Todos los derechos reservados.</p>
+<div class="flex gap-8 text-cream/40 text-xs">
+<a class="hover:text-gold transition-colors" href="#">Términos y Condiciones</a>
+<a class="hover:text-gold transition-colors" href="#">Privacidad</a>
+<a class="hover:text-gold transition-colors" href="#">Cookies</a>
+</div>
+</div>
+</footer>
+</div>
+</body></html>

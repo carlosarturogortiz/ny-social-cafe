@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="assets/img/logo.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acerca de Nosotros | NY Workcafe, Manizales — Nuestra Historia</title>
+  <meta name="description" content="Conoce la historia de NY Workcafe, un espacio apasionado por el café premium, el buen trabajo y la comunidad. Somos más que un café: somos tu segundo hogar.">
+  <link rel="canonical" href="https://nyworkcafe.com/nosotros.html">
+  <meta property="og:title" content="Acerca de Nosotros | NY Workcafe">
+  <meta property="og:url" content="https://nyworkcafe.com/nosotros.html">
+  <meta property="og:description" content="Conoce la historia de NY Workcafe en Manizales: un espacio pensado para trabajar, reunirse y disfrutar café de calidad.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .about-hero-content h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+    .values-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem; }
+    .value-card {
+      background: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      border: 1px solid rgba(75,46,43,0.08);
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      text-align: center;
+    }
+    .value-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-4px); }
+    .value-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
+    .value-card h3 { font-size: 1.05rem; color: var(--color-primary); margin-bottom: 0.5rem; }
+    .value-card p { font-size: 0.82rem; color: rgba(75,46,43,0.65); line-height: 1.6; }
+
+    .about-split { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; padding: 5rem 0; }
+    .about-split-img { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-xl); aspect-ratio: 3/4; }
+    .about-split-img img { width: 100%; height: 100%; object-fit: cover; }
+    .about-split-text {}
+    .about-split-text h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); color: var(--color-primary); margin-bottom: 1.25rem; }
+    .about-split-text p { font-size: 0.95rem; color: rgba(75,46,43,0.7); line-height: 1.8; margin-bottom: 1rem; }
+
+    .info-strip {
+      background: var(--color-primary);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 2rem;
+    }
+    .info-strip-item { text-align: center; }
+    .info-strip-item .material-symbols-outlined { font-size: 2rem; color: var(--color-gold); display: block; margin-bottom: 0.75rem; }
+    .info-strip-item strong { display: block; color: var(--color-cream); font-size: 0.9rem; margin-bottom: 0.3rem; }
+    .info-strip-item span { font-size: 0.82rem; color: rgba(244,229,211,0.65); }
+
+    @media (max-width: 768px) {
+      .about-split { grid-template-columns: 1fr; gap: 2.5rem; padding: 3rem 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+  <main>
+    <div class="page-hero" style="min-height:400px">
+      <div class="page-hero-bg" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuDojuyGvg5KSVjgaDyzDw9-ACAZKXXHIlah-SgasLtOAZdc7UL1YKOFH-tCn9UgdAu5oYtwdFkHC44msIzDHYvyiyHYZKKOrkuia0oGU2B197qBuRMLWmJgG76BUfw_xSTH8WICoeeU10ceoBQ3k-4l-4T9QJjFFBP_oB0pz5mIg1AlN2MGr9_mrj74hHOmlnxhBWlc3P6HNLdIQh_gb6uF-ai34wNXpPqqWBXvXXh-he_SJGgUcf5FzCpRxr6FHkJRpwOHZ6tXHd1Y')"></div>
+      <div class="page-hero-overlay"></div>
+      <div class="page-hero-content about-hero-content">
+        <div class="container">
+          <span class="badge badge-gold" style="margin-bottom:1rem">Nuestra Historia</span>
+          <h1>Somos NY Workcafe</h1>
+          <p>"Un espacio donde el buen café, el trabajo y la comunidad se encuentran"</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORIA -->
+    <section style="background:#fff">
+      <div class="container">
+        <div class="about-split">
+          <div class="about-split-img reveal">
+            <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBfcIJJ0itMLY9pVJdCAz67y4No8Tz3pVEhddg8WBjrKjj_UXSmpv20hyttrHuaFeIPurVh5sYlKddxvUV9IeUpBCA523vdRWHEHMuf9J7rSeRIGKxBE8G9B7KvgUGz_Ee1FDWj5AwQvU4V5z5qMUvvAhU26sWYHeZ9cglsGG846Wqk91QB5LDpst89YYfnJqw7GURUj8v82L8JdYffXopAbfL6Fj6lSxCBeeWTiKP0iY9NGWvgqRkrMF-1CRIdBM7WqSshYydROZbv"
+                 alt="Barista preparando café en NY Workcafe">
+          </div>
+          <div class="about-split-text reveal delay-2">
+            <div class="section-divider" style="max-width:120px;margin:0 0 1.25rem"><span>✦</span></div>
+            <h2>Inspirados en Nueva York.<br>Hechos para Manizales.</h2>
+            <p style="font-size:0.97rem;line-height:1.85;margin-bottom:1rem;">En NY WorkCafé creemos que una taza de café puede inspirar una gran idea. Somos un espacio que fusiona la esencia vibrante de Nueva York con el corazón de Manizales, creando un lugar donde trabajar, conectar y compartir.</p>
+            <p style="font-size:0.97rem;line-height:1.85;margin-bottom:1rem;">Más que una cafetería, somos una comunidad que impulsa encuentros, creatividad y nuevas historias, mientras hacemos del centro de la ciudad un punto de encuentro para quienes buscan vivir una experiencia diferente.</p>
+            <a href="https://wa.me/573102017139?text=Hola%2C%20quiero%20agendar%20un%20evento%20en%20NY%20WorkCaf%C3%A9" target="_blank" rel="noopener" class="btn btn-primary" style="margin-top:0.5rem">
+              <span class="material-symbols-outlined">celebration</span> Agenda tu Evento
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VALORES -->
+    <section class="section-pad" style="background:var(--color-bg)">
+      <div class="container">
+        <div class="section-header reveal">
+          <div class="section-divider"><span>✦</span></div>
+          <h2>Lo Que Nos Define</h2>
+        </div>
+        <div class="values-grid">
+          <div class="value-card reveal">
+            <span class="value-icon">☕</span>
+            <h3>Calidad Premium</h3>
+            <p>Seleccionamos los mejores granos y ingredientes para que cada bebida sea una experiencia sensorial única.</p>
+          </div>
+          <div class="value-card reveal delay-1">
+            <span class="value-icon">🤝</span>
+            <h3>Comunidad</h3>
+            <p>Somos más que un café. Somos un espacio donde las personas se conectan, colaboran y crecen juntas.</p>
+          </div>
+          <div class="value-card reveal delay-2">
+            <span class="value-icon">💡</span>
+            <h3>Innovación</h3>
+            <p>Constantemente buscamos nuevos sabores y experiencias para sorprenderte con cada visita.</p>
+          </div>
+          <div class="value-card reveal delay-3">
+            <span class="value-icon">❤️</span>
+            <h3>Pasión</h3>
+            <p>Todo lo que hacemos, lo hacemos con amor. Desde la primera extracción hasta el último bocado.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INFO PRÁCTICA -->
+    <section class="section-pad" style="background:var(--color-cream)">
+      <div class="container">
+        <div class="section-header reveal" style="margin-bottom:2rem">
+          <h2>Información del Local</h2>
+        </div>
+        <div class="info-strip reveal">
+          <div class="info-strip-item">
+            <span class="material-symbols-outlined">location_on</span>
+            <strong>Dirección</strong>
+            <span>Calle 22 # 23-23<br>Edificio Concha López, Local 102</span>
+          </div>
+          <div class="info-strip-item">
+            <span class="material-symbols-outlined">schedule</span>
+            <strong>Horario</strong>
+            <span>Lun–Vie: 7:30 am – 6:30 pm<br>Sáb: 7:30 am – 1:00 pm</span>
+          </div>
+          <div class="info-strip-item">
+            <span class="material-symbols-outlined">call</span>
+            <strong>WhatsApp</strong>
+            <span><a href="tel:+573102017139" style="color:rgba(244,229,211,0.65)">310 201 7139</a></span>
+          </div>
+          <div class="info-strip-item">
+            <span class="material-symbols-outlined">share</span>
+            <strong>Redes Sociales</strong>
+            <span style="display:flex;flex-direction:column;gap:0.4rem;align-items:center;margin-top:0.25rem">
+              <a href="https://www.facebook.com/nyworkcafe" target="_blank" rel="noopener" style="color:rgba(244,229,211,0.85);text-decoration:none;display:flex;align-items:center;gap:0.4rem">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                /nyworkcafe
+              </a>
+              <a href="https://www.instagram.com/nyworkcafe" target="_blank" rel="noopener" style="color:rgba(244,229,211,0.85);text-decoration:none;display:flex;align-items:center;gap:0.4rem">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                @nyworkcafe
+              </a>
+              <a href="https://www.tiktok.com/@nyworkcafe" target="_blank" rel="noopener" style="color:rgba(244,229,211,0.85);text-decoration:none;display:flex;align-items:center;gap:0.4rem">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.22 8.22 0 004.84 1.56V6.78a4.85 4.85 0 01-1.07-.09z"/></svg>
+                @nyworkcafe
+              </a>
+            </span>
+          </div>
+        </div>
+        <div class="reveal" style="text-align:center;margin-top:2rem">
+          <a href="https://wa.me/573102017139" target="_blank" rel="noopener" class="btn btn-primary">
+            <span class="material-symbols-outlined">chat</span> Escríbenos
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="footer-placeholder"></div>
+  <script src="assets/js/components.js"></script>
+  <script>
+    document.getElementById('header-placeholder').innerHTML = NYW.header();
+    document.getElementById('footer-placeholder').innerHTML = NYW.footer();
+    if (typeof NYWCart !== 'undefined') NYWCart.render();
+    document.head.insertAdjacentHTML('beforeend', NYW.schemaScript());
+  </script>
+  <script src="assets/js/cart.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/exit-popup.js"></script>
+</body>
+</html>

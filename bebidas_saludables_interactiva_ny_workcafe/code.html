@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bebidas Saludables | NY Workcafe</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&amp;family=DM+Sans:wght@400;500;700&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              colors: {
+                "primary": "#3e2723", // Deep Coffee
+                "cream": "#f4e5d3",   // Cream
+                "gold": "#c5a05a",    // Gold
+                "background-light": "#fdfaf7",
+                "background-dark": "#1c1716",
+              },
+              fontFamily: {
+                "header": ["Cinzel", "serif"],
+                "body": ["DM Sans", "sans-serif"],
+                "display": ["DM Sans", "sans-serif"]
+              },
+              borderRadius: {"DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px"},
+            },
+          },
+        }
+      </script>
+<style>
+        body { font-family: 'DM Sans', sans-serif; }
+        h1, h2, h3, .font-header { font-family: 'Cinzel', serif; }
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-primary selection:bg-gold/30">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+<!-- Header -->
+<header class="sticky top-0 z-50 w-full bg-background-light/80 backdrop-blur-md border-b border-primary/10 px-6 lg:px-20 py-4">
+<div class="max-w-[1440px] mx-auto flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="text-primary">
+<span class="material-symbols-outlined text-4xl">local_cafe</span>
+</div>
+<h2 class="text-primary text-xl font-bold tracking-wider font-header">NY WORKCAFE</h2>
+</div>
+<nav class="hidden lg:flex items-center gap-8">
+<a class="text-primary/70 hover:text-primary transition-colors text-sm font-medium" href="#">Explorar menú</a>
+<a class="text-primary border-b-2 border-gold pb-1 text-sm font-bold" href="#">Bebidas</a>
+<a class="text-primary/70 hover:text-primary transition-colors text-sm font-medium" href="#">Repostería</a>
+<a class="text-primary/70 hover:text-primary transition-colors text-sm font-medium" href="#">Panadería</a>
+<a class="text-primary/70 hover:text-primary transition-colors text-sm font-medium" href="#">Comunidad</a>
+</nav>
+<div class="flex items-center gap-4">
+<button class="hidden md:flex items-center justify-center rounded-full px-6 py-2 bg-primary text-cream text-sm font-bold tracking-wide hover:bg-primary/90 transition-all">
+                        Mi pedido
+                    </button>
+<div class="flex gap-2">
+<button class="p-2 rounded-full text-primary hover:bg-cream/50 transition-colors">
+<span class="material-symbols-outlined">shopping_cart</span>
+</button>
+<button class="p-2 rounded-full text-primary hover:bg-cream/50 transition-colors">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-1">
+<!-- Hero Section -->
+<section class="relative h-[60vh] min-h-[500px] w-full flex items-center justify-center overflow-hidden">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="Vibrant fresh fruits and green smoothies arrangement" style='background-image: linear-gradient(rgba(62, 39, 35, 0.4), rgba(62, 39, 35, 0.6)), url("https://lh3.googleusercontent.com/aida-public/AB6AXuBa2keH9jb5NhAW6vEKPYTcjay-e86cmyINpMRqoHAAqpQzX0mof4OQfN_oFfcxft6xS_wMsEHh1UWeIqUuAWGnLOQjNuehFGgmJW4y4T8L-kUxfo_rNkokXQ3KP4vElv-kxxEOdowSWq1gaT2XgqcyHlEPLcUSPV1KYTENFtR4CGP5esnhq4b86y8WK99bou2hA9wVSxidscCT6GHO_6cS284N5H5hCAza0oPfVkbSQxS0Gfgp1zOh6Y6cMZNc2eC-53hFgWuZwZot");'></div>
+<div class="relative z-10 text-center px-6 max-w-4xl">
+<h1 class="text-cream text-4xl md:text-6xl font-bold mb-6 leading-tight drop-shadow-lg">
+                        Bienestar en cada sorbo
+                    </h1>
+<p class="text-cream/90 text-lg md:text-xl font-light mb-10 max-w-2xl mx-auto">
+                        Nuestras bebidas saludables están diseñadas para nutrir tu cuerpo y alma con ingredientes 100% naturales.
+                    </p>
+<div class="flex flex-wrap justify-center gap-4">
+<button class="bg-gold text-primary font-bold px-8 py-4 rounded-full hover:scale-105 transition-transform shadow-xl">
+                            Descubre el Menú
+                        </button>
+<div class="glass px-6 py-4 rounded-full flex items-center gap-3 text-cream">
+<span class="material-symbols-outlined text-gold">eco</span>
+<span class="text-sm font-medium">Ingredientes Orgánicos</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Pricing / Categories -->
+<section class="py-12 bg-cream/30">
+<div class="max-w-[1200px] mx-auto px-6">
+<div class="flex flex-col md:flex-row items-center justify-between gap-8 bg-white/50 p-8 rounded-xl border border-primary/5">
+<div class="text-left">
+<h3 class="text-primary text-2xl font-bold font-header mb-2">Precios Especiales</h3>
+<p class="text-primary/60">Selecciona el tamaño ideal para tu día</p>
+</div>
+<div class="flex flex-wrap gap-4 md:gap-12">
+<div class="text-center group">
+<p class="text-primary/50 text-xs font-bold uppercase tracking-widest mb-1">Pequeño</p>
+<p class="text-primary text-2xl font-bold group-hover:text-gold transition-colors">$8.000</p>
+</div>
+<div class="h-12 w-[1px] bg-primary/10 hidden md:block"></div>
+<div class="text-center group">
+<p class="text-gold text-xs font-bold uppercase tracking-widest mb-1">Mediano</p>
+<p class="text-primary text-2xl font-bold border-b-2 border-gold">$10.000</p>
+</div>
+<div class="h-12 w-[1px] bg-primary/10 hidden md:block"></div>
+<div class="text-center group">
+<p class="text-primary/50 text-xs font-bold uppercase tracking-widest mb-1">Grande</p>
+<p class="text-primary text-2xl font-bold group-hover:text-gold transition-colors">$12.000</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Products Grid -->
+<section class="py-20 px-6 max-w-[1440px] mx-auto">
+<div class="flex items-center justify-between mb-12">
+<h2 class="text-primary text-3xl font-bold font-header">Selección Saludable</h2>
+<div class="h-px flex-1 mx-8 bg-primary/10"></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-8">
+<!-- Drink 1 -->
+<div class="flex flex-col group">
+<div class="relative overflow-hidden rounded-xl aspect-[3/4] mb-4 bg-cream shadow-md">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" data-alt="Yellow turmeric pineapple ginger smoothie" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuCidlzaHQwXTRSyFo-mJyd891Fk7TGv3kCuHGGoA8hDloynZgpQh9P2ZKoowJ4WYV43JFfGqtmUuunAwlWhXlPZQn0LgJ83qdqNLs6Z__EXDYXo-Nh1il7RxTX4Xq_ygJsOFn0UzigsZzAoSttKh0f8oxlxJeIQEeVmzDvcA-HU-Obsr9dCSjsvMAm2Ra-Fz_WVissD561vqkPgue7pUgsP1W6oBfcWYnU8fRdipowNu6-tw6KmBGpAanuWB_-LSkyQj8-HpC8h_nTA");'></div>
+<div class="absolute top-4 left-4">
+<span class="bg-gold text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">Healthy Choice</span>
+</div>
+<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/40 backdrop-blur-[2px] pointer-events-none"><div class="bg-cream px-4 py-2 rounded-lg shadow-xl text-primary text-xs font-medium border border-gold"><span class="block text-[10px] uppercase tracking-widest text-gold font-bold mb-1">Ingredientes</span>Piña, Gengibre, Cúrcuma, limón</div></div></div>
+<h3 class="text-primary text-xl font-bold mb-2 group-hover:text-gold transition-colors">Anti-inflamatorio</h3>
+<p class="text-primary/60 text-sm leading-relaxed mb-4">Reduce el estrés oxidativo y revitaliza tus articulaciones para un rendimiento físico óptimo.</p>
+<button class="mt-auto flex items-center justify-center gap-2 w-full py-3 rounded-full border border-primary/20 hover:bg-primary hover:text-cream transition-all text-sm font-bold">
+                            Añadir <span class="material-symbols-outlined text-sm">add</span>
+</button>
+</div>
+<!-- Drink 2 -->
+<div class="flex flex-col group">
+<div class="relative overflow-hidden rounded-xl aspect-[3/4] mb-4 bg-cream shadow-md">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" data-alt="Orange and strawberry immune boost smoothie" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuAGuBmYAwXeGbgO7EbK2mHCMLer30DxrJRAW7FyomWco-6KVV-JB13sCPmaM-8zQm1lErA9i8b-tuFJbKEUPF1iSWHrgrJlWlNvpxysNDdP2xSpcY-VBkY7U_CPWndvvud_Zc-PK69ug-0h_4aIHI0dyejG-LWjl78wITuMbeOupJHEG5AFJE17bqkMd1IVUygISrp0e-wbikXj4M8bt8_fA_aHH5f7ZsVhLEg1WKD_1zmo58JJuzGGYN7IZbdPQVs0u0dzHHGtWT0r");'></div>
+<div class="absolute top-4 left-4">
+<span class="bg-gold text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">Immune Plus</span>
+</div>
+<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/40 backdrop-blur-[2px] pointer-events-none"><div class="bg-cream px-4 py-2 rounded-lg shadow-xl text-primary text-xs font-medium border border-gold"><span class="block text-[10px] uppercase tracking-widest text-gold font-bold mb-1">Ingredientes</span>Naranja, Fresa, Banano, Miel</div></div></div>
+<h3 class="text-primary text-xl font-bold mb-2 group-hover:text-gold transition-colors">Refuerzo Inmune</h3>
+<p class="text-primary/60 text-sm leading-relaxed mb-4">Fortalece tus defensas naturales y aporta una dosis de energía vital para tu claridad mental.</p>
+<button class="mt-auto flex items-center justify-center gap-2 w-full py-3 rounded-full border border-primary/20 hover:bg-primary hover:text-cream transition-all text-sm font-bold">
+                            Añadir <span class="material-symbols-outlined text-sm">add</span>
+</button>
+</div>
+<!-- Drink 3 -->
+<div class="flex flex-col group">
+<div class="relative overflow-hidden rounded-xl aspect-[3/4] mb-4 bg-cream shadow-md">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" data-alt="Deep purple berry antioxidant smoothie" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuAllsCCqYDFfjsvm0WBx3o8xkcq532O2wXuEDUmqhotspwxp9GM_VF2MFjjUbePXXlj20f2cnGphq881cb4yNKcmmoLGwECiQIrfD-nlIVSsUpOXUlvTMQGtV64v2rVVlB8-DaluTAqjUkNgxX5zuYH4ysxemSRngYt8tCq8ksY0NHi0AkNe9VnCREBvcLaAJ5TkKOQIyxxDMbnIAI34t8LB94rHRDS1AdoxOG71w3epCb7lTOJfDiltpQ-qbxAAjGdqSLOOsRa_YnI");'></div>
+<div class="absolute top-4 left-4">
+<span class="bg-gold text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">Superfruit</span>
+</div>
+<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/40 backdrop-blur-[2px] pointer-events-none"><div class="bg-cream px-4 py-2 rounded-lg shadow-xl text-primary text-xs font-medium border border-gold"><span class="block text-[10px] uppercase tracking-widest text-gold font-bold mb-1">Ingredientes</span>Fresa, Mora, Arándano, banano</div></div></div>
+<h3 class="text-primary text-xl font-bold mb-2 group-hover:text-gold transition-colors">Antioxidante</h3>
+<p class="text-primary/60 text-sm leading-relaxed mb-4">Protege tus células y combate la fatiga, manteniendo tu mente ágil y tu piel radiante.</p>
+<button class="mt-auto flex items-center justify-center gap-2 w-full py-3 rounded-full border border-primary/20 hover:bg-primary hover:text-cream transition-all text-sm font-bold">
+                            Añadir <span class="material-symbols-outlined text-sm">add</span>
+</button>
+</div>
+<!-- Drink 4 -->
+<div class="flex flex-col group">
+<div class="relative overflow-hidden rounded-xl aspect-[3/4] mb-4 bg-cream shadow-md">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" data-alt="Bright green detox apple spinach smoothie" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuD53HjDFMtO9P7kwFgrPWWqDJYAbfd9qVpsqMbW93VuQ3FrkRvcS1w65cym-gCAfAdScEln6K48-4ROeRwVzPYDyWZkrizFP2pT6uDtQ-OiheOslrLMoUfkIIFwWo6Tos3xuOUY2-GESNmhOJ0ksJ4pnZl3RhB1eLNXaBmknyNIGem3rCwXs_Ymqac2AVyCpwA-xaXwTARBrdPT3zHBQYDQqDjr59mnP9lKFkmScMd1-thSNbpfcBCESQj_fzw4x2Kp35eIMSRILtUM");'></div>
+<div class="absolute top-4 left-4">
+<span class="bg-gold text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">Detox Glow</span>
+</div>
+<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/40 backdrop-blur-[2px] pointer-events-none"><div class="bg-cream px-4 py-2 rounded-lg shadow-xl text-primary text-xs font-medium border border-gold"><span class="block text-[10px] uppercase tracking-widest text-gold font-bold mb-1">Ingredientes</span>Manzana Verde, Pepino, Espinaca</div></div></div>
+<h3 class="text-primary text-xl font-bold mb-2 group-hover:text-gold transition-colors">Detox y Energizante</h3>
+<p class="text-primary/60 text-sm leading-relaxed mb-4">Depura tu organismo y activa tu concentración con una frescura natural inigualable.</p>
+<button class="mt-auto flex items-center justify-center gap-2 w-full py-3 rounded-full border border-primary/20 hover:bg-primary hover:text-cream transition-all text-sm font-bold">
+                            Añadir <span class="material-symbols-outlined text-sm">add</span>
+</button>
+</div>
+<!-- Drink 5 -->
+<div class="flex flex-col group">
+<div class="relative overflow-hidden rounded-xl aspect-[3/4] mb-4 bg-cream shadow-md">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" data-alt="Orange papaya oat digestive smoothie" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuC_mFxtl3kjLU_YjXz6tQMCN22vywfwpH8ZUkkYritAqheUTfzQuVHRCjesu7I-XUEnCheFl90xeSVuSvdDfvvh5ZGyBZr5MEsqqD5EnbFbZOM-3Q9At4ibCuH8cAEEgTrAcATLd3OrBCSTQ_0UHs5mrmEnm2gOM1b4ezY23A4-7hKZ1ffSF7eHIFrXUAERSAa0WVa6egLgQH5yJ06-r55kQ1l1aKMKC5zMzcFlrr1A8qlE7UxqIM4N86QhwoS0PaqHdI1BdTxo6BYV");'></div>
+<div class="absolute top-4 left-4">
+<span class="bg-gold text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">Soft Digestion</span>
+</div>
+<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/40 backdrop-blur-[2px] pointer-events-none"><div class="bg-cream px-4 py-2 rounded-lg shadow-xl text-primary text-xs font-medium border border-gold"><span class="block text-[10px] uppercase tracking-widest text-gold font-bold mb-1">Ingredientes</span>Papaya, Banano, Avena, Miel</div></div></div>
+<h3 class="text-primary text-xl font-bold mb-2 group-hover:text-gold transition-colors">Digestivo y Calmante</h3>
+<p class="text-primary/60 text-sm leading-relaxed mb-4">Equilibra tu sistema digestivo y encuentra un momento de paz y serenidad en tu día.</p>
+<button class="mt-auto flex items-center justify-center gap-2 w-full py-3 rounded-full border border-primary/20 hover:bg-primary hover:text-cream transition-all text-sm font-bold">
+                            Añadir <span class="material-symbols-outlined text-sm">add</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-primary text-cream py-16 px-6">
+<div class="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
+<div class="col-span-1 md:col-span-1">
+<div class="flex items-center gap-3 mb-6">
+<span class="material-symbols-outlined text-gold">local_cafe</span>
+<h2 class="text-cream text-xl font-bold tracking-wider font-header uppercase">NY Workcafe</h2>
+</div>
+<p class="text-cream/60 text-sm leading-relaxed">
+                        Tu espacio ideal para crear, conectar y disfrutar de los mejores sabores naturales en el corazón de la ciudad.
+                    </p>
+</div>
+<div>
+<h4 class="font-header text-gold mb-6 uppercase tracking-widest text-sm">Explora</h4>
+<ul class="flex flex-col gap-3 text-sm text-cream/80">
+<li><a class="hover:text-gold transition-colors" href="#">Menú de Bebidas</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Repostería Artesanal</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Espacios de Trabajo</a></li>
+<li><a class="hover:text-gold transition-colors" href="#">Membresías</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-header text-gold mb-6 uppercase tracking-widest text-sm">Contacto</h4>
+<ul class="flex flex-col gap-3 text-sm text-cream/80">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">location_on</span>
+                            Fifth Avenue, NY
+                        </li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">mail</span>
+                            hello@nyworkcafe.com
+                        </li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">call</span>
+                            +1 212-NY-WORK
+                        </li>
+</ul>
+</div>
+<div>
+<h4 class="font-header text-gold mb-6 uppercase tracking-widest text-sm">Síguenos</h4>
+<div class="flex gap-4">
+<a class="w-10 h-10 rounded-full bg-cream/10 flex items-center justify-center hover:bg-gold hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-lg">public</span>
+</a>
+<a class="w-10 h-10 rounded-full bg-cream/10 flex items-center justify-center hover:bg-gold hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-lg">share</span>
+</a>
+<a class="w-10 h-10 rounded-full bg-cream/10 flex items-center justify-center hover:bg-gold hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-lg">photo_camera</span>
+</a>
+</div>
+</div>
+</div>
+<div class="max-w-[1440px] mx-auto mt-16 pt-8 border-t border-cream/10 text-center text-xs text-cream/40">
+<p>© 2024 NY Workcafe. Todos los derechos reservados. Diseño premium para experiencias únicas.</p>
+</div>
+</footer>
+</div>
+</body></html>

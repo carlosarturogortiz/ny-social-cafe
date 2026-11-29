@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&amp;family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&amp;family=Work+Sans:wght@400;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3e2723",
+                        "accent-gold": "#c5a05a",
+                        "cream": "#f4e5d3",
+                        "background-light": "#f7f7f6",
+                        "background-dark": "#1c1716",
+                    },
+                    fontFamily: {
+                        "display": ["Cinzel", "serif"],
+                        "body": ["DM Sans", "sans-serif"],
+                        "sans": ["Work Sans", "sans-serif"]
+                    },
+                    borderRadius: { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'DM Sans', sans-serif;
+        }
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-primary">
+<div class="relative flex min-h-screen flex-col overflow-x-hidden">
+<header class="sticky top-0 z-50 w-full bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/10 px-6 lg:px-20 py-4">
+<div class="max-w-7xl mx-auto flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="text-primary">
+<span class="material-symbols-outlined text-3xl">coffee</span>
+</div>
+<h2 class="text-primary font-cinzel text-xl font-black tracking-wider uppercase">NY Workcafe</h2>
+</div>
+<nav class="hidden md:flex items-center gap-10">
+<a class="text-primary/80 hover:text-primary text-sm font-bold uppercase tracking-widest transition-colors" href="#">Menu</a>
+<a class="text-primary text-sm font-black uppercase tracking-widest border-b-2 border-accent-gold" href="#">Nosotros</a>
+<a class="text-primary/80 hover:text-primary text-sm font-bold uppercase tracking-widest transition-colors" href="#">Sedes</a>
+<a class="text-primary/80 hover:text-primary text-sm font-bold uppercase tracking-widest transition-colors" href="#">Contacto</a>
+</nav>
+<div class="flex items-center gap-4">
+<button class="flex items-center justify-center rounded-full size-10 bg-primary/5 text-primary hover:bg-primary/10 transition-all">
+<span class="material-symbols-outlined">shopping_bag</span>
+</button>
+<button class="flex items-center justify-center rounded-full size-10 bg-primary text-cream hover:bg-primary/90 transition-all shadow-lg">
+<span class="material-symbols-outlined">person</span>
+</button>
+</div>
+</div>
+</header>
+<main class="flex-1">
+<section class="relative w-full min-h-[70vh] flex items-center justify-center overflow-hidden">
+<div class="absolute inset-0 z-0">
+<div class="absolute inset-0 bg-gradient-to-b from-primary/60 to-primary/90 z-10"></div>
+<img class="w-full h-full object-cover" data-alt="Interior elegante de una cafetería estilo Nueva York" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0Yhy7FUjMRYvu3RYLlxyxXirvzAmTcj2OwVG4ND29Dn1UBXUwea4WbMJNPwycy4M5pH1musOmMB-teQi-h5jbY9-liAc4VDInTDUMU2x1l9HMbhVoTgh3niADxkcx6HNLB9Gct2miVOjlQChJPkpTmWYLi2xSAtrM02dqeMHGisg78HnyarplGQ0WdfyU1DtgfKRf0h9N49jUC2LL6Kkroglm1WuGqw4BWPWiNK3TZqYNB6mGWbOn47djWUimkZfUe706hjBgktpS"/>
+</div>
+<div class="relative z-20 text-center px-6 max-w-4xl">
+<span class="text-accent-gold font-bold tracking-[0.3em] uppercase mb-4 block">Establecido en NYC</span>
+<h1 class="text-cream font-cinzel text-5xl md:text-7xl font-black mb-6 leading-tight">Nuestra Historia</h1>
+<p class="text-cream/90 text-lg md:text-xl font-light leading-relaxed max-w-2xl mx-auto italic">
+                        La energía vibrante de Nueva York se fusiona con la calidez de un café acogedor. Un espacio diseñado para inspirar tu jornada.
+                    </p>
+<div class="mt-10 flex flex-wrap justify-center gap-4">
+<button class="bg-accent-gold text-primary px-8 py-4 rounded-full font-bold uppercase tracking-widest shadow-xl hover:bg-accent-gold/90 transition-all">Explorar Menú</button>
+<button class="border border-cream/30 text-cream px-8 py-4 rounded-full font-bold uppercase tracking-widest backdrop-blur-sm hover:bg-cream/10 transition-all">Reservar Espacio</button>
+</div>
+</div>
+</section>
+<section class="py-24 px-6 lg:px-20 max-w-7xl mx-auto">
+<div class="grid lg:grid-cols-2 gap-16 items-center">
+<div class="order-2 lg:order-1 relative">
+<div class="absolute -top-10 -left-10 w-40 h-40 bg-accent-gold/10 rounded-full blur-3xl"></div>
+<img class="rounded-xl shadow-2xl relative z-10 aspect-[4/3] object-cover" data-alt="Gente trabajando en computadoras en café moderno" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxewjbTVhXSubO8XuoSCO4GKwIlJRdlW2Uu72febkKzhruqN5zVRWCVK_L_9nBc6aDO-ZmdXdU19I5Jt3-Ukw7b-X0YXesGC1o-XN65L6vYnbET8IaOC-Ls7uI90nRAfOqvRXeVjWX99K3jF5BxnX6vkpzeYvoG_Bpl4vf3ICf4z4WsIEk50guAThvMM3M9O0w7L1rlmas2p5QqdPs0RZEwsDOewJiFa5gT3IO_gQqz8Un5YltRa8qFOlvkGbywp51GBU1On99fsUj"/>
+<div class="absolute -bottom-6 -right-6 bg-primary p-8 rounded-lg shadow-2xl z-20 hidden md:block">
+<span class="text-accent-gold text-4xl font-cinzel block mb-2">100%</span>
+<p class="text-cream text-xs uppercase tracking-widest font-bold">Inspiración Diaria</p>
+</div>
+</div>
+<div class="order-1 lg:order-2 flex flex-col gap-8">
+<div>
+<h2 class="text-primary font-cinzel text-4xl md:text-5xl font-black leading-tight mb-6">Tu espacio para trabajar, soñar y conectar</h2>
+<p class="text-primary/70 text-lg leading-relaxed">
+                                Creamos un ecosistema donde la productividad y la estética conviven en perfecta armonía. No somos solo un café; somos el epicentro de tus ideas más brillantes.
+                            </p>
+</div>
+<div class="grid sm:grid-cols-3 gap-6">
+<div class="p-6 bg-cream/30 rounded-lg border border-primary/5 hover:border-accent-gold/30 transition-all">
+<span class="material-symbols-outlined text-accent-gold text-3xl mb-3">bolt</span>
+<h3 class="font-cinzel font-bold text-lg mb-2">Productividad</h3>
+<p class="text-xs text-primary/60">Espacios optimizados para el trabajo enfocado.</p>
+</div>
+<div class="p-6 bg-cream/30 rounded-lg border border-primary/5 hover:border-accent-gold/30 transition-all">
+<span class="material-symbols-outlined text-accent-gold text-3xl mb-3">palette</span>
+<h3 class="font-cinzel font-bold text-lg mb-2">Estética</h3>
+<p class="text-xs text-primary/60">Diseño sofisticado inspirado en el Upper East Side.</p>
+</div>
+<div class="p-6 bg-cream/30 rounded-lg border border-primary/5 hover:border-accent-gold/30 transition-all">
+<span class="material-symbols-outlined text-accent-gold text-3xl mb-3">groups</span>
+<h3 class="font-cinzel font-bold text-lg mb-2">Conexión</h3>
+<p class="text-xs text-primary/60">El punto de encuentro para mentes brillantes.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="bg-primary py-24 px-6 lg:px-20 overflow-hidden relative">
+<div class="absolute top-0 right-0 opacity-10 pointer-events-none transform translate-x-1/4 -translate-y-1/4">
+<span class="material-symbols-outlined text-[400px]">coffee</span>
+</div>
+<div class="max-w-7xl mx-auto relative z-10">
+<div class="text-center mb-16">
+<h2 class="text-cream font-cinzel text-4xl md:text-6xl font-black mb-4 uppercase">Extra Tamaño, Extra Actitud</h2>
+<div class="w-24 h-1 bg-accent-gold mx-auto mb-6"></div>
+<p class="text-cream/70 text-lg tracking-widest font-bold uppercase">La Experiencia XL de 24oz — $10.000 COP</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+<div class="group bg-background-dark/40 backdrop-blur-sm p-4 rounded-xl border border-cream/10 hover:border-accent-gold/50 transition-all duration-500">
+<div class="overflow-hidden rounded-lg mb-6 aspect-[3/4]">
+<img class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700" data-alt="Cappuccino grande en taza elegante con arte latte" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGfBeGCfOQHXKffATY3fHMKBULw44AmYziGX27_NyKXeLr0hsUgNlHyDZEtZ2IbbptQ5ak3W1zpv4ci7UXgcXz3gfDnXG1kEQaPFamJA_bMqDp0Y7Eh-RYzpuTXK3SCzm82YSTe7i7n-tBDdpdj75i8SMkfkvGnEk6RIZsVQB_UMExaqAe1D1Ho-gZKfSlVFA-GDaZT4xqOnf6BG0U2_UBJzpbRsV9Vd4gTESRhm1rAypMBr1pVLp8NfiU0_VmQ63nfrzft7KXjIQN"/>
+</div>
+<h3 class="text-cream font-cinzel text-xl font-bold mb-1">Cappuccino XL</h3>
+<p class="text-accent-gold font-bold mb-3">24oz - $10.000</p>
+<p class="text-cream/60 text-sm italic">Grande en sabor, grande en actitud. Espuma perfecta.</p>
+</div>
+<div class="group bg-background-dark/40 backdrop-blur-sm p-4 rounded-xl border border-cream/10 hover:border-accent-gold/50 transition-all duration-500">
+<div class="overflow-hidden rounded-lg mb-6 aspect-[3/4]">
+<img class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700" data-alt="Caffe latte en vaso grande" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAIhFQW02NIS8Hicqg-YJX19mQCr-cfl6st29yRjuLUugh2JAx2Pk3baRbnOT2psZ4Xi86EvsjxZjszIefiBUC-2dz6dAlbzBBkaDTmfzZJAWX33FPahTEYQsWgXajWACsBxXIvVM-ARJRKvWHIYOj48t7CAsdwzv9JQfps4NLe4nFYiafFUGI1U0RNCYe1LFnw2oXfp-mtuHm6CxFrmZy5bmNcHZ2Nu93u2h-r5ZdlMsjDNVBaH7JMzwnDqONBlPwyTQl8sSf7WJyU"/>
+</div>
+<h3 class="text-cream font-cinzel text-xl font-bold mb-1">Latte XL</h3>
+<p class="text-accent-gold font-bold mb-3">24oz - $10.000</p>
+<p class="text-cream/60 text-sm italic">Tu dosis extra de energía para conquistar el día.</p>
+</div>
+<div class="group bg-background-dark/40 backdrop-blur-sm p-4 rounded-xl border border-cream/10 hover:border-accent-gold/50 transition-all duration-500">
+<div class="overflow-hidden rounded-lg mb-6 aspect-[3/4]">
+<img class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700" data-alt="Chocolate caliente con crema batida" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-259udwcXIi72vuWJGbqW4n0y-8NvpilPB7OxEyBjsodh_VgmR0Wl4GnQnzWbQHa8mqg7VELSxRghszvekbffXZjfCyqI7d6burlY-Oh_kdsgpM6cnbjQxlZ3-ix9OaKI1cFM4zGw2G69NEcYJeNuvELSY3U0EOSk2_sNWO9DrGJzMMmGxcih0_K5BmILTgpf92SE99fsrjliDJP4zuny8J9jK1hy7qJugWhC7QV6aeGj7Sms_JTEydoaC9gdGs-zWzAB6MUZYgru"/>
+</div>
+<h3 class="text-cream font-cinzel text-xl font-bold mb-1">Chocolate XL</h3>
+<p class="text-accent-gold font-bold mb-3">24oz - $10.000</p>
+<p class="text-cream/60 text-sm italic">Dulzura artesanal en tamaño real. Puro placer.</p>
+</div>
+<div class="group bg-background-dark/40 backdrop-blur-sm p-4 rounded-xl border border-cream/10 hover:border-accent-gold/50 transition-all duration-500">
+<div class="overflow-hidden rounded-lg mb-6 aspect-[3/4]">
+<img class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700" data-alt="Bebida fría de malta decorada" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYkbiJTplZnHobzG61_xE63NjaXqLQYWrrk4YUVl-8RRsvRm2LOKHi0NpJFVUPdt54x3bzfIFNKurQivT0jRQzVNbzv7FM2SMHeVIN8H_f23gI07C-WKVyVbSp5B2PunWk6lINsLBLj5LnUoMpYgta2kY1F8LFptOroz5r79EF1pZsHsBAsYlVoEjBjmOWzZN9_xDzmIPAs-Pa5bfJtVFnHY5_kkmzCVkN6sR-H29KhFIrOK92mLEc1ZjF0sMDvI6VA1STW2obCX22"/>
+</div>
+<h3 class="text-cream font-cinzel text-xl font-bold mb-1">Milo XL</h3>
+<p class="text-accent-gold font-bold mb-3">24oz - $10.000</p>
+<p class="text-cream/60 text-sm italic">El clásico de siempre, ahora más grande y audaz.</p>
+</div>
+</div>
+</div>
+</section>
+<section class="py-24 px-6 lg:px-20 bg-background-light">
+<div class="max-w-7xl mx-auto">
+<div class="flex flex-col lg:flex-row gap-12 items-center">
+<div class="lg:w-1/2">
+<span class="text-primary/50 font-bold tracking-widest uppercase mb-2 block">Premium Experience</span>
+<h2 class="text-primary font-cinzel text-4xl font-black mb-8 leading-tight">Calidad que se siente en cada detalle</h2>
+<div class="space-y-6">
+<div class="flex gap-4">
+<div class="flex-shrink-0 size-12 rounded-full bg-accent-gold/20 flex items-center justify-center text-accent-gold">
+<span class="material-symbols-outlined">verified</span>
+</div>
+<div>
+<h4 class="font-bold text-lg mb-1">Granos de Origen</h4>
+<p class="text-primary/60 text-sm">Seleccionamos cuidadosamente los mejores granos para garantizar una experiencia superior.</p>
+</div>
+</div>
+<div class="flex gap-4">
+<div class="flex-shrink-0 size-12 rounded-full bg-accent-gold/20 flex items-center justify-center text-accent-gold">
+<span class="material-symbols-outlined">restaurant</span>
+</div>
+<div>
+<h4 class="font-bold text-lg mb-1">Preparación Artesanal</h4>
+<p class="text-primary/60 text-sm">Baristas expertos que dominan el arte de la extracción y el diseño.</p>
+</div>
+</div>
+<div class="flex gap-4">
+<div class="flex-shrink-0 size-12 rounded-full bg-accent-gold/20 flex items-center justify-center text-accent-gold">
+<span class="material-symbols-outlined">wifi</span>
+</div>
+<div>
+<h4 class="font-bold text-lg mb-1">Conectividad Total</h4>
+<p class="text-primary/60 text-sm">Internet de alta velocidad y estaciones de carga en cada mesa.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="lg:w-1/2 grid grid-cols-2 gap-4">
+<img class="rounded-lg shadow-lg aspect-square object-cover" data-alt="Primer plano de granos de café de alta calidad" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEImha7I9a4PfFPnh2e5_IeVxfj9oQWiobSad67ocdA_yiDSXyO8u5DQyX3QqiPJNoB9rFeQVQA8G997WtKByNd-baPEEg9k32KnmlEa2gDq0MG1u0yYzskwNwp6xWQhsgQgq5eUwpmNHqs6lHlQ6DIyNB1y7HnKOy6luVJY8BIA5y4T9d1y1YyJsweyAWzuxtbsNvshzMaKus0qw5Fb-vsQbKCYiPNEJfx0esju8Juv0G3AWQ5wGHWYERqAMuIt-mnJ-GIT7pliKB"/>
+<img class="rounded-lg shadow-lg aspect-square object-cover mt-8" data-alt="Barista preparando café artesanal" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDejbLgNdv_QJ_3p-5E9Mtj0n0iQSTKFR3BLLqzzBQEE4RS9hNIcCcAUVXYttpFHuk53jeROix_LWgME97_QssoBkHVq_nQ_hHdLeavZ7-Ekyre_UiJtkCN4adoVZdyiQ4lvH1Ql5sN3TXns-d5wZvF4ZcS0wz3K39y3f0Fx-RhB449KcSn9MA8y3lYcHICMqjtqTm6rUTVHKoe348az9ehtCgCOdYl8xIfHAr9Cc2RrhxiYxsBZ3uPJl22BFyq8jsaMcaDEp7y-9s9"/>
+<img class="rounded-lg shadow-lg aspect-square object-cover -mt-8" data-alt="Ambiente moderno de cafetería con luz cálida" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_r8CYty9bZiTM5Rj2bPDOsaV5BZ_iSnQHKHXk84Ha4fA6xcBxJslvsGfR-URE1qkneP1TtawxcoJikvX9Ra_JeUfTqfZH7k6uASTiiZ85N63N6RvcTo8Zbeq-6Tzmusjjumbe6_r_s-OvzmKOU26SZxBKG_5SMbmKzc969wnTJmVIdLD17KPXttCIXPvtrQRYv91p5ydtdBYBDHWuXtIPx6M0EUvtI_FZt46NMaKrSa49zQG1dm5Gph2yr5X9yrenlRdRI_dzyWis"/>
+<img class="rounded-lg shadow-lg aspect-square object-cover" data-alt="Pastelería gourmet exhibida en vitrina" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3c6tzq9EfOO1qaQXDJxQELoMspPBngmbZgB4GCLmSSJGDDWpFvmF393Ro4CUCW-QSbcL-Sh-zLYW9t7MGik3QLK9DBYr5a4BwdQ6_vM8uag9N4wRKFCNMFqNpfQ2Vappt4fWMIhP8BCiUCdkTUFIoCU0coIv1NMdmCtqghQvOlOMQ7ZwPlxr5dmQZuwj4wAtQQ-CwH4ITlm4KsfucIrjjytsN9FD-8okEPP1YbvCXoAjiOu-hM7PNEHYkBT1QB9hJiE1S-Wz_JAu5"/>
+</div>
+</div>
+</div>
+</section>
+</main>
+<footer class="bg-background-dark text-cream py-20 px-6 lg:px-20">
+<div class="max-w-7xl mx-auto">
+<div class="grid md:grid-cols-4 gap-12 mb-16 border-b border-cream/10 pb-16">
+<div class="col-span-1 md:col-span-1">
+<div class="flex items-center gap-3 mb-6">
+<span class="material-symbols-outlined text-accent-gold text-3xl">coffee</span>
+<h2 class="font-cinzel text-xl font-black uppercase tracking-widest">NY Workcafe</h2>
+</div>
+<p class="text-cream/60 text-sm leading-relaxed mb-6">
+                            Redefiniendo el concepto de coworking a través de la cultura del café premium. Tu oficina lejos de casa.
+                        </p>
+<div class="flex gap-4">
+<a class="size-10 rounded-full bg-cream/5 flex items-center justify-center hover:bg-accent-gold hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-sm">social_leaderboard</span>
+</a>
+<a class="size-10 rounded-full bg-cream/5 flex items-center justify-center hover:bg-accent-gold hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-sm">photo_camera</span>
+</a>
+<a class="size-10 rounded-full bg-cream/5 flex items-center justify-center hover:bg-accent-gold hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-sm">share</span>
+</a>
+</div>
+</div>
+<div>
+<h4 class="font-cinzel font-bold text-lg mb-6 uppercase tracking-widest text-accent-gold">Navegación</h4>
+<ul class="space-y-4 text-sm text-cream/70">
+<li><a class="hover:text-accent-gold transition-colors" href="#">Nuestra Carta</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Sobre Nosotros</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Sedes y Horarios</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Eventos</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-cinzel font-bold text-lg mb-6 uppercase tracking-widest text-accent-gold">Soporte</h4>
+<ul class="space-y-4 text-sm text-cream/70">
+<li><a class="hover:text-accent-gold transition-colors" href="#">Preguntas Frecuentes</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Políticas de Privacidad</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Términos y Condiciones</a></li>
+<li><a class="hover:text-accent-gold transition-colors" href="#">Trabaja con Nosotros</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-cinzel font-bold text-lg mb-6 uppercase tracking-widest text-accent-gold">Contacto</h4>
+<ul class="space-y-4 text-sm text-cream/70">
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-accent-gold text-lg">location_on</span>
+<span>Upper East Side, New York</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-accent-gold text-lg">call</span>
+<span>+1 (212) 555-WORK</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-accent-gold text-lg">mail</span>
+<span>hello@nyworkcafe.com</span>
+</li>
+</ul>
+</div>
+</div>
+<div class="flex flex-col md:flex-row justify-between items-center gap-6">
+<p class="text-xs text-cream/40 uppercase tracking-widest">© 2024 NY Workcafe. All Rights Reserved.</p>
+<div class="flex gap-4">
+<span class="text-xs text-cream/40 uppercase tracking-widest">Designed for Dreamers</span>
+</div>
+</div>
+</div>
+</footer>
+</div>
+</body></html>

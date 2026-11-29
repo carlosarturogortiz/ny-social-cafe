@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="assets/img/logo.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bebidas Frías | NY Workcafe, Manizales — Cold Coffee, Frappés & Más</title>
+  <meta name="description" content="Refréscate con nuestras bebidas frías en NY Workcafe: Shaken Espresso, Frappé de Café, Té Matcha Frío, Milo con Espuma y mucho más. Precios desde $5.000 COP.">
+  <link rel="canonical" href="https://nyworkcafe.com/bebidas-frias.html">
+  <meta property="og:title" content="Bebidas Frías | NY Workcafe">
+  <meta property="og:url" content="https://nyworkcafe.com/bebidas-frias.html">
+  <meta property="og:description" content="Café frío, cold brew, frappés y limonadas artesanales en NY Workcafe, Manizales. Refrescantes en cada sorbo. Desde $8.000 COP.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .menu-card { background:var(--color-white); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow-md); margin-bottom:2rem; }
+    .menu-card-header { background:var(--color-primary); padding:1.25rem 2rem; display:flex; align-items:center; gap:1rem; }
+    .menu-card-header .material-symbols-outlined { font-size:1.5rem; color:var(--color-gold); }
+    .menu-card-header h2 { font-size:1.1rem; color:var(--color-cream); letter-spacing:0.06em; }
+    .menu-card-header .size-info { margin-left:auto; font-size:0.75rem; color:rgba(244,229,211,0.6); font-style:italic; }
+    .menu-body { padding:0 1rem; }
+    .menu-container { max-width:900px; margin:0 auto; }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+  <main>
+    <div class="page-hero">
+      <div class="page-hero-bg" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuA-vQ5r0QyaILSGZ9l33Z99AAdQttGco9ny9IkTip2D1zZVn2mxNpWInBD46V4BmW9WnP8LYG6yFDcTuR33BI7JT6sfOGe2DpZFIddcP_hWnaB8VVQNPXpS-LOcTyxdeB6CYVsOWHj2h3Bcdf6P1_ZNhWu5g64oQknmN8y0Q-gtCgPUaEBDQsBhfOW32Oq4CGmFmygtkYK82Gst_C4z_KAsjsE7d255GFhG4GTQR0jxoOquP0RoydLQMDfxxZu4ieHSp3jJ8ooKwVbN')"></div>
+      <div class="page-hero-overlay"></div>
+      <div class="page-hero-content">
+        <div class="container">
+          <span class="badge badge-gold" style="margin-bottom:1rem">Menú · Bebidas</span>
+          <h1>Bebidas Frías</h1>
+          <p>"Energía renovada con cada sorbo helado"</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="section-pad">
+      <div class="container">
+        <div class="menu-container">
+
+          <!-- CAFÉS FRÍOS BASE -->
+          <div class="menu-card reveal">
+            <div class="menu-card-header">
+              <span class="material-symbols-outlined">ac_unit</span>
+              <h2>Cafés Fríos</h2>
+              <span class="size-info">Pequeño / Mediano / Grande</span>
+            </div>
+            <div class="menu-body">
+              <table class="menu-table">
+                <thead><tr><th>Bebida</th><th>P</th><th>M</th><th>G</th><th>Pedir</th></tr></thead>
+                <tbody>
+                  <tr><td>Shaken Espresso<br><span class="item-desc">Espresso agitado sobre hielo</span></td><td class="price-cell">$6.000</td><td class="price-dash">—</td><td class="price-dash">—</td><td style="text-align:right"><button class="btn-add-cart-sm" onclick="NYWCart.add('Shaken Espresso',6000)"><span class="material-symbols-outlined">add_shopping_cart</span></button></td></tr>
+                  <tr><td>Café con Leche Frío<br><span class="item-desc">Clásico colombiano versión helada</span></td><td class="price-cell">$6.500</td><td class="price-cell">$7.500</td><td class="price-cell">$9.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Café con Leche Frío (P)',6500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Café con Leche Frío (M)',7500)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Café con Leche Frío (G)',9500)">G</button></td></tr>
+                  <tr><td>Cappuccino Frío<br><span class="item-desc">Cremoso y fresco</span></td><td class="price-cell">$8.500</td><td class="price-cell">$9.500</td><td class="price-cell">$12.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Cappuccino Frío (P)',8500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Cappuccino Frío (M)',9500)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Cappuccino Frío (G)',12500)">G</button></td></tr>
+                  <tr><td>Mocaccino Frío<br><span class="item-desc">Café con chocolate premium helado</span></td><td class="price-cell">$10.000</td><td class="price-cell">$11.000</td><td class="price-cell">$13.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Mocaccino Frío (P)',10000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Mocaccino Frío (M)',11000)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Mocaccino Frío (G)',13000)">G</button></td></tr>
+                  <tr><td>Latte Frío<br><span class="item-desc">Suave y sedoso sobre hielo</span></td><td class="price-cell">$7.500</td><td class="price-cell">$8.500</td><td class="price-cell">$10.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Latte Frío (P)',7500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Latte Frío (M)',8500)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Latte Frío (G)',10500)">G</button></td></tr>
+                  <tr><td>Americano / Tinto Frío<br><span class="item-desc">Café negro sobre hielo</span></td><td class="price-cell">$5.000</td><td class="price-cell">$6.000</td><td class="price-cell">$8.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Americano Frío (P)',5000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Americano Frío (M)',6000)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Americano Frío (G)',8000)">G</button></td></tr>
+                  <tr><td>Macchiato Frío<br><span class="item-desc">Intenso, manchado con espuma fría</span></td><td class="price-cell">$8.500</td><td class="price-cell">$9.500</td><td class="price-cell">$11.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Macchiato Frío (P)',8500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Macchiato Frío (M)',9500)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Macchiato Frío (G)',11500)">G</button></td></tr>
+                  <tr><td>Frappé de Café<br><span class="item-desc">Blended cremoso con café espresso</span></td><td class="price-cell">$10.000</td><td class="price-cell">$11.000</td><td class="price-cell">$13.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Frappé de Café (P)',10000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Frappé de Café (M)',11000)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Frappé de Café (G)',13000)">G</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ESPECIALES FRÍOS -->
+          <div class="menu-card reveal">
+            <div class="menu-card-header">
+              <span class="material-symbols-outlined">auto_awesome</span>
+              <h2>Especialidades Frías</h2>
+              <span class="size-info">Pequeño / Mediano / Grande</span>
+            </div>
+            <div class="menu-body">
+              <table class="menu-table">
+                <thead><tr><th>Bebida</th><th>P</th><th>M</th><th>G</th><th>Pedir</th></tr></thead>
+                <tbody>
+                  <tr><td>Té Matcha Frío<br><span class="item-desc">Matcha ceremonial japonés sobre hielo</span></td><td class="price-cell">$11.000</td><td class="price-cell">$12.000</td><td class="price-cell">$14.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Matcha Frío (P)',11000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Matcha Frío (M)',12000)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Matcha Frío (G)',14000)">G</button></td></tr>
+                  <tr><td>Té Matcha Latte Frío<br><span class="item-desc">Matcha con leche vaporizada fría</span></td><td class="price-cell">$12.000</td><td class="price-cell">$13.000</td><td class="price-cell">$15.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Matcha Latte Frío (P)',12000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Matcha Latte Frío (M)',13000)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Matcha Latte Frío (G)',15000)">G</button></td></tr>
+                  <tr><td>Milo Frío<br><span class="item-desc">El clásico maltado en versión helada</span></td><td class="price-cell">$7.500</td><td class="price-cell">$8.500</td><td class="price-cell">$10.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo Frío (P)',7500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo Frío (M)',8500)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo Frío (G)',10500)">G</button></td></tr>
+                  <tr><td>Milo con Espuma Fría<br><span class="item-desc">Milo frío con espuma cremosa</span></td><td class="price-cell">$8.500</td><td class="price-cell">$9.500</td><td class="price-cell">$11.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo con Espuma Fría (P)',8500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo con Espuma Fría (M)',9500)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo con Espuma Fría (G)',11500)">G</button></td></tr>
+                  <tr><td>Té Chai Latte Frío<br><span class="item-desc">Especias orientales con leche fría</span></td><td class="price-cell">$12.000</td><td class="price-cell">$13.000</td><td class="price-cell">$15.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Chai Latte Frío (P)',12000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Chai Latte Frío (M)',13000)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Chai Latte Frío (G)',15000)">G</button></td></tr>
+                  <tr><td>Té Chai Frío<br><span class="item-desc">Chai puro sobre hielo sin leche</span></td><td class="price-cell">$11.000</td><td class="price-cell">$12.000</td><td class="price-cell">$14.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Chai Frío (P)',11000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Chai Frío (M)',12000)">M</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Té Chai Frío (G)',14000)">G</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- INFO -->
+          <div class="reveal" style="background:rgba(197,160,90,0.08);border-radius:var(--radius-md);padding:1.5rem;border-left:4px solid var(--color-gold);margin-bottom:2rem">
+            <div style="display:flex;gap:0.75rem;align-items:flex-start">
+              <span class="material-symbols-outlined" style="color:var(--color-gold)">info</span>
+              <div>
+                <strong style="font-size:0.9rem">Tamaños:</strong>
+                <p style="font-size:0.85rem;color:rgba(75,46,43,0.7);margin-top:0.3rem">P = Pequeño · M = Mediano · G = Grande (16 oz)<br>Disponible para incluir en el <strong>Combo PM</strong>: 1 Bebida Fría 16 Oz + Mini Hotdog x4 = $15.500 (no aplica Matcha y Chai)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="reveal" style="text-align:center;padding:2rem 0">
+            <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20bebida%20fría" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
+              <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="footer-placeholder"></div>
+  <script src="assets/js/components.js"></script>
+  <script>
+    document.getElementById('header-placeholder').innerHTML = NYW.header();
+    document.getElementById('footer-placeholder').innerHTML = NYW.footer();
+    if (typeof NYWCart !== 'undefined') NYWCart.render();
+    document.head.insertAdjacentHTML('beforeend', NYW.schemaScript());
+  </script>
+  <script src="assets/js/cart.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/exit-popup.js"></script>
+</body>
+</html>
