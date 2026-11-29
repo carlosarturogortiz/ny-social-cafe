@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="assets/img/logo.png">
+  <link rel="icon" href="assets/img/logo-400.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f2ec">
   <title>Bebidas Calientes | NY Workcafe, Manizales — Espresso, Cappuccino & Más</title>
   <meta name="description" content="Descubre nuestra selección de bebidas calientes en NY Workcafe: Espresso, Americano, Cappuccino, Latte, Matcha, Chai Latte y mucho más. Precios desde $3.000 COP.">
   <link rel="canonical" href="https://nyworkcafe.com/bebidas-calientes.html">
@@ -14,207 +15,260 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <style>
-    .menu-container { max-width: 900px; margin: 0 auto; }
-    .menu-card {
-      background: var(--color-white);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      box-shadow: var(--shadow-md);
-      margin-bottom: 2rem;
-    }
-    .menu-card-header {
-      background: var(--color-primary);
-      padding: 1.25rem 2rem;
-      display: flex; align-items: center; gap: 1rem;
-    }
-    .menu-card-header .material-symbols-outlined { font-size: 1.5rem; color: var(--color-gold); }
-    .menu-card-header h2 { font-size: 1.1rem; color: var(--color-cream); letter-spacing: 0.06em; }
-    .menu-card-header .size-info { margin-left: auto; font-size: 0.75rem; color: rgba(244,229,211,0.6); font-style: italic; }
-    .menu-body { padding: 0 1rem; }
-
-    .promo-xl-banner {
-      background: linear-gradient(135deg, var(--color-primary) 0%, #2b1b19 100%);
-      border-radius: var(--radius-lg);
-      padding: 2.5rem;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 2rem;
-      align-items: center;
-      margin-bottom: 2rem;
-      position: relative;
-      overflow: hidden;
-    }
-    .promo-xl-banner::before {
-      content: 'XL';
-      position: absolute;
-      right: -1rem; bottom: -2rem;
-      font-family: var(--font-display);
-      font-size: 10rem;
-      color: rgba(197,160,90,0.06);
-      line-height: 1;
-    }
-    .promo-xl-banner h3 { font-size: 1.5rem; color: var(--color-cream); margin-bottom: 0.5rem; }
-    .promo-xl-banner p { color: rgba(244,229,211,0.75); font-size: 0.9rem; margin-bottom: 1rem; }
-    .promo-xl-price {
-      font-family: var(--font-display);
-      font-size: 2.5rem;
-      color: var(--color-gold);
-      font-weight: 700;
-    }
-
-    /* Filter tabs */
-    .filter-tabs {
-      display: flex; gap: 0.5rem; flex-wrap: wrap;
-      margin-bottom: 2rem;
-      padding: 1rem;
-      background: rgba(75,46,43,0.04);
-      border-radius: var(--radius-md);
-    }
-    .filter-tab {
-      padding: 0.45rem 1rem;
-      border-radius: var(--radius-full);
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1.5px solid rgba(75,46,43,0.15);
-      color: rgba(75,46,43,0.7);
-      transition: var(--transition);
-      background: var(--color-white);
-    }
-    .filter-tab:hover { border-color: var(--color-gold); color: var(--color-gold); }
-    .filter-tab.active { background: var(--color-primary); color: var(--color-cream); border-color: var(--color-primary); }
-  </style>
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
 </head>
 <body>
   <div id="header-placeholder"></div>
 
-  <main>
-    <!-- HERO -->
-    <div class="page-hero" style="background:var(--color-primary);min-height:320px">
-      <div class="page-hero-bg" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuBfcIJJ0itMLY9pVJdCAz67y4No8Tz3pVEhddg8WBjrKjj_UXSmpv20hyttrHuaFeIPurVh5sYlKddxvUV9IeUpBCA523vdRWHEHMuf9J7rSeRIGKxBE8G9B7KvgUGz_Ee1FDWj5AwQvU4V5z5qMUvvAhU26sWYHeZ9cglsGG846Wqk91QB5LDpst89YYfnJqw7GURUj8v82L8JdYffXopAbfL6Fj6lSxCBeeWTiKP0iY9NGWvgqRkrMF-1CRIdBM7WqSshYydROZbv')"></div>
-      <div class="page-hero-overlay"></div>
-      <div class="page-hero-content">
-        <div class="container">
-          <span class="badge badge-gold" style="margin-bottom:1rem">Menú · Bebidas</span>
-          <h1>Bebidas Calientes</h1>
-          <p>"El alma de NY Workcafe en cada taza"</p>
+  <main id="main-content">
+    <!-- HERO DE CATEGORÍA -->
+    <section class="cat-hero" aria-labelledby="cat-title">
+      <div class="cat-hero__body" data-reveal-group>
+        <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#chevron-left"></use></svg>La carta</a>
+        <h1 id="cat-title" data-reveal>Bebidas calientes</h1>
+        <p class="lede" data-reveal>Espresso, lattes, chocolate, chai y matcha. Elige el tamaño, agrégalo al pedido y envíalo por WhatsApp.</p>
+        <p class="meta" data-reveal>Pequeño o mediano. Cappuccino, latte, chocolate y Milo también en 24 oz.</p>
+      </div>
+      <figure class="cat-hero__media">
+        <img width="1920" height="2572" fetchpriority="high" decoding="async"
+             src="assets/img/v2/bebida-caliente-1280.webp"
+             srcset="assets/img/v2/bebida-caliente-640.webp 640w, assets/img/v2/bebida-caliente-960.webp 960w, assets/img/v2/bebida-caliente-1280.webp 1280w, assets/img/v2/bebida-caliente-1920.webp 1920w"
+             sizes="(min-width: 48rem) 50vw, 100vw"
+             alt="Vaso de café caliente con un mezclador de madera sobre una mesa de madera">
+      </figure>
+    </section>
+
+    <!-- CARTA -->
+    <section class="carta section--lienzo" aria-label="Productos">
+      <div class="container carta__layout">
+        <div class="carta__aside">
+          <div class="filtros" data-filter-group role="group" aria-label="Filtrar por categoría">
+            <button class="filtro active" type="button" data-filter-btn="all">Todas</button>
+            <button class="filtro" type="button" data-filter-btn="cafes">Cafés y espresso</button>
+            <button class="filtro" type="button" data-filter-btn="chocolates">Chocolates y malteadas</button>
+            <button class="filtro" type="button" data-filter-btn="especiales">Especialidades</button>
+            <button class="filtro" type="button" data-filter-btn="xl">En 24 oz</button>
+          </div>
+          <p class="meta">P: pequeño · M: mediano</p>
+        </div>
+
+        <div class="carta__lista">
+        <section class="menu-group" id="promo-xl" data-category="xl" aria-labelledby="promo-xl-title">
+          <div class="menu-group__head">
+            <h2 id="promo-xl-title">En 24 oz</h2>
+            <p class="meta">Con crema chantilly</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row menu-row--foto">
+            <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="854"
+                 src="assets/img/v2/extra-ta-640.webp"
+                 srcset="assets/img/v2/extra-ta-640.webp 640w, assets/img/v2/extra-ta-1280.webp 1280w"
+                 sizes="7rem" alt="Vaso de 24 oz frente al letrero NY">
+            <div>
+              <h3 class="menu-row__name">Bebida de 24 oz</h3>
+              <p class="menu-row__desc">Cappuccino, latte, chocolate o Milo en vaso de 24 oz, con crema chantilly.</p>
+            </div>
+            <div class="add" data-product="Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)" data-price="10000" data-open-drawer>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$10.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
+
+        <section class="menu-group" id="cafes" data-category="cafes" aria-labelledby="cafes-title">
+          <div class="menu-group__head">
+            <h2 id="cafes-title">Cafés y espresso</h2>
+            <p class="meta">Pequeño o mediano</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Espresso</h3>
+              <p class="menu-row__desc">Café puro 100 % arábica, 30 ml</p>
+            </div>
+            <div class="add" data-product="Espresso" data-price="4500">
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$4.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Americano</h3>
+              <p class="menu-row__desc">Espresso con agua caliente</p>
+            </div>
+            <div class="add" data-product="Americano" data-sizes='{"P":4500,"M":5500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$4.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Café con Leche</h3>
+              <p class="menu-row__desc">El clásico colombiano de desayuno</p>
+            </div>
+            <div class="add" data-product="Café con Leche" data-sizes='{"P":6500,"M":7500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Campesino</h3>
+              <p class="menu-row__desc">Con panela, canela y clavos</p>
+            </div>
+            <div class="add" data-product="Campesino" data-price="6500">
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Cappuccino</h3>
+              <p class="menu-row__desc">Espresso con espuma densa y equilibrada</p>
+            </div>
+            <div class="add" data-product="Cappuccino" data-sizes='{"P":7500,"M":8500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Mocaccino</h3>
+              <p class="menu-row__desc">Espresso con chocolate</p>
+            </div>
+            <div class="add" data-product="Mocaccino" data-sizes='{"P":9500,"M":10500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$9.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Latte</h3>
+              <p class="menu-row__desc">Espresso con leche vaporizada sedosa</p>
+            </div>
+            <div class="add" data-product="Latte" data-sizes='{"P":7500,"M":8500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Macchiato</h3>
+              <p class="menu-row__desc">Espresso manchado con espuma de leche</p>
+            </div>
+            <div class="add" data-product="Macchiato" data-sizes='{"P":8500,"M":9500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
+
+        <section class="menu-group" id="chocolates" data-category="chocolates" aria-labelledby="chocolates-title">
+          <div class="menu-group__head">
+            <h2 id="chocolates-title">Chocolates y malteadas</h2>
+            <p class="meta">Pequeño o mediano</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Chocolate</h3>
+              <p class="menu-row__desc">Cacao artesanal colombiano</p>
+            </div>
+            <div class="add" data-product="Chocolate" data-sizes='{"P":6500,"M":7500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Milo Caliente</h3>
+              <p class="menu-row__desc">El favorito de siempre</p>
+            </div>
+            <div class="add" data-product="Milo Caliente" data-sizes='{"P":7500,"M":8500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
+
+        <section class="menu-group" id="especialidades" data-category="especiales" aria-labelledby="especialidades-title">
+          <div class="menu-group__head">
+            <h2 id="especialidades-title">Especialidades</h2>
+            <p class="meta">Pequeño o mediano</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Aromática</h3>
+              <p class="menu-row__desc">Infusión caliente natural</p>
+            </div>
+            <div class="add" data-product="Aromática" data-sizes='{"P":3000,"M":3500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$3.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Chai Latte</h3>
+              <p class="menu-row__desc">Té negro con canela y cardamomo</p>
+            </div>
+            <div class="add" data-product="Chai Latte" data-sizes='{"P":10500,"M":11500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$10.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Matcha Latte</h3>
+              <p class="menu-row__desc">Té verde ceremonial japonés Uji</p>
+            </div>
+            <div class="add" data-product="Matcha Latte" data-sizes='{"P":10500,"M":11500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$10.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Infusiones con Fruta</h3>
+              <p class="menu-row__desc">Mix de frutos rojos y cítricos</p>
+            </div>
+            <div class="add" data-product="Infusiones con Fruta" data-sizes='{"P":5500,"M":6500}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$5.500</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Infusión con Té</h3>
+              <p class="menu-row__desc">Selección de tés</p>
+            </div>
+            <div class="add" data-product="Infusión con Té" data-sizes='{"P":6000,"M":7000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- MENU CONTENT -->
-    <section class="section-pad">
+    <!-- CTA FINAL -->
+    <section class="cta-final" aria-labelledby="cta-title">
       <div class="container">
-        <div class="menu-container">
-
-          <!-- PROMO XL BANNER -->
-          <div class="promo-xl-banner reveal" id="promo-xl">
-            <div>
-              <span class="badge badge-gold" style="margin-bottom:0.75rem">Oferta Exclusiva</span>
-              <h3>Extra Tamaño, Extra Actitud</h3>
-              <p>Disponible en Cappuccino, Latte, Chocolate y Milo<br>en presentación 24 oz con crema chantilly.</p>
-              <div class="promo-xl-price">$10.000 <span style="font-size:1rem;font-family:var(--font-body);color:rgba(244,229,211,0.6)">COP · 24 oz</span></div>
-            </div>
-            <button class="btn btn-gold" onclick="NYWCart.add('Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)',10000);NYWCart.openDrawer()">
-              <span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito
-            </button>
-          </div>
-
-          <!-- CAFÉS ESPRESSO -->
-          <div class="menu-card reveal">
-            <div class="menu-card-header">
-              <span class="material-symbols-outlined">coffee</span>
-              <h2>Cafés & Espresso</h2>
-              <span class="size-info">Pequeño / Mediano</span>
-            </div>
-            <div class="menu-body">
-              <table class="menu-table">
-                <thead>
-                  <tr>
-                    <th>Bebida</th>
-                    <th>P</th>
-                    <th>M</th>
-                    <th>Pedir</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td>Espresso<br><span class="item-desc">Café puro 100% arábica · 30ml</span></td><td class="price-cell">$4.500</td><td class="price-dash">—</td><td style="text-align:right"><button class="btn-add-cart-sm" onclick="NYWCart.add('Espresso',4500)"><span class="material-symbols-outlined">add_shopping_cart</span></button></td></tr>
-                  <tr><td>Americano<br><span class="item-desc">Espresso con agua caliente</span></td><td class="price-cell">$4.500</td><td class="price-cell">$5.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Americano (P)',4500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Americano (M)',5500)">M</button></td></tr>
-                  <tr><td>Café con Leche<br><span class="item-desc">El clásico colombiano de desayuno</span></td><td class="price-cell">$6.500</td><td class="price-cell">$7.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Café con Leche (P)',6500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Café con Leche (M)',7500)">M</button></td></tr>
-                  <tr><td>Campesino<br><span class="item-desc">Con panela, canela y clavos</span></td><td class="price-cell">$6.500</td><td class="price-dash">—</td><td style="text-align:right"><button class="btn-add-cart-sm" onclick="NYWCart.add('Campesino',6500)"><span class="material-symbols-outlined">add_shopping_cart</span></button></td></tr>
-                  <tr><td>Cappuccino<br><span class="item-desc">Espresso con espuma densa y equilibrada</span></td><td class="price-cell">$7.500</td><td class="price-cell">$8.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Cappuccino (P)',7500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Cappuccino (M)',8500)">M</button></td></tr>
-                  <tr><td>Mocaccino<br><span class="item-desc">Espresso con chocolate premium</span></td><td class="price-cell">$9.500</td><td class="price-cell">$10.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Mocaccino (P)',9500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Mocaccino (M)',10500)">M</button></td></tr>
-                  <tr><td>Latte<br><span class="item-desc">Espresso con leche vaporizada sedosa</span></td><td class="price-cell">$7.500</td><td class="price-cell">$8.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Latte (P)',7500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Latte (M)',8500)">M</button></td></tr>
-                  <tr><td>Macchiato<br><span class="item-desc">Espresso manchado con espuma de leche</span></td><td class="price-cell">$8.500</td><td class="price-cell">$9.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Macchiato (P)',8500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Macchiato (M)',9500)">M</button></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- CHOCOLATES Y MALTEADAS CALIENTES -->
-          <div class="menu-card reveal">
-            <div class="menu-card-header">
-              <span class="material-symbols-outlined">emoji_food_beverage</span>
-              <h2>Chocolates & Malteadas</h2>
-              <span class="size-info">Pequeño / Mediano</span>
-            </div>
-            <div class="menu-body">
-              <table class="menu-table">
-                <thead><tr><th>Bebida</th><th>P</th><th>M</th><th>Pedir</th></tr></thead>
-                <tbody>
-                  <tr><td>Chocolate<br><span class="item-desc">Cacao artesanal colombiano</span></td><td class="price-cell">$6.500</td><td class="price-cell">$7.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Chocolate (P)',6500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Chocolate (M)',7500)">M</button></td></tr>
-                  <tr><td>Milo Caliente<br><span class="item-desc">El favorito de siempre, energético</span></td><td class="price-cell">$7.500</td><td class="price-cell">$8.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo Caliente (P)',7500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Milo Caliente (M)',8500)">M</button></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- ESPECIALES -->
-          <div class="menu-card reveal">
-            <div class="menu-card-header">
-              <span class="material-symbols-outlined">auto_awesome</span>
-              <h2>Especialidades</h2>
-              <span class="size-info">Pequeño / Mediano</span>
-            </div>
-            <div class="menu-body">
-              <table class="menu-table">
-                <thead><tr><th>Bebida</th><th>P</th><th>M</th><th>Pedir</th></tr></thead>
-                <tbody>
-                  <tr><td>Aromática<br><span class="item-desc">Infusión caliente natural</span></td><td class="price-cell">$3.000</td><td class="price-cell">$3.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Aromática (P)',3000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Aromática (M)',3500)">M</button></td></tr>
-                  <tr><td>Chai Latte<br><span class="item-desc">Té negro con canela y cardamomo</span></td><td class="price-cell">$10.500</td><td class="price-cell">$11.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Chai Latte (P)',10500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Chai Latte (M)',11500)">M</button></td></tr>
-                  <tr><td>Matcha Latte<br><span class="item-desc">Té verde ceremonial japonés Uji</span></td><td class="price-cell">$10.500</td><td class="price-cell">$11.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Matcha Latte (P)',10500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Matcha Latte (M)',11500)">M</button></td></tr>
-                  <tr><td>Infusiones con Fruta<br><span class="item-desc">Mix de frutos rojos y cítricos</span></td><td class="price-cell">$5.500</td><td class="price-cell">$6.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Infusiones con Fruta (P)',5500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Infusiones con Fruta (M)',6500)">M</button></td></tr>
-                  <tr><td>Infusiones con Té<br><span class="item-desc">Selección premium de tés</span></td><td class="price-cell">$6.000</td><td class="price-cell">$7.000</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Infusión con Té (P)',6000)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Infusión con Té (M)',7000)">M</button></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- NOTA SOBRE TAMAÑOS -->
-          <div class="reveal" style="background:rgba(197,160,90,0.08);border-radius:var(--radius-md);padding:1.5rem;border-left:4px solid var(--color-gold);margin-bottom:2rem">
-            <div style="display:flex;gap:0.75rem;align-items:flex-start">
-              <span class="material-symbols-outlined" style="color:var(--color-gold)">info</span>
-              <div>
-                <strong style="font-size:0.9rem">Tamaños disponibles:</strong>
-                <p style="font-size:0.85rem;color:rgba(75,46,43,0.7);margin-top:0.3rem">P = Pequeño · M = Mediano · XL = 24 oz con crema chantilly ($10.000)<br>Los XL aplican para: Cappuccino, Latte, Chocolate y Milo (bebidas calientes).</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- CTA -->
-          <div class="reveal" style="text-align:center;padding:2rem 0">
-            <p style="font-size:1rem;color:rgba(75,46,43,0.7);margin-bottom:1rem">¿Listo para pedir? Escríbenos por WhatsApp</p>
-            <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20bebida%20caliente" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-              <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
-            </a>
-          </div>
-
+        <h2 id="cta-title">Revisa tu pedido y envíalo por WhatsApp</h2>
+        <p>En el carrito ves lo que llevas y el total. Al enviarlo se abre WhatsApp con el pedido escrito.</p>
+        <div class="acciones">
+          <button class="btn btn--primary" type="button" data-open-cart>Ver mi pedido <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></button>
+          <a class="link-u cta-link" href="index.html#carta">Ver toda la carta <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
         </div>
       </div>
     </section>
@@ -230,6 +284,6 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>

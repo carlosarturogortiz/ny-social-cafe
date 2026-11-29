@@ -1,0 +1,59 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { PAGINAS, VIEJO, mensajeWhatsApp } from './paginas.js';
+
+const catalogo = JSON.parse(readFileSync(new URL('./fixtures/catalogo.json', import.meta.url), 'utf8'));
+
+test('las 12 páginas cargan sin errores de consola ni de red', async ({ page }) => {
+  expect(PAGINAS).toHaveLength(12);
+  for (const p of PAGINAS) {
+    const problemas = [];
+    const propio = (u) => new URL(u).hostname === '127.0.0.1';
+    const alError = (e) => problemas.push(`pageerror: ${e.message}`);
+    // Solo se toleran fallos de hosts externos (imágenes de terceros que el navegador bloquea); lo propio siempre falla.
+    const alConsola = (m) => {
+      const url = m.location().url;
+      if (m.type() === 'error' && (!url || propio(url))) problemas.push(`console.error: ${m.text()}`);
+    };
+    const alFallo = (r) => propio(r.url()) && problemas.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ''}`);
+    const alResponder = (r) => propio(r.url()) && r.status() >= 400 && problemas.push(`HTTP ${r.status()}: ${r.url()}`);
+    page.on('pageerror', alError);
+    page.on('console', alConsola);
+    page.on('requestfailed', alFallo);
+    page.on('response', alResponder);
+    const resp = await page.goto(`/${p}`, { waitUntil: 'load' });
+    await page.waitForLoadState('networkidle');
+    page.off('pageerror', alError);
+    page.off('console', alConsola);
+    page.off('requestfailed', alFallo);
+    page.off('response', alResponder);
+    expect(resp?.status(), `${p}: estado de la navegación`).toBeLessThan(400);
+    expect(problemas, p).toEqual([]);
+  }
+});
+
+test('el fixture coincide con el sitio viejo', async ({ page }) => {
+  const rx = /NYWCart\.add\('((?:[^'\\]|\\.)*)'\s*,\s*(\d+)/;
+  const real = {};
+  for (const p of PAGINAS) {
+    await page.goto(`${VIEJO}/${p}`);
+    const onclicks = await page.$$eval('[onclick*="NYWCart.add"]', (els) => els.map((e) => e.getAttribute('onclick')));
+    const vistos = new Map();
+    for (const oc of onclicks) {
+      const m = oc.match(rx);
+      if (!m) continue;
+      const nombre = m[1].replace(/\\(.)/g, '$1');
+      vistos.set(`${nombre}\u0000${m[2]}`, [nombre, Number(m[2])]);
+    }
+    if (vistos.size) {
+      real[p] = [...vistos.values()].sort((a, b) => a[0].localeCompare(b[0], 'es') || a[1] - b[1]);
+    }
+  }
+  expect(real).toEqual(catalogo);
+});
+
+test('mensajeWhatsApp devuelve el pedido decodificado', async ({ page }) => {
+  await page.goto(`${VIEJO}/index.html`);
+  await page.evaluate(() => NYWCart.add('Americano (M)', 5500));
+  expect(await mensajeWhatsApp(page)).toContain('Americano (M)');
+});

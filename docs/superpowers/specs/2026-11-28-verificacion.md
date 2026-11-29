@@ -1,0 +1,90 @@
+# Verificación final: rediseño inmersivo NY Workcafe
+
+Fecha: 2026-11-29. Rama `rediseno-inmersivo`.
+
+## 1. Pruebas automáticas
+
+| Comando | Resultado |
+|---|---|
+| `npx playwright test` (escritorio, movil, tablet) | 252 pasan, 18 omitidas (pruebas solo móvil/escritorio según proyecto), 0 fallos |
+| `npx playwright test --project webkit` | 83 pasan, 7 omitidas, 0 fallos |
+| `python3 -m unittest tools/media/test_realzar.py` | 16 pasan |
+| Tras la revisión final (2026-11-29): `npx playwright test` | 263 pasan, 22 omitidas, 0 fallos |
+| Tras la revisión final: `npx playwright test --project webkit` | 87 pasan, 8 omitidas, 0 fallos |
+| Tras la revisión final: `python3 -m unittest tools/media/test_realzar.py` | 22 pasan |
+
+En la primera pasada de webkit fallaban 2 pruebas de foco por teclado (`fundacion: el foco con teclado se ve`, `home: CTA alcanzable con teclado`): Safari de macOS no enfoca enlaces con Tab. Se corrigieron las pruebas (Alt+Tab en webkit); el sitio no tenía el fallo.
+
+## 2. web-design-guidelines (HTML/CSS/JS de `ny-workcafe/`)
+
+Corregido:
+- Sin enlace para saltar al contenido: añadido "Saltar al contenido" (primer elemento del header, visible al enfocar) en las 12 páginas.
+- Respuestas de FAQ ocultas sin JS: ahora solo se ocultan si JS añade `js-faq` a `<html>`.
+- Anclas `#` de motion.js: ahora mueven el foco al destino, ignoran clics con modificador, botón no principal y `target` distinto de `_self`.
+- Sin `<meta name="theme-color">`: añadido (`#f7f2ec`).
+- Sin `touch-action: manipulation`: añadido a `a, button, summary`.
+- `logo.png` (5380x3930, 513 KB) cargado en header, footer y favicon a 66-99 px: se usa `assets/img/logo-400.png` (300 px, 55 KB). El original se conserva para el JSON-LD.
+
+Sin hallazgos (cumple): `transition: all` (0), `outline: none` sin sustituto (solo `:focus:not(:focus-visible)`), `user-scalable` (0), imágenes sin `width`/`height` (0), imágenes sin `alt` (0), iconos decorativos con `aria-hidden`, regiones `aria-live` en precios, `prefers-reduced-motion` en tokens y estilos, `overscroll-behavior: contain` en cajón y menú, `env(safe-area-inset-*)`, `text-wrap: balance/pretty`, `tabular-nums` en precios, formulario de brunch con `label`, `autocomplete`, `type` e `inputmode`.
+
+Excepciones aceptadas (con motivo):
+- Hay un `onclick` en línea en el botón del carrito del header (`components.js`): es un `<button>`, no navegación; funciona y se prueba.
+- El movimiento autoplay del hero móvil (vídeo en bucle) se detiene con `prefers-reduced-motion` (solo póster) y está en la tabla de excepciones del spec.
+- Títulos en mayúscula inicial de frase (español), no Title Case: es la norma del idioma.
+- Mensajes de error de formulario: el formulario usa validación nativa del navegador; no se añadió validación propia.
+
+## 2b. design-taste-frontend (copy, fotos, tarjetas, secciones)
+
+- `copy-lint.mjs` sobre las 12 páginas: 0 FAIL, 0 WARN. Un INFO: el encabezado de nosotros "Inspirados en Nueva York. Hechos para Manizales." es de dos fragmentos; se deja porque es el lema de la marca (decisión del dueño si quiere cambiarlo).
+- Textos corregidos por lo que dicen del producto: bebidas-frías ya no sugiere que todas las tallas son de 16 oz ("G = Grande (16 oz)", como el sitio viejo); `alt` del wrap de frutas ya no afirma salsa de chocolate; `alt` de la fila XL de bebidas calientes es neutro ("Vaso de 24 oz frente al letrero NY").
+- El revisor `consistency.mjs` completo no se ejecutó: es lento y marca como fallos justo las excepciones del spec (hero fijado, vídeo, grupo flotante fijo).
+
+## 3. Lighthouse y métricas en móvil (390x844, Slow 4G, CPU 4x)
+
+`lighthouse_audit` (chrome-devtools, móvil, navegación) no incluye la categoría Rendimiento en esta herramienta, así que LCP y CLS se midieron con trazas y `PerformanceObserver` (DPR 3, Slow 4G, CPU 4x), el perfil más duro posible. Servidor de desarrollo sin compresión ("sin gzip") y con compresión gzip (como en un alojamiento real).
+
+| Página | Accesibilidad | Buenas prácticas | SEO | LCP (sin gzip) | LCP (gzip) | CLS |
+|---|---|---|---|---|---|---|
+| index | 100 | 100 | 100 | 2,6 a 2,7 s | 2,9 s (poster del vídeo, ruido de ±0,3 s) | 0,003 |
+| bebidas-calientes | 100 | 100 | 100 | no medido | 2,1 s | 0,003 |
+| brunch-privados | 100 | 100 | 100 | 3,6 s (antes de ajustar el logo) | 3,1 s | 0,003 |
+
+Cambios por rendimiento:
+- Logo de 513 KB a 55 KB (compartía ancho de banda con la imagen LCP).
+- Precarga de la fuente itálica en la home: CLS de 0,08 (en el límite) a 0,003.
+
+### 3b. Revisión final (2026-11-29): GSAP/Lenis después del `load`
+
+Cambios: los tres `<script>` de `assets/vendor/` salen de las 12 páginas; `motion.js` fija el modo al instante y pide GSAP, ScrollTrigger y (solo en full) Lenis después del evento `load`; en reduced no pide nada. Logo del header y footer en WebP (55 KB a 22 KB). Variante `-960.webp` en los heroes de las cartas y de brunch privados (con DPR 3 el navegador sigue eligiendo la de 1280; la de 960 ayuda en móviles de DPR 2).
+
+Medición: script de Playwright con CDP (`Network.emulateNetworkConditions` latencia 150 ms, 1,44 Mbit/s; `Emulation.setCPUThrottlingRate` 4; 390x844, DPR 3, caché desactivada), 3 cargas por página, mediana. "gzip" = servidor con compresión gzip; "sin gzip" = `http-server`. Los números absolutos difieren de la tabla de arriba (otra sesión, otra carga de la máquina); lo que cuenta es la comparación en la misma sesión.
+
+| Página | LCP antes (gzip) | LCP después (gzip) | LCP antes (sin gzip) | LCP después (sin gzip) | Caída de opacidad del h1 antes / después |
+|---|---|---|---|---|---|
+| index | 0,76 s (712/764/2248 ms, ruidoso) | 0,88 s (h1) | 2,45 s (póster) | 2,13 s (póster) | 1 / 0 |
+| brunch-privados | 2,08 s | 1,62 s | 2,88 s | 2,05 s | 1 / 0 |
+| bebidas-calientes | 1,42 s | 1,30 s | 1,55 s | 1,44 s | 1 / 0 |
+
+Con este perfil las tres páginas quedan por debajo de 2,5 s también sin gzip. En el index con gzip el último candidato LCP es el h1 (el póster, muy comprimido, no cuenta para Chrome en esa carga); antes salía el vídeo o el póster según la carga, de ahí el ruido.
+
+Parpadeo: antes, todos los `[data-reveal]` del primer pantallazo se pintaban visibles, motion.js los ocultaba al poner `js-motion` y luego volvían a aparecer (la opacidad del h1 bajaba de 1 a 0). Ahora lo que ya está en pantalla cuando arranca motion.js no se oculta (`.is-shown`) y la entrada del hero de la home es CSS desde el primer pintado. Prueba: `motion.spec` "el h1 no parpadea".
+
+## 3c. Desviaciones del spec aceptadas
+
+- Formulario de brunch privados: etiquetas normales encima de cada campo, sin floating labels.
+- Sección del espacio (home): foto fija, sin vídeo en bucle.
+- Orden de entrada en los bloques "split": título → texto → CTA → imagen (el spec decía titular → subtítulo → imagen → CTA).
+- Tablets y cualquier pantalla táctil sin hover (`(hover: none) and (pointer: coarse)`) usan el modo mobile: vídeo en bucle en el hero en vez de decodificar 48 fotogramas, sin Lenis ni parallax. El modo full queda para >= 768 px con puntero fino.
+
+## 4. SEO sin cambios
+
+`diff ny-workcafe/sitemap.xml ny-workcafe-respaldo-2026-11-28/sitemap.xml` y `robots.txt`: sin diferencias.
+
+## 5. Capturas para el dueño
+
+`/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/final/`: home y bebidas calientes a 1440 y 390 (página completa con movimiento reducido), más capturas del hero con movimiento y tras hacer scroll.
+
+## 6. Para el dueño (no se tocó)
+
+- Lema de nosotros en dos fragmentos (ver 2b).
+- `tasks/todo.md` describe el carrito antiguo y está desactualizado; no se reescribió.

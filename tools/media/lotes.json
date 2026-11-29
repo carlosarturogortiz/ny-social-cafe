@@ -1,0 +1,322 @@
+{
+  "estilo_producto": "Re-photograph this exact product without changing it: same shape, same cup or glass with its NY Workcafe logo, same toppings, same size and quantity. Soft natural window light from the left, dark walnut wooden table or matte black table, warm neutral color grade, shallow depth of field, clean uncluttered background, editorial food photography.",
+  "estilo_interior": "Re-photograph this exact café interior without changing it: same black walls, same arches with their New York skyline illustrations, same lettering and signs, same plants, furniture and layout. Warm evening light from the pendant lamps, natural contrast, no people, editorial architecture photography.",
+  "lotes": {
+    "1": [
+      {
+        "fuente": "ny-workcafe/assets/img/croissant.webp",
+        "nombre": "croissant",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "nota": "Only the croissant on its wooden tray. Do not add any other objects: no glasses, cups, drinks, napkins, cutlery or logos."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/parfait.webp",
+        "nombre": "parfait",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/bebidas-frias.webp",
+        "nombre": "bebidas-frias",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      }
+    ],
+    "2": [
+      {
+        "fuente": "ny-workcafe/assets/img/Almojabana.webp",
+        "nombre": "Almojabana",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Chicharron.webp",
+        "nombre": "Chicharron",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Mini Hotdog x4.webp",
+        "nombre": "Mini Hotdog x4",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Mini Hotdog x8.webp",
+        "nombre": "Mini Hotdog x8",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Pan Holandes.webp",
+        "nombre": "Pan Holandes",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Pastel de pollo.webp",
+        "nombre": "Pastel de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/combo am.webp",
+        "nombre": "combo am",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/combo pm.webp",
+        "nombre": "combo pm",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/dedo de queso.webp",
+        "nombre": "dedo de queso",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panzeroti de pollo.webp",
+        "nombre": "panzeroti de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/tostadas.webp",
+        "nombre": "tostadas",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/wrap-frutas.webp",
+        "nombre": "wrap-frutas",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/wrap-pollo.webp",
+        "nombre": "wrap-pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/brunch-completo.webp",
+        "nombre": "brunch-completo",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/brunch-cat.webp",
+        "nombre": "brunch-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/brunch-hero.webp",
+        "nombre": "brunch-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/bebida-caliente.webp",
+        "nombre": "bebida-caliente",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/bebidas-saludables.webp",
+        "nombre": "bebidas-saludables",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panaderia-cat.webp",
+        "nombre": "panaderia-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panaderia-hero.webp",
+        "nombre": "panaderia-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "4:3"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/reposteria-cat.webp",
+        "nombre": "reposteria-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/reposteria-hero.webp",
+        "nombre": "reposteria-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Header Panaderia.webp",
+        "nombre": "Header Panaderia",
+        "modelo": "nano-banana-2",
+        "aspect": "3:2"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/cafe5.webp",
+        "nombre": "cafe5",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/extra-ta.webp",
+        "nombre": "extra-ta",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4"
+      }
+    ],
+    "3": [
+      {
+        "fuente": "ny-workcafe/assets/img/hero-bg.webp",
+        "nombre": "hero-bg",
+        "modelo": "nano-banana-pro",
+        "aspect": "3:2",
+        "estilo": "interior"
+      }
+    ],
+    "4": [
+      {
+        "fuente": "ny-workcafe/assets/img/Almojabana.webp",
+        "nombre": "Almojabana",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1",
+        "nota": "Only the almojabana bun on its wooden tray. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Chicharron.webp",
+        "nombre": "Chicharron",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1",
+        "nota": "Only the pastry on its wooden tray; no cup in frame. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Mini Hotdog x8.webp",
+        "nombre": "Mini Hotdog x8",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "nota": "Only the paper cup with the two mini hot dogs on its wooden tray, tray under the cup. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Pan Holandes.webp",
+        "nombre": "Pan Holandes",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Only the braided pastry on its wooden tray. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/Pastel de pollo.webp",
+        "nombre": "Pastel de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Only the pastry on its wooden tray; no people, no background figures. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/dedo de queso.webp",
+        "nombre": "dedo de queso",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Only the cheese bread stick on its wooden tray; the tray has no logo. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panzeroti de pollo.webp",
+        "nombre": "panzeroti de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1",
+        "nota": "Only the baked bun on its wooden tray; no cup in frame. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/tostadas.webp",
+        "nombre": "tostadas",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1",
+        "nota": "Only the two egg and avocado toasts on their white tray with checkered paper; the tray has no text. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/wrap-frutas.webp",
+        "nombre": "wrap-frutas",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1",
+        "nota": "Only the fruit wrap quesadillas on their white tray with checkered paper; no glass. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/wrap-pollo.webp",
+        "nombre": "wrap-pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "1:1",
+        "nota": "Only the chicken wrap on its white tray with checkered paper and pick; no logo coaster. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/brunch-cat.webp",
+        "nombre": "brunch-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Keep ALL items of the source: the tomato avocado toast on its plate with the fork and knife, the parfait cup and the coffee cup with its handwritten text, same quantity and layout. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/bebida-caliente.webp",
+        "nombre": "bebida-caliente",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Only the one paper cup with the handwritten text and its wooden stirrer; nothing else on the table, blurred plain background. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/panaderia-hero.webp",
+        "nombre": "panaderia-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "4:3",
+        "nota": "Only the two sesame pastries on their wooden tray with paper; no cup or glass. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/reposteria-cat.webp",
+        "nombre": "reposteria-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Only the cookies on their plain wooden tray; the tray has no logo or engraving. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/reposteria-hero.webp",
+        "nombre": "reposteria-hero",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Only the cookies on their original wooden tray (not glass); no plants. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      }
+    ],
+    "5": [
+      {
+        "fuente": "ny-workcafe/assets/img/panaderia-cat.webp",
+        "nombre": "panaderia-cat",
+        "modelo": "nano-banana-2",
+        "aspect": "3:4",
+        "nota": "Only the two sesame pastries on their dark wooden tray with paper; no cup or glass. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
+      }
+    ],
+    "6": [
+      {
+        "fuente": "tools/media/crudo/lote-6/frames/hero-16x9.png",
+        "nombre": "hero-video-16x9",
+        "modelo": "kling-3.0",
+        "aspect": "16:9",
+        "duracion": 6,
+        "prompt": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+      },
+      {
+        "fuente": "tools/media/crudo/lote-6/frames/hero-9x16.png",
+        "nombre": "hero-video-9x16",
+        "modelo": "kling-3.0",
+        "aspect": "9:16",
+        "duracion": 6,
+        "prompt": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+      }
+    ]
+  }
+}

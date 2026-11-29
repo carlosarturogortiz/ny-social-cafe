@@ -3,10 +3,9 @@
   "configurations": [
     {
       "name": "ny-workcafe",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8080"],
-      "port": 8080,
-      "cwd": "ny-workcafe"
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["http-server", "ny-workcafe", "-p", "8080", "-c-1"],
+      "port": 8080
     }
   ]
 }

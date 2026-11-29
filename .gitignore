@@ -1,4 +1,4 @@
-superpowers/
+/superpowers/
 node_modules/
 test-results/
 playwright-report/
@@ -6,3 +6,6 @@ playwright-report/
 .playwright-cli/
 tools/media/crudo/
 .superpowers/
+
+.taste-skill/
+ny-workcafe/.taste-skill/

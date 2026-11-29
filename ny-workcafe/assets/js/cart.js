@@ -1,7 +1,7 @@
 /**
- * NY WORKCAFE — Cart System
- * Handles: add/remove/update items, drawer UI, WhatsApp checkout
- * Depends on: components.js (must be loaded first so NYW object exists)
+ * NY WORKCAFE — Carrito
+ * Agregar, quitar y cambiar cantidades; cajón lateral; pedido por WhatsApp.
+ * Depende de components.js (NYW.icon y el .float-group del footer), que se carga antes.
  */
 
 const NYWCart = (function () {
@@ -10,7 +10,7 @@ const NYWCart = (function () {
   const STORAGE_KEY = 'nyw_cart';
   const WA_NUMBER   = '573102017139';
 
-  /* ── State ────────────────────────────────── */
+  /* ── Estado ───────────────────────────────── */
   let items = load();
 
   function load() {
@@ -22,7 +22,7 @@ const NYWCart = (function () {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
   }
 
-  /* ── Public API ───────────────────────────── */
+  /* ── API pública ──────────────────────────── */
   function add(name, price, qty = 1) {
     const existing = items.find(i => i.name === name);
     if (existing) {
@@ -33,7 +33,7 @@ const NYWCart = (function () {
     save();
     render();
     animateBadge();
-    showToast(`✓ ${name} agregado al carrito`);
+    showToast(`${name} agregado al carrito`, icono('check'));
   }
 
   function remove(name) {
@@ -60,9 +60,9 @@ const NYWCart = (function () {
 
   function getItems() { return items; }
 
-  /* ── WhatsApp Checkout ────────────────────── */
+  /* ── Pedido por WhatsApp ──────────────────── */
   function checkout() {
-    if (items.length === 0) { showToast('Tu carrito está vacío 😌'); return; }
+    if (items.length === 0) { showToast('Tu carrito está vacío'); return; }
 
     const lines = items.map(i => {
       const priceFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(i.price);
@@ -85,189 +85,202 @@ const NYWCart = (function () {
     window.open(url, '_blank', 'noopener');
   }
 
-  /* ── Drawer HTML ──────────────────────────── */
-  function cartHTML() {
+  /* ── Marcado ──────────────────────────────── */
+  const icono = (id) => (typeof NYW !== 'undefined' ? NYW.icon(id) : '');
+
+  function drawerHTML() {
     return `
-<!-- CART DRAWER OVERLAY -->
 <div id="cart-overlay" class="cart-overlay" aria-hidden="true"></div>
-
-<!-- CART DRAWER -->
-<aside id="cart-drawer" class="cart-drawer" role="complementary" aria-label="Carrito de compras" aria-hidden="true">
-  <div class="cart-drawer-header">
-    <div class="cart-drawer-title">
-      <span class="material-symbols-outlined">shopping_cart</span>
-      <h2>Tu Pedido</h2>
-    </div>
-    <button id="cart-close" class="cart-close-btn" aria-label="Cerrar carrito">
-      <span class="material-symbols-outlined">close</span>
-    </button>
+<div id="cart-drawer" class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
+  <div class="cart-drawer__head">
+    <h2 id="cart-title" class="cart-drawer__title">Tu pedido</h2>
+    <button id="cart-close" class="icon-btn" type="button" aria-label="Cerrar carrito">${icono('x')}</button>
   </div>
-
-  <div class="cart-drawer-body" id="cart-body">
-    <!-- items rendered by render() -->
-  </div>
-
-  <div class="cart-drawer-footer" id="cart-footer">
-    <!-- total + checkout rendered by render() -->
-  </div>
-</aside>
-
-<!-- FLOATING CART BUTTON -->
-<button id="cart-fab" class="cart-fab" aria-label="Ver carrito de compras">
-  <span class="material-symbols-outlined">shopping_cart</span>
-  <span id="cart-badge" class="cart-badge" aria-live="polite">0</span>
-</button>
-
-<!-- TOAST NOTIFICATION -->
-<div id="cart-toast" class="cart-toast" role="status" aria-live="polite"></div>
-`;
+  <div class="cart-drawer__body" id="cart-body"></div>
+  <div class="cart-drawer__foot" id="cart-footer"></div>
+</div>
+<div id="cart-toast" class="cart-toast" role="status" aria-live="polite"></div>`;
   }
 
-  /* ── Render items ─────────────────────────── */
+  function fabHTML() {
+    return `
+<button id="cart-fab" class="cart-fab" type="button" aria-label="Ver tu pedido">
+  ${icono('shopping-cart')}
+  <span id="cart-badge" class="cart-badge">0</span>
+</button>`;
+  }
+
+  /* ── Pintar el cajón ──────────────────────── */
+  const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
+
   function render() {
     const body   = document.getElementById('cart-body');
     const footer = document.getElementById('cart-footer');
-    const badge  = document.getElementById('cart-badge');
     if (!body || !footer) return;
 
-    // Update badge
     const cnt = count();
-    [badge, document.getElementById('cart-nav-badge')].forEach(b => {
+    [document.getElementById('cart-badge'), document.getElementById('cart-nav-badge')].forEach(b => {
       if (!b) return;
       b.textContent = cnt;
-      b.classList.toggle('visible', cnt > 0);
+      b.classList.toggle('is-visible', cnt > 0);
     });
 
     if (items.length === 0) {
       body.innerHTML = `
         <div class="cart-empty">
-          <span class="material-symbols-outlined cart-empty-icon">shopping_basket</span>
-          <p>Tu carrito está vacío</p>
-          <span>Agrega productos desde el menú</span>
+          <p class="cart-empty__title">Tu carrito está vacío</p>
+          <p>Elige algo de la carta y aparecerá aquí.</p>
         </div>`;
       footer.innerHTML = '';
       return;
     }
 
-    const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
-
-    body.innerHTML = items.map(item => `
-      <div class="cart-item" data-name="${escHtml(item.name)}">
-        <div class="cart-item-info">
-          <span class="cart-item-name">${escHtml(item.name)}</span>
-          <span class="cart-item-price">${fmt(item.price)} c/u</span>
+    body.innerHTML = items.map(item => {
+      const n = escHtml(item.name);
+      return `
+      <div class="cart-item" data-name="${n}">
+        <div class="cart-item__info">
+          <span class="cart-item__name">${n}</span>
+          <span class="cart-item__price">${fmt(item.price)} c/u</span>
         </div>
-        <div class="cart-item-controls">
-          <button class="cart-qty-btn" data-action="dec" data-name="${escHtml(item.name)}" aria-label="Reducir cantidad">
-            <span class="material-symbols-outlined">remove</span>
-          </button>
+        <span class="cart-item__subtotal">${fmt(item.price * item.qty)}</span>
+        <div class="cart-item__controls">
+          <button class="qty-btn" type="button" data-action="dec" data-name="${n}" aria-label="Quitar uno: ${n}">${icono('minus')}</button>
           <span class="cart-qty">${item.qty}</span>
-          <button class="cart-qty-btn" data-action="inc" data-name="${escHtml(item.name)}" aria-label="Aumentar cantidad">
-            <span class="material-symbols-outlined">add</span>
-          </button>
-          <button class="cart-remove-btn" data-action="del" data-name="${escHtml(item.name)}" aria-label="Eliminar ${escHtml(item.name)}">
-            <span class="material-symbols-outlined">delete</span>
-          </button>
+          <button class="qty-btn" type="button" data-action="inc" data-name="${n}" aria-label="Agregar uno: ${n}">${icono('plus')}</button>
+          <button class="cart-item__remove" type="button" data-action="del" data-name="${n}" aria-label="Eliminar ${n}">${icono('trash-2')}</button>
         </div>
-        <div class="cart-item-subtotal">${fmt(item.price * item.qty)}</div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
 
     footer.innerHTML = `
       <div class="cart-total">
         <span>Total estimado</span>
         <strong>${fmt(total())}</strong>
       </div>
-      <p class="cart-total-note">Los precios son orientativos. El negocio confirmará disponibilidad.</p>
-      <button id="cart-checkout-btn" class="btn btn-gold cart-checkout-btn">
-        <span class="material-symbols-outlined">chat</span>
-        Finalizar en WhatsApp
+      <p class="cart-total-note">Los precios son orientativos. Te confirmamos la disponibilidad por WhatsApp.</p>
+      <button id="cart-checkout-btn" class="btn btn--primary cart-checkout-btn" type="button">
+        ${icono('whatsapp')} Finalizar en WhatsApp
       </button>
-      <button id="cart-clear-btn" class="cart-clear-link">Vaciar carrito</button>
+      <button id="cart-clear-btn" class="cart-clear-link" type="button">Vaciar carrito</button>
     `;
-
-    // Attach footer events
-    document.getElementById('cart-checkout-btn')?.addEventListener('click', checkout);
-    document.getElementById('cart-clear-btn')?.addEventListener('click', () => {
-      items = [];
-      save();
-      render();
-    });
-
-    // Attach item controls
-    body.querySelectorAll('[data-action]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const name   = btn.dataset.name;
-        const action = btn.dataset.action;
-        if (action === 'inc') updateQty(name, 1);
-        if (action === 'dec') updateQty(name, -1);
-        if (action === 'del') remove(name);
-      });
-    });
   }
 
-  /* ── Drawer open / close ──────────────────── */
+  /* ── Abrir y cerrar ───────────────────────── */
+  let opener = null;
+  const isOpen = () => document.getElementById('cart-drawer')?.classList.contains('is-open') ?? false;
+
   function openDrawer() {
     const drawer  = document.getElementById('cart-drawer');
     const overlay = document.getElementById('cart-overlay');
-    drawer?.classList.add('open');
-    overlay?.classList.add('open');
-    drawer?.setAttribute('aria-hidden', 'false');
+    if (!drawer) return;
+    if (!isOpen()) opener = document.activeElement;
+    drawer.classList.add('is-open');
+    overlay?.classList.add('is-open');
+    drawer.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    document.getElementById('cart-close')?.focus();
   }
 
   function closeDrawer() {
     const drawer  = document.getElementById('cart-drawer');
     const overlay = document.getElementById('cart-overlay');
-    drawer?.classList.remove('open');
-    overlay?.classList.remove('open');
-    drawer?.setAttribute('aria-hidden', 'true');
+    if (!drawer || !isOpen()) return;
+    drawer.classList.remove('is-open');
+    overlay?.classList.remove('is-open');
+    drawer.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (opener && document.contains(opener)) opener.focus();
+    opener = null;
   }
 
-  /* ── Toast notification ───────────────────── */
+  // Tab no sale del cajón mientras está abierto.
+  function keepFocusInside(e) {
+    const drawer = document.getElementById('cart-drawer');
+    const focusables = [...drawer.querySelectorAll('button, a[href]')];
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
+  /* ── Aviso al agregar ─────────────────────── */
+  // #cart-toast es una región role="status" siempre presente: se llena, se muestra y,
+  // al ocultarse, se vacía para que no quede un aviso viejo para el lector de pantalla.
   let toastTimer;
-  function showToast(msg) {
+  let clearTimer;
+  function showToast(msg, iconHTML = '') {
     const toast = document.getElementById('cart-toast');
     if (!toast) return;
-    toast.textContent = msg;
-    toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    clearTimeout(clearTimer);
+    toast.innerHTML = `${iconHTML}<span>${escHtml(msg)}</span>`;
+    toast.classList.add('is-visible');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('is-visible');
+      clearTimer = setTimeout(() => { toast.textContent = ''; }, 600);
+    }, 2800);
   }
 
-  /* ── Badge animation ──────────────────────── */
   function animateBadge() {
-    const badge = document.getElementById('cart-badge');
-    if (!badge) return;
-    badge.classList.remove('pop');
-    // Force reflow to restart animation
-    void badge.offsetWidth;
-    badge.classList.add('pop');
+    [document.getElementById('cart-badge'), document.getElementById('cart-nav-badge')].forEach(b => {
+      if (!b) return;
+      b.classList.remove('pop');
+      void b.offsetWidth; // reinicia la animación
+      b.classList.add('pop');
+    });
   }
 
-  /* ── Helper ───────────────────────────────── */
+  /* ── Utilidad ─────────────────────────────── */
   function escHtml(str) {
     return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  /* ── Init ─────────────────────────────────── */
+  /* ── Inicio ───────────────────────────────── */
   function init() {
-    // Inject cart HTML into body
-    const cartContainer = document.createElement('div');
-    cartContainer.innerHTML = cartHTML();
-    document.body.appendChild(cartContainer);
+    const wrap = document.createElement('div');
+    wrap.innerHTML = drawerHTML();
+    document.body.append(...wrap.children);
 
-    // Events
-    document.getElementById('cart-fab')?.addEventListener('click', openDrawer);
+    // El botón del carrito vive en el grupo flotante del footer, junto a WhatsApp.
+    wrap.innerHTML = fabHTML();
+    const fab = wrap.firstElementChild;
+    (document.querySelector('.float-group') || document.body).append(fab);
+
+    fab.addEventListener('click', openDrawer);
     document.getElementById('cart-close')?.addEventListener('click', closeDrawer);
     document.getElementById('cart-overlay')?.addEventListener('click', closeDrawer);
 
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') closeDrawer();
+    document.getElementById('cart-body')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const { name, action } = btn.dataset;
+      if (action === 'inc') updateQty(name, 1);
+      if (action === 'dec') updateQty(name, -1);
+      if (action === 'del') remove(name);
+      // Al repintar se pierde el foco: vuelve al mismo control o, si la fila ya no está, a Cerrar.
+      const same = [...document.querySelectorAll('#cart-body [data-action]')]
+        .find(b => b.dataset.action === action && b.dataset.name === name);
+      (same || document.getElementById('cart-close'))?.focus();
     });
 
-    // Initial render
+    document.getElementById('cart-footer')?.addEventListener('click', e => {
+      if (e.target.closest('#cart-checkout-btn')) checkout();
+      if (e.target.closest('#cart-clear-btn')) {
+        items = [];
+        save();
+        render();
+        document.getElementById('cart-close')?.focus();
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') closeDrawer();
+      if (e.key === 'Tab') keepFocusInside(e);
+    });
+
     render();
   }
 
@@ -275,7 +288,7 @@ const NYWCart = (function () {
 
 })();
 
-// Auto-init when DOM ready
+// Arranca cuando el DOM está listo
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', NYWCart.init);
 } else {

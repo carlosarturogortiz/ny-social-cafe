@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="assets/img/logo.png">
+  <link rel="icon" href="assets/img/logo-400.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f2ec">
   <title>Sodas Saborizadas | NY Workcafe, Manizales — Frutos Verdes, Maracuyá & Fresa</title>
   <meta name="description" content="Sodas saborizadas artesanales en NY Workcafe. Elige entre Frutos Verdes, Maracuyá o Fresa en presentación Pequeño, Mediano o Grande. Desde $8.000 COP.">
   <link rel="canonical" href="https://nyworkcafe.com/sodas-saborizadas.html">
@@ -14,298 +15,83 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <style>
-    .soda-hero-bg { background: linear-gradient(135deg, #4b2e2b 0%, #1c1007 60%, #2d4a30 100%); }
-    .soda-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; max-width: 960px; margin: 0 auto; }
-    .soda-card {
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      box-shadow: var(--shadow-md);
-      transition: var(--transition);
-      position: relative;
-    }
-    .soda-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-xl); }
-    .soda-card-img { height: 240px; background-size: cover; background-position: center; }
-    .soda-card-body { padding: 1.75rem; background: var(--color-white); }
-    .soda-card-body h3 { font-size: 1.2rem; color: var(--color-primary); margin-bottom: 0.5rem; }
-    .soda-card-desc { font-size: 0.85rem; color: rgba(75,46,43,0.6); margin-bottom: 1.25rem; }
-    .soda-price-row { display: flex; gap: 0.75rem; }
-    .soda-price-tag { flex: 1; text-align: center; background: rgba(75,46,43,0.05); border-radius: var(--radius-sm); padding: 0.75rem 0.5rem; }
-    .soda-price-tag .sz { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(75,46,43,0.45); display: block; }
-    .soda-price-tag .pr { font-family: var(--font-display); font-size: 1rem; color: var(--color-gold); }
-
-    .size-info-card {
-      background: var(--color-white);
-      border-radius: var(--radius-md);
-      padding: 2rem;
-      border: 1px solid rgba(75,46,43,0.08);
-      box-shadow: var(--shadow-sm);
-      max-width: 600px;
-      margin: 3rem auto 0;
-      text-align: center;
-    }
-  </style>
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
 </head>
 <body>
   <div id="header-placeholder"></div>
-  <main>
-    <!-- HERO con gradiente en lugar de imagen -->
-    <div class="page-hero soda-hero-bg" style="min-height:300px">
-      <div class="page-hero-overlay" style="background:linear-gradient(to top,rgba(0,0,0,0.7) 0%,rgba(0,0,0,0.2) 100%)"></div>
-      <div class="page-hero-content">
-        <div class="container">
-          <span class="badge badge-gold" style="margin-bottom:1rem">Menú · Bebidas</span>
-          <h1>Sodas Saborizadas</h1>
-          <p>"Efervescente, refrescante y llena de sabor"</p>
+
+  <main id="main-content">
+    <!-- HERO DE CATEGORÍA -->
+    <section class="cat-hero cat-hero--texto" aria-labelledby="cat-title">
+      <div class="cat-hero__body" data-reveal-group>
+        <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#chevron-left"></use></svg>La carta</a>
+        <h1 id="cat-title" data-reveal>Sodas saborizadas</h1>
+        <p class="lede" data-reveal>Tres sabores en tres tamaños, con jarabes artesanales y agua mineral burbujeante.</p>
+        <p class="meta" data-reveal>Pequeño 12 oz, mediano 16 oz, grande 20 oz. Todas se preparan al momento.</p>
+      </div>
+    </section>
+    <!-- CARTA -->
+    <section class="carta section--lienzo" aria-label="Productos">
+      <div class="container carta__layout">
+        <div class="carta__aside">
+          <p class="meta">P: pequeño, 12 oz · M: mediano, 16 oz · G: grande, 20 oz</p>
+        </div>
+
+        <div class="carta__lista">
+        <section class="menu-group" id="sodas" data-category="sodas" aria-labelledby="sodas-title">
+          <div class="menu-group__head">
+            <h2 id="sodas-title">Elige tu soda</h2>
+            <p class="meta">Pequeño, mediano o grande</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Frutos Verdes</h3>
+              <p class="menu-row__desc">Frescura cítrica con notas de kiwi, manzana verde y hierbabuena.</p>
+            </div>
+            <div class="add" data-product="Soda Frutos Verdes" data-sizes='{"P":8000,"M":10000,"G":12000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Maracuyá</h3>
+              <p class="menu-row__desc">Dulce y ácida, con el aroma de la maracuyá, burbujeante.</p>
+            </div>
+            <div class="add" data-product="Soda Maracuyá" data-sizes='{"P":8000,"M":10000,"G":12000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Fresa</h3>
+              <p class="menu-row__desc">Fresas frescas convertidas en jarabe artesanal con agua mineral efervescente.</p>
+            </div>
+            <div class="add" data-product="Soda Fresa" data-sizes='{"P":8000,"M":10000,"G":12000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
         </div>
       </div>
-    </div>
-
-    <section class="section-pad">
+    </section>
+    <!-- CTA FINAL -->
+    <section class="cta-final" aria-labelledby="cta-title">
       <div class="container">
-        <div class="section-header reveal">
-          <div class="section-divider"><span>✦</span></div>
-          <h2>Elige Tu Soda</h2>
-          <p>Tres sabores únicos, disponibles en tres tamaños. Hechas con jarabes artesanales y agua mineral burbujeante.</p>
-        </div>
-
-        <div class="soda-cards">
-          <div class="soda-card reveal">
-            <!-- FRUTOS VERDES -->
-            <div class="soda-card-img" style="background:linear-gradient(145deg,#0d3d1a 0%,#1a6b2e 50%,#27913f 100%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
-              <!-- Burbujas decorativas -->
-              <div style="position:absolute;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,0.15);top:22px;left:30px"></div>
-              <div style="position:absolute;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.2);top:50px;left:60px"></div>
-              <div style="position:absolute;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.1);bottom:30px;right:25px"></div>
-              <div style="position:absolute;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.18);top:35px;right:55px"></div>
-              <div style="position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.25);bottom:55px;left:40px"></div>
-              <svg viewBox="0 0 220 180" width="220" height="180" xmlns="http://www.w3.org/2000/svg">
-                <!-- Hoja de menta izquierda -->
-                <ellipse cx="30" cy="110" rx="22" ry="10" fill="#3db85a" transform="rotate(-35 30 110)"/>
-                <line x1="30" y1="100" x2="30" y2="120" stroke="#2a8040" stroke-width="1.5"/>
-                <ellipse cx="18" cy="85" rx="18" ry="8" fill="#4ac96a" transform="rotate(-50 18 85)"/>
-                <line x1="18" y1="77" x2="18" y2="93" stroke="#2a8040" stroke-width="1.2"/>
-                <!-- Rodaja de kiwi central grande -->
-                <circle cx="110" cy="90" r="62" fill="#5a8a3a"/>
-                <circle cx="110" cy="90" r="56" fill="#f5f9f0"/>
-                <circle cx="110" cy="90" r="50" fill="#7ec850"/>
-                <circle cx="110" cy="90" r="15" fill="#e8f7d0"/>
-                <!-- Semillas de kiwi (8 posiciones) -->
-                <g fill="#1a3a0a">
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(0 110 90)"/>
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(45 110 90)"/>
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(90 110 90)"/>
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(135 110 90)"/>
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(180 110 90)"/>
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(225 110 90)"/>
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(270 110 90)"/>
-                  <ellipse cx="110" cy="44" rx="4" ry="6.5" transform="rotate(315 110 90)"/>
-                </g>
-                <!-- Manzana verde derecha -->
-                <ellipse cx="185" cy="75" rx="26" ry="28" fill="#5dbf3a"/>
-                <ellipse cx="185" cy="75" rx="19" ry="21" fill="#78d952"/>
-                <path d="M185 47 Q190 38 195 40" stroke="#3a8a20" stroke-width="2" fill="none" stroke-linecap="round"/>
-                <ellipse cx="177" cy="63" rx="5" ry="8" fill="rgba(255,255,255,0.25)" transform="rotate(-20 177 63)"/>
-                <!-- Hoja manzana -->
-                <ellipse cx="192" cy="40" rx="9" ry="5" fill="#3db040" transform="rotate(20 192 40)"/>
-              </svg>
-            </div>
-            <div class="soda-card-body">
-              <h3>🥝 Frutos Verdes</h3>
-              <p class="soda-card-desc">Frescura cítrica con notas de kiwi, manzana verde y hierbabuena. Perfecta para refrescarte en cualquier momento.</p>
-              <div class="soda-price-row">
-                <div class="soda-price-tag"><span class="sz">Pequeño</span><span class="pr">$8.000</span></div>
-                <div class="soda-price-tag"><span class="sz">Mediano</span><span class="pr">$10.000</span></div>
-                <div class="soda-price-tag"><span class="sz">Grande</span><span class="pr">$12.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:1rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Frutos Verdes (P)',8000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Frutos Verdes (M)',10000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Frutos Verdes (G)',12000)">+ G</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="soda-card reveal delay-1">
-            <!-- MARACUYÁ -->
-            <div class="soda-card-img" style="background:linear-gradient(145deg,#7a3200 0%,#c85a00 50%,#f0850a 100%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
-              <div style="position:absolute;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,0.15);top:20px;right:35px"></div>
-              <div style="position:absolute;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.22);top:55px;right:65px"></div>
-              <div style="position:absolute;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,0.1);bottom:28px;left:28px"></div>
-              <div style="position:absolute;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,0.2);bottom:60px;right:30px"></div>
-              <div style="position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.3);top:38px;left:50px"></div>
-              <svg viewBox="0 0 220 180" width="220" height="180" xmlns="http://www.w3.org/2000/svg">
-                <!-- Hoja tropical izquierda -->
-                <ellipse cx="25" cy="100" rx="30" ry="10" fill="#2a6a1a" transform="rotate(-40 25 100)"/>
-                <line x1="25" y1="82" x2="25" y2="118" stroke="#1a4a10" stroke-width="1.8"/>
-                <!-- Maracuyá entera (lado izquierdo) -->
-                <circle cx="72" cy="90" r="40" fill="#d4730a"/>
-                <circle cx="72" cy="90" r="35" fill="#e88a20"/>
-                <!-- Manchas de piel de maracuyá -->
-                <circle cx="62" cy="75" r="5" fill="#c06000" opacity="0.5"/>
-                <circle cx="82" cy="98" r="4" fill="#c06000" opacity="0.4"/>
-                <circle cx="68" cy="108" r="3.5" fill="#c06000" opacity="0.4"/>
-                <!-- Brillo -->
-                <ellipse cx="60" cy="70" rx="12" ry="8" fill="rgba(255,220,150,0.35)" transform="rotate(-20 60 70)"/>
-                <!-- Maracuyá partida a la mitad (derecha, sección transversal) -->
-                <circle cx="155" cy="90" r="56" fill="#d4730a"/>
-                <circle cx="155" cy="90" r="50" fill="#e8950f"/>
-                <!-- Membrana blanca -->
-                <circle cx="155" cy="90" r="44" fill="#fff8e8"/>
-                <!-- Pulpa con semillas (ariles) distribuidos en círculo -->
-                <!-- 10 ariles con semilla negra -->
-                <g>
-                  <!-- Ariles (saquitos de pulpa naranja con semilla) -->
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(36 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(36 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(72 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(72 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(108 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(108 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(144 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(144 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(180 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(180 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(216 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(216 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(252 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(252 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(288 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(288 155 90)"/>
-
-                  <ellipse cx="155" cy="52" rx="7" ry="10" fill="#f5a800" transform="rotate(324 155 90)"/>
-                  <ellipse cx="155" cy="54" rx="3" ry="4" fill="#1a0800" transform="rotate(324 155 90)"/>
-                </g>
-                <!-- Centro de la maracuyá -->
-                <circle cx="155" cy="90" r="10" fill="#f5c840"/>
-              </svg>
-            </div>
-            <div class="soda-card-body">
-              <!-- Ícono de maracuyá SVG inline en lugar de 🌺 -->
-              <h3><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" style="vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10" fill="#e8850a"/><circle cx="12" cy="12" r="8.5" fill="#f5a820"/><circle cx="12" cy="12" r="7" fill="#fff8e0"/><g><ellipse cx="12" cy="6" rx="1.5" ry="2.2" fill="#f5a800"/><ellipse cx="12" cy="6.4" rx="0.7" ry="1" fill="#1a0800"/><ellipse cx="12" cy="6" rx="1.5" ry="2.2" fill="#f5a800" transform="rotate(60 12 12)"/><ellipse cx="12" cy="6.4" rx="0.7" ry="1" fill="#1a0800" transform="rotate(60 12 12)"/><ellipse cx="12" cy="6" rx="1.5" ry="2.2" fill="#f5a800" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6.4" rx="0.7" ry="1" fill="#1a0800" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6" rx="1.5" ry="2.2" fill="#f5a800" transform="rotate(180 12 12)"/><ellipse cx="12" cy="6.4" rx="0.7" ry="1" fill="#1a0800" transform="rotate(180 12 12)"/><ellipse cx="12" cy="6" rx="1.5" ry="2.2" fill="#f5a800" transform="rotate(240 12 12)"/><ellipse cx="12" cy="6.4" rx="0.7" ry="1" fill="#1a0800" transform="rotate(240 12 12)"/><ellipse cx="12" cy="6" rx="1.5" ry="2.2" fill="#f5a800" transform="rotate(300 12 12)"/><ellipse cx="12" cy="6.4" rx="0.7" ry="1" fill="#1a0800" transform="rotate(300 12 12)"/></g><circle cx="12" cy="12" r="2" fill="#f5c830"/></svg> Maracuyá</h3>
-              <p class="soda-card-desc">La fruta tropical más icónica de Colombia: dulce, ácida e irresistible. Burbujeante y con un aroma que te transporta.</p>
-              <div class="soda-price-row">
-                <div class="soda-price-tag"><span class="sz">Pequeño</span><span class="pr">$8.000</span></div>
-                <div class="soda-price-tag"><span class="sz">Mediano</span><span class="pr">$10.000</span></div>
-                <div class="soda-price-tag"><span class="sz">Grande</span><span class="pr">$12.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:1rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Maracuyá (P)',8000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Maracuyá (M)',10000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Maracuyá (G)',12000)">+ G</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="soda-card reveal delay-2">
-            <!-- FRESA -->
-            <div class="soda-card-img" style="background:linear-gradient(145deg,#5a0010 0%,#a8001a 50%,#d42035 100%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
-              <div style="position:absolute;width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,0.15);top:25px;left:32px"></div>
-              <div style="position:absolute;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.22);top:52px;left:62px"></div>
-              <div style="position:absolute;width:17px;height:17px;border-radius:50%;background:rgba(255,255,255,0.1);bottom:32px;right:28px"></div>
-              <div style="position:absolute;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.2);top:40px;right:50px"></div>
-              <div style="position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.28);bottom:58px;left:44px"></div>
-              <svg viewBox="0 0 220 180" width="220" height="180" xmlns="http://www.w3.org/2000/svg">
-                <!-- Fresa pequeña izquierda -->
-                <path d="M42 65 Q28 52 32 38 Q36 28 46 32 Q50 20 58 28 Q66 18 72 30 Q82 26 82 40 Q84 55 70 65 Q58 80 52 98 Q46 80 42 65Z" fill="#e03040"/>
-                <path d="M42 65 Q28 52 32 38 Q36 28 46 32 Q50 20 58 28 Q66 18 72 30 Q82 26 82 40 Q84 55 70 65 Q58 80 52 98 Q46 80 42 65Z" fill="none" stroke="#c02030" stroke-width="1"/>
-                <!-- Semillas fresa pequeña -->
-                <ellipse cx="50" cy="50" rx="2" ry="3" fill="#fff0" stroke="#c02030" stroke-width="1"/>
-                <ellipse cx="62" cy="45" rx="2" ry="3" fill="#fff0" stroke="#c02030" stroke-width="1"/>
-                <ellipse cx="55" cy="62" rx="2" ry="3" fill="#fff0" stroke="#c02030" stroke-width="1"/>
-                <ellipse cx="66" cy="58" rx="2" ry="3" fill="#fff0" stroke="#c02030" stroke-width="1"/>
-                <!-- Hojas fresa pequeña -->
-                <path d="M46 32 Q40 18 48 22" stroke="#2a7a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                <path d="M58 28 Q58 12 64 18" stroke="#2a7a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                <path d="M70 30 Q78 18 74 26" stroke="#2a7a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                <!-- Brillo -->
-                <ellipse cx="46" cy="44" rx="7" ry="10" fill="rgba(255,255,255,0.22)" transform="rotate(-15 46 44)"/>
-
-                <!-- Fresa grande central -->
-                <path d="M110 30 Q88 15 92 -2 Q96 -16 108 -10 Q113 -24 122 -14 Q132 -22 138 -8 Q150 -14 148 2 Q148 18 128 32 Q122 58 110 130 Q98 58 110 30Z" fill="#e83548" transform="translate(0 30)"/>
-                <!-- Textura/brillo fresa grande -->
-                <ellipse cx="102" cy="80" rx="9" ry="14" fill="rgba(255,255,255,0.18)" transform="rotate(-15 102 80)"/>
-                <!-- Semillas fresa grande -->
-                <ellipse cx="108" cy="72" rx="2.5" ry="3.5" fill="#fff0" stroke="#c02030" stroke-width="1.2"/>
-                <ellipse cx="122" cy="68" rx="2.5" ry="3.5" fill="#fff0" stroke="#c02030" stroke-width="1.2"/>
-                <ellipse cx="115" cy="88" rx="2.5" ry="3.5" fill="#fff0" stroke="#c02030" stroke-width="1.2"/>
-                <ellipse cx="104" cy="95" rx="2.5" ry="3.5" fill="#fff0" stroke="#c02030" stroke-width="1.2"/>
-                <ellipse cx="124" cy="88" rx="2.5" ry="3.5" fill="#fff0" stroke="#c02030" stroke-width="1.2"/>
-                <ellipse cx="112" cy="108" rx="2.5" ry="3.5" fill="#fff0" stroke="#c02030" stroke-width="1.2"/>
-                <!-- Hojas fresa grande -->
-                <path d="M96 18 Q86 0 96 8" stroke="#3a8a20" stroke-width="3" fill="none" stroke-linecap="round"/>
-                <path d="M110 14 Q110 -6 118 4" stroke="#3a8a20" stroke-width="3" fill="none" stroke-linecap="round"/>
-                <path d="M126 18 Q138 2 130 12" stroke="#3a8a20" stroke-width="3" fill="none" stroke-linecap="round"/>
-
-                <!-- Fresa pequeña derecha -->
-                <path d="M148 90 Q136 78 140 65 Q143 55 152 58 Q156 47 163 54 Q170 46 175 57 Q184 53 183 66 Q183 79 170 90 Q163 103 158 118 Q153 103 148 90Z" fill="#e03040"/>
-                <ellipse cx="157" cy="75" rx="2" ry="3" fill="#fff0" stroke="#c02030" stroke-width="1"/>
-                <ellipse cx="167" cy="72" rx="2" ry="3" fill="#fff0" stroke="#c02030" stroke-width="1"/>
-                <ellipse cx="161" cy="87" rx="2" ry="3" fill="#fff0" stroke="#c02030" stroke-width="1"/>
-                <path d="M152 58 Q147 45 154 50" stroke="#2a7a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-                <path d="M163 54 Q163 40 169 48" stroke="#2a7a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-                <path d="M175 57 Q182 45 178 53" stroke="#2a7a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-              </svg>
-            </div>
-            <div class="soda-card-body">
-              <h3>🍓 Fresa</h3>
-              <p class="soda-card-desc">El clásico que nunca falla. Fresas frescas convertidas en un jarabe artesanal con agua mineral efervescente.</p>
-              <div class="soda-price-row">
-                <div class="soda-price-tag"><span class="sz">Pequeño</span><span class="pr">$8.000</span></div>
-                <div class="soda-price-tag"><span class="sz">Mediano</span><span class="pr">$10.000</span></div>
-                <div class="soda-price-tag"><span class="sz">Grande</span><span class="pr">$12.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:1rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Fresa (P)',8000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Fresa (M)',10000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Soda Fresa (G)',12000)">+ G</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="size-info-card reveal">
-          <span class="material-symbols-outlined" style="font-size:2rem;color:var(--color-gold)">local_bar</span>
-          <h3 style="font-family:var(--font-display);font-size:1.1rem;color:var(--color-primary);margin:0.75rem 0 1.25rem">Tamaños Disponibles</h3>
-          <div style="display:flex;gap:1rem;justify-content:center;margin-bottom:1rem">
-            <div style="flex:1;background:rgba(75,46,43,0.04);border-radius:var(--radius-md);padding:1rem 0.5rem;border:1px solid rgba(75,46,43,0.08)">
-              <div style="font-size:1.6rem;margin-bottom:0.3rem">🥤</div>
-              <div style="font-family:var(--font-display);font-size:0.85rem;color:var(--color-primary);font-weight:700">Pequeño</div>
-              <div style="font-size:1.1rem;color:var(--color-gold);font-family:var(--font-display);margin-top:0.2rem">12 oz</div>
-            </div>
-            <div style="flex:1;background:rgba(75,46,43,0.04);border-radius:var(--radius-md);padding:1rem 0.5rem;border:1px solid rgba(75,46,43,0.08)">
-              <div style="font-size:2rem;margin-bottom:0.3rem">🥤</div>
-              <div style="font-family:var(--font-display);font-size:0.85rem;color:var(--color-primary);font-weight:700">Mediano</div>
-              <div style="font-size:1.1rem;color:var(--color-gold);font-family:var(--font-display);margin-top:0.2rem">16 oz</div>
-            </div>
-            <div style="flex:1;background:rgba(75,46,43,0.04);border-radius:var(--radius-md);padding:1rem 0.5rem;border:1px solid rgba(75,46,43,0.08)">
-              <div style="font-size:2.4rem;margin-bottom:0.3rem">🥤</div>
-              <div style="font-family:var(--font-display);font-size:0.85rem;color:var(--color-primary);font-weight:700">Grande</div>
-              <div style="font-size:1.1rem;color:var(--color-gold);font-family:var(--font-display);margin-top:0.2rem">20 oz</div>
-            </div>
-          </div>
-          <p style="font-size:0.82rem;color:rgba(75,46,43,0.55)">Todas preparadas al momento con agua mineral burbujeante.</p>
-        </div>
-
-        <div class="reveal" style="text-align:center;padding:2.5rem 0">
-          <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20soda%20saborizada" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-            <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
-          </a>
+        <h2 id="cta-title">Revisa tu pedido y envíalo por WhatsApp</h2>
+        <p>En el carrito ves lo que llevas y el total. Al enviarlo se abre WhatsApp con el pedido escrito.</p>
+        <div class="acciones">
+          <button class="btn btn--primary" type="button" data-open-cart>Ver mi pedido <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></button>
+          <a class="link-u cta-link" href="index.html#carta">Ver toda la carta <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
         </div>
       </div>
     </section>
@@ -320,6 +106,6 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>

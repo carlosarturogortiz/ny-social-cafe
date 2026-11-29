@@ -1,0 +1,217 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { PAGINAS, VIEJO } from './paginas.js';
+
+// Brunch privados, Nosotros y Blog: mismo contenido real que el sitio viejo, en el sistema nuevo.
+
+const IMPORTES = /\$\d{1,3}(\.\d{3})+/g;
+const textoDe = (page) => page.locator('main').innerText();
+const limpio = (s) => s.replace(/\s+/g, ' ').trim();
+const waDe = (page) => page.$$eval('main a[href^="https://wa.me/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
+
+test('brunch privados sin testimonios ni cifra de eventos', async ({ page }) => {
+  await page.goto('/brunch-privados.html');
+  const cuerpo = await page.locator('body').innerText();
+  for (const t of ['Mariana G.', 'Carlos R.', 'Laura V.', 'Andrés M.', 'Más de 20 eventos', '+20', '4.9', 'Más Solicitado']) {
+    expect(cuerpo, t).not.toContain(t);
+  }
+  await expect(page.locator('#testimonios')).toHaveCount(0);
+});
+
+test('mismos paquetes y precios en brunch privados', async ({ page }) => {
+  const importes = async (base) => {
+    await page.goto(`${base}/brunch-privados.html`);
+    return [...new Set((await textoDe(page)).match(IMPORTES) ?? [])].sort();
+  };
+  const antes = await importes(VIEJO);
+  expect(await importes('')).toEqual(antes);
+
+  // Cada paquete conserva nombre, duración y lo que incluye.
+  await page.goto(`${VIEJO}/brunch-privados.html`);
+  const viejos = await page.$$eval('.package-card', (cs) => cs.map((c) => ({
+    nombre: c.querySelector('h3').textContent.trim(),
+    // El sitio viejo pinta los iconos con ligaduras de Material Symbols: su texto no cuenta.
+    incluye: [...c.querySelectorAll('.package-includes li')].map((li) => {
+      const copia = li.cloneNode(true);
+      copia.querySelectorAll('.material-symbols-outlined').forEach((i) => i.remove());
+      return copia.textContent.replace(/\s+/g, ' ').trim();
+    }),
+    wa: c.querySelector('a[href^="https://wa.me/"]').getAttribute('href'),
+  })));
+  expect(viejos).toHaveLength(3);
+  await page.goto('/brunch-privados.html');
+  const paquetes = page.locator('#paquetes [data-paquete]');
+  await expect(paquetes).toHaveCount(3);
+  for (const [i, v] of viejos.entries()) {
+    const p = paquetes.nth(i);
+    await expect(p.locator('h3')).toHaveText(v.nombre);
+    const items = (await p.locator('li').allInnerTexts()).map((t) => limpio(t).toLowerCase());
+    expect(items, v.nombre).toEqual(v.incluye.map((t) => t.toLowerCase()));
+    await expect(p.locator(`a[href="${v.wa}"]`), `${v.nombre}: mismo WhatsApp`).toHaveCount(1);
+  }
+  await expect(page.locator('#paquetes')).toContainText('8 a 25 personas');
+});
+
+test('brunch privados: los WhatsApp son los del sitio viejo', async ({ page }) => {
+  await page.goto(`${VIEJO}/brunch-privados.html`);
+  const antes = new Set(await waDe(page));
+  await page.goto('/brunch-privados.html');
+  const ahora = await waDe(page);
+  expect(ahora.length).toBeGreaterThanOrEqual(4);
+  for (const h of ahora) expect(antes.has(h), h).toBe(true);
+});
+
+test('brunch privados: el formulario arma el mismo mensaje de WhatsApp', async ({ page }) => {
+  const enviar = async (base) => {
+    await page.goto(`${base}/brunch-privados.html`);
+    await page.evaluate(() => { window.__abierta = null; window.open = (u) => { window.__abierta = u; return null; }; });
+    await page.fill('#nombre', 'Ana Prueba');
+    await page.fill('#telefono', '310 000 0000');
+    await page.selectOption('#tipo-evento', { index: 1 });
+    await page.selectOption('#paquete', { index: 2 });
+    await page.fill('#personas', '12');
+    await page.fill('#fecha', '2027-01-15');
+    await page.fill('#mensaje', 'Mañana, con proyector');
+    await page.locator('#event-form [type="submit"]').click();
+    return page.evaluate(() => window.__abierta);
+  };
+  const antes = await enviar(VIEJO);
+  expect(antes).toContain('wa.me/573102017139');
+  expect(await enviar('')).toBe(antes);
+});
+
+test('FAQ: + gira a − y aria-expanded', async ({ page }) => {
+  await page.goto(`${VIEJO}/brunch-privados.html`);
+  const preguntas = await page.$$eval('.faq-question', (bs) => bs.map((b) => {
+    const copia = b.cloneNode(true);
+    copia.querySelectorAll('.material-symbols-outlined').forEach((i) => i.remove());
+    return copia.textContent.replace(/\s+/g, ' ').trim();
+  }));
+  expect(preguntas).toHaveLength(6);
+
+  await page.goto('/brunch-privados.html');
+  const botones = page.locator('#faq button[aria-expanded]');
+  expect((await botones.allInnerTexts()).map(limpio)).toEqual(preguntas);
+
+  const primera = botones.first();
+  const panel = page.locator(`#${await primera.getAttribute('aria-controls')}`);
+  await expect(primera).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  await primera.click();
+  await expect(primera).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('1 mes de anticipación');
+  // El "+" queda como "−": la barra vertical gira hasta quedar horizontal.
+  const giro = await primera.locator('.faq__icon').evaluate((e) => getComputedStyle(e, '::after').transform);
+  expect(giro).not.toBe('none');
+
+  // Con teclado: Enter cierra, Espacio abre.
+  await primera.focus();
+  await page.keyboard.press('Enter');
+  await expect(primera).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  await page.keyboard.press('Space');
+  await expect(primera).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel).toBeVisible();
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('FAQ: sin animación de giro', async ({ page }) => {
+    await page.goto('/brunch-privados.html');
+    const icono = page.locator('#faq .faq__icon').first();
+    const duracion = await icono.evaluate((e) => getComputedStyle(e, '::after').transitionDuration);
+    expect(parseFloat(duracion)).toBe(0);
+  });
+});
+
+test('el blog conserva sus artículos', async ({ page }) => {
+  await page.goto(`${VIEJO}/blog.html`);
+  const titulos = (await page.locator('main h2, main h3').allInnerTexts()).map(limpio)
+    .filter((t) => t.length > 25 && !/publicaciones|contenido/i.test(t));
+  expect(titulos).toHaveLength(7); // el destacado y seis más
+  const fechas = (await textoDe(page)).match(/[A-ZÁÉÍÓÚ][a-záéíóú]+ 20\d\d/g);
+
+  await page.goto('/blog.html');
+  const nuevos = (await page.locator('main article h2, main article h3').allInnerTexts()).map(limpio);
+  for (const t of titulos) expect(nuevos, t).toContain(t);
+  await expect(page.locator('main article')).toHaveCount(7);
+  const texto = await textoDe(page);
+  for (const f of fechas) expect(texto, f).toContain(f);
+  // Sin enlaces que no llevan a ningún lado.
+  await expect(page.locator('main a[href="#"]')).toHaveCount(0);
+});
+
+test('nosotros conserva la historia y los datos del local', async ({ page }) => {
+  await page.goto('/nosotros.html');
+  const texto = limpio(await textoDe(page));
+  for (const t of [
+    'Somos NY Workcafe',
+    'Inspirados en Nueva York',
+    'Hechos para Manizales',
+    'una taza de café puede inspirar una gran idea',
+    'fusiona la esencia vibrante de Nueva York con el corazón de Manizales',
+    'Calle 22 # 23-23',
+    'Edificio Concha López, Local 102',
+    '7:30 am – 6:30 pm',
+    '7:30 am – 1:00 pm',
+    '310 201 7139',
+  ]) expect(texto, t).toContain(t);
+  await expect(page.locator('main a[href="https://wa.me/573102017139?text=Hola%2C%20quiero%20agendar%20un%20evento%20en%20NY%20WorkCaf%C3%A9"]')).toHaveCount(1);
+  await expect(page.locator('main a[href="tel:+573102017139"]')).toHaveCount(1);
+});
+
+test('las tres páginas abren con un solo h1 y usan fotos de v2', async ({ page }) => {
+  for (const p of ['brunch-privados.html', 'nosotros.html', 'blog.html']) {
+    await page.goto(`/${p}`);
+    await expect(page.locator('h1'), p).toHaveCount(1);
+    const fotos = await page.$$eval('main img', (is) => is.map((i) => i.getAttribute('src')));
+    expect(fotos.length, p).toBeGreaterThan(1);
+    for (const f of fotos) expect(f, p).toMatch(/^assets\/img\/v2\//);
+    // La misma foto no se repite en una página.
+    expect(new Set(fotos).size, p).toBe(fotos.length);
+  }
+});
+
+for (const archivo of PAGINAS) test(`${archivo}: sin marcado heredado`, async ({ page }) => {
+  const resp = await page.goto(`/${archivo}`);
+  for (const sel of ['.page-hero', '.section-pad', '.section-header', '.badge', '.btn-gold', '.btn-outline', '.btn-primary', '.menu-table', '.menu-card', '.btn-add-cart-sm', '.reveal']) {
+    await expect(page.locator(`main ${sel}`), sel).toHaveCount(0);
+  }
+  // El HTML escrito no lleva estilos ni manejadores en línea (los estilos que ponen GSAP o main.js no cuentan).
+  const fuente = await resp.text();
+  const main = fuente.slice(fuente.indexOf('<main'), fuente.indexOf('</main>'));
+  expect(main).not.toMatch(/<style|\sstyle=|\sonclick=|var\(--color-/);
+  expect(fuente).not.toMatch(/var\(--color-|var\(--shadow-|var\(--radius-|var\(--font-/);
+  // Solo la home lleva un bloque <style> propio (su historia en 7 secciones, ya en el sistema nuevo).
+  if (archivo !== 'index.html') expect(fuente.slice(0, fuente.indexOf('</head>'))).not.toContain('<style');
+});
+
+test('styles.css ya no tiene el puente con el marcado anterior', () => {
+  const css = readFileSync(new URL('../ny-workcafe/assets/css/styles.css', import.meta.url), 'utf8');
+  expect(css).not.toMatch(/Puente con el marcado|--color-|\.page-hero|\.section-pad|\.btn-gold|\.menu-table|\.price-card|\.btn-add-cart/);
+});
+
+test('el grupo flotante no tapa lo último que se lee ni lo que recibe el foco', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
+  for (const p of PAGINAS) {
+    await page.goto(`/${p}`);
+    const tapados = await page.evaluate(() => {
+      const g = document.querySelector('.float-group').getBoundingClientRect();
+      const pisa = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.left < g.right && r.right > g.left && r.top < g.bottom && r.bottom > g.top;
+      };
+      // Lo último del contenido principal y cualquier control que el teclado alcance.
+      const ultimos = [...document.querySelectorAll('main a, main button, main p, main h2, main input, main select, main textarea')];
+      const fuera = [];
+      for (const el of [...ultimos.slice(-4), ...ultimos.filter((e) => e.matches('a, button, input, select, textarea')).slice(0, 40)]) {
+        if (!el.getClientRects().length) continue;
+        el.scrollIntoView({ block: 'end', behavior: 'instant' });
+        if (pisa(el)) fuera.push(el.outerHTML.slice(0, 80));
+      }
+      return fuera;
+    });
+    expect(tapados, p).toEqual([]);
+  }
+});

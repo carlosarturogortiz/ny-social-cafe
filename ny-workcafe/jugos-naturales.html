@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="assets/img/logo.png">
+  <link rel="icon" href="assets/img/logo-400.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f2ec">
   <title>Jugos Naturales | NY Workcafe, Manizales — Maracuyá, Mora & Guanábana</title>
   <meta name="description" content="Jugos naturales frescos en NY Workcafe: Maracuyá, Mora y Guanábana. Disponibles en leche o en agua. Desde $6.000 COP en presentación P, M y G.">
   <link rel="canonical" href="https://nyworkcafe.com/jugos-naturales.html">
@@ -14,181 +15,135 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <style>
-    .jugo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
-    .jugo-card {
-      background: var(--color-white);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      box-shadow: var(--shadow-md);
-      transition: var(--transition);
-    }
-    .jugo-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-xl); }
-    .jugo-card-top { padding: 2.5rem 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
-    .jugo-emoji { font-size: 3.5rem; margin-bottom: 0.75rem; }
-    .jugo-card h3 { font-size: 1.2rem; color: var(--color-primary); margin-bottom: 0.5rem; }
-    .jugo-desc { font-size: 0.82rem; color: rgba(75,46,43,0.55); margin-bottom: 0; }
-    .jugo-pricing { background: rgba(75,46,43,0.03); border-top: 1px solid rgba(75,46,43,0.07); }
-    .jugo-price-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 0.875rem 1.5rem;
-      border-bottom: 1px solid rgba(75,46,43,0.06);
-    }
-    .jugo-price-row:last-child { border-bottom: none; }
-    .jugo-price-type { font-size: 0.8rem; font-weight: 600; color: var(--color-primary); }
-    .jugo-price-note { font-size: 0.7rem; color: rgba(75,46,43,0.45); }
-    .jugo-prices { display: flex; gap: 0.75rem; }
-    .jugo-size-price { text-align: center; }
-    .jugo-size-price .sz { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(75,46,43,0.4); display: block; }
-    .jugo-size-price .pr { font-family: var(--font-display); font-size: 0.95rem; color: var(--color-gold); }
-  </style>
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
 </head>
 <body>
   <div id="header-placeholder"></div>
-  <main>
-    <div class="page-hero" style="background:var(--color-primary)">
-      <div class="page-hero-bg" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuAtDU3f6UcNxazQ7SuU8c2T7gPjYlJmN7mXs77jAyXv3R7U2r0oE75A2l7SL9T7mgJ4oXkmE4HpgY0DfaJyP4gN-oBhJByf4RkluXJl4_JWmFW9bbtpfb2Sz_DLgJJP0cWk0FrWLdA5-n6EqQaQXw7YtaIk_0HqHaHaHM34Hn3dz6TivvxaZWm5p2b3SRnDdJeKbv6UiGGUHO3h6SWbRSP3tOXu1aqCAXEFr0cvVZoYdZtwnpHi9AqDcCOMrL9LpTDLETcGhyiJv');filter:saturate(0.5)"></div>
-      <div class="page-hero-overlay"></div>
-      <div class="page-hero-content">
-        <div class="container">
-          <span class="badge badge-gold" style="margin-bottom:1rem">Menú · Natural</span>
-          <h1>Jugos Naturales</h1>
-          <p>"Del campo a tu mano, frescos y sin conservantes"</p>
+
+  <main id="main-content">
+    <!-- HERO DE CATEGORÍA -->
+    <section class="cat-hero cat-hero--texto" aria-labelledby="cat-title">
+      <div class="cat-hero__body" data-reveal-group>
+        <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#chevron-left"></use></svg>La carta</a>
+        <h1 id="cat-title" data-reveal>Jugos naturales</h1>
+        <p class="lede" data-reveal>Preparados al momento con frutas frescas. Elige tu sabor y cómo lo prefieres.</p>
+        <p class="meta" data-reveal>Sin azúcar añadida ni conservantes. Puedes pedirlo con azúcar, sin azúcar o con panela, al gusto.</p>
+      </div>
+    </section>
+    <!-- CARTA -->
+    <section class="carta section--lienzo" aria-label="Productos">
+      <div class="container carta__layout">
+        <div class="carta__aside">
+          <div class="filtros" data-filter-group role="group" aria-label="Filtrar por categoría">
+            <button class="filtro active" type="button" data-filter-btn="all">Todas</button>
+            <button class="filtro" type="button" data-filter-btn="maracuya">Maracuyá</button>
+            <button class="filtro" type="button" data-filter-btn="mora">Mora</button>
+            <button class="filtro" type="button" data-filter-btn="guanabana">Guanábana</button>
+          </div>
+          <p class="meta">P: pequeño · M: mediano · G: grande</p>
+        </div>
+
+        <div class="carta__lista">
+        <section class="menu-group" id="maracuya" data-category="maracuya" aria-labelledby="maracuya-title">
+          <div class="menu-group__head">
+            <h2 id="maracuya-title">Maracuyá</h2>
+            <p class="meta">Tropical, ácido y aromático.</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">En leche</h3>
+              <p class="menu-row__desc">Cremoso y nutritivo</p>
+            </div>
+            <div class="add" data-product="Jugo Maracuyá en Leche" data-sizes='{"P":7000,"M":8000,"G":10000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">En agua</h3>
+              <p class="menu-row__desc">Ligero y refrescante</p>
+            </div>
+            <div class="add" data-product="Jugo Maracuyá en Agua" data-sizes='{"P":6000,"M":7000,"G":9000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
+        <section class="menu-group" id="mora" data-category="mora" aria-labelledby="mora-title">
+          <div class="menu-group__head">
+            <h2 id="mora-title">Mora</h2>
+            <p class="meta">Dulce con un toque ácido. Rica en antioxidantes y vitamina C.</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">En leche</h3>
+              <p class="menu-row__desc">Cremoso y nutritivo</p>
+            </div>
+            <div class="add" data-product="Jugo Mora en Leche" data-sizes='{"P":7000,"M":8000,"G":10000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">En agua</h3>
+              <p class="menu-row__desc">Ligero y refrescante</p>
+            </div>
+            <div class="add" data-product="Jugo Mora en Agua" data-sizes='{"P":6000,"M":7000,"G":9000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
+        <section class="menu-group" id="guanabana" data-category="guanabana" aria-labelledby="guanabana-title">
+          <div class="menu-group__head">
+            <h2 id="guanabana-title">Guanábana</h2>
+            <p class="meta">Exótica y cremosa. Alta en vitamina C y fibra.</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">En leche</h3>
+              <p class="menu-row__desc">Cremoso y nutritivo</p>
+            </div>
+            <div class="add" data-product="Jugo Guanábana en Leche" data-sizes='{"P":7000,"M":8000,"G":10000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">En agua</h3>
+              <p class="menu-row__desc">Ligero y refrescante</p>
+            </div>
+            <div class="add" data-product="Jugo Guanábana en Agua" data-sizes='{"P":6000,"M":7000,"G":9000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
         </div>
       </div>
-    </div>
-
-    <section class="section-pad">
+    </section>
+    <!-- CTA FINAL -->
+    <section class="cta-final" aria-labelledby="cta-title">
       <div class="container">
-        <div class="section-header reveal">
-          <div class="section-divider"><span>✦</span></div>
-          <h2>Sabores de Colombia</h2>
-          <p>Preparados al momento con frutas frescas. Elige tu sabor y cómo lo prefieres.</p>
-        </div>
-
-        <div class="jugo-grid" style="max-width:960px;margin:0 auto">
-          <div class="jugo-card reveal">
-            <div class="jugo-card-top">
-              <div class="jugo-emoji">🌺</div>
-              <h3>Maracuyá</h3>
-              <p class="jugo-desc">Tropical, ácido y aromático. El sabor más colombiano.</p>
-            </div>
-            <div class="jugo-pricing">
-              <div class="jugo-price-row">
-                <div><span class="jugo-price-type">🥛 En Leche</span><br><span class="jugo-price-note">Cremoso y nutritivo</span></div>
-                <div class="jugo-prices">
-                  <div class="jugo-size-price"><span class="sz">P</span><span class="pr">$7.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">M</span><span class="pr">$8.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">G</span><span class="pr">$10.000</span></div>
-                </div>
-              </div>
-              <div class="jugo-price-row">
-                <div><span class="jugo-price-type">💧 En Agua</span><br><span class="jugo-price-note">Ligero y refrescante</span></div>
-                <div class="jugo-prices">
-                  <div class="jugo-size-price"><span class="sz">P</span><span class="pr">$6.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">M</span><span class="pr">$7.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">G</span><span class="pr">$9.000</span></div>
-                </div>
-              </div>
-              <div style="padding:0.75rem 1.5rem 1.25rem;border-top:1px solid rgba(75,46,43,0.06);display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.35rem">
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Maracuyá en Leche (P)',7000)">🥛 P $7k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Maracuyá en Leche (M)',8000)">🥛 M $8k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Maracuyá en Leche (G)',10000)">🥛 G $10k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Maracuyá en Agua (P)',6000)">💧 P $6k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Maracuyá en Agua (M)',7000)">💧 M $7k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Maracuyá en Agua (G)',9000)">💧 G $9k</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="jugo-card reveal delay-1">
-            <div class="jugo-card-top">
-              <div class="jugo-emoji">🫐</div>
-              <h3>Mora</h3>
-              <p class="jugo-desc">Dulce con toque ácido. Rica en antioxidantes y vitamina C.</p>
-            </div>
-            <div class="jugo-pricing">
-              <div class="jugo-price-row">
-                <div><span class="jugo-price-type">🥛 En Leche</span><br><span class="jugo-price-note">Cremoso y nutritivo</span></div>
-                <div class="jugo-prices">
-                  <div class="jugo-size-price"><span class="sz">P</span><span class="pr">$7.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">M</span><span class="pr">$8.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">G</span><span class="pr">$10.000</span></div>
-                </div>
-              </div>
-              <div class="jugo-price-row">
-                <div><span class="jugo-price-type">💧 En Agua</span><br><span class="jugo-price-note">Ligero y refrescante</span></div>
-                <div class="jugo-prices">
-                  <div class="jugo-size-price"><span class="sz">P</span><span class="pr">$6.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">M</span><span class="pr">$7.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">G</span><span class="pr">$9.000</span></div>
-                </div>
-              </div>
-              <div style="padding:0.75rem 1.5rem 1.25rem;border-top:1px solid rgba(75,46,43,0.06);display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.35rem">
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Mora en Leche (P)',7000)">🥛 P $7k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Mora en Leche (M)',8000)">🥛 M $8k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Mora en Leche (G)',10000)">🥛 G $10k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Mora en Agua (P)',6000)">💧 P $6k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Mora en Agua (M)',7000)">💧 M $7k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Mora en Agua (G)',9000)">💧 G $9k</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="jugo-card reveal delay-2">
-            <div class="jugo-card-top">
-              <div class="jugo-emoji">⭐</div>
-              <h3>Guanábana</h3>
-              <p class="jugo-desc">Exótica y cremosa. Sabor único, alta en vitamina C y fibra.</p>
-            </div>
-            <div class="jugo-pricing">
-              <div class="jugo-price-row">
-                <div><span class="jugo-price-type">🥛 En Leche</span><br><span class="jugo-price-note">Cremoso y nutritivo</span></div>
-                <div class="jugo-prices">
-                  <div class="jugo-size-price"><span class="sz">P</span><span class="pr">$7.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">M</span><span class="pr">$8.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">G</span><span class="pr">$10.000</span></div>
-                </div>
-              </div>
-              <div class="jugo-price-row">
-                <div><span class="jugo-price-type">💧 En Agua</span><br><span class="jugo-price-note">Ligero y refrescante</span></div>
-                <div class="jugo-prices">
-                  <div class="jugo-size-price"><span class="sz">P</span><span class="pr">$6.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">M</span><span class="pr">$7.000</span></div>
-                  <div class="jugo-size-price"><span class="sz">G</span><span class="pr">$9.000</span></div>
-                </div>
-              </div>
-              <div style="padding:0.75rem 1.5rem 1.25rem;border-top:1px solid rgba(75,46,43,0.06);display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.35rem">
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Guanábana en Leche (P)',7000)">🥛 P $7k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Guanábana en Leche (M)',8000)">🥛 M $8k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Guanábana en Leche (G)',10000)">🥛 G $10k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Guanábana en Agua (P)',6000)">💧 P $6k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Guanábana en Agua (M)',7000)">💧 M $7k</button>
-                <button class="btn-add-cart-sm" style="justify-content:center" onclick="NYWCart.add('Jugo Guanábana en Agua (G)',9000)">💧 G $9k</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="reveal" style="max-width:600px;margin:2rem auto;background:rgba(197,160,90,0.08);border-radius:var(--radius-md);padding:1.5rem;border-left:4px solid var(--color-gold);text-align:left">
-          <div style="display:flex;gap:0.75rem;align-items:flex-start">
-            <span class="material-symbols-outlined" style="color:var(--color-gold)">nutrition</span>
-            <div>
-              <strong style="font-size:0.9rem">Preparación al momento</strong>
-              <p style="font-size:0.85rem;color:rgba(75,46,43,0.7);margin-top:0.3rem">Todos nuestros jugos se preparan al momento del pedido. Sin azúcar añadida, sin conservantes. Puedes pedir con azúcar, sin azúcar o con panela al gusto.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="reveal" style="text-align:center;padding:1.5rem 0">
-          <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20un%20jugo%20natural" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-            <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
-          </a>
+        <h2 id="cta-title">Revisa tu pedido y envíalo por WhatsApp</h2>
+        <p>En el carrito ves lo que llevas y el total. Al enviarlo se abre WhatsApp con el pedido escrito.</p>
+        <div class="acciones">
+          <button class="btn btn--primary" type="button" data-open-cart>Ver mi pedido <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></button>
+          <a class="link-u cta-link" href="index.html#carta">Ver toda la carta <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
         </div>
       </div>
     </section>
@@ -203,6 +158,6 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
+  <script src="assets/js/motion.js"></script>
 </body>
 </html>
