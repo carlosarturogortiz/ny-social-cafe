@@ -46,6 +46,7 @@ const NYW = (function () {
   function header() {
     return `${FILTRO_LOGO}
 <header class="site-header" id="site-header">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
   <div class="site-header__inner">
     <a href="index.html" class="site-logo" aria-label="NY Workcafe, inicio">
       <img src="assets/img/logo.png" alt="" width="66" height="48">

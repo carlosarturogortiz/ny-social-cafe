@@ -272,6 +272,7 @@
   // .faq__item > h3.faq__q > button[aria-expanded][aria-controls] + .faq__a#id
   // Cada pregunta abre y cierra la suya; el botón nativo ya responde a Enter y Espacio.
   function initFaq() {
+    if (document.querySelector('.faq__q button[aria-controls]')) document.documentElement.classList.add('js-faq');
     document.querySelectorAll('.faq__q button[aria-controls]').forEach((btn) => {
       const item = btn.closest('.faq__item');
       btn.addEventListener('click', () => {

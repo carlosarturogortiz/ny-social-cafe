@@ -57,12 +57,17 @@
 
     // Anclas internas con Lenis.
     document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target.closest && e.target.closest('a[href^="#"]');
       if (!a || a.getAttribute('href').length < 2) return;
+      if (a.target && a.target !== '_self') return;
       const target = document.getElementById(a.getAttribute('href').slice(1));
       if (!target) return;
       e.preventDefault();
       lenis.scrollTo(target);
+      // Lenis no mueve el foco: se lleva al destino para teclado y lectores de pantalla.
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
     });
 
     // Carrito y menú móvil tienen su propio scroll: Lenis se detiene mientras están abiertos.
