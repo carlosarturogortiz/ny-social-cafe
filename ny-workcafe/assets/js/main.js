@@ -138,6 +138,20 @@
       const producto = add.dataset.product;
       const boton = add.querySelector('.btn-add');
       if (!boton) return;
+
+      // Datos de la fila: si están mal se avisa y se salta solo esta fila; las demás siguen.
+      let tallas = null;
+      try {
+        if (add.dataset.sizes) {
+          tallas = Object.entries(JSON.parse(add.dataset.sizes));
+          if (!tallas.length || tallas.some(([, v]) => !Number.isFinite(Number(v)))) throw new Error('tallas sin precio');
+        } else if (!Number.isFinite(Number(add.dataset.price)) || add.dataset.price === '') {
+          throw new Error('data-price no es un número');
+        }
+      } catch (err) {
+        console.warn(`NYW carta: "${producto}" no se inicializa (${err.message})`);
+        return;
+      }
       add.dataset.addReady = '1';
 
       let out = add.querySelector('[data-price-out]');
@@ -151,12 +165,13 @@
       let elegido; // { nombre, precio } que llegará al carrito
       const fijar = (nombre, precio) => {
         elegido = { nombre, precio };
-        out.textContent = precioCO(precio);
-        boton.setAttribute('aria-label', `Agregar ${nombre}, ${precioCO(precio)}`);
+        const texto = precioCO(precio);
+        // Solo se escribe si cambia: al cargar no se anuncia nada.
+        if (out.textContent !== texto) out.textContent = texto;
+        boton.setAttribute('aria-label', `Agregar ${nombre}, ${texto}`);
       };
 
-      if (add.dataset.sizes) {
-        const tallas = Object.entries(JSON.parse(add.dataset.sizes));
+      if (tallas) {
         maxTallas = Math.max(maxTallas, tallas.length);
         const grupo = document.createElement('div');
         grupo.className = 'size-picker';
@@ -198,6 +213,10 @@
       } else {
         fijar(producto, Number(add.dataset.price));
       }
+      // El precio es una región polite: quien toca una talla (ratón o táctil) oye el precio nuevo.
+      // Se marca después del primer precio para no anunciar nada al cargar.
+      out.setAttribute('aria-live', 'polite');
+      out.setAttribute('aria-atomic', 'true');
 
       boton.addEventListener('click', () => {
         if (typeof NYWCart === 'undefined') return;

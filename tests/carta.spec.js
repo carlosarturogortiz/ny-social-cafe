@@ -108,3 +108,50 @@ test('el enlace de la home a la oferta de 24 oz llega a su fila', async ({ page 
   await page.goto(`${PAGINA}#promo-xl`);
   await expect(page.locator('#promo-xl')).toBeInViewport();
 });
+
+test('el precio de cada control es una región polite que cambia con la talla', async ({ page }) => {
+  await page.goto(PAGINA);
+  const salidas = page.locator('[data-price-out]');
+  expect(await salidas.count()).toBe(await page.locator('.add').count());
+  for (const s of await salidas.all()) {
+    await expect(s).toHaveAttribute('aria-live', 'polite');
+    await expect(s).toHaveAttribute('aria-atomic', 'true');
+  }
+  const fila = page.locator('.add[data-product="Chai Latte"]');
+  const precio = fila.locator('[data-price-out]');
+  await expect(precio).toHaveText('$10.500');
+  await fila.getByRole('radio', { name: /tamaño M/ }).click();
+  await expect(precio).toHaveText('$11.500');
+  await fila.getByRole('radio', { name: /tamaño P/ }).click();
+  await expect(precio).toHaveText('$10.500');
+});
+
+test('una fila con datos rotos se salta y las demás funcionan', async ({ page }) => {
+  await page.goto(PAGINA);
+  const avisos = [];
+  page.on('console', (m) => m.type() === 'warning' && avisos.push(m.text()));
+  await page.evaluate(() => {
+    const root = document.createElement('div');
+    root.id = 'prueba-rota';
+    const boton = '<button class="btn-add" type="button">Agregar</button>';
+    root.innerHTML = `
+      <ul class="menu-list">
+        <li><div class="add" data-product="Rota" data-sizes='{"P":4500,'>${boton}</div></li>
+        <li><div class="add" data-product="Sin precio" data-price="">${boton}</div></li>
+        <li><div class="add" data-product="Prueba" data-sizes='{"P":1000,"M":2000,"G":3000}'>${boton}</div></li>
+      </ul>`;
+    document.querySelector('main').appendChild(root);
+    NYWCarta.initAddControls(root);
+  });
+  expect(avisos.some((t) => t.includes('Rota'))).toBe(true);
+  expect(avisos.some((t) => t.includes('Sin precio'))).toBe(true);
+  const rota = page.locator('#prueba-rota .add[data-product="Rota"]');
+  await expect(rota.getByRole('radio')).toHaveCount(0);
+  const buena = page.locator('#prueba-rota .add[data-product="Prueba"]');
+  await expect(buena.getByRole('radio')).toHaveCount(3);
+  await buena.getByRole('radio', { name: 'Prueba, tamaño G, $3.000' }).click();
+  await expect(buena.locator('[data-price-out]')).toHaveText('$3.000');
+  await expect(buena.locator('[data-price-out]')).toHaveAttribute('aria-live', 'polite');
+  await buena.getByRole('button', { name: /^Agregar Prueba \(G\)/ }).click();
+  expect(await page.evaluate(() => NYWCart.getItems().map((i) => [i.name, i.price]))).toEqual([['Prueba (G)', 3000]]);
+});
