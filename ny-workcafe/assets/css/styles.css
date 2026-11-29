@@ -745,15 +745,30 @@ html.js-motion [data-reveal] { opacity: 0; transform: translateY(1.5rem); }
   /* La foto llena la columna sin dictar la altura del hero. */
   .cat-hero__media img { position: absolute; inset: 0; }
   .cat-hero--texto .cat-hero__body { grid-column: 2 / 4; }
+  .cat-hero--texto h1 { max-width: none; font-size: var(--t-7); }
 }
 
 /* Cuerpo de la carta: filtros arriba; en pantallas anchas, en una columna fija a la izquierda. */
 .carta { padding-block: var(--s-8) var(--s-9); }
-.carta__layout { display: grid; gap: var(--s-7); }
+.carta__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+.carta__aside { min-width: 0; }
 .carta__aside > * + * { margin-top: var(--s-4); }
 .carta__lista { min-width: 0; }
 
-.filtros { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* Bajo 64 rem: una sola fila que se desplaza en horizontal (sin saltar a 3 filas antes del primer producto).
+   El relleno vertical deja sitio al anillo de foco, que el desplazamiento recortaría. */
+.filtros {
+  display: flex;
+  gap: var(--s-2);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--s-1) var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--gutter);
+}
+.filtros::-webkit-scrollbar { display: none; }
+.filtro { flex: none; }
 .filtro {
   min-height: 2.75rem;
   padding: 0 var(--s-4);
@@ -773,7 +788,7 @@ html.js-motion [data-reveal] { opacity: 0; transform: translateY(1.5rem); }
 @media (min-width: 64rem) {
   .carta__layout { grid-template-columns: 14rem minmax(0, 1fr); gap: var(--s-8); align-items: start; }
   .carta__aside { position: sticky; top: calc(var(--header-h) + var(--s-6)); }
-  .filtros { flex-direction: column; align-items: flex-start; }
+  .filtros { flex-direction: column; align-items: flex-start; margin-inline: 0; padding: 0; overflow: visible; }
   .carta__lista { max-width: 52rem; }
 }
 
@@ -845,7 +860,7 @@ html.js-motion [data-reveal] { opacity: 0; transform: translateY(1.5rem); }
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid var(--c-linea);
+  border: 1px solid var(--c-borde-control);
   border-radius: var(--r-1);
   font-size: var(--t-2);
   font-weight: 500;

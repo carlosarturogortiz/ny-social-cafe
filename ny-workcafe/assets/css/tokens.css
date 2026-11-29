@@ -19,6 +19,7 @@
   /* Texto y líneas */
   --c-tinta: #1f1b18;
   --c-tinta-suave: #6a5d54;
+  --c-borde-control: #877a70; /* borde de controles sin elegir sobre lienzo: 3,7:1 (WCAG 1.4.11) */
   --c-linea: rgb(31 27 24 / 0.14); /* tinta al 14 %: separadores sobre lienzo o crema */
   --c-linea-oscura: rgb(244 229 211 / 0.14); /* crema al 14 %: separadores sobre carbón o café */
 
