@@ -5,9 +5,113 @@ import { VIEJO, mensajeWhatsApp, paresDePagina } from './paginas.js';
 const catalogo = JSON.parse(readFileSync(new URL('./fixtures/catalogo.json', import.meta.url), 'utf8'));
 const PAGINA = '/bebidas-calientes.html';
 
-test('bebidas calientes ofrece los mismos productos y precios', async ({ page }) => {
-  await page.goto(PAGINA);
-  expect(await paresDePagina(page)).toEqual(catalogo['bebidas-calientes.html']);
+const CARTAS = Object.keys(catalogo);
+
+for (const archivo of CARTAS) {
+  test(`${archivo}: mismos productos y precios que el catálogo`, async ({ page }) => {
+    await page.goto(`/${archivo}`);
+    expect(await paresDePagina(page)).toEqual(catalogo[archivo]);
+  });
+}
+
+test('el sitio ofrece 148 pares producto-precio en las 8 cartas', async ({ page }) => {
+  let total = 0;
+  for (const archivo of CARTAS) {
+    await page.goto(`/${archivo}`);
+    total += (await paresDePagina(page)).length;
+  }
+  expect(CARTAS.length).toBe(8);
+  expect(total).toBe(148);
+});
+
+test('Jugos y Sodas usan hero tipográfico', async ({ page }) => {
+  for (const archivo of ['jugos-naturales.html', 'sodas-saborizadas.html']) {
+    await page.goto(`/${archivo}`);
+    await expect(page.locator('.cat-hero'), archivo).toHaveClass(/cat-hero--texto/);
+    await expect(page.locator('.cat-hero img'), archivo).toHaveCount(0);
+  }
+  // Las demás cartas con foto de categoría sí llevan imagen en el hero.
+  for (const archivo of CARTAS.filter((a) => !/jugos|sodas/.test(a))) {
+    await page.goto(`/${archivo}`);
+    await expect(page.locator('.cat-hero img'), archivo).toHaveCount(1);
+  }
+});
+
+// [página, producto del .add, talla (o null), precio, nombre que llega al carrito]
+const UNO_DE_CADA = [
+  ['bebidas-frias.html', 'Latte Frío', 'G', 10500, 'Latte Frío (G)'],
+  ['bebidas-saludables.html', 'Detox & Energizante', 'M', 11000, 'Detox & Energizante (M)'],
+  ['jugos-naturales.html', 'Jugo Mora en Leche', 'G', 10000, 'Jugo Mora en Leche (G)'],
+  ['sodas-saborizadas.html', 'Soda Frutos Verdes', 'P', 8000, 'Soda Frutos Verdes (P)'],
+  ['brunch.html', 'Combo AM - Cappuccino + Croissant', null, 10500, 'Combo AM - Cappuccino + Croissant'],
+  ['panaderia.html', 'Pan Holandés', null, 7000, 'Pan Holandés'],
+  ['reposteria.html', 'Torta de Chocolate', null, 8500, 'Torta de Chocolate'],
+];
+
+test('un producto de cada carta: mismo mensaje que el sitio viejo', async ({ page }) => {
+  for (const [archivo, producto, talla, precio, nombre] of UNO_DE_CADA) {
+    // Carrito vacío en cada origen: el estado vive en localStorage.
+    await page.goto(`${VIEJO}/index.html`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.evaluate(([n, p]) => NYWCart.add(n, p), [nombre, precio]);
+    const antes = await mensajeWhatsApp(page);
+
+    await page.goto(`/${archivo}`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    const fila = page.locator(`.add[data-product="${producto}"]`);
+    if (talla) await fila.getByRole('radio', { name: new RegExp(`tamaño ${talla},`) }).click();
+    await fila.getByRole('button', { name: /^Agregar/ }).click();
+    await expect(page.locator('#cart-badge'), archivo).toHaveText('1');
+    expect(await page.evaluate(() => NYWCart.getItems().map((i) => [i.name, i.price])), archivo).toEqual([[nombre, precio]]);
+    expect(await mensajeWhatsApp(page), archivo).toBe(antes);
+  }
+});
+
+test('un selector de tres tallas (P/M/G) cabe en la fila sin desbordar', async ({ page }) => {
+  await page.goto('/bebidas-frias.html');
+  const fila = page.locator('.add[data-product="Cappuccino Frío"]');
+  await expect(fila.getByRole('radio')).toHaveCount(3);
+  const vista = page.viewportSize().width;
+  const caja = await fila.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; });
+  expect(caja[0]).toBeGreaterThanOrEqual(0);
+  expect(caja[1]).toBeLessThanOrEqual(vista);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(vista);
+});
+
+test('los chips de talla sin elegir contrastan 3:1 con el fondo (WCAG 1.4.11)', async ({ page }) => {
+  await page.goto('/bebidas-frias.html');
+  const [borde, fondo] = await page.evaluate(() => {
+    const chip = document.querySelector('.size-picker__opt[aria-checked="false"]');
+    return [getComputedStyle(chip).borderTopColor, getComputedStyle(document.querySelector('.carta')).backgroundColor];
+  });
+  const num = (c) => c.match(/[\d.]+/g).map(Number);
+  const f = num(fondo).slice(0, 3);
+  const [r, g, bl, alfa = 1] = num(borde);
+  // El borde puede ser translúcido: se compone sobre el fondo.
+  const mezcla = [r, g, bl].map((v, i) => v * alfa + f[i] * (1 - alfa));
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const [a, b] = [lum(mezcla), lum(f)].sort((x, y) => y - x);
+  expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(3);
+});
+
+test('los filtros no ocupan más de una fila en móvil y no desbordan la página', async ({ page }) => {
+  for (const archivo of ['bebidas-calientes.html', 'brunch.html', 'jugos-naturales.html']) {
+    await page.goto(`/${archivo}`);
+    const vista = page.viewportSize().width;
+    if (vista >= 1024) continue;
+    const filas = await page.$$eval('.filtros .filtro', (bs) => new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size);
+    expect(filas, archivo).toBe(1);
+    // La fila de chips se desplaza por dentro: no ensancha la columna de la carta (el contenido conserva su margen).
+    const lista = await page.locator('.carta__lista').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; });
+    expect(lista[0], archivo).toBeGreaterThanOrEqual(8);
+    expect(lista[1], archivo).toBeLessThanOrEqual(vista - 8);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), archivo).toBeLessThanOrEqual(vista);
+    // El foco de un chip se ve entero aunque la fila se desplace.
+    await page.locator('.filtros .filtro').first().focus();
+    expect(await page.locator('.filtros .filtro').first().evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
+  }
 });
 
 test('Americano en M llega al carrito como "Americano (M)" a 5.500', async ({ page }) => {
@@ -85,8 +189,8 @@ test('los filtros muestran una sola categoría y vuelven a todas', async ({ page
   await expect(page.locator('.menu-group[data-category]:visible')).toHaveCount(total);
 });
 
-test('sin marcado heredado ni tablas que recorten', async ({ page }) => {
-  const resp = await page.goto(PAGINA);
+for (const archivo of CARTAS) test(`${archivo}: sin marcado heredado ni tablas que recorten`, async ({ page }) => {
+  const resp = await page.goto(`/${archivo}`);
   for (const sel of ['.menu-table', '.menu-card', '.page-hero', '.btn-add-cart-sm', '.badge', '.section-pad']) {
     await expect(page.locator(`main ${sel}`), sel).toHaveCount(0);
   }
@@ -94,6 +198,7 @@ test('sin marcado heredado ni tablas que recorten', async ({ page }) => {
   const fuente = await resp.text();
   const main = fuente.slice(fuente.indexOf('<main'), fuente.indexOf('</main>'));
   expect(main).not.toMatch(/\sstyle=|\sonclick=|var\(--color-/);
+  expect(fuente.slice(0, fuente.indexOf('</head>'))).not.toContain('<style');
   // Cada botón Agregar cabe entero en la vista horizontal.
   const vista = page.viewportSize().width;
   const bordes = await page.$$eval('.btn-add', (bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right]));

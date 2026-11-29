@@ -20,181 +20,105 @@
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
-  <style>
-    .healthy-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; }
-    .healthy-card {
-      background:var(--color-white);
-      border-radius:var(--radius-lg);
-      padding:2rem;
-      border:1px solid rgba(75,46,43,0.08);
-      box-shadow:var(--shadow-sm);
-      transition:var(--transition);
-      position:relative;
-      overflow:hidden;
-    }
-    .healthy-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-4px); border-color:rgba(197,160,90,0.4); }
-    .healthy-card-icon { font-size:2.5rem; margin-bottom:1rem; }
-    .healthy-card h3 { font-size:1.15rem; color:var(--color-primary); margin-bottom:0.5rem; }
-    .healthy-card .ingredients { font-size:0.8rem; color:rgba(75,46,43,0.55); font-style:italic; margin-bottom:1.25rem; line-height:1.5; }
-    .healthy-prices { display:flex; gap:0.75rem; align-items:center; }
-    .healthy-price-item { text-align:center; }
-    .healthy-price-item .size { font-size:0.6rem; text-transform:uppercase; letter-spacing:0.08em; color:rgba(75,46,43,0.45); display:block; }
-    .healthy-price-item .amount { font-family:var(--font-display); font-size:1rem; color:var(--color-gold); }
-    .benefit-strip {
-      background:linear-gradient(135deg,#e8f5e9,#f1f8e9);
-      border:1px solid rgba(76,175,80,0.2);
-      border-radius:var(--radius-md);
-      padding:1rem 1.5rem;
-      display:flex; gap:0.75rem; align-items:center;
-      margin-bottom:2rem;
-    }
-    .benefit-strip .icon { color:#4caf50; }
-    .menu-container { max-width:900px; margin:0 auto; }
-  </style>
 </head>
 <body>
   <div id="header-placeholder"></div>
-  <main>
-    <div class="page-hero">
-      <div class="page-hero-bg" style="background-image:url('assets/img/bebidas-saludables.webp')"></div>
-      <div class="page-hero-overlay"></div>
-      <div class="page-hero-content">
-        <div class="container">
-          <span class="badge badge-gold" style="margin-bottom:1rem">Menú · Salud</span>
-          <h1>Bebidas Saludables</h1>
-          <p>"Cuida tu cuerpo con sabor y propósito"</p>
+
+  <main id="main-content">
+    <!-- HERO DE CATEGORÍA -->
+    <section class="cat-hero" aria-labelledby="cat-title">
+      <div class="cat-hero__body" data-reveal-group>
+        <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#chevron-left"></use></svg>La carta</a>
+        <h1 id="cat-title" data-reveal>Bebidas saludables</h1>
+        <p class="lede" data-reveal>Licuados funcionales para nutrir, energizar y cuidarte. Elige el tamaño y envíalo por WhatsApp.</p>
+        <p class="meta" data-reveal>100 % natural: ingredientes frescos, sin colorantes ni conservantes artificiales.</p>
+      </div>
+      <figure class="cat-hero__media">
+        <img width="1920" height="2572" fetchpriority="high" decoding="async"
+             src="assets/img/v2/bebidas-saludables-1280.webp"
+             srcset="assets/img/v2/bebidas-saludables-640.webp 640w, assets/img/v2/bebidas-saludables-1280.webp 1280w, assets/img/v2/bebidas-saludables-1920.webp 1920w"
+             sizes="(min-width: 48rem) 50vw, 100vw"
+             alt="Vaso con una bebida amarilla con hielo y semillas de maracuyá, con una pajita, sobre una mesa de madera">
+      </figure>
+    </section>
+    <!-- CARTA -->
+    <section class="carta section--lienzo" aria-label="Productos">
+      <div class="container carta__layout">
+        <div class="carta__aside">
+          <p class="meta">P: pequeño · M: mediano · G: grande</p>
+          <p class="meta">También: <a class="link-u" href="jugos-naturales.html">jugos naturales</a> desde $6.000 y <a class="link-u" href="sodas-saborizadas.html">sodas saborizadas</a> desde $8.000.</p>
+        </div>
+
+        <div class="carta__lista">
+        <section class="menu-group" id="funcionales" data-category="funcionales" aria-labelledby="funcionales-title">
+          <div class="menu-group__head">
+            <h2 id="funcionales-title">Funcionales y detox</h2>
+            <p class="meta">Pequeño, mediano o grande</p>
+          </div>
+          <ul class="menu-list" role="list">
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Anti-inflamatorio</h3>
+              <p class="menu-row__desc">Piña, jengibre, cúrcuma y limón</p>
+            </div>
+            <div class="add" data-product="Anti-inflamatorio" data-sizes='{"P":9000,"M":11000,"G":13000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$9.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Refuerzo Inmune</h3>
+              <p class="menu-row__desc">Naranja, fresa, banano y miel</p>
+            </div>
+            <div class="add" data-product="Refuerzo Inmune" data-sizes='{"P":9000,"M":11000,"G":13000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$9.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Antioxidante</h3>
+              <p class="menu-row__desc">Fresa, mora, arándano y banano</p>
+            </div>
+            <div class="add" data-product="Antioxidante" data-sizes='{"P":9000,"M":11000,"G":13000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$9.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Detox &amp; Energizante</h3>
+              <p class="menu-row__desc">Manzana verde, pepino y espinaca</p>
+            </div>
+            <div class="add" data-product="Detox &amp; Energizante" data-sizes='{"P":9000,"M":11000,"G":13000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$9.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          <li class="menu-row">
+            <div>
+              <h3 class="menu-row__name">Digestivo &amp; Calmante</h3>
+              <p class="menu-row__desc">Papaya, banano, avena y miel</p>
+            </div>
+            <div class="add" data-product="Digestivo &amp; Calmante" data-sizes='{"P":9000,"M":11000,"G":13000}'>
+              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$9.000</span>
+              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg>Agregar</button>
+            </div>
+          </li>
+          </ul>
+        </section>
         </div>
       </div>
-    </div>
-
-    <section class="section-pad">
+    </section>
+    <!-- CTA FINAL -->
+    <section class="cta-final" aria-labelledby="cta-title">
       <div class="container">
-        <div class="menu-container">
-
-          <div class="benefit-strip" data-reveal>
-            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#leaf"></use></svg>
-            <div>
-              <strong style="font-size:0.9rem">100% Natural</strong>
-              <p style="font-size:0.82rem;color:rgba(75,46,43,0.65);margin:0">Preparadas con ingredientes frescos y naturales. Sin colorantes ni conservantes artificiales.</p>
-            </div>
-          </div>
-
-          <div class="section-header" style="text-align:left;margin-bottom:1.5rem" data-reveal>
-            <div class="section-divider" style="max-width:120px;margin:0 0 0.75rem"><span>✦</span></div>
-            <h2>Funcionales & Detox</h2>
-            <p>Diseñadas para nutrir, energizar y proteger tu cuerpo</p>
-          </div>
-
-          <div class="healthy-grid">
-
-            <div class="healthy-card" data-reveal>
-              <div class="healthy-card-icon">🫚</div>
-              <h3>Anti-inflamatorio</h3>
-              <p class="ingredients">Piña, Jengibre, Cúrcuma, Limón</p>
-              <div class="healthy-prices">
-                <div class="healthy-price-item"><span class="size">Pequeño</span><span class="amount">$9.000</span></div>
-                <div class="healthy-price-item"><span class="size">Mediano</span><span class="amount">$11.000</span></div>
-                <div class="healthy-price-item"><span class="size">Grande</span><span class="amount">$13.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:0.85rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Anti-inflamatorio (P)',9000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Anti-inflamatorio (M)',11000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Anti-inflamatorio (G)',13000)">+ G</button>
-              </div>
-            </div>
-
-            <div class="healthy-card" data-reveal>
-              <div class="healthy-card-icon">🍊</div>
-              <h3>Refuerzo Inmune</h3>
-              <p class="ingredients">Naranja, Fresa, Banano, Miel</p>
-              <div class="healthy-prices">
-                <div class="healthy-price-item"><span class="size">Pequeño</span><span class="amount">$9.000</span></div>
-                <div class="healthy-price-item"><span class="size">Mediano</span><span class="amount">$11.000</span></div>
-                <div class="healthy-price-item"><span class="size">Grande</span><span class="amount">$13.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:0.85rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Refuerzo Inmune (P)',9000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Refuerzo Inmune (M)',11000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Refuerzo Inmune (G)',13000)">+ G</button>
-              </div>
-            </div>
-
-            <div class="healthy-card" data-reveal>
-              <div class="healthy-card-icon">🫐</div>
-              <h3>Antioxidante</h3>
-              <p class="ingredients">Fresa, Mora, Arándano, Banano</p>
-              <div class="healthy-prices">
-                <div class="healthy-price-item"><span class="size">Pequeño</span><span class="amount">$9.000</span></div>
-                <div class="healthy-price-item"><span class="size">Mediano</span><span class="amount">$11.000</span></div>
-                <div class="healthy-price-item"><span class="size">Grande</span><span class="amount">$13.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:0.85rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Antioxidante (P)',9000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Antioxidante (M)',11000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Antioxidante (G)',13000)">+ G</button>
-              </div>
-            </div>
-
-            <div class="healthy-card" data-reveal>
-              <div class="healthy-card-icon">🥬</div>
-              <h3>Detox & Energizante</h3>
-              <p class="ingredients">Manzana Verde, Pepino, Espinaca</p>
-              <div class="healthy-prices">
-                <div class="healthy-price-item"><span class="size">Pequeño</span><span class="amount">$9.000</span></div>
-                <div class="healthy-price-item"><span class="size">Mediano</span><span class="amount">$11.000</span></div>
-                <div class="healthy-price-item"><span class="size">Grande</span><span class="amount">$13.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:0.85rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Detox &amp; Energizante (P)',9000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Detox &amp; Energizante (M)',11000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Detox &amp; Energizante (G)',13000)">+ G</button>
-              </div>
-            </div>
-
-            <div class="healthy-card" data-reveal>
-              <div class="healthy-card-icon">🌿</div>
-              <h3>Digestivo & Calmante</h3>
-              <p class="ingredients">Papaya, Banano, Avena, Miel</p>
-              <div class="healthy-prices">
-                <div class="healthy-price-item"><span class="size">Pequeño</span><span class="amount">$9.000</span></div>
-                <div class="healthy-price-item"><span class="size">Mediano</span><span class="amount">$11.000</span></div>
-                <div class="healthy-price-item"><span class="size">Grande</span><span class="amount">$13.000</span></div>
-              </div>
-              <div style="display:flex;gap:0.35rem;margin-top:0.85rem">
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Digestivo &amp; Calmante (P)',9000)">+ P</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Digestivo &amp; Calmante (M)',11000)">+ M</button>
-                <button class="btn-add-cart-sm" style="flex:1;justify-content:center" onclick="NYWCart.add('Digestivo &amp; Calmante (G)',13000)">+ G</button>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- OTRAS OPCIONES -->
-          <div style="margin-top:3rem">
-            <div class="section-header" style="text-align:left;margin-bottom:1.5rem" data-reveal>
-              <h2>Más Opciones</h2>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem">
-              <a href="sodas-saborizadas.html" class="price-card" style="text-decoration:none" data-reveal>
-                <span class="badge badge-cream" style="margin-bottom:0.75rem">Sodas Saborizadas</span>
-                <h3 style="font-size:1.1rem;color:var(--color-primary);margin-bottom:0.5rem">Frutos Verdes, Maracuyá o Fresa</h3>
-                <p style="font-size:0.82rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">Burbujeante y refrescante</p>
-                <div class="price-amount">Desde $8.000</div>
-              </a>
-              <a href="jugos-naturales.html" class="price-card" style="text-decoration:none" data-reveal>
-                <span class="badge badge-cream" style="margin-bottom:0.75rem">Jugos Naturales</span>
-                <h3 style="font-size:1.1rem;color:var(--color-primary);margin-bottom:0.5rem">Maracuyá, Mora o Guanábana</h3>
-                <p style="font-size:0.82rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">En leche o en agua fresca</p>
-                <div class="price-amount">Desde $6.000</div>
-              </a>
-            </div>
-          </div>
-
-          <div style="text-align:center;padding:2rem 0" data-reveal>
-            <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20bebida%20saludable" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
-            </a>
-          </div>
+        <h2 id="cta-title">Revisa tu pedido y envíalo por WhatsApp</h2>
+        <p>En el carrito ves lo que llevas y el total. Al enviarlo se abre WhatsApp con el pedido escrito.</p>
+        <div class="acciones">
+          <button class="btn btn--primary" type="button" data-open-cart>Ver mi pedido <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></button>
+          <a class="link-u cta-link" href="index.html#carta">Ver toda la carta <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg></a>
         </div>
       </div>
     </section>
