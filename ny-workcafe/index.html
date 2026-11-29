@@ -17,13 +17,10 @@
   <meta property="og:description" content="Bebidas bien hechas, estética cuidada y un espacio pensado para enfocarte, reunirte y avanzar.">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Work+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
-
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
 
   <style>
@@ -257,7 +254,7 @@
     .bp-text p { color: rgba(244,229,211,0.75); font-size: 1rem; line-height: 1.7; margin-bottom: 2rem; }
     .bp-perks { list-style: none; margin-bottom: 2rem; display: flex; flex-direction: column; gap: 0.6rem; }
     .bp-perks li { display: flex; gap: 0.75rem; align-items: flex-start; color: rgba(244,229,211,0.8); font-size: 0.9rem; }
-    .bp-perks li .material-symbols-outlined { color: var(--color-gold); font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+    .bp-perks li .icon { color: var(--color-gold); font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
     .bp-img { background: url('assets/img/cafe4.webp') center/cover no-repeat; }
     .bp-img-frame {
       position: relative;
@@ -319,7 +316,7 @@
       backdrop-filter: blur(4px);
       z-index: 3;
     }
-    .bp-img-badge .material-symbols-outlined { font-size: 0.9rem; }
+    .bp-img-badge .icon { font-size: 0.9rem; }
 
     /* VISIT SECTION */
     .visit-section { padding: 5rem 0; background: var(--color-bg); }
@@ -327,7 +324,7 @@
     .visit-text h2 { font-size: 2.2rem; color: var(--color-primary); margin-bottom: 2rem; }
     .visit-info { display: flex; flex-direction: column; gap: 1.25rem; }
     .visit-info-item { display: flex; gap: 1rem; align-items: flex-start; }
-    .visit-info-item .material-symbols-outlined { color: var(--color-gold); font-size: 1.3rem; flex-shrink: 0; margin-top: 2px; }
+    .visit-info-item .icon { color: var(--color-gold); font-size: 1.3rem; flex-shrink: 0; margin-top: 2px; }
     .visit-info-item strong { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-gold); margin-bottom: 0.2rem; }
     .visit-info-item span { font-size: 0.92rem; color: rgba(75,46,43,0.75); }
     .visit-social-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
@@ -353,12 +350,14 @@
       align-items: center;
       justify-content: center;
       font-size: 0.9rem;
-      color: rgba(75,46,43,0.5);
+      color: var(--c-tinta);
       border: 1px solid rgba(75,46,43,0.1);
       flex-direction: column;
-      gap: 0.5rem;
+      gap: var(--s-4);
+      text-align: center;
+      padding: var(--s-6);
     }
-    .map-placeholder .material-symbols-outlined { font-size: 3rem; color: var(--color-gold); }
+    .map-placeholder .icon { font-size: 3rem; color: var(--color-gold); }
 
     @media (max-width: 900px) {
       .cat-grid { grid-template-columns: repeat(2, 1fr); }
@@ -392,19 +391,19 @@
         <p class="anim-fade-up delay-2">Bebidas bien hechas, estética cuidada y un espacio pensado para enfocarte, reunirte y avanzar.</p>
         <div class="hero-actions anim-fade-up delay-3">
           <a href="bebidas-calientes.html" class="btn btn-gold btn-lg">
-            <span class="material-symbols-outlined">local_cafe</span> Ver Nuestro Menú
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Ver Nuestro Menú
           </a>
           <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener" class="btn btn-lg" style="background:#25D366;color:#fff;gap:0.5rem">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.119.554 4.107 1.521 5.836L0 24l6.335-1.5C8.04 23.445 9.983 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818c-1.878 0-3.629-.507-5.138-1.39l-.368-.219-3.761.891.942-3.669-.241-.378A9.793 9.793 0 0 1 2.182 12c0-5.423 4.395-9.818 9.818-9.818 5.423 0 9.818 4.395 9.818 9.818 0 5.423-4.395 9.818-9.818 9.818z"/></svg>
             Ordenar Ahora
           </a>
           <a href="brunch-privados.html" class="btn btn-outline-cream btn-lg">
-            <span class="material-symbols-outlined">celebration</span> Brunch Privados
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#party-popper"></use></svg> Brunch Privados
           </a>
         </div>
       </div>
       <div class="scroll-hint" aria-hidden="true">
-        <span class="material-symbols-outlined" style="font-size:2rem">expand_more</span>
+        <svg class="icon" aria-hidden="true" style="font-size:2rem"><use href="assets/img/icons.svg#chevron-down"></use></svg>
       </div>
     </section>
 
@@ -445,7 +444,7 @@
           <a href="bebidas-calientes.html" class="cat-card reveal">
             <div class="cat-card-bg" style="background-image:url('assets/img/bebida-caliente.webp')"></div>
             <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><span class="material-symbols-outlined" style="font-size:1rem">arrow_forward</span></div>
+            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
             <div class="cat-card-content">
               <h3>Bebidas Calientes</h3>
               <p>Espresso, cappuccino, matcha latte y más</p>
@@ -455,7 +454,7 @@
           <a href="bebidas-frias.html" class="cat-card reveal delay-1">
             <div class="cat-card-bg" style="background-image:url('assets/img/bebidas-frias.webp')"></div>
             <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><span class="material-symbols-outlined" style="font-size:1rem">arrow_forward</span></div>
+            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
             <div class="cat-card-content">
               <h3>Bebidas Frías</h3>
               <p>Shaken espresso, frappés y cold drinks</p>
@@ -465,7 +464,7 @@
           <a href="bebidas-saludables.html" class="cat-card reveal delay-2">
             <div class="cat-card-bg" style="background-image:url('assets/img/bebidas-saludables.webp')"></div>
             <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><span class="material-symbols-outlined" style="font-size:1rem">arrow_forward</span></div>
+            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
             <div class="cat-card-content">
               <h3>Bebidas Saludables</h3>
               <p>Funcionales, detox e inmuno-estimulantes</p>
@@ -475,7 +474,7 @@
           <a href="brunch.html" class="cat-card reveal">
             <div class="cat-card-bg" style="background-image:url('assets/img/brunch-cat.webp')"></div>
             <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><span class="material-symbols-outlined" style="font-size:1rem">arrow_forward</span></div>
+            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
             <div class="cat-card-content">
               <h3>Brunch</h3>
               <p>Parfait, tostadas, combos y más</p>
@@ -485,7 +484,7 @@
           <a href="panaderia.html" class="cat-card reveal delay-1">
             <div class="cat-card-bg" style="background-image:url('assets/img/panaderia-cat.webp')"></div>
             <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><span class="material-symbols-outlined" style="font-size:1rem">arrow_forward</span></div>
+            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
             <div class="cat-card-content">
               <h3>Panadería</h3>
               <p>Croissants, pasteles y bocadillos frescos</p>
@@ -495,7 +494,7 @@
           <a href="reposteria.html" class="cat-card reveal delay-2">
             <div class="cat-card-bg" style="background-image:url('assets/img/reposteria-cat.webp')"></div>
             <div class="cat-card-overlay"></div>
-            <div class="cat-card-arrow"><span class="material-symbols-outlined" style="font-size:1rem">arrow_forward</span></div>
+            <div class="cat-card-arrow"><svg class="icon" aria-hidden="true" style="font-size:1rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></div>
             <div class="cat-card-content">
               <h3>Repostería</h3>
               <p>Tortas RedVelvet, galletas y postres de autor</p>
@@ -526,7 +525,7 @@
             <li>Milo 24oz</li>
           </ul>
           <a href="bebidas-calientes.html#promo-xl" class="btn btn-gold">
-            <span class="material-symbols-outlined">local_cafe</span> Lo Quiero
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Lo Quiero
           </a>
         </div>
         <div class="reveal delay-2">
@@ -575,13 +574,13 @@
         <h2 id="bp-heading">Brunch & Eventos Privados</h2>
         <p>Contamos con espacios privados y paquetes a tu medida para talleres, reuniones de negocios, cumpleaños y cualquier encuentro especial.</p>
         <ul class="bp-perks">
-          <li><span class="material-symbols-outlined">groups</span> Espacios para grupos pequeños y medianos</li>
-          <li><span class="material-symbols-outlined">restaurant</span> Menús personalizados</li>
-          <li><span class="material-symbols-outlined">wifi</span> Proyector, WiFi y mesa de café incluidos</li>
-          <li><span class="material-symbols-outlined">headset_mic</span> Coordinación del evento</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#users"></use></svg> Espacios para grupos pequeños y medianos</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#utensils"></use></svg> Menús personalizados</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#wifi"></use></svg> Proyector, WiFi y mesa de café incluidos</li>
+          <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#headset"></use></svg> Coordinación del evento</li>
         </ul>
         <a href="brunch-privados.html" class="btn btn-gold">
-          <span class="material-symbols-outlined">calendar_month</span> Solicitar Información
+          <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#calendar-days"></use></svg> Solicitar Información
         </a>
       </div>
       <div class="bp-img-frame">
@@ -590,7 +589,7 @@
           <div class="bp-img-decor bp-img-decor--tl"></div>
           <div class="bp-img-decor bp-img-decor--br"></div>
           <div class="bp-img-badge">
-            <span class="material-symbols-outlined">star</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#star"></use></svg>
             Experiencia Única
           </div>
         </div>
@@ -605,28 +604,28 @@
           <h2 id="visit-heading">Encuéntranos</h2>
           <div class="visit-info">
             <div class="visit-info-item">
-              <span class="material-symbols-outlined">location_on</span>
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin"></use></svg>
               <div>
                 <strong>Dirección</strong>
                 <span>Calle 22 # 23-23, Edificio Concha López, Local 102</span>
               </div>
             </div>
             <div class="visit-info-item">
-              <span class="material-symbols-outlined">schedule</span>
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg>
               <div>
                 <strong>Horario</strong>
                 <span>Lun – Vie: 7:30 am – 6:30 pm<br>Sábados: 7:30 am – 1:00 pm</span>
               </div>
             </div>
             <div class="visit-info-item">
-              <span class="material-symbols-outlined">call</span>
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#phone"></use></svg>
               <div>
                 <strong>Teléfono / WhatsApp</strong>
                 <span><a href="tel:+573102017139" style="color:inherit">310 201 7139</a></span>
               </div>
             </div>
             <div class="visit-info-item">
-              <span class="material-symbols-outlined">public</span>
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#globe"></use></svg>
               <div>
                 <strong>Redes Sociales</strong>
                 <div class="visit-social-row" style="margin-top:0.5rem">
@@ -648,17 +647,12 @@
           </div>
         </div>
         <div class="reveal delay-2">
-          <div class="map-placeholder" style="padding:0;background:none;border:none">
-            <iframe
-              title="NY Workcafe en Google Maps"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3974.2275540317496!2d-75.517433!3d5.0668299!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8e476f6678dfb737%3A0xce54d47d38c99acb!2sNY%20WorkCaf%C3%A9%20Manizales!5e0!3m2!1sen!2sus!4v1775702618462!5m2!1sen!2sus"
-              width="100%"
-              height="380"
-              style="border:0;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);"
-              allowfullscreen
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade">
-            </iframe>
+          <div class="map-placeholder">
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map-pin"></use></svg>
+            <p>Calle 22 # 23-23, Edificio Concha López, Local 102</p>
+            <a class="btn btn--primary" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener">
+              Abrir en Google Maps <svg class="icon arrow" aria-hidden="true"><use href="assets/img/icons.svg#arrow-right"></use></svg>
+            </a>
           </div>
         </div>
       </div>
@@ -677,6 +671,5 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
 </body>
 </html>

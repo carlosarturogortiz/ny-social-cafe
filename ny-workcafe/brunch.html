@@ -14,10 +14,10 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
   <style>
     .brunch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.5rem; }
@@ -140,7 +140,7 @@
                 <div class="combo-brunch-price">$23.500<small>COP · por persona</small></div>
               </div>
               <button class="btn btn-gold" onclick="NYWCart.add('Brunch Completo',23500);NYWCart.openDrawer()">
-                <span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito
+                <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito
               </button>
             </div>
           </div>
@@ -160,7 +160,7 @@
               <h3>Parfait</h3>
               <p>Yogurt griego, granola artesanal, frutos rojos frescos y miel. El desayuno más instagrameable del café.</p>
               <div class="brunch-price">$11.000</div>
-              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Parfait',11000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito</button>
+              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Parfait',11000)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito</button>
             </div>
           </div>
 
@@ -170,7 +170,7 @@
               <h3>Tostadas con Guacamole y Huevo</h3>
               <p>Pan artesanal tostado, aguacate natural aplastado con limón y cilantro, con huevo tibio encima.</p>
               <div class="brunch-price">$8.000</div>
-              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Tostadas con Guacamole y Huevo',8000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito</button>
+              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Tostadas con Guacamole y Huevo',8000)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito</button>
             </div>
           </div>
 
@@ -180,7 +180,7 @@
               <h3>Wrap de Frutas <span class="brunch-new-badge">NEW</span></h3>
               <p>Wrap relleno de frutas frescas de temporada con yogurt y miel. Ligero, nutritivo y delicioso.</p>
               <div class="brunch-price">$12.500</div>
-              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Wrap de Frutas',12500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito</button>
+              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Wrap de Frutas',12500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito</button>
             </div>
           </div>
 
@@ -190,27 +190,27 @@
               <h3>Wrap de Pollo <span class="brunch-new-badge">NEW</span></h3>
               <p>Pollo a la plancha, lechuga, tomate, maíz y salsa especial de la casa. Completo y satisfactorio.</p>
               <div class="brunch-price">$14.500</div>
-              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Wrap de Pollo',14500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito</button>
+              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Wrap de Pollo',14500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito</button>
             </div>
           </div>
 
           <div class="brunch-item reveal delay-2">
-            <div class="brunch-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuC3c6tzq9EfOO1qaQXDJxQELoMspPBngmbZgB4GCLmSSJGDDWpFvmF393Ro4CUCW-QSbcL-Sh-zLYW9t7GMik3QLK9DBYr5a4BwdQ6_vM8uag9N4wRKFCNMFqNpfQ2Vappt4fWMIhP8BCiUCdkTUFIoCU0coIv1NMdmCtqghQvOlOMQ7ZwPlxr5dmQZuwj4wAtQQ-CwH4ITlm4KsfucIrjjytsN9FD-8okEPP1YbvCXoAjiOu-hM7PNEHYkBT1QB9hJiE1S-Wz_JAu5')"></div>
+            <div class="brunch-img" style="background-image:url('assets/img/panaderia-hero.webp')"></div>
             <div class="brunch-body">
               <h3>Sandwich Jamón y Queso <span class="brunch-new-badge">NEW</span></h3>
               <p>Pan artesanal, jamón premium, queso fundido y mostaza. Caliente y listo en minutos.</p>
               <div class="brunch-price">$10.000</div>
-              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Sandwich Jamón y Queso',10000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito</button>
+              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Sandwich Jamón y Queso',10000)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito</button>
             </div>
           </div>
 
           <div class="brunch-item reveal">
-            <div class="brunch-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuC3c6tzq9EfOO1qaQXDJxQELoMspPBngmbZgB4GCLmSSJGDDWpFvmF393Ro4CUCW-QSbcL-Sh-zLYW9t7GMik3QLK9DBYr5a4BwdQ6_vM8uag9N4wRKFCNMFqNpfQ2Vappt4fWMIhP8BCiUCdkTUFIoCU0coIv1NMdmCtqghQvOlOMQ7ZwPlxr5dmQZuwj4wAtQQ-CwH4ITlm4KsfucIrjjytsN9FD-8okEPP1YbvCXoAjiOu-hM7PNEHYkBT1QB9hJiE1S-Wz_JAu5');filter:saturate(1.4) brightness(0.9)"></div>
+            <div class="brunch-img" style="background-image:url('assets/img/cafe3.webp')"></div>
             <div class="brunch-body">
               <h3>Sandwich Hawaiano <span class="brunch-new-badge">NEW</span></h3>
               <p>Jamón, piña asada, queso y salsa especial. Dulce salado irresistible.</p>
               <div class="brunch-price">$11.000</div>
-              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Sandwich Hawaiano',11000)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito</button>
+              <button class="btn-add-cart" style="margin-top:0.75rem" onclick="NYWCart.add('Sandwich Hawaiano',11000)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito</button>
             </div>
           </div>
 
@@ -227,21 +227,21 @@
               <h3 style="font-family:var(--font-display);font-size:1.15rem;color:var(--color-primary);margin-bottom:0.5rem">Desayuno Perfecto</h3>
               <p style="font-size:0.85rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">1 Cappuccino 12 Oz + 1 Croissant Regular</p>
               <div class="price-amount">$10.500</div>
-              <button class="btn-add-cart" onclick="NYWCart.add('Combo AM - Cappuccino + Croissant',10500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              <button class="btn-add-cart" onclick="NYWCart.add('Combo AM - Cappuccino + Croissant',10500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar</button>
             </div>
             <div class="price-card featured reveal delay-1">
               <span class="badge badge-gold" style="margin-bottom:0.75rem;font-size:0.85rem;padding:0.45rem 1.4rem">Más Pedido</span>
               <h3 style="font-family:var(--font-display);font-size:1.15rem;color:var(--color-primary);margin-bottom:0.5rem">Brunch Completo</h3>
               <p style="font-size:0.85rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">Parfait + Cappuccino + Tostadas con Guacamole</p>
               <div class="price-amount">$23.500</div>
-              <button class="btn-add-cart" onclick="NYWCart.add('Brunch Completo',23500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              <button class="btn-add-cart" onclick="NYWCart.add('Brunch Completo',23500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar</button>
             </div>
             <div class="price-card reveal delay-2">
               <span class="badge badge-primary" style="margin-bottom:0.75rem">Combo PM</span>
               <h3 style="font-family:var(--font-display);font-size:1.15rem;color:var(--color-primary);margin-bottom:0.5rem">Snack de Tarde</h3>
               <p style="font-size:0.85rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">1 Bebida Fría 16 Oz + 1 Mini Hotdog x4<br><em style="font-size:0.75rem">*No aplica Matcha y Chai</em></p>
               <div class="price-amount">$15.500</div>
-              <button class="btn-add-cart" onclick="NYWCart.add('Combo PM - Bebida Fría + HotDog x4',15500)"><span class="material-symbols-outlined">add_shopping_cart</span> Agregar</button>
+              <button class="btn-add-cart" onclick="NYWCart.add('Combo PM - Bebida Fría + HotDog x4',15500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar</button>
             </div>
           </div>
         </div>
@@ -249,7 +249,7 @@
         <div class="reveal" style="text-align:center;padding:2.5rem 0">
           <p style="font-size:1rem;color:rgba(75,46,43,0.65);margin-bottom:1rem">Disponible durante nuestro horario de atención</p>
           <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20el%20Brunch" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-            <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
           </a>
         </div>
       </div>
@@ -265,6 +265,5 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
 </body>
 </html>

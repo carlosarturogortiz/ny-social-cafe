@@ -5,114 +5,126 @@
 (function () {
   'use strict';
 
-  function init() {
+  // ── NAV: menú lateral en móvil ───────────────
+  // Abre con #nav-toggle; se cierra con #nav-close, Escape, un enlace o un clic fuera.
+  // Mientras está abierto, Tab no sale del panel; al cerrar, el foco vuelve al botón.
+  function initMobileNav() {
+    const toggle = document.getElementById('nav-toggle');
+    const panel  = document.getElementById('mobile-nav');
+    if (!toggle || !panel) return null;
 
-    // ── NAV: Mobile toggle ─────────────────────
-    const toggle   = document.getElementById('nav-toggle');
-    const mobileNav = document.getElementById('mobile-nav');
-    const body     = document.body;
+    const isOpen = () => panel.classList.contains('is-open');
 
-    if (toggle && mobileNav) {
-      toggle.addEventListener('click', () => {
-        const isOpen = mobileNav.classList.toggle('open');
-        toggle.setAttribute('aria-expanded', isOpen);
-        body.style.overflow = isOpen ? 'hidden' : '';
+    function open() {
+      panel.classList.add('is-open');
+      toggle.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+      panel.querySelector('a[href], button')?.focus();
+    }
+
+    function close({ restoreFocus = true } = {}) {
+      if (!isOpen()) return;
+      panel.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+      if (restoreFocus) toggle.focus();
+    }
+
+    toggle.addEventListener('click', () => (isOpen() ? close() : open()));
+    document.getElementById('nav-close')?.addEventListener('click', () => close());
+    panel.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close({ restoreFocus: false }); });
+
+    document.addEventListener('click', (e) => {
+      if (isOpen() && !panel.contains(e.target) && !toggle.contains(e.target)) close({ restoreFocus: false });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      const focusables = [...panel.querySelectorAll('a[href], button')];
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
+    // Si la ventana crece hasta escritorio con el panel abierto, se cierra.
+    window.matchMedia('(min-width: 48rem)').addEventListener('change', (m) => { if (m.matches) close({ restoreFocus: false }); });
+
+    return { close };
+  }
+
+  // ── NAV: "Carta" en escritorio ───────────────
+  // Botón con aria-expanded. Clic o Enter lo abre y lo cierra; con ratón también se abre al pasar.
+  // Escape lo cierra y devuelve el foco; se cierra al sacar el foco o al hacer clic fuera.
+  function initCartaMenu() {
+    const item = document.querySelector('.nav__item--carta');
+    const btn  = document.getElementById('nav-carta-btn');
+    if (!item || !btn) return;
+
+    let byHover = false;
+    let timer;
+    const set = (open) => {
+      item.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      if (!open) byHover = false;
+    };
+
+    btn.addEventListener('click', () => {
+      // Si se abrió al pasar el ratón, el clic lo fija en vez de cerrarlo.
+      if (byHover) { byHover = false; return; }
+      set(!item.classList.contains('is-open'));
+    });
+
+    if (window.matchMedia('(hover: hover)').matches) {
+      item.addEventListener('mouseenter', () => {
+        clearTimeout(timer);
+        if (!item.classList.contains('is-open')) { set(true); byHover = true; }
       });
-
-      // Close on outside click
-      document.addEventListener('click', (e) => {
-        if (mobileNav.classList.contains('open') &&
-            !mobileNav.contains(e.target) &&
-            !toggle.contains(e.target)) {
-          mobileNav.classList.remove('open');
-          body.style.overflow = '';
-        }
+      item.addEventListener('mouseleave', () => {
+        timer = setTimeout(() => set(false), 200);
       });
     }
 
-    // ── NAV: Mobile dropdown toggles ───────────
-    document.querySelectorAll('.mobile-toggle').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const sub = btn.nextElementSibling;
-        const icon = btn.querySelector('.dropdown-icon');
-        if (sub) sub.classList.toggle('open');
-        if (icon) icon.textContent = sub.classList.contains('open') ? 'expand_less' : 'expand_more';
-      });
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && item.classList.contains('is-open')) { set(false); btn.focus(); }
     });
-
-    // ── NAV: Desktop dropdown keyboard ─────────
-    document.querySelectorAll('.nav-item').forEach(item => {
-      const link = item.querySelector('.nav-link');
-      link && link.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          item.classList.toggle('open');
-        }
-      });
+    item.addEventListener('focusout', (e) => {
+      if (!item.contains(e.relatedTarget)) set(false);
     });
-
-    // ── NAV: Desktop dropdown click (tablet support) ──
-    document.querySelectorAll('.has-dropdown').forEach(link => {
-      link.addEventListener('click', (e) => {
-        const item = link.closest('.nav-item');
-        if (!item) return;
-        // Only intercept on touch/non-hover devices
-        if (window.matchMedia('(hover: none)').matches) {
-          e.preventDefault();
-          const isOpen = item.classList.toggle('open');
-          document.querySelectorAll('.nav-item').forEach(i => {
-            if (i !== item) i.classList.remove('open');
-          });
-        }
-      });
-    });
-
-    // Close dropdowns on click outside
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('.nav-item')) {
-        document.querySelectorAll('.nav-item.open').forEach(i => i.classList.remove('open'));
-      }
+      if (!item.contains(e.target)) set(false);
     });
+  }
 
-    // ── NAV: Desktop dropdown hover ──────────────
-    // Escucha en el botón Y en el dropdown por separado.
-    // El timer de 200ms cubre el gap físico entre ambos sin depender de :hover CSS.
-    document.querySelectorAll('.nav-item').forEach(navItem => {
-      const link     = navItem.querySelector('.nav-link.has-dropdown');
-      const dropdown = navItem.querySelector('.nav-dropdown');
-      if (!link || !dropdown) return;
-
-      let timer;
-      const show = () => {
-        clearTimeout(timer);
-        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('open'));
-        navItem.classList.add('open');
-      };
-      const hide = () => {
-        timer = setTimeout(() => navItem.classList.remove('open'), 200);
-      };
-
-      link.addEventListener('mouseenter', show);
-      link.addEventListener('mouseleave', hide);
-      dropdown.addEventListener('mouseenter', show);
-      dropdown.addEventListener('mouseleave', hide);
+  // ── NAV: página actual y header con scroll ───
+  function markCurrentPage() {
+    const current = window.location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('#site-header a[href], #mobile-nav a[href]').forEach((a) => {
+      if (a.getAttribute('href') !== current || a.classList.contains('site-logo')) return;
+      a.setAttribute('aria-current', 'page');
+      a.closest('.nav__item--carta')?.querySelector('.nav__carta-btn')?.classList.add('is-current');
     });
+  }
 
-    // ── ACTIVE NAV LINK ─────────────────────────
-    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
-    document.querySelectorAll('.nav-link, .mobile-nav-link').forEach(link => {
-      const href = link.getAttribute('href');
-      if (href && (href === currentPage || href.endsWith(currentPage))) {
-        link.classList.add('active');
-        const parent = link.closest('.nav-item');
-        if (parent) {
-          const parentLink = parent.querySelector(':scope > .nav-link');
-          if (parentLink) parentLink.classList.add('active');
-        }
-      }
-    });
+  function initHeaderScroll() {
+    const header = document.getElementById('site-header');
+    if (!header) return;
+    let ticking = false;
+    const update = () => { header.classList.toggle('is-scrolled', window.scrollY > 8); ticking = false; };
+    window.addEventListener('scroll', () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  }
+
+  function init() {
+
+    const mobileNav = initMobileNav();
+    initCartaMenu();
+    markCurrentPage();
+    initHeaderScroll();
 
     // ── REVEAL ON SCROLL ────────────────────────
     const revealEls = document.querySelectorAll('.reveal');
@@ -157,11 +169,7 @@
         const target = document.getElementById(id);
         if (target) {
           e.preventDefault();
-          const nav = document.getElementById('mobile-nav');
-          if (nav && nav.classList.contains('open')) {
-            nav.classList.remove('open');
-            document.body.style.overflow = '';
-          }
+          mobileNav?.close({ restoreFocus: false });
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });

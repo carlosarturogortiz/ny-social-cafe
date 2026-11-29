@@ -14,10 +14,10 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
   <style>
     .blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.75rem; }
@@ -90,7 +90,7 @@
   <div id="header-placeholder"></div>
   <main>
     <div class="page-hero" style="min-height:320px">
-      <div class="page-hero-bg" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuDojuyGvg5KSVjgaDyzDw9-ACAZKXXHIlah-SgasLtOAZdc7UL1YKOFH-tCn9UgdAu5oYtwdFkHC44msIzDHYvyiyHYZKKOrkuia0oGU2B197qBuRMLWmJgG76BUfw_xSTH8WICoeeU10ceoBQ3k-4l-4T9QJjFFBP_oB0pz5mIg1AlN2MGr9_mrj74hHOmlnxhBWlc3P6HNLdIQh_gb6uF-ai34wNXpPqqWBXvXXh-he_SJGgUcf5FzCpRxr6FHkJRpwOHZ6tXHd1Y');filter:saturate(0.6)"></div>
+      <div class="page-hero-bg" style="background-image:url('assets/img/cafe6.webp')"></div>
       <div class="page-hero-overlay"></div>
       <div class="page-hero-content">
         <div class="container">
@@ -106,13 +106,13 @@
 
         <!-- ARTÍCULO DESTACADO -->
         <div class="featured-post reveal">
-          <div class="featured-post-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuBfcIJJ0itMLY9pVJdCAz67y4No8Tz3pVEhddg8WBjrKjj_UXSmpv20hyttrHuaFeIPurVh5sYlKddxvUV9IeUpBCA523vdRWHEHMuf9J7rSeRIGKxBE8G9B7KvgUGz_Ee1FDWj5AwQvU4V5z5qMUvvAhU26sWYHeZ9cglsGG846Wqk91QB5LDpst89YYfnJqw7GURUj8v82L8JdYffXopAbfL6Fj6lSxCBeeWTiKP0iY9NGWvgqRkrMF-1CRIdBM7WqSshYydROZbv')"></div>
+          <div class="featured-post-img" style="background-image:url('assets/img/bebida-caliente.webp')"></div>
           <div class="featured-post-body">
             <span class="blog-card-cat">☕ Café Premium · Destacado</span>
             <h2>¿Por qué el espresso colombiano es diferente al resto del mundo?</h2>
             <p>Colombia es uno de los mayores productores de café arábica del planeta, pero no todos los cafés saben igual. Descubre qué hace único a nuestro grano y por qué en NY Workcafe solo usamos los mejores.</p>
             <a href="#" class="btn btn-primary">
-              <span class="material-symbols-outlined">article</span> Leer Artículo
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#file-text"></use></svg> Leer Artículo
             </a>
           </div>
         </div>
@@ -124,7 +124,7 @@
 
         <div class="blog-grid">
           <article class="blog-card reveal">
-            <div class="blog-card-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuA-vQ5r0QyaILSGZ9l33Z99AAdQttGco9ny9IkTip2D1zZVn2mxNpWInBD46V4BmW9WnP8LYG6yFDcTuR33BI7JT6sfOGe2DpZFIddcP_hWnaB8VVQNPXpS-LOcTyxdeB6CYVsOWHj2h3Bcdf6P1_ZNhWu5g64oQknmN8y0Q-gtCgPUaEBDQsBhfOW32Oq4CGmFmygtkYK82Gst_C4z_KAsjsE7d255GFhG4GTQR0jxoOquP0RoydLQMDfxxZu4ieHSp3jJ8ooKwVbN')"></div>
+            <div class="blog-card-img" style="background-image:url('assets/img/bebidas-frias.webp')"></div>
             <div class="blog-card-body">
               <span class="blog-card-cat">🧊 Bebidas Frías</span>
               <h3>5 razones para elegir cold brew sobre el café regular</h3>
@@ -132,73 +132,73 @@
               <div class="blog-card-meta">
                 <span>Abril 2025 · 4 min lectura</span>
                 <span class="blog-card-read">
-                  Leer <span class="material-symbols-outlined" style="font-size:0.9rem">arrow_forward</span>
+                  Leer <svg class="icon" aria-hidden="true" style="font-size:0.9rem"><use href="assets/img/icons.svg#arrow-right"></use></svg>
                 </span>
               </div>
             </div>
           </article>
 
           <article class="blog-card reveal delay-1">
-            <div class="blog-card-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuBxfrcTLlugVVUxlVOBV26URXLiHTf-9HXgxDTy20Acljt3V-eYhxCUucS2ASB6Dliv0QjI_GYlG3EQJYZhsdLe1PfvNBYIqARH9DijHkMy47TcYcLrRX3uHa3lkh0moMxnEXJtb9C01V-Ie7g86Syr9IE6uhrjEfbwSPLjVR8yJf-7zgKRtZR3ovfTKP9p37slbZ3u2N5gEgdLgthhcxeSEaJTlbmBmtFfsFBK4AgsZ0EdxLU-R19yRJroBLYj94XAtUkHrWDdr1qj')"></div>
+            <div class="blog-card-img" style="background-image:url('assets/img/cafe1.webp')"></div>
             <div class="blog-card-body">
               <span class="blog-card-cat">💼 Productividad</span>
               <h3>Cómo organizar tu día cuando trabajas desde un café</h3>
               <p>El workcafe perfecto no es solo el lugar, es la actitud. Te compartimos los mejores tips para ser productivo desde nuestro espacio (o cualquier café).</p>
               <div class="blog-card-meta">
                 <span>Marzo 2025 · 5 min lectura</span>
-                <span class="blog-card-read">Leer <span class="material-symbols-outlined" style="font-size:0.9rem">arrow_forward</span></span>
+                <span class="blog-card-read">Leer <svg class="icon" aria-hidden="true" style="font-size:0.9rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
               </div>
             </div>
           </article>
 
           <article class="blog-card reveal delay-2">
-            <div class="blog-card-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuAtDU3f6UcNxazQ7SuU8c2T7gPjYlJmN7mXs77jAyXv3R7U2r0oE75A2l7SL9T7mgJ4oXkmE4HpgY0DfaJyP4gN-oBhJByf4RkluXJl4_JWmFW9bbtpfb2Sz_DLgJJP0cWk0FrWLdA5-n6EqQaQXw7YtaIk_0HqHaHaHM34Hn3dz6TivvxaZWm5p2b3SRnDdJeKbv6UiGGUHO3h6SWbRSP3tOXu1aqCAXEFr0cvVZoYdZtwnpHi9AqDcCOMrL9LpTDLETcGhyiJv')"></div>
+            <div class="blog-card-img" style="background-image:url('assets/img/bebidas-saludables.webp')"></div>
             <div class="blog-card-body">
               <span class="blog-card-cat">🌿 Bienestar</span>
               <h3>Los 5 beneficios del matcha que tal vez no conocías</h3>
               <p>El matcha es mucho más que una tendencia. Contiene L-teanina, antioxidantes y proporciona energía sostenida sin el "crash" del café. Todo lo que necesitas saber.</p>
               <div class="blog-card-meta">
                 <span>Febrero 2025 · 3 min lectura</span>
-                <span class="blog-card-read">Leer <span class="material-symbols-outlined" style="font-size:0.9rem">arrow_forward</span></span>
+                <span class="blog-card-read">Leer <svg class="icon" aria-hidden="true" style="font-size:0.9rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
               </div>
             </div>
           </article>
 
           <article class="blog-card reveal">
-            <div class="blog-card-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuC3c6tzq9EfOO1qaQXDJxQELoMspPBngmbZgB4GCLmSSJGDDWpFvmF393Ro4CUCW-QSbcL-Sh-zLYW9t7GMik3QLK9DBYr5a4BwdQ6_vM8uag9N4wRKFCNMFqNpfQ2Vappt4fWMIhP8BCiUCdkTUFIoCU0coIv1NMdmCtqghQvOlOMQ7ZwPlxr5dmQZuwj4wAtQQ-CwH4ITlm4KsfucIrjjytsN9FD-8okEPP1YbvCXoAjiOu-hM7PNEHYkBT1QB9hJiE1S-Wz_JAu5')"></div>
+            <div class="blog-card-img" style="background-image:url('assets/img/croissant.webp')"></div>
             <div class="blog-card-body">
               <span class="blog-card-cat">🥐 Panadería</span>
               <h3>¿Qué hace especial a un buen croissant? Lo que debes buscar</h3>
               <p>Las capas, la mantequilla, la textura crujiente por fuera y suave por dentro. En NY Workcafe sabemos exactamente cómo reconocer (y hacer) el croissant perfecto.</p>
               <div class="blog-card-meta">
                 <span>Enero 2025 · 4 min lectura</span>
-                <span class="blog-card-read">Leer <span class="material-symbols-outlined" style="font-size:0.9rem">arrow_forward</span></span>
+                <span class="blog-card-read">Leer <svg class="icon" aria-hidden="true" style="font-size:0.9rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
               </div>
             </div>
           </article>
 
           <article class="blog-card reveal delay-1">
-            <div class="blog-card-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuDiebnYBsWAA6ZVYFXp-aI3nf9sgUmuxyl5PndNmIIn_P31b7ke5KjdFPNQZF-wTcCfqPDLiGxI_ggudgtQyiijH9xWjgNcUUWFa8vP2wJU1ImPAwHRdJlSkGaRgn5anmeJ8qS_ErZa-I6w1PHaQBFw3B60uJI6BFofwy5O4vnbszoZaxebtgqNE4RnJpQu2LQN7PwDhkSmt_21Ol2w2w-_23fmP1UPKlQufr4SH35cSQC66JZlXxnygG26h6iQD_UHcHkKPxMP8fio')"></div>
+            <div class="blog-card-img" style="background-image:url('assets/img/cafe4.webp')"></div>
             <div class="blog-card-body">
               <span class="blog-card-cat">🎉 Eventos</span>
               <h3>Cómo hacer de tu próximo evento algo memorable</h3>
               <p>Los mejores eventos tienen una cosa en común: el ambiente. Te contamos cómo nuestros espacios privados pueden transformar cualquier reunión en un recuerdo.</p>
               <div class="blog-card-meta">
                 <span>Diciembre 2024 · 5 min lectura</span>
-                <span class="blog-card-read">Leer <span class="material-symbols-outlined" style="font-size:0.9rem">arrow_forward</span></span>
+                <span class="blog-card-read">Leer <svg class="icon" aria-hidden="true" style="font-size:0.9rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
               </div>
             </div>
           </article>
 
           <article class="blog-card reveal delay-2">
-            <div class="blog-card-img" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuB2KJpk-1x6rz3Nf-3OlT0XAz6zJXoLXbW-kLV3ZG2BwRl-SG1IZVi8zDqCM5tM7cbT-oCuILEniL-bByHaX7a6OiU4jVWAUZ7cKUTPBFPSLO5Db1gpuYlZx1Jk1MwlGFG4jAfSN0vjiqXVxiLxRULsXE4r1CnA0Ue2MJGXN2q2OXWC0i4DM29g8m6aVHBaxerOdm0PvqnLQvDYBJ-JDrA0RN24I-a7XM6V7e6Z5-c_XC5KJa6UlT1msMBIi5PMM5Xl-hSp5H4vz')"></div>
+            <div class="blog-card-img" style="background-image:url('assets/img/extra-ta.webp')"></div>
             <div class="blog-card-body">
               <span class="blog-card-cat">☕ Cultura Cafetera</span>
               <h3>Chai Latte: La bebida que conquistó el mundo desde India</h3>
               <p>Canela, cardamomo, clavo, jengibre y pimienta negra. El chai latte es una obra maestra de especias que en NY Workcafe preparamos con dedicación. Conoce su historia.</p>
               <div class="blog-card-meta">
                 <span>Noviembre 2024 · 4 min lectura</span>
-                <span class="blog-card-read">Leer <span class="material-symbols-outlined" style="font-size:0.9rem">arrow_forward</span></span>
+                <span class="blog-card-read">Leer <svg class="icon" aria-hidden="true" style="font-size:0.9rem"><use href="assets/img/icons.svg#arrow-right"></use></svg></span>
               </div>
             </div>
           </article>
@@ -231,6 +231,5 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
 </body>
 </html>

@@ -14,10 +14,10 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
   <style>
     .healthy-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; }
@@ -47,7 +47,7 @@
       display:flex; gap:0.75rem; align-items:center;
       margin-bottom:2rem;
     }
-    .benefit-strip .material-symbols-outlined { color:#4caf50; }
+    .benefit-strip .icon { color:#4caf50; }
     .menu-container { max-width:900px; margin:0 auto; }
   </style>
 </head>
@@ -55,7 +55,7 @@
   <div id="header-placeholder"></div>
   <main>
     <div class="page-hero">
-      <div class="page-hero-bg" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuAtDU3f6UcNxazQ7SuU8c2T7gPjYlJmN7mXs77jAyXv3R7U2r0oE75A2l7SL9T7mgJ4oXkmE4HpgY0DfaJyP4gN-oBhJByf4RkluXJl4_JWmFW9bbtpfb2Sz_DLgJJP0cWk0FrWLdA5-n6EqQaQXw7YtaIk_0HqHaHaHM34Hn3dz6TivvxaZWm5p2b3SRnDdJeKbv6UiGGUHO3h6SWbRSP3tOXu1aqCAXEFr0cvVZoYdZtwnpHi9AqDcCOMrL9LpTDLETcGhyiJv')"></div>
+      <div class="page-hero-bg" style="background-image:url('assets/img/bebidas-saludables.webp')"></div>
       <div class="page-hero-overlay"></div>
       <div class="page-hero-content">
         <div class="container">
@@ -71,7 +71,7 @@
         <div class="menu-container">
 
           <div class="benefit-strip reveal">
-            <span class="material-symbols-outlined">eco</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#leaf"></use></svg>
             <div>
               <strong style="font-size:0.9rem">100% Natural</strong>
               <p style="font-size:0.82rem;color:rgba(75,46,43,0.65);margin:0">Preparadas con ingredientes frescos y naturales. Sin colorantes ni conservantes artificiales.</p>
@@ -191,7 +191,7 @@
 
           <div class="reveal" style="text-align:center;padding:2rem 0">
             <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20bebida%20saludable" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-              <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
             </a>
           </div>
         </div>
@@ -208,6 +208,5 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
 </body>
 </html>

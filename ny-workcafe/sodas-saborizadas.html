@@ -14,10 +14,10 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
   <style>
     .soda-hero-bg { background: linear-gradient(135deg, #4b2e2b 0%, #1c1007 60%, #2d4a30 100%); }
@@ -280,7 +280,7 @@
         </div>
 
         <div class="size-info-card reveal">
-          <span class="material-symbols-outlined" style="font-size:2rem;color:var(--color-gold)">local_bar</span>
+          <svg class="icon" aria-hidden="true" style="font-size:2rem;color:var(--color-gold)"><use href="assets/img/icons.svg#martini"></use></svg>
           <h3 style="font-family:var(--font-display);font-size:1.1rem;color:var(--color-primary);margin:0.75rem 0 1.25rem">Tamaños Disponibles</h3>
           <div style="display:flex;gap:1rem;justify-content:center;margin-bottom:1rem">
             <div style="flex:1;background:rgba(75,46,43,0.04);border-radius:var(--radius-md);padding:1rem 0.5rem;border:1px solid rgba(75,46,43,0.08)">
@@ -304,7 +304,7 @@
 
         <div class="reveal" style="text-align:center;padding:2.5rem 0">
           <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20soda%20saborizada" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-            <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
           </a>
         </div>
       </div>
@@ -320,6 +320,5 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
 </body>
 </html>

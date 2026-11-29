@@ -14,10 +14,10 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
 
   <style>
@@ -214,7 +214,7 @@
       0%,100% { transform: translateX(-50%) translateY(0); }
       50%      { transform: translateX(-50%) translateY(6px); }
     }
-    .scroll-hint .material-symbols-outlined { font-size: 1.3rem; }
+    .scroll-hint .icon { font-size: 1.3rem; }
 
     /* ======================================
        STATS BAR
@@ -350,11 +350,11 @@
       text-transform: uppercase;
       margin-bottom: 0.75rem;
     }
-    .package-capacity .material-symbols-outlined { font-size: 0.95rem; }
+    .package-capacity .icon { font-size: 0.95rem; }
     .package-desc { font-size: 0.85rem; color: rgba(75,46,43,0.6); margin-bottom: 1.5rem; line-height: 1.6; }
     .package-includes { list-style: none; display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1.75rem; flex: 1; }
     .package-includes li { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.85rem; color: rgba(75,46,43,0.78); }
-    .package-includes li .material-symbols-outlined { color: var(--color-gold); font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .package-includes li .icon { color: var(--color-gold); font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
     .package-price {
       font-family: var(--font-display);
       font-size: 1.1rem;
@@ -414,7 +414,7 @@
       background: rgba(197,160,90,0.12);
       transform: translateY(-3px);
     }
-    .amenity-item .material-symbols-outlined {
+    .amenity-item .icon {
       font-size: 2rem;
       color: var(--color-gold);
       margin-bottom: 0.75rem;
@@ -532,9 +532,9 @@
       flex-shrink: 0;
       transition: all 0.3s ease;
     }
-    .faq-icon .material-symbols-outlined { font-size: 1rem; transition: transform 0.3s ease; }
+    .faq-icon .icon { font-size: 1rem; transition: transform 0.3s ease; }
     .faq-item.open .faq-icon { background: var(--color-gold); border-color: var(--color-gold); color: #fff; }
-    .faq-item.open .faq-icon .material-symbols-outlined { transform: rotate(45deg); }
+    .faq-item.open .faq-icon .icon { transform: rotate(45deg); }
     .faq-answer {
       max-height: 0;
       overflow: hidden;
@@ -631,7 +631,7 @@
       <!-- Content overlay -->
       <div class="carousel-content">
         <span class="carousel-badge">
-          <span class="material-symbols-outlined" style="font-size:0.9rem">star</span>
+          <svg class="icon" aria-hidden="true" style="font-size:0.9rem"><use href="assets/img/icons.svg#star"></use></svg>
           Experiencias Privadas · NY Workcafe
         </span>
         <h1 class="carousel-title">
@@ -642,7 +642,7 @@
         </p>
         <div class="carousel-actions">
           <a href="#contacto" class="btn btn-gold btn-lg">
-            <span class="material-symbols-outlined">calendar_month</span> Reservar mi Evento
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#calendar-days"></use></svg> Reservar mi Evento
           </a>
           <a href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+brunch+privados" target="_blank" rel="noopener" class="btn-wa">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
@@ -661,10 +661,10 @@
       <!-- Arrows -->
       <div class="carousel-arrows">
         <button class="carousel-btn" id="carouselPrev" aria-label="Anterior">
-          <span class="material-symbols-outlined">chevron_left</span>
+          <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#chevron-left"></use></svg>
         </button>
         <button class="carousel-btn" id="carouselNext" aria-label="Siguiente">
-          <span class="material-symbols-outlined">chevron_right</span>
+          <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#chevron-right"></use></svg>
         </button>
       </div>
 
@@ -674,7 +674,7 @@
       <!-- Scroll hint (centered, desktop) -->
       <div class="scroll-hint" aria-hidden="true">
         <span>Descubre más</span>
-        <span class="material-symbols-outlined">keyboard_arrow_down</span>
+        <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#chevron-down"></use></svg>
       </div>
     </section>
 
@@ -751,7 +751,7 @@
         <div style="text-align:center; margin-top:3rem;" class="reveal delay-2">
           <p style="font-size:0.9rem; color:rgba(75,46,43,0.65); margin-bottom:1rem;">¿Tu evento es diferente? ¡Contáctanos y lo hacemos posible!</p>
           <a href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+un+evento+privado+en+NY+Workcafe" target="_blank" rel="noopener" class="btn btn-outline">
-            <span class="material-symbols-outlined">chat</span> Consultar Disponibilidad
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Consultar Disponibilidad
           </a>
         </div>
       </div>
@@ -769,35 +769,35 @@
         </div>
         <div class="amenities-grid">
           <div class="amenity-item reveal">
-            <span class="material-symbols-outlined">wifi</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#wifi"></use></svg>
             <span>WiFi de Alta Velocidad</span>
           </div>
           <div class="amenity-item reveal delay-1">
-            <span class="material-symbols-outlined">connected_tv</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#tv"></use></svg>
             <span>Proyector & Pantalla</span>
           </div>
           <div class="amenity-item reveal delay-2">
-            <span class="material-symbols-outlined">inventory_2</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#package"></use></svg>
             <span>Diferentes Paquetes</span>
           </div>
           <div class="amenity-item reveal delay-3">
-            <span class="material-symbols-outlined">local_cafe</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg>
             <span>Café & Bebidas Premium</span>
           </div>
           <div class="amenity-item reveal">
-            <span class="material-symbols-outlined">speaker</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#speaker"></use></svg>
             <span>Sistema de Audio</span>
           </div>
           <div class="amenity-item reveal delay-1">
-            <span class="material-symbols-outlined">groups</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#users"></use></svg>
             <span>Espacio para Comunidad</span>
           </div>
           <div class="amenity-item reveal delay-2">
-            <span class="material-symbols-outlined">meeting_room</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#door-open"></use></svg>
             <span>Espacio Privado para tu Evento</span>
           </div>
           <div class="amenity-item reveal delay-3">
-            <span class="material-symbols-outlined">local_parking</span>
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#square-parking"></use></svg>
             <span>Parqueadero Cercano</span>
           </div>
         </div>
@@ -816,7 +816,7 @@
         <p class="reveal delay-1">Te respondemos en menos de 24 horas con una propuesta personalizada.</p>
         <div class="cta-band-actions reveal delay-2">
           <a href="#contacto" class="btn btn-gold btn-lg">
-            <span class="material-symbols-outlined">calendar_month</span> Solicitar Cotización
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#calendar-days"></use></svg> Solicitar Cotización
           </a>
           <a href="https://wa.me/573102017139?text=Hola%2C+quiero+cotizar+un+brunch+privado+en+NY+Workcafe" target="_blank" rel="noopener" class="btn-wa">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
@@ -844,21 +844,21 @@
               <span class="package-icon">☕</span>
               <h3>Paquete Básico</h3>
               <div class="package-capacity">
-                <span class="material-symbols-outlined">group</span> 8–25 personas
+                <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#users"></use></svg> 8–25 personas
               </div>
               <p class="package-desc">La experiencia perfecta para empezar. Espacio privado, snack y bebida para disfrutar en grupo.</p>
               <ul class="package-includes">
-                <li><span class="material-symbols-outlined">schedule</span> Reserva del espacio por 3 horas</li>
-                <li><span class="material-symbols-outlined">tapas</span> Snack de Bienvenida</li>
-                <li><span class="material-symbols-outlined">local_cafe</span> Bebida Pequeña</li>
-                <li><span class="material-symbols-outlined">bakery_dining</span> Pan Holandés</li>
-                <li><span class="material-symbols-outlined">wine_bar</span> Vaso de Fruta</li>
-                <li><span class="material-symbols-outlined">wifi</span> WiFi Alta Velocidad</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg> Reserva del espacio por 3 horas</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#cookie"></use></svg> Snack de Bienvenida</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Bebida Pequeña</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#croissant"></use></svg> Pan Holandés</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#wine"></use></svg> Vaso de Fruta</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#wifi"></use></svg> WiFi Alta Velocidad</li>
               </ul>
               <p class="package-note">* Mínimo 8 personas · Máximo 25 personas</p>
               <div class="package-cta">
                 <a href="https://wa.me/573102017139?text=Hola+NY+Workcafe%21+%F0%9F%8C%9F+Me+interesa+el+*Paquete+B%C3%A1sico*+para+brunch+privado.%0A%0AIncluye%3A%0A%E2%8F%B0+Espacio+por+3+horas%0A%F0%9F%A5%9C+Snack+de+Bienvenida%0A%E2%98%95+Bebida+Peque%C3%B1a%0A%F0%9F%A5%96+Pan+Holand%C3%A9s%0A%F0%9F%8D%B9+Vaso+de+Fruta%0A%F0%9F%93%B6+WiFi+Alta+Velocidad%0A%0A%C2%BFPodr%C3%ADan+darme+m%C3%A1s+informaci%C3%B3n%3F" target="_blank" rel="noopener" class="btn btn-outline" style="width:100%;justify-content:center">
-                  <span class="material-symbols-outlined">chat</span> Consultar Básico
+                  <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Consultar Básico
                 </a>
               </div>
             </div>
@@ -868,21 +868,21 @@
               <span class="package-icon">🥗</span>
               <h3>Paquete Medio</h3>
               <div class="package-capacity">
-                <span class="material-symbols-outlined">group</span> 8–25 personas
+                <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#users"></use></svg> 8–25 personas
               </div>
               <p class="package-desc">Una experiencia más completa con bebida mediana y opciones de tostadas a tu elección.</p>
               <ul class="package-includes">
-                <li><span class="material-symbols-outlined">schedule</span> Reserva del espacio por 4 horas</li>
-                <li><span class="material-symbols-outlined">tapas</span> Snack de Bienvenida</li>
-                <li><span class="material-symbols-outlined">local_cafe</span> Bebida Mediana</li>
-                <li><span class="material-symbols-outlined">breakfast_dining</span> Parfait</li>
-                <li><span class="material-symbols-outlined">brunch_dining</span> Tostadas (Huevos, Tomate o Peperoni)</li>
-                <li><span class="material-symbols-outlined">wifi</span> WiFi Alta Velocidad</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg> Reserva del espacio por 4 horas</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#cookie"></use></svg> Snack de Bienvenida</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Bebida Mediana</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#ice-cream-bowl"></use></svg> Parfait</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#egg-fried"></use></svg> Tostadas (Huevos, Tomate o Peperoni)</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#wifi"></use></svg> WiFi Alta Velocidad</li>
               </ul>
               <p class="package-note">* Mínimo 8 personas · Máximo 25 personas</p>
               <div class="package-cta">
                 <a href="https://wa.me/573102017139?text=Hola+NY+Workcafe%21+%F0%9F%8C%9F+Me+interesa+el+*Paquete+Medio*+para+brunch+privado.%0A%0AIncluye%3A%0A%E2%8F%B0+Espacio+por+4+horas%0A%F0%9F%A5%9C+Snack+de+Bienvenida%0A%E2%98%95+Bebida+Mediana%0A%F0%9F%A7%86+Parfait%0A%F0%9F%8D%9E+Tostadas+(Huevos%2C+Tomate+o+Peperoni)%0A%F0%9F%93%B6+WiFi+Alta+Velocidad%0A%0A%C2%BFPodr%C3%ADan+darme+m%C3%A1s+informaci%C3%B3n%3F" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;justify-content:center">
-                  <span class="material-symbols-outlined">chat</span> Consultar Medio
+                  <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Consultar Medio
                 </a>
               </div>
             </div>
@@ -893,21 +893,21 @@
               <span class="package-icon">🥂</span>
               <h3>Paquete Full</h3>
               <div class="package-capacity">
-                <span class="material-symbols-outlined">group</span> 8–25 personas
+                <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#users"></use></svg> 8–25 personas
               </div>
               <p class="package-desc">La experiencia completa: mimosa de bienvenida, wrap de pollo y todo lo que necesitas para celebrar a lo grande.</p>
               <ul class="package-includes">
-                <li><span class="material-symbols-outlined">schedule</span> Reserva del espacio por 4 horas</li>
-                <li><span class="material-symbols-outlined">wine_bar</span> Mimosa de Bienvenida</li>
-                <li><span class="material-symbols-outlined">tapas</span> Snack de Bienvenida</li>
-                <li><span class="material-symbols-outlined">lunch_dining</span> Wrap de Pollo</li>
-                <li><span class="material-symbols-outlined">local_cafe</span> Bebida Mediana</li>
-                <li><span class="material-symbols-outlined">breakfast_dining</span> Parfait</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg> Reserva del espacio por 4 horas</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#wine"></use></svg> Mimosa de Bienvenida</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#cookie"></use></svg> Snack de Bienvenida</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#sandwich"></use></svg> Wrap de Pollo</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg> Bebida Mediana</li>
+                <li><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#ice-cream-bowl"></use></svg> Parfait</li>
               </ul>
               <p class="package-note">* Mínimo 8 personas · Máximo 25 personas</p>
               <div class="package-cta">
                 <a href="https://wa.me/573102017139?text=Hola+NY+Workcafe%21+%F0%9F%A5%82+Me+interesa+el+*Paquete+Full*+para+brunch+privado.%0A%0AIncluye%3A%0A%E2%8F%B0+Espacio+por+4+horas%0A%F0%9F%8D%BE+Mimosa+de+Bienvenida%0A%F0%9F%A5%9C+Snack+de+Bienvenida%0A%F0%9F%8C%AF+Wrap+de+Pollo%0A%E2%98%95+Bebida+Mediana%0A%F0%9F%A7%86+Parfait%0A%0A%C2%BFPodr%C3%ADan+darme+m%C3%A1s+informaci%C3%B3n%3F" target="_blank" rel="noopener" class="btn btn-gold" style="width:100%;justify-content:center">
-                  <span class="material-symbols-outlined">star</span> Reservar Full
+                  <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#star"></use></svg> Reservar Full
                 </a>
               </div>
             </div>
@@ -918,7 +918,7 @@
         <div style="text-align:center;margin-top:2.5rem;" class="reveal delay-3">
           <p style="font-size:0.88rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">¿Tienes alguna duda sobre los paquetes? Con gusto te asesoramos.</p>
           <a href="#contacto" class="btn btn-outline">
-            <span class="material-symbols-outlined">tune</span> Solicitar Información
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#sliders-horizontal"></use></svg> Solicitar Información
           </a>
         </div>
 
@@ -944,7 +944,7 @@
         </div>
         <div style="text-align:center;margin-top:2rem;" class="reveal delay-1">
           <a href="https://wa.me/573102017139?text=Hola%2C+quisiera+visitar+el+espacio+de+NY+Workcafe" target="_blank" rel="noopener" class="btn btn-outline">
-            <span class="material-symbols-outlined">map</span> Coordinar Visita al Espacio
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#map"></use></svg> Coordinar Visita al Espacio
           </a>
         </div>
       </div>
@@ -1065,7 +1065,7 @@
           <div class="faq-item">
             <button class="faq-question" aria-expanded="false">
               ¿Con cuánto tiempo de anticipación debo reservar?
-              <span class="faq-icon"><span class="material-symbols-outlined">add</span></span>
+              <span class="faq-icon"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></span>
             </button>
             <div class="faq-answer">
               <p class="faq-answer-inner">Recomendamos reservar con mínimo 1 mes de anticipación para garantizar disponibilidad en tu fecha preferida. Entre más tiempo tengas, mejor podemos coordinar todos los detalles de tu evento.</p>
@@ -1075,7 +1075,7 @@
           <div class="faq-item">
             <button class="faq-question" aria-expanded="false">
               ¿Cuál es la capacidad máxima del espacio?
-              <span class="faq-icon"><span class="material-symbols-outlined">add</span></span>
+              <span class="faq-icon"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></span>
             </button>
             <div class="faq-answer">
               <p class="faq-answer-inner">Nuestro espacio tiene una capacidad máxima de 25 personas. Todos nuestros paquetes están diseñados para grupos de mínimo 8 y máximo 25 personas, garantizando una experiencia cómoda y privada para todos.</p>
@@ -1085,7 +1085,7 @@
           <div class="faq-item">
             <button class="faq-question" aria-expanded="false">
               ¿Puedo personalizar el menú de brunch?
-              <span class="faq-icon"><span class="material-symbols-outlined">add</span></span>
+              <span class="faq-icon"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></span>
             </button>
             <div class="faq-answer">
               <p class="faq-answer-inner">Contamos con tres paquetes definidos: <strong>Básico</strong> (3 horas, snack, bebida pequeña, pan holandés y vaso de fruta), <strong>Medio</strong> (4 horas, snack, bebida mediana, parfait y tostadas) y <strong>Full</strong> (4 horas, mimosa de bienvenida, snack, wrap de pollo, bebida mediana y parfait). Si necesitas algún ajuste especial, con gusto lo conversamos.</p>
@@ -1095,7 +1095,7 @@
           <div class="faq-item">
             <button class="faq-question" aria-expanded="false">
               ¿Puedo traer mi propia torta o decoración?
-              <span class="faq-icon"><span class="material-symbols-outlined">add</span></span>
+              <span class="faq-icon"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></span>
             </button>
             <div class="faq-answer">
               <p class="faq-answer-inner">Sí, puedes traer tu torta de cumpleaños u otros elementos de decoración personalizados. Coordinamos contigo para que todo encaje perfectamente con nuestro espacio.</p>
@@ -1105,7 +1105,7 @@
           <div class="faq-item">
             <button class="faq-question" aria-expanded="false">
               ¿Qué pasa si necesito cancelar o reprogramar?
-              <span class="faq-icon"><span class="material-symbols-outlined">add</span></span>
+              <span class="faq-icon"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></span>
             </button>
             <div class="faq-answer">
               <p class="faq-answer-inner">Sí, es posible cancelar la reserva. Sin embargo, el dinero del anticipo no se devuelve — queda como saldo a favor consumible en nuestro establecimiento. Te invitamos a reprogramar la fecha para no perder tu inversión.</p>
@@ -1115,7 +1115,7 @@
           <div class="faq-item">
             <button class="faq-question" aria-expanded="false">
               ¿Cuáles son los medios de pago aceptados?
-              <span class="faq-icon"><span class="material-symbols-outlined">add</span></span>
+              <span class="faq-icon"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></span>
             </button>
             <div class="faq-answer">
               <p class="faq-answer-inner">Aceptamos efectivo, transferencia bancaria y pagos digitales. Para confirmar la reserva se solicita un anticipo del 20%. El saldo restante se cancela el día del evento.</p>
@@ -1127,7 +1127,7 @@
         <div style="text-align:center;margin-top:3rem;" class="reveal delay-2">
           <p style="font-size:0.9rem;color:rgba(75,46,43,0.6);margin-bottom:1rem">¿Tienes otra pregunta? Con gusto te respondemos.</p>
           <a href="https://wa.me/573102017139?text=Hola%2C+tengo+una+pregunta+sobre+eventos+privados+en+NY+Workcafe" target="_blank" rel="noopener" class="btn btn-primary">
-            <span class="material-symbols-outlined">help</span> Hacer una Pregunta
+            <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#circle-question-mark"></use></svg> Hacer una Pregunta
           </a>
         </div>
       </div>
@@ -1198,7 +1198,7 @@
               <textarea id="mensaje" name="mensaje" placeholder="Describe tu evento, horario aproximado, necesidades especiales, presupuesto estimado..."></textarea>
             </div>
             <button type="submit" id="submit-btn" class="btn btn-gold" style="width:100%;justify-content:center;font-size:1rem;padding:1.1rem">
-              <span class="material-symbols-outlined">send</span> Enviar por WhatsApp
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#send"></use></svg> Enviar por WhatsApp
             </button>
           </form>
           <p style="font-size:0.75rem;color:rgba(75,46,43,0.45);text-align:center;margin-top:1rem">
@@ -1358,6 +1358,5 @@
 
     });
   </script>
-  <script src="assets/js/exit-popup.js"></script>
 </body>
 </html>

@@ -14,10 +14,10 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
   <style>
     .menu-container { max-width: 900px; margin: 0 auto; }
@@ -33,7 +33,7 @@
       padding: 1.25rem 2rem;
       display: flex; align-items: center; gap: 1rem;
     }
-    .menu-card-header .material-symbols-outlined { font-size: 1.5rem; color: var(--color-gold); }
+    .menu-card-header .icon { font-size: 1.5rem; color: var(--color-gold); }
     .menu-card-header h2 { font-size: 1.1rem; color: var(--color-cream); letter-spacing: 0.06em; }
     .menu-card-header .size-info { margin-left: auto; font-size: 0.75rem; color: rgba(244,229,211,0.6); font-style: italic; }
     .menu-body { padding: 0 1rem; }
@@ -59,6 +59,7 @@
       color: rgba(197,160,90,0.06);
       line-height: 1;
     }
+    @media (max-width: 600px) { .promo-xl-banner { grid-template-columns: 1fr; padding: 1.5rem; } }
     .promo-xl-banner h3 { font-size: 1.5rem; color: var(--color-cream); margin-bottom: 0.5rem; }
     .promo-xl-banner p { color: rgba(244,229,211,0.75); font-size: 0.9rem; margin-bottom: 1rem; }
     .promo-xl-price {
@@ -97,7 +98,7 @@
   <main>
     <!-- HERO -->
     <div class="page-hero" style="background:var(--color-primary);min-height:320px">
-      <div class="page-hero-bg" style="background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuBfcIJJ0itMLY9pVJdCAz67y4No8Tz3pVEhddg8WBjrKjj_UXSmpv20hyttrHuaFeIPurVh5sYlKddxvUV9IeUpBCA523vdRWHEHMuf9J7rSeRIGKxBE8G9B7KvgUGz_Ee1FDWj5AwQvU4V5z5qMUvvAhU26sWYHeZ9cglsGG846Wqk91QB5LDpst89YYfnJqw7GURUj8v82L8JdYffXopAbfL6Fj6lSxCBeeWTiKP0iY9NGWvgqRkrMF-1CRIdBM7WqSshYydROZbv')"></div>
+      <div class="page-hero-bg" style="background-image:url('assets/img/bebida-caliente.webp')"></div>
       <div class="page-hero-overlay"></div>
       <div class="page-hero-content">
         <div class="container">
@@ -122,14 +123,14 @@
               <div class="promo-xl-price">$10.000 <span style="font-size:1rem;font-family:var(--font-body);color:rgba(244,229,211,0.6)">COP · 24 oz</span></div>
             </div>
             <button class="btn btn-gold" onclick="NYWCart.add('Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)',10000);NYWCart.openDrawer()">
-              <span class="material-symbols-outlined">add_shopping_cart</span> Agregar al Carrito
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg> Agregar al Carrito
             </button>
           </div>
 
           <!-- CAFÉS ESPRESSO -->
           <div class="menu-card reveal">
             <div class="menu-card-header">
-              <span class="material-symbols-outlined">coffee</span>
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg>
               <h2>Cafés & Espresso</h2>
               <span class="size-info">Pequeño / Mediano</span>
             </div>
@@ -144,10 +145,10 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td>Espresso<br><span class="item-desc">Café puro 100% arábica · 30ml</span></td><td class="price-cell">$4.500</td><td class="price-dash">—</td><td style="text-align:right"><button class="btn-add-cart-sm" onclick="NYWCart.add('Espresso',4500)"><span class="material-symbols-outlined">add_shopping_cart</span></button></td></tr>
+                  <tr><td>Espresso<br><span class="item-desc">Café puro 100% arábica · 30ml</span></td><td class="price-cell">$4.500</td><td class="price-dash">—</td><td style="text-align:right"><button aria-label="Agregar Espresso al carrito" class="btn-add-cart-sm" onclick="NYWCart.add('Espresso',4500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></button></td></tr>
                   <tr><td>Americano<br><span class="item-desc">Espresso con agua caliente</span></td><td class="price-cell">$4.500</td><td class="price-cell">$5.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Americano (P)',4500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Americano (M)',5500)">M</button></td></tr>
                   <tr><td>Café con Leche<br><span class="item-desc">El clásico colombiano de desayuno</span></td><td class="price-cell">$6.500</td><td class="price-cell">$7.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Café con Leche (P)',6500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Café con Leche (M)',7500)">M</button></td></tr>
-                  <tr><td>Campesino<br><span class="item-desc">Con panela, canela y clavos</span></td><td class="price-cell">$6.500</td><td class="price-dash">—</td><td style="text-align:right"><button class="btn-add-cart-sm" onclick="NYWCart.add('Campesino',6500)"><span class="material-symbols-outlined">add_shopping_cart</span></button></td></tr>
+                  <tr><td>Campesino<br><span class="item-desc">Con panela, canela y clavos</span></td><td class="price-cell">$6.500</td><td class="price-dash">—</td><td style="text-align:right"><button aria-label="Agregar Campesino al carrito" class="btn-add-cart-sm" onclick="NYWCart.add('Campesino',6500)"><svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#plus"></use></svg></button></td></tr>
                   <tr><td>Cappuccino<br><span class="item-desc">Espresso con espuma densa y equilibrada</span></td><td class="price-cell">$7.500</td><td class="price-cell">$8.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Cappuccino (P)',7500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Cappuccino (M)',8500)">M</button></td></tr>
                   <tr><td>Mocaccino<br><span class="item-desc">Espresso con chocolate premium</span></td><td class="price-cell">$9.500</td><td class="price-cell">$10.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Mocaccino (P)',9500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Mocaccino (M)',10500)">M</button></td></tr>
                   <tr><td>Latte<br><span class="item-desc">Espresso con leche vaporizada sedosa</span></td><td class="price-cell">$7.500</td><td class="price-cell">$8.500</td><td style="text-align:right;white-space:nowrap"><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Latte (P)',7500)">P</button><button class="btn-add-cart-sm" style="margin:1px" onclick="NYWCart.add('Latte (M)',8500)">M</button></td></tr>
@@ -160,7 +161,7 @@
           <!-- CHOCOLATES Y MALTEADAS CALIENTES -->
           <div class="menu-card reveal">
             <div class="menu-card-header">
-              <span class="material-symbols-outlined">emoji_food_beverage</span>
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#coffee"></use></svg>
               <h2>Chocolates & Malteadas</h2>
               <span class="size-info">Pequeño / Mediano</span>
             </div>
@@ -178,7 +179,7 @@
           <!-- ESPECIALES -->
           <div class="menu-card reveal">
             <div class="menu-card-header">
-              <span class="material-symbols-outlined">auto_awesome</span>
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#sparkles"></use></svg>
               <h2>Especialidades</h2>
               <span class="size-info">Pequeño / Mediano</span>
             </div>
@@ -199,7 +200,7 @@
           <!-- NOTA SOBRE TAMAÑOS -->
           <div class="reveal" style="background:rgba(197,160,90,0.08);border-radius:var(--radius-md);padding:1.5rem;border-left:4px solid var(--color-gold);margin-bottom:2rem">
             <div style="display:flex;gap:0.75rem;align-items:flex-start">
-              <span class="material-symbols-outlined" style="color:var(--color-gold)">info</span>
+              <svg class="icon" aria-hidden="true" style="color:var(--color-gold)"><use href="assets/img/icons.svg#info"></use></svg>
               <div>
                 <strong style="font-size:0.9rem">Tamaños disponibles:</strong>
                 <p style="font-size:0.85rem;color:rgba(75,46,43,0.7);margin-top:0.3rem">P = Pequeño · M = Mediano · XL = 24 oz con crema chantilly ($10.000)<br>Los XL aplican para: Cappuccino, Latte, Chocolate y Milo (bebidas calientes).</p>
@@ -211,7 +212,7 @@
           <div class="reveal" style="text-align:center;padding:2rem 0">
             <p style="font-size:1rem;color:rgba(75,46,43,0.7);margin-bottom:1rem">¿Listo para pedir? Escríbenos por WhatsApp</p>
             <a href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20pedir%20una%20bebida%20caliente" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
-              <span class="material-symbols-outlined">chat</span> Ordenar por WhatsApp
+              <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#message-circle"></use></svg> Ordenar por WhatsApp
             </a>
           </div>
 
@@ -230,6 +231,5 @@
   </script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/exit-popup.js"></script>
 </body>
 </html>
