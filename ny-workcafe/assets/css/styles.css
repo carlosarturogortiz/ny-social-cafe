@@ -687,7 +687,6 @@ body > .cart-fab {
 /* motion.js pone html.js-motion solo si GSAP cargó y no hay reduced motion;
    sin esa clase los [data-reveal] se ven completos. */
 html.js-motion [data-reveal] { opacity: 0; transform: translateY(1.5rem); }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(1.5rem); }

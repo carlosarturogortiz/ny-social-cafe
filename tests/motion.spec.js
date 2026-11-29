@@ -102,3 +102,9 @@ test('ninguna página conserva .reveal y todas cargan motion.js sin errores', as
     expect(await motion(page), p).not.toBeNull();
   }
 });
+
+test('móvil: sin smooth scroll nativo', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil');
+  await page.goto('/index.html');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+});
