@@ -76,11 +76,6 @@
     .hook__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; --subrayado: var(--c-oro); }
     .hook__wa .icon { font-size: 1.25em; }
 
-    /* Enlace de texto con flecha (CTA secundario): mismo trazo en toda la home. */
-    .cta-link { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; }
-    .cta-link .icon { font-size: 1.125em; }
-    .section--carbon .cta-link, .section--cafe .cta-link { --subrayado: var(--c-oro); }
-
     /* 2 · Introduce: la frase al centro y el local alrededor, con fotos que se solapan un poco */
     .intro__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
     .intro__text { grid-column: 1 / -1; margin-bottom: var(--s-6); }
@@ -129,9 +124,6 @@
 
     /* 4 · Ritual: oferta 24 oz y combos, split alternado 50/50 */
     .ritual__stack > * + * { margin-top: var(--s-8); }
-    .arco { border-radius: var(--r-3) var(--r-3) var(--r-2) var(--r-2) !important; }
-    .split__media.arco { max-width: 30rem; }
-    .split--reverse .split__media.arco { justify-self: start; }
     .combos { list-style: none; border-top: 1px solid var(--linea); }
     .combos li {
       display: grid;
@@ -154,22 +146,8 @@
     .space .visual-break h2 { max-width: 16ch; font-size: var(--t-6); }
     .space__datos { align-items: start; }
     .space__datos h3 { font-size: var(--t-5); }
-    .filas { border-top: 1px solid var(--linea); }
-    .filas > div {
-      display: grid;
-      gap: var(--s-1) var(--s-6);
-      padding-block: var(--s-5);
-      border-bottom: 1px solid var(--linea);
-    }
-    .filas dt { font-family: var(--f-display); font-size: var(--t-4); line-height: 1.1; }
-    .filas dd { max-width: 46ch; color: var(--texto-suave); }
-
-    @media (min-width: 48rem) {
-      .filas > div { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: baseline; }
-    }
 
     /* 6 · Private: brunch y eventos, sobre la banda café */
-    .private .split__media.arco { justify-self: end; }
     .private .split__body p:not(.meta) { max-width: 44ch; }
 
     /* 7 · Invite: CTA final, dirección, horario y mapa estático */

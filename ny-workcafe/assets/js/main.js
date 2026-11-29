@@ -268,6 +268,20 @@
     });
   }
 
+  // ── PREGUNTAS FRECUENTES ─────────────────────
+  // .faq__item > h3.faq__q > button[aria-expanded][aria-controls] + .faq__a#id
+  // Cada pregunta abre y cierra la suya; el botón nativo ya responde a Enter y Espacio.
+  function initFaq() {
+    document.querySelectorAll('.faq__q button[aria-controls]').forEach((btn) => {
+      const item = btn.closest('.faq__item');
+      btn.addEventListener('click', () => {
+        const abrir = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(abrir));
+        item.classList.toggle('is-open', abrir);
+      });
+    });
+  }
+
   function init() {
 
     initMobileNav();
@@ -276,6 +290,7 @@
     initHeaderScroll();
     initFilters();
     initAddControls();
+    initFaq();
 
     // Botones que abren el carrito (p. ej. "Ver mi pedido" al final de una carta).
     document.querySelectorAll('[data-open-cart]').forEach((b) => {
