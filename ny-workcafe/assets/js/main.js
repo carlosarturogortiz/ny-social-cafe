@@ -119,20 +119,122 @@
     update();
   }
 
-  function init() {
+  // ── CARTA: control "Agregar" con selector de tamaño ──
+  // Marcado (igual en las 8 cartas):
+  //   <div class="add" data-product="Americano" data-sizes='{"P":4500,"M":5500}'>
+  //     <span class="add__price precio" data-price-out>$4.500</span>
+  //     <button class="btn-add" type="button">…Agregar</button>
+  //   </div>
+  //   <div class="add" data-product="Espresso" data-price="4500" [data-open-drawer]>…</div>
+  // Con data-sizes se pone delante del precio un radiogroup (una talla por botón, la primera
+  // elegida) y al carrito llega `${product} (${talla})` con el precio de esa talla.
+  const precioCO = (n) => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-    initMobileNav();
-    initCartaMenu();
-    markCurrentPage();
-    initHeaderScroll();
+  function initAddControls(root = document) {
+    let maxTallas = 0;
 
-    // ── MENU FILTER TABS ────────────────────────
+    root.querySelectorAll('.add[data-product]').forEach((add) => {
+      if (add.dataset.addReady) return;
+      const producto = add.dataset.product;
+      const boton = add.querySelector('.btn-add');
+      if (!boton) return;
+      add.dataset.addReady = '1';
+
+      let out = add.querySelector('[data-price-out]');
+      if (!out) {
+        out = document.createElement('span');
+        out.className = 'add__price precio';
+        out.setAttribute('data-price-out', '');
+        add.insertBefore(out, boton);
+      }
+
+      let elegido; // { nombre, precio } que llegará al carrito
+      const fijar = (nombre, precio) => {
+        elegido = { nombre, precio };
+        out.textContent = precioCO(precio);
+        boton.setAttribute('aria-label', `Agregar ${nombre}, ${precioCO(precio)}`);
+      };
+
+      if (add.dataset.sizes) {
+        const tallas = Object.entries(JSON.parse(add.dataset.sizes));
+        maxTallas = Math.max(maxTallas, tallas.length);
+        const grupo = document.createElement('div');
+        grupo.className = 'size-picker';
+        grupo.setAttribute('role', 'radiogroup');
+        grupo.setAttribute('aria-label', `Tamaño de ${producto}`);
+        const radios = tallas.map(([talla, precio]) => {
+          const r = document.createElement('button');
+          r.type = 'button';
+          r.className = 'size-picker__opt';
+          r.setAttribute('role', 'radio');
+          r.setAttribute('aria-label', `${producto}, tamaño ${talla}, ${precioCO(precio)}`);
+          r.textContent = talla;
+          r.dataset.size = talla;
+          r.dataset.price = precio;
+          grupo.appendChild(r);
+          return r;
+        });
+        // Foco itinerante: solo la talla elegida entra en el orden de tabulación.
+        const elegir = (i, enfocar) => {
+          radios.forEach((r, j) => {
+            r.setAttribute('aria-checked', String(i === j));
+            r.tabIndex = i === j ? 0 : -1;
+          });
+          fijar(`${producto} (${radios[i].dataset.size})`, Number(radios[i].dataset.price));
+          if (enfocar) radios[i].focus();
+        };
+        radios.forEach((r, i) => r.addEventListener('click', () => elegir(i, false)));
+        grupo.addEventListener('keydown', (e) => {
+          const i = radios.indexOf(document.activeElement);
+          if (i < 0) return;
+          const n = radios.length;
+          const destino = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+          if (destino === undefined) return;
+          e.preventDefault();
+          elegir((destino + n) % n, true);
+        });
+        add.insertBefore(grupo, add.firstChild);
+        elegir(0, false);
+      } else {
+        fijar(producto, Number(add.dataset.price));
+      }
+
+      boton.addEventListener('click', () => {
+        if (typeof NYWCart === 'undefined') return;
+        NYWCart.add(elegido.nombre, elegido.precio);
+        // Confirmación visible en el propio botón (el "+" pasa a check un momento);
+        // el aviso del carrito, role="status", la anuncia a los lectores de pantalla.
+        const uso = boton.querySelector('use');
+        const original = uso && uso.getAttribute('href');
+        boton.classList.add('is-added');
+        if (uso) uso.setAttribute('href', original.replace(/#.*$/, '#check'));
+        clearTimeout(boton._nywAdded);
+        boton._nywAdded = setTimeout(() => {
+          boton.classList.remove('is-added');
+          if (uso) uso.setAttribute('href', original.replace(/#.*$/, '#plus'));
+        }, 1400);
+        if (add.hasAttribute('data-open-drawer')) NYWCart.openDrawer();
+      });
+    });
+
+    // Todas las listas reservan el ancho del selector más largo de la página: los precios alinean.
+    if (maxTallas) {
+      root.querySelectorAll('.menu-list').forEach((l) => l.style.setProperty('--tallas', maxTallas));
+    }
+  }
+
+  // ── CARTA: filtros por categoría ─────────────
+  // [data-filter-group] > button[data-filter-btn="cafes"|"all"] deja ver solo los [data-category]
+  // de esa categoría dentro de la misma sección; aria-pressed marca el filtro activo.
+  function initFilters() {
     document.querySelectorAll('[data-filter-btn]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.classList.contains('active')));
       btn.addEventListener('click', () => {
         const group = btn.closest('[data-filter-group]');
         if (!group) return;
-        group.querySelectorAll('[data-filter-btn]').forEach(b => b.classList.remove('active'));
+        group.querySelectorAll('[data-filter-btn]').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
 
         const filter = btn.dataset.filterBtn;
         group.closest('section, main, .menu-container')
@@ -144,6 +246,21 @@
           }
         });
       });
+    });
+  }
+
+  function init() {
+
+    initMobileNav();
+    initCartaMenu();
+    markCurrentPage();
+    initHeaderScroll();
+    initFilters();
+    initAddControls();
+
+    // Botones que abren el carrito (p. ej. "Ver mi pedido" al final de una carta).
+    document.querySelectorAll('[data-open-cart]').forEach((b) => {
+      b.addEventListener('click', () => { if (typeof NYWCart !== 'undefined') NYWCart.openDrawer(); });
     });
 
     // ── COPY PHONE NUMBER ───────────────────────
@@ -158,6 +275,9 @@
     });
 
   }
+
+  // Para contenido que se pinte después de la carga (no hace falta en las cartas estáticas).
+  window.NYWCarta = { initAddControls };
 
   // Run after header/footer have been injected
   if (document.readyState === 'loading') {

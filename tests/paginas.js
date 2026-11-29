@@ -28,3 +28,18 @@ export async function mensajeWhatsApp(page) {
   if (!url) throw new Error('checkout no llamó a window.open');
   return decodeURIComponent(new URL(url).searchParams.get('text') ?? '');
 }
+
+// Expande cada control .add de la página en sus pares [nombre, precio] (uno por talla),
+// sin duplicados y con el mismo orden que tests/fixtures/catalogo.json.
+export async function paresDePagina(page) {
+  const crudos = await page.$$eval('.add', (els) =>
+    els.flatMap((el) => {
+      const producto = el.dataset.product;
+      if (el.dataset.sizes) {
+        return Object.entries(JSON.parse(el.dataset.sizes)).map(([talla, precio]) => [`${producto} (${talla})`, Number(precio)]);
+      }
+      return [[producto, Number(el.dataset.price)]];
+    }));
+  const vistos = new Map(crudos.map((p) => [`${p[0]}\u0000${p[1]}`, p]));
+  return [...vistos.values()].sort((a, b) => a[0].localeCompare(b[0], 'es') || a[1] - b[1]);
+}
