@@ -1105,3 +1105,24 @@ html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(
 @media (min-width: 64rem) {
   .posts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Blog: el enlace "Leer" de cada tarjeta. */
+.post .cta-link, .split__body .cta-link { margin-top: var(--s-4); }
+
+/* Artículo del blog: hero de categoría con título más largo y cuerpo de lectura en una columna. */
+.cat-hero--articulo h1 { max-width: 18ch; font-size: var(--t-5); }
+.articulo { max-width: 68ch; margin-inline: auto; }
+.articulo > * + * { margin-top: var(--s-5); }
+.articulo h2 { margin-top: var(--s-8); font-size: var(--t-4); }
+.articulo h2 + * { margin-top: var(--s-4); }
+.articulo p, .articulo li { font-size: var(--t-2); line-height: 1.65; }
+.articulo ul, .articulo ol { padding-left: 1.25em; }
+.articulo li + li { margin-top: var(--s-2); }
+.articulo a:not(.btn) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.articulo blockquote { padding-left: var(--s-5); border-left: 2px solid var(--c-oro); font-family: var(--f-display); font-size: var(--t-4); line-height: 1.25; }
+.articulo .acciones { margin-top: var(--s-7); }
+.fuentes { margin-top: var(--s-8); padding-top: var(--s-6); border-top: 1px solid var(--linea); }
+.fuentes h2 { margin-top: 0; font-size: var(--t-3); font-family: var(--f-text); font-weight: 600; }
+.fuentes ol { margin-top: var(--s-4); }
+.fuentes li, .fuentes p { font-size: var(--t-1); overflow-wrap: anywhere; }
+.fuentes p { margin-top: var(--s-4); color: var(--texto-suave); }
