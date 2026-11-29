@@ -1,5 +1,5 @@
 {
-  "total_usd": 0.18,
+  "total_usd": 2.88,
   "items": [
     {
       "nombre": "croissant",
@@ -21,6 +21,314 @@
       "lote": 1,
       "estimado_usd": 0.06,
       "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-1/nano-banana-2-re-photograph-this-exact-product-without-20261129-115910-e13ff0.png"
+    },
+    {
+      "nombre": "croissant",
+      "modelo": "nano-banana-2",
+      "lote": 1,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-1/nano-banana-2-re-photograph-this-exact-product-without-20261129-120645-e01fd1.png"
+    },
+    {
+      "nombre": "Almojabana",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-120742-8374ab.png"
+    },
+    {
+      "nombre": "Chicharron",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-120812-737408.png"
+    },
+    {
+      "nombre": "Mini Hotdog x4",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-120846-58661f.png"
+    },
+    {
+      "nombre": "Mini Hotdog x8",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-120930-4f70f1.png"
+    },
+    {
+      "nombre": "Pan Holandes",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121005-35811e.png"
+    },
+    {
+      "nombre": "Pastel de pollo",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121042-a3a816.png"
+    },
+    {
+      "nombre": "combo am",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121126-ba45f0.png"
+    },
+    {
+      "nombre": "combo pm",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121149-d533bb.png"
+    },
+    {
+      "nombre": "dedo de queso",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121213-4f6b89.png"
+    },
+    {
+      "nombre": "panzeroti de pollo",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121250-6b94c7.png"
+    },
+    {
+      "nombre": "tostadas",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121326-ef7d74.png"
+    },
+    {
+      "nombre": "wrap-frutas",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121404-cce2cc.png"
+    },
+    {
+      "nombre": "wrap-pollo",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121432-5d2db5.png"
+    },
+    {
+      "nombre": "brunch-completo",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121514-e75484.png"
+    },
+    {
+      "nombre": "brunch-cat",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121550-b9c12c.png"
+    },
+    {
+      "nombre": "brunch-hero",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121628-a79c05.png"
+    },
+    {
+      "nombre": "bebida-caliente",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121715-7f5962.png"
+    },
+    {
+      "nombre": "bebidas-saludables",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121755-da1557.png"
+    },
+    {
+      "nombre": "panaderia-cat",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121831-c811aa.png"
+    },
+    {
+      "nombre": "panaderia-hero",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-121929-cbce83.png"
+    },
+    {
+      "nombre": "reposteria-cat",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-122023-dfb9ce.png"
+    },
+    {
+      "nombre": "reposteria-hero",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-122106-262b10.png"
+    },
+    {
+      "nombre": "Header Panaderia",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-122205-683a46.png"
+    },
+    {
+      "nombre": "cafe5",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-122242-c07388.png"
+    },
+    {
+      "nombre": "extra-ta",
+      "modelo": "nano-banana-2",
+      "lote": 2,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-2/nano-banana-2-re-photograph-this-exact-product-without-20261129-122330-863c4e.png"
+    },
+    {
+      "nombre": "hero-bg",
+      "modelo": "nano-banana-pro",
+      "lote": 3,
+      "estimado_usd": 0.09,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-3/nano-banana-pro-re-photograph-this-exact-cafe-interior-w-20261129-122449-9a40fa.png"
+    },
+    {
+      "nombre": "cafe3",
+      "modelo": "nano-banana-pro",
+      "lote": 3,
+      "estimado_usd": 0.09,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-3/nano-banana-pro-re-photograph-this-exact-cafe-interior-w-20261129-122715-41cb33.png"
+    },
+    {
+      "nombre": "Almojabana",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-122852-e6973d.png"
+    },
+    {
+      "nombre": "Chicharron",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-122919-5d7571.png"
+    },
+    {
+      "nombre": "Mini Hotdog x8",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-122957-e6c684.png"
+    },
+    {
+      "nombre": "Pan Holandes",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123025-927f87.png"
+    },
+    {
+      "nombre": "Pastel de pollo",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123055-d414bd.png"
+    },
+    {
+      "nombre": "dedo de queso",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123143-66ba0e.png"
+    },
+    {
+      "nombre": "panzeroti de pollo",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123220-3ccbc5.png"
+    },
+    {
+      "nombre": "tostadas",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123408-d6aaf9.png"
+    },
+    {
+      "nombre": "wrap-frutas",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123439-7b93f8.png"
+    },
+    {
+      "nombre": "wrap-pollo",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123511-743623.png"
+    },
+    {
+      "nombre": "brunch-cat",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123543-b916b9.png"
+    },
+    {
+      "nombre": "bebida-caliente",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123624-c405ff.png"
+    },
+    {
+      "nombre": "panaderia-hero",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123733-dab48d.png"
+    },
+    {
+      "nombre": "reposteria-cat",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123818-722cf6.png"
+    },
+    {
+      "nombre": "reposteria-hero",
+      "modelo": "nano-banana-2",
+      "lote": 4,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-4/nano-banana-2-re-photograph-this-exact-product-without-20261129-123851-8f374b.png"
+    },
+    {
+      "nombre": "panaderia-cat",
+      "modelo": "nano-banana-2",
+      "lote": 5,
+      "estimado_usd": 0.06,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-5/nano-banana-2-re-photograph-this-exact-product-without-20261129-124004-57ed07.png"
     }
   ]
 }

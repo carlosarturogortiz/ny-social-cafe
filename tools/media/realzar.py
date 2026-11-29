@@ -107,8 +107,13 @@ def archivos_de(datos):
     return res
 
 
-def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_estimar=False):
+def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_estimar=False, solo=None):
     items = cfg["lotes"][str(lote)]
+    if solo:
+        items = [it for it in items if it["nombre"] in solo]
+        if not items:
+            print(f"ningún ítem coincide con --solo {solo}", file=sys.stderr)
+            return 1
     carpeta = os.path.join(base_crudo, f"lote-{lote}")
     for it in items:
         if prohibida(it["fuente"]):
@@ -170,11 +175,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--lote", type=int, required=True)
     ap.add_argument("--estimate", action="store_true")
+    ap.add_argument("--solo", action="append", help="procesar solo este nombre (repetible)")
     a = ap.parse_args(argv)
     aqui = os.path.dirname(os.path.abspath(__file__))
     cfg = json.load(open(os.path.join(aqui, "lotes.json")))
     return procesar_lote(cfg, a.lote, os.path.join(aqui, "gasto.json"),
-                         os.path.join(aqui, "crudo"), solo_estimar=a.estimate)
+                         os.path.join(aqui, "crudo"), solo_estimar=a.estimate, solo=a.solo)
 
 
 if __name__ == "__main__":

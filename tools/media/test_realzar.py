@@ -99,6 +99,19 @@ class TestRealzar(Base):
     def _lote(self, items=None):
         return {"estilo_producto": "S", "estilo_interior": "I", "lotes": {"1": items or [ITEM]}}
 
+    def test_solo_procesa_un_item(self):
+        self.escribe_gasto(0.0)
+        fake = Fake(0.06)
+        otro = {**ITEM, "nombre": "parfait", "fuente": "ny-workcafe/assets/img/parfait.webp"}
+        code = realzar.procesar_lote(self._lote([ITEM, otro]), 1, self.gasto, self.crudo, runner=fake,
+                                     solo=["parfait"])
+        self.assertEqual(code, 0)
+        g = json.load(open(self.gasto))
+        self.assertEqual([i["nombre"] for i in g["items"]], ["parfait"])
+        self.assertTrue(all("parfait" in " ".join(c) for c in fake.llamadas))
+        self.assertNotEqual(realzar.procesar_lote(self._lote(), 1, self.gasto, self.crudo, runner=fake,
+                                                  solo=["nada"]), 0)
+
     def test_prohibidas_en_comando(self):
         for n in ("cafe1", "cafe2", "cafe4", "cafe6"):
             with self.assertRaises(ValueError):
