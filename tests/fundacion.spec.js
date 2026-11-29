@@ -209,6 +209,22 @@ test('el foco con teclado se ve', async ({ page, browserName }) => {
   expect(anillo.dentro).toBe(true);
   expect(anillo.estilo).not.toBe('none');
   expect(anillo.grosor).toBeGreaterThanOrEqual(2);
+
+  // Tras el enlace para saltar, el siguiente enlace del header también muestra el anillo.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  const siguiente = await page.evaluate(() => {
+    const el = document.activeElement, cs = getComputedStyle(el);
+    return { enHeader: el.closest('header') !== null, salto: el.classList.contains('skip-link'), estilo: cs.outlineStyle, grosor: parseFloat(cs.outlineWidth) };
+  });
+  expect(siguiente.enHeader).toBe(true);
+  expect(siguiente.salto).toBe(false);
+  expect(siguiente.estilo).not.toBe('none');
+  expect(siguiente.grosor).toBeGreaterThanOrEqual(2);
+});
+
+test('el sitio publicado no incluye carpetas de herramientas (.taste-skill)', async () => {
+  const fs = await import('node:fs');
+  expect(fs.existsSync(new URL('../ny-workcafe/.taste-skill', import.meta.url))).toBe(false);
 });
 
 test('las fuentes locales cargan', async ({ page }) => {
