@@ -57,6 +57,8 @@ def construir_comando(item, prompt, carpeta, estimar=False):
 
 
 def prompt_de(cfg, item):
+    if item.get("prompt"):  # prompt literal (vídeo): sin estilo de producto/interior
+        return item["prompt"]
     estilo = cfg["estilo_interior" if item.get("estilo") == "interior" else "estilo_producto"]
     nota = item.get("nota", "")
     return f"{estilo} {nota}".strip()

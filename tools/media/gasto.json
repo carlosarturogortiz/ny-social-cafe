@@ -1,5 +1,5 @@
 {
-  "total_usd": 2.88,
+  "total_usd": 3.96,
   "items": [
     {
       "nombre": "croissant",
@@ -329,6 +329,20 @@
       "lote": 5,
       "estimado_usd": 0.06,
       "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-5/nano-banana-2-re-photograph-this-exact-product-without-20261129-124004-57ed07.png"
+    },
+    {
+      "nombre": "hero-video-16x9",
+      "modelo": "kling-3.0",
+      "lote": 6,
+      "estimado_usd": 0.54,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-6/kling-3.0-slow-steady-dolly-in-from-the-entrance-t-20261129-124730-dbc493.mp4"
+    },
+    {
+      "nombre": "hero-video-9x16",
+      "modelo": "kling-3.0",
+      "lote": 6,
+      "estimado_usd": 0.54,
+      "archivo": "/Users/dawood/Downloads/Sitio web Ny Workcafe/tools/media/crudo/lote-6/kling-3.0-slow-steady-dolly-in-from-the-entrance-t-20261129-125038-8f5a01.mp4"
     }
   ]
 }

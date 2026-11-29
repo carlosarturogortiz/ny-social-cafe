@@ -112,6 +112,14 @@ class TestRealzar(Base):
         self.assertNotEqual(realzar.procesar_lote(self._lote(), 1, self.gasto, self.crudo, runner=fake,
                                                   solo=["nada"]), 0)
 
+    def test_prompt_literal_de_video(self):
+        it = {"fuente": "ny-workcafe/assets/img/hero-bg.webp", "nombre": "hv", "modelo": "kling-3.0",
+              "aspect": "16:9", "duracion": 6, "prompt": "Slow dolly-in."}
+        cfg = {"estilo_producto": "P", "estilo_interior": "I", "lotes": {"6": [it]}}
+        self.assertEqual(realzar.prompt_de(cfg, it), "Slow dolly-in.")
+        cmd = realzar.construir_comando(it, realzar.prompt_de(cfg, it), self.tmp)
+        self.assertEqual(cmd[cmd.index("--prompt") + 1], "Slow dolly-in.")
+
     def test_prohibidas_en_comando(self):
         for n in ("cafe1", "cafe2", "cafe4", "cafe6"):
             with self.assertRaises(ValueError):

@@ -306,6 +306,24 @@
         "aspect": "3:4",
         "nota": "Only the two sesame pastries on their dark wooden tray with paper; no cup or glass. Keep exactly the objects present in the source image and nothing else: do not add glasses, cups, mugs, drinks, napkins, plants, books, herbs, cutlery, coasters, logos, text or engravings. Plates and trays stay plain and unmarked."
       }
+    ],
+    "6": [
+      {
+        "fuente": "tools/media/crudo/lote-6/frames/hero-16x9.png",
+        "nombre": "hero-video-16x9",
+        "modelo": "kling-3.0",
+        "aspect": "16:9",
+        "duracion": 6,
+        "prompt": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+      },
+      {
+        "fuente": "tools/media/crudo/lote-6/frames/hero-9x16.png",
+        "nombre": "hero-video-9x16",
+        "modelo": "kling-3.0",
+        "aspect": "9:16",
+        "duracion": 6,
+        "prompt": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+      }
     ]
   }
 }
