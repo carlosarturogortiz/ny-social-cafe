@@ -9,6 +9,9 @@ Fecha: 2026-11-29. Rama `rediseno-inmersivo`.
 | `npx playwright test` (escritorio, movil, tablet) | 252 pasan, 18 omitidas (pruebas solo móvil/escritorio según proyecto), 0 fallos |
 | `npx playwright test --project webkit` | 83 pasan, 7 omitidas, 0 fallos |
 | `python3 -m unittest tools/media/test_realzar.py` | 16 pasan |
+| Tras la revisión final (2026-11-29): `npx playwright test` | 263 pasan, 22 omitidas, 0 fallos |
+| Tras la revisión final: `npx playwright test --project webkit` | 87 pasan, 8 omitidas, 0 fallos |
+| Tras la revisión final: `python3 -m unittest tools/media/test_realzar.py` | 22 pasan |
 
 En la primera pasada de webkit fallaban 2 pruebas de foco por teclado (`fundacion: el foco con teclado se ve`, `home: CTA alcanzable con teclado`): Safari de macOS no enfoca enlaces con Tab. Se corrigieron las pruebas (Alt+Tab en webkit); el sitio no tenía el fallo.
 
@@ -50,7 +53,28 @@ Cambios por rendimiento:
 - Logo de 513 KB a 55 KB (compartía ancho de banda con la imagen LCP).
 - Precarga de la fuente itálica en la home: CLS de 0,08 (en el límite) a 0,003.
 
-Pendiente (no se alcanza LCP <= 2,5 s en todo el perfil duro): index (poster) queda en 2,6 a 2,9 s y brunch-privados en 3,1 s. La causa es el ancho de banda compartido de Slow 4G: antes de la imagen principal se descargan ~370 KB (3 fuentes, CSS, ~180 KB de JS de GSAP/ScrollTrigger/Lenis). Opciones para el dueño o una tarea futura: servir la foto de brunch-privados con una variante de 960 px, o cargar GSAP/Lenis con `defer` (requiere reordenar los scripts inline de cada página). No se tocaron porque cambian las fotos aprobadas o el orden de scripts del contrato.
+### 3b. Revisión final (2026-11-29): GSAP/Lenis después del `load`
+
+Cambios: los tres `<script>` de `assets/vendor/` salen de las 12 páginas; `motion.js` fija el modo al instante y pide GSAP, ScrollTrigger y (solo en full) Lenis después del evento `load`; en reduced no pide nada. Logo del header y footer en WebP (55 KB a 22 KB). Variante `-960.webp` en los heroes de las cartas y de brunch privados (con DPR 3 el navegador sigue eligiendo la de 1280; la de 960 ayuda en móviles de DPR 2).
+
+Medición: script de Playwright con CDP (`Network.emulateNetworkConditions` latencia 150 ms, 1,44 Mbit/s; `Emulation.setCPUThrottlingRate` 4; 390x844, DPR 3, caché desactivada), 3 cargas por página, mediana. "gzip" = servidor con compresión gzip; "sin gzip" = `http-server`. Los números absolutos difieren de la tabla de arriba (otra sesión, otra carga de la máquina); lo que cuenta es la comparación en la misma sesión.
+
+| Página | LCP antes (gzip) | LCP después (gzip) | LCP antes (sin gzip) | LCP después (sin gzip) | Caída de opacidad del h1 antes / después |
+|---|---|---|---|---|---|
+| index | 0,76 s (712/764/2248 ms, ruidoso) | 0,88 s (h1) | 2,45 s (póster) | 2,13 s (póster) | 1 / 0 |
+| brunch-privados | 2,08 s | 1,62 s | 2,88 s | 2,05 s | 1 / 0 |
+| bebidas-calientes | 1,42 s | 1,30 s | 1,55 s | 1,44 s | 1 / 0 |
+
+Con este perfil las tres páginas quedan por debajo de 2,5 s también sin gzip. En el index con gzip el último candidato LCP es el h1 (el póster, muy comprimido, no cuenta para Chrome en esa carga); antes salía el vídeo o el póster según la carga, de ahí el ruido.
+
+Parpadeo: antes, todos los `[data-reveal]` del primer pantallazo se pintaban visibles, motion.js los ocultaba al poner `js-motion` y luego volvían a aparecer (la opacidad del h1 bajaba de 1 a 0). Ahora lo que ya está en pantalla cuando arranca motion.js no se oculta (`.is-shown`) y la entrada del hero de la home es CSS desde el primer pintado. Prueba: `motion.spec` "el h1 no parpadea".
+
+## 3c. Desviaciones del spec aceptadas
+
+- Formulario de brunch privados: etiquetas normales encima de cada campo, sin floating labels.
+- Sección del espacio (home): foto fija, sin vídeo en bucle.
+- Orden de entrada en los bloques "split": título → texto → CTA → imagen (el spec decía titular → subtítulo → imagen → CTA).
+- Tablets y cualquier pantalla táctil sin hover (`(hover: none) and (pointer: coarse)`) usan el modo mobile: vídeo en bucle en el hero en vez de decodificar 48 fotogramas, sin Lenis ni parallax. El modo full queda para >= 768 px con puntero fino.
 
 ## 4. SEO sin cambios
 
@@ -63,5 +87,4 @@ Pendiente (no se alcanza LCP <= 2,5 s en todo el perfil duro): index (poster) qu
 ## 6. Para el dueño (no se tocó)
 
 - Lema de nosotros en dos fragmentos (ver 2b).
-- LCP de brunch-privados e index con red lenta (ver 3).
 - `tasks/todo.md` describe el carrito antiguo y está desactualizado; no se reescribió.

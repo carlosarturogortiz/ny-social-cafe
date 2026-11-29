@@ -35,23 +35,26 @@ python3 -m unittest tools/media/test_realzar.py   # media pipeline
 ### Script order on every page
 ```html
 <script src="assets/js/components.js"></script>
+<script>/* inline: inject header, footer, JSON-LD (NYW.*) */</script>
 <script src="assets/js/cart.js"></script>
 <script src="assets/js/main.js"></script>
-<script src="assets/vendor/gsap.min.js"></script>
-<script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="assets/vendor/lenis.min.js"></script>
 <script src="assets/js/motion.js"></script>
 <!-- index.html only, after motion.js: -->
 <script src="assets/js/hero-sequence.js"></script>
+<script>/* inline hero init, see below */</script>
+<!-- brunch-privados.html only: inline form script, see below -->
 ```
-Vendor libraries are local (no CDN). If GSAP fails to load, everything must stay visible (tested).
+GSAP, ScrollTrigger and Lenis are NOT in the HTML. They are local files in `assets/vendor/` (no CDN) that `motion.js` appends itself after the window `load` event, so they never compete with the LCP image (Slow 4G budget). Do not add vendor `<script>` tags back to the pages. If GSAP fails to load, everything must stay visible (tested).
+
+- **Home hero init** (inline, last script of `index.html`): `NYWMotion.ready.then(() => window.NYWHero && NYWHero.init({ canvas, base: 'assets/img/hero-seq/f-', count: 48, pad: 3, ext: '.webp' }))`. It waits for `ready` because the full-mode sequence needs GSAP. The hero text entrance is a CSS `@keyframes` (inline `<style>` of the home, only under `prefers-reduced-motion: no-preference`) that starts at first paint; `hero-sequence.js` waits for it to end and removes it before pinning, because the ScrollTrigger pin moves the node and that would restart the CSS animation.
+- **Brunch privados form** (inline, last script of `brunch-privados.html`): on submit of `#event-form` it builds the WhatsApp message from the fields (name, phone, event type, package or "Por definir", people, date, optional details) and opens `wa.me/573102017139`. The text is the old site's, character for character (a test compares it); do not reword it. The form keeps plain labels (no floating labels, an accepted deviation from the spec).
 
 ### JS modules (IIFE, no bundler)
 - **`components.js`**: exports `NYW` (`NYW.header()`, `NYW.footer()`, `NYW.schemaScript()`); injects the shared header (with the "Saltar al contenido" skip link), footer and JSON-LD into `#header-placeholder` / the footer placeholder. Icons come from the sprite `assets/img/icons.svg` (`<svg class="icon"><use href="assets/img/icons.svg#name">`), not from Material Symbols.
 - **`cart.js`**: `NYWCart` (`add(name, price, qty)`, `openDrawer()`, ...). `localStorage` key `nyw_cart`. Checkout opens `wa.me/573102017139` with the order message (same format as the old site; a test compares them).
 - **`main.js`**: mobile nav, "Carta" dropdown, filters (`[data-filter-btn]` / `[data-category]`), `initAddControls(root)`, `initFaq()`.
-- **`motion.js`**: `NYWMotion = { init(), mode: 'full' | 'mobile' | 'reduced', lenis }`. `full` (>= 768 px): Lenis smooth scroll + reveals + parallax. `mobile` (< 768 px): reveals only, native scroll. `reduced` (`prefers-reduced-motion`): nothing animates. Markup: `[data-reveal]`, `[data-reveal-group] > [data-reveal]`, `[data-parallax="0.05-0.2"]`. Lenis is stopped while the cart drawer or the mobile menu is open. In-page `#anchor` links scroll with Lenis and then move focus to the target.
-- **`hero-sequence.js`** (home only): `NYWHero.init({ canvas, base, count, pad, ext })`. `full`: 48 frames `assets/img/hero-seq/f-NNN.webp` drawn on a `<canvas>`, pinned with ScrollTrigger. `mobile`: short looping video (`assets/video/hero-movil.mp4`) with poster. `reduced`: only the poster. The poster is also the LCP element; keep it preloaded in `<head>`.
+- **`motion.js`**: `NYWMotion = { init(), mode: 'full' | 'mobile' | 'reduced', lenis, ready }`. The mode is set on `html[data-motion]` as soon as the script runs. `full` (>= 768 px with a fine pointer): Lenis smooth scroll + reveals + parallax; loads gsap, ScrollTrigger and lenis after `load`. `mobile` (< 768 px, or any touch screen without hover, `(hover: none) and (pointer: coarse)`, so touch tablets too): reveals only, native scroll; loads gsap and ScrollTrigger only (the reveals use them), never Lenis. `reduced` (`prefers-reduced-motion`): nothing animates and no vendor file is downloaded. `NYWMotion.ready` is a Promise that resolves once the mode is active (immediately in reduced; after the vendor scripts load, or fail, otherwise). `html.js-motion` is added only once GSAP is present. Reveals never hide what is already on screen when motion starts: those elements get `.is-shown` and keep their place (no visible-hidden-visible flash; tested by sampling the h1 opacity). Markup: `[data-reveal]`, `[data-reveal-group] > [data-reveal]`, `[data-parallax="0.05-0.2"]`. Lenis is stopped while the cart drawer or the mobile menu is open. In-page `#anchor` links scroll with Lenis and then move focus to the target.
+- **`hero-sequence.js`** (home only): `NYWHero.init({ canvas, base, count, pad, ext })`. `full`: 48 frames `assets/img/hero-seq/f-NNN.webp` drawn on a `<canvas>`, pinned with ScrollTrigger; when the hero text has faded out, `.hook__body` becomes `inert` so its links leave the tab order. `mobile`: short looping video (`assets/video/hero-movil.mp4`) with poster. `reduced`: only the poster. The poster is also the LCP element; keep it preloaded in `<head>`.
 
 ### Add to cart: markup contract (`initAddControls`, also `NYWCarta.initAddControls`)
 ```html
@@ -73,12 +76,12 @@ Each page: `<head>` with SEO tags + font preloads (the italic serif is preloaded
 Image generation and enhancement for the photos in `assets/img/v2/`.
 - `python3 tools/media/realzar.py --lote N [--estimate] [--solo nombre]`: runs batch N from `lotes.json`. `--estimate` prints the cost without spending. Total spend is capped at US$15 in `tools/media/gasto.json` (about US$4.41 used); the script refuses to go over. `PROHIBIDAS` in `realzar.py` is a denylist of source photos that show people (`cafe1`, `cafe2`, `cafe3`, `cafe4`, `cafe6`, matched by file name, case-insensitive); the script refuses any batch that contains one. It does not detect people in other photos: check every new source by eye before adding it to `lotes.json`. `gasto.json` stores output paths relative to the repo root.
 - Incident note: two runs sent photos with a staff member to a model: batch 3 `cafe3` (nano-banana-pro, output discarded; `cafe3` is now on the denylist and out of `lotes.json`) and batch 7 `loop` (kling, output discarded and deleted). No published image or video contains AI-altered people; `assets/img/v2/cafe3-*.webp` is the color-graded original.
-- `exportar.sh` (resize/export to webp at 640/1280/1920), `color.sh` (grading), `png2webp.cjs` (webp fallback through Chromium, because this Mac's ffmpeg has no libwebp).
+- `exportar.sh` (resize/export to webp at 640/1280/1920; hero photos also have a `-960.webp` made from the approved `-1920.webp` with ffmpeg + `png2webp.cjs`), `color.sh` (grading), `png2webp.cjs` (webp fallback through Chromium, because this Mac's ffmpeg has no libwebp).
 - Raw outputs go to `tools/media/crudo/` (gitignored). Never edit that folder or call the studio from a task without the owner's go-ahead.
 
 ## Conventions
 
-- Brand logo: `assets/img/logo.png` is the original 5380x3930 file (kept for JSON-LD); pages load `assets/img/logo-400.png` (300 px wide) for the header, footer and favicon.
+- Brand logo: `assets/img/logo.png` is the original 5380x3930 file (kept for JSON-LD); pages load `assets/img/logo-400.webp` (300 px wide, 22 KB) in the header and footer; `logo-400.png` stays as the favicon.
 - Every `<img>` has `width`, `height`, `alt` (or `alt=""` if decorative); below-the-fold images use `loading="lazy"`, the LCP image uses `fetchpriority="high"`. Alt text describes only what is visible; it never asserts ingredients or facts the page copy does not give.
 - Text is in Spanish (Colombia). Prices use `$10.000` format.
 
