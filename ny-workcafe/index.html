@@ -65,7 +65,8 @@
       inset: 0;
       z-index: -1;
       background:
-        linear-gradient(to top, rgb(27 26 24 / 0.85) 0%, rgb(27 26 24 / 0.55) 32%, rgb(27 26 24 / 0) 62%);
+        linear-gradient(to top, rgb(27 26 24 / 0.85) 0%, rgb(27 26 24 / 0.5) 34%, rgb(27 26 24 / 0) 64%),
+        linear-gradient(to right, rgb(27 26 24 / 0.6) 0%, rgb(27 26 24 / 0.25) 38%, rgb(27 26 24 / 0) 60%);
     }
     .hook__body { padding-block: var(--s-8) var(--s-7); }
     .hook__body h1 { max-width: 12ch; font-size: var(--t-7); line-height: 0.98; }
@@ -100,23 +101,24 @@
         align-items: center;
       }
       .intro__text {
-        grid-column: 4 / 10;
+        grid-column: 5 / 9;
         grid-row: 1 / 3;
         margin: 0;
-        padding-inline: var(--s-5);
         text-align: center;
       }
       .intro__text p { margin-inline: auto; }
       .intro__ph { position: relative; }
       .intro__ph--a { grid-column: 1 / 4; grid-row: 1; margin-top: 0; }
-      .intro__ph--b { grid-column: 2 / 4; grid-row: 2; margin: calc(-1 * var(--s-7)) 0 0 calc(-1 * var(--s-6)); z-index: 1; }
-      .intro__ph--c { grid-column: 10 / 13; grid-row: 1; align-self: end; margin-bottom: var(--s-5); }
-      .intro__ph--d { grid-column: 10 / 12; grid-row: 2; margin: 0 0 0 var(--s-7); align-self: start; }
+      .intro__ph--b { grid-column: 2 / 5; grid-row: 2; margin-top: calc(-1 * var(--s-8)); z-index: 1; }
+      .intro__ph--c { grid-column: 9 / 13; grid-row: 1; align-self: end; margin-bottom: var(--s-6); }
+      .intro__ph--d { grid-column: 10 / 13; grid-row: 2; margin: 0; align-self: start; }
     }
 
     /* 3 · Offer: seis tarjetas de categoría, un solo componente */
     .offer__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); list-style: none; }
     .offer__grid .card-cat__title { inset: auto var(--s-4) var(--s-4); }
+    /* Con teclado la tarjeta responde igual que con el puntero: zoom lento y flecha que gira. */
+    .card-cat:focus-visible img { transform: scale(1.04); }
     .offer__mas { margin-top: var(--s-6); color: var(--texto-suave); }
     .offer__mas a { color: var(--c-crema); --subrayado: var(--c-oro); }
 
@@ -148,6 +150,7 @@
 
     /* 5 · Space: el corte visual del local y lo que hay para trabajar (25/75) */
     .space .visual-break { padding-inline: 0; }
+    .space .visual-break::after { background: linear-gradient(to top, rgb(27 26 24 / 0.85) 0%, rgb(27 26 24 / 0.5) 30%, rgb(27 26 24 / 0) 58%); }
     .space .visual-break h2 { max-width: 16ch; font-size: var(--t-6); }
     .space__datos { align-items: start; }
     .space__datos h3 { font-size: var(--t-5); }
@@ -192,7 +195,9 @@
       filter: grayscale(1) contrast(0.92) brightness(0.96);
       transition: transform var(--d-3) var(--ease);
     }
-    .mapa:hover img { transform: scale(1.02); }
+    .mapa:hover img, .mapa:focus-visible img { transform: scale(1.02); }
+    .mapa__pin { transition: box-shadow var(--d-1) var(--ease); }
+    .mapa:hover .mapa__pin, .mapa:focus-visible .mapa__pin { box-shadow: 0 0 0 0.625rem rgb(197 160 90 / 0.32); }
     .mapa__pin {
       position: absolute;
       left: 50%;
@@ -283,7 +288,7 @@
           <img data-parallax="0.2" loading="lazy" decoding="async" width="1280" height="960"
                src="assets/img/v2/cafe2-1280.webp"
                srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w"
-               sizes="(min-width: 48rem) 20vw, 50vw"
+               sizes="(min-width: 48rem) 25vw, 50vw"
                alt="Arcos de la pared negra con murales de letreros de Nueva York y plantas colgantes">
         </figure>
         <figure class="intro__ph intro__ph--h intro__ph--c" data-reveal>
@@ -297,7 +302,7 @@
           <img data-parallax="0.16" loading="lazy" decoding="async" width="1280" height="1708"
                src="assets/img/v2/cafe5-1280.webp"
                srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w"
-               sizes="(min-width: 48rem) 18vw, 50vw"
+               sizes="(min-width: 48rem) 25vw, 50vw"
                alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
         </figure>
       </div>
