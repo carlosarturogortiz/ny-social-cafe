@@ -701,8 +701,9 @@ body > .cart-fab {
 /* 11. Movimiento ========================================================== */
 
 /* motion.js pone html.js-motion solo si GSAP cargó y no hay reduced motion;
-   sin esa clase los [data-reveal] se ven completos. */
-html.js-motion [data-reveal] { opacity: 0; transform: translateY(1.5rem); }
+   sin esa clase los [data-reveal] se ven completos. Lo que ya estaba en pantalla cuando
+   arrancó motion.js lleva .is-shown y nunca se oculta (sin parpadeo). */
+html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(1.5rem); }
 
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(1.5rem); }
@@ -715,7 +716,7 @@ html.js-motion [data-reveal] { opacity: 0; transform: translateY(1.5rem); }
 .delay-4 { animation-delay: calc(var(--stagger) * 4 / 3); }
 
 @media (prefers-reduced-motion: reduce) {
-  html.js-motion [data-reveal] { opacity: 1; transform: none; }
+  html.js-motion [data-reveal]:not(.is-shown) { opacity: 1; transform: none; }
   .anim-fade-up { animation: none; }
 }
 

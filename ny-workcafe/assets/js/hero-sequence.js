@@ -5,7 +5,8 @@
      48 imágenes se vean continuas. El póster se oculta cuando el fotograma 1 está dibujado.
    - mobile: sin pin ni scrub; arranca el vídeo corto en bucle (con póster) y lo pausa fuera de vista.
    - reduced: no hace nada; queda el póster.
-   Va después de motion.js y se llama cuando NYWMotion ya fijó el modo. */
+   Va después de motion.js; la home lo llama con NYWMotion.ready.then(...), cuando el modo ya está
+   activo y, en full, GSAP ya cargó. */
 (function () {
   'use strict';
 
@@ -22,13 +23,26 @@
     if (mode === 'mobile') return startVideo(hook);
     if (mode !== 'full' || typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
 
-    try {
-      startSequence(hook, canvas, opts);
-    } catch (err) {
-      // Si algo falla, el póster sigue a la vista.
-      hook.classList.remove('is-ready');
-      if (window.console) console.warn('NYWHero:', err);
-    }
+    // El pin de ScrollTrigger mueve .hook__stage dentro de un pin-spacer, y mover un elemento en
+    // el DOM reinicia sus animaciones CSS: la entrada del texto volvería a empezar desde 0
+    // (parpadeo). Se espera a que termine y se quita antes de fijar el hero.
+    settle(hook.querySelectorAll('.hook__body > [data-reveal]')).then(() => {
+      try {
+        startSequence(hook, canvas, opts);
+      } catch (err) {
+        // Si algo falla, el póster sigue a la vista.
+        hook.classList.remove('is-ready');
+        if (window.console) console.warn('NYWHero:', err);
+      }
+    });
+  }
+
+  function settle(els) {
+    const anims = [];
+    els.forEach((el) => { if (el.getAnimations) anims.push(...el.getAnimations()); });
+    const done = Promise.all(anims.map((a) => a.finished.catch(() => {})));
+    const tope = new Promise((r) => setTimeout(r, 2500));
+    return Promise.race([done, tope]).then(() => els.forEach((el) => { el.style.animation = 'none'; }));
   }
 
   /* ---- Móvil: vídeo en bucle ---- */
