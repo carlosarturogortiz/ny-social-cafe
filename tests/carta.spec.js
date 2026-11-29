@@ -260,3 +260,15 @@ test('una fila con datos rotos se salta y las demás funcionan', async ({ page }
   await buena.getByRole('button', { name: /^Agregar Prueba \(G\)/ }).click();
   expect(await page.evaluate(() => NYWCart.getItems().map((i) => [i.name, i.price]))).toEqual([['Prueba (G)', 3000]]);
 });
+
+test('hechos de las cartas: tamaños de las sodas y nada de "por unidad" que el sitio viejo no dijera', async ({ page, request }) => {
+  await page.goto('/sodas-saborizadas.html');
+  const texto = await page.locator('main').innerText();
+  for (const oz of ['12 oz', '16 oz', '20 oz']) expect(texto, oz).toContain(oz);
+  for (const archivo of CARTAS) {
+    await page.goto(`/${archivo}`);
+    const nuevo = (await page.locator('main').innerText()).toLowerCase();
+    const viejo = (await (await request.get(`${VIEJO}/${archivo}`)).text()).toLowerCase();
+    if (!viejo.includes('por unidad')) expect(nuevo, archivo).not.toContain('por unidad');
+  }
+});
