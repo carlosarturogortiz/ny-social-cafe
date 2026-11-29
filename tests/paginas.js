@@ -16,6 +16,17 @@ export const PAGINAS = [
   'sodas-saborizadas.html',
 ];
 
+// Los 7 artículos del blog (noviembre de 2026). No forman parte de PAGINAS: no existían en el sitio viejo.
+export const ARTICULOS = [
+  { archivo: 'blog-espresso-colombiano.html', titulo: '¿Por qué el espresso colombiano es diferente al resto del mundo?' },
+  { archivo: 'blog-cold-brew.html', titulo: '5 razones para elegir cold brew sobre el café regular' },
+  { archivo: 'blog-trabajar-desde-un-cafe.html', titulo: 'Cómo organizar tu día cuando trabajas desde un café' },
+  { archivo: 'blog-beneficios-del-matcha.html', titulo: 'Los 5 beneficios del matcha que tal vez no conocías' },
+  { archivo: 'blog-buen-croissant.html', titulo: '¿Qué hace especial a un buen croissant? Lo que debes buscar' },
+  { archivo: 'blog-eventos-memorables.html', titulo: 'Cómo hacer de tu próximo evento algo memorable' },
+  { archivo: 'blog-chai-latte.html', titulo: 'Chai Latte: La bebida que conquistó el mundo desde India' },
+];
+
 // Dispara NYWCart.checkout() con window.open interceptado y devuelve el mensaje decodificado.
 export async function mensajeWhatsApp(page) {
   const url = await page.evaluate(() => {
