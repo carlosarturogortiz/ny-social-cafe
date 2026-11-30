@@ -26,7 +26,7 @@ ALTO = 0.132            # borde superior del vaso
 R_TOP = 0.0488          # radio exterior en el borde
 Z_PASO, R_PASO = 0.0115, 0.0345   # escalón de la base (pared recta desde aquí)
 ESCALAS = {"G": 1.0, "M": 0.885, "P": 0.78}
-POS_K4 = {"M": -0.128, "G": 0.0, "P": 0.118}
+POS_K4 = {"P": -0.13, "M": -0.008, "G": 0.124}   # P, M, G de izquierda a derecha
 CREMA = "#f4e5d3"
 ESPRESSO_ABS, ESPRESSO_DENS = (0.5, 0.2, 0.06, 1.0), 700.0
 VETA = 0.09
@@ -199,7 +199,8 @@ def materiales():
     nt.links.new(tr.outputs[0], out.inputs["Surface"])
     M["nucleo"] = m
 
-    def liquido(nombre, paradas, sss=0.25, tope=ALTO):
+    def liquido(nombre, paradas, sss=0.25, tope=ALTO, veta=None, vetas=(70.0, 70.0, 16.0)):
+        veta = VETA if veta is None else veta
         m, nt, b = material(nombre)
         ajustar(b, rough=0.12, sss=sss, sss_escala=0.004, ior=1.36,
                 sss_radio=(1.0, 0.55, 0.3))
@@ -220,14 +221,14 @@ def materiales():
         # vetas: ruido estirado en Z para que el café baje en hilos dentro de la leche
         esc = nt.nodes.new("ShaderNodeVectorMath")
         esc.operation = "MULTIPLY"
-        esc.inputs[1].default_value = (70.0, 70.0, 16.0)
+        esc.inputs[1].default_value = vetas
         ru = nt.nodes.new("ShaderNodeTexNoise")
         ru.inputs["Scale"].default_value = 1.0
         ru.inputs["Detail"].default_value = 5.0
         ru.inputs["Distortion"].default_value = 0.8
         amp = nt.nodes.new("ShaderNodeMapRange")
-        amp.inputs["To Min"].default_value = -VETA
-        amp.inputs["To Max"].default_value = VETA
+        amp.inputs["To Min"].default_value = -veta
+        amp.inputs["To Max"].default_value = veta
         mix = nt.nodes.new("ShaderNodeMath")
         mix.operation = "ADD"
         nt.links.new(tc.outputs["Object"], sep.inputs[0])
@@ -244,8 +245,11 @@ def materiales():
     ESP, CAFE, LATTE, LECHE, ESPUMA = (lin("#4a210c"), lin("#8a4a20"), lin("#bf8a55"),
                                        lin("#efe2cf"), lin("#f6efe4"))
     # K3/K4: leche abajo, latte al medio, espresso arriba, espuma fina en la superficie
-    M["latte"] = liquido("latte_capas", [(0.0, LECHE), (0.30, LECHE), (0.52, LATTE),
-                                         (0.72, CAFE), (0.84, ESP), (0.95, CAFE), (1.0, ESPUMA)], tope=NIVEL_LLENO)
+    # K3/K4 (aprobado con ajuste): café más cálido y paso café→leche suave, sin línea de espuma
+    E3, C3, L3, T3 = lin("#6e3616"), lin("#a25e2a"), lin("#c8925c"), lin("#e3c6a2")
+    M["latte"] = liquido("latte_capas", [(0.0, LECHE), (0.26, LECHE), (0.40, T3), (0.54, L3),
+                                         (0.70, C3), (0.86, E3), (1.0, C3)], tope=NIVEL_LLENO,
+                         veta=0.05, vetas=(38.0, 38.0, 9.0))
     # K2: mezcla a media altura (leche abajo, café cayendo encima)
     M["mezcla"] = liquido("latte_mezcla", [(0.0, LECHE), (0.18, LECHE), (0.33, LATTE),
                                            (0.45, CAFE), (1.0, CAFE)])
@@ -900,7 +904,7 @@ def pose_k(n):
     encuadrar(n)
     for clave in ("M", "P"):
         _mostrar_vaso(clave, n == 4, POS_K4[clave])
-    _mostrar_vaso("G", True, 0.0)
+    _mostrar_vaso("G", True, POS_K4["G"] if n == 4 else 0.0)
     G = bpy.data.objects["vaso_G"]
 
     # granos en el piso (K3, K4): continuidad con los que flotan en K2
