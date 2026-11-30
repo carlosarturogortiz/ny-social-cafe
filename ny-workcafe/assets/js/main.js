@@ -7,7 +7,8 @@
 
   // ── NAV: menú lateral en móvil ───────────────
   // Abre con #nav-toggle; se cierra con #nav-close, Escape, un enlace o un clic fuera.
-  // Mientras está abierto, Tab no sale del panel; al cerrar, el foco vuelve al botón.
+  // Mientras está abierto, Tab no sale del panel y el resto de la página es inerte (NYW.fondoInerte);
+  // al cerrar, el foco vuelve al botón.
   function initMobileNav() {
     const toggle = document.getElementById('nav-toggle');
     const panel  = document.getElementById('mobile-nav');
@@ -19,6 +20,7 @@
       panel.classList.add('is-open');
       toggle.setAttribute('aria-expanded', 'true');
       document.body.style.overflow = 'hidden';
+      if (typeof NYW !== 'undefined') NYW.fondoInerte(true);
       panel.querySelector('a[href], button')?.focus();
     }
 
@@ -27,6 +29,7 @@
       panel.classList.remove('is-open');
       toggle.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
+      if (typeof NYW !== 'undefined') NYW.fondoInerte(false);
       if (restoreFocus) toggle.focus();
     }
 
@@ -56,39 +59,49 @@
   }
 
   // ── NAV: "Carta" en escritorio ───────────────
-  // Botón con aria-expanded. Clic o Enter lo abre y lo cierra; con ratón también se abre al pasar.
-  // Escape lo cierra y devuelve el foco; se cierra al sacar el foco o al hacer clic fuera.
+  // Botón con aria-expanded. Con ratón se abre al pasar y se cierra al salir (200 ms de gracia).
+  // Un clic de ratón sobre el menú abierto al pasar lo fija: ya no se cierra al salir, solo con
+  // otro clic en el botón, un clic fuera, Escape o al sacar el foco. Con teclado (Enter o Espacio,
+  // un clic con detail 0) el botón siempre abre y cierra, aunque el ratón lo haya abierto antes.
   function initCartaMenu() {
     const item = document.querySelector('.nav__item--carta');
     const btn  = document.getElementById('nav-carta-btn');
     if (!item || !btn) return;
 
-    let byHover = false;
+    let fijado = false; // abierto por clic o fijado: no se cierra al sacar el ratón
     let timer;
-    const set = (open) => {
+    const abierto = () => item.classList.contains('is-open');
+    const set = (open, fijar = false) => {
+      clearTimeout(timer);
       item.classList.toggle('is-open', open);
       btn.setAttribute('aria-expanded', String(open));
-      if (!open) byHover = false;
+      fijado = open && fijar;
     };
 
-    btn.addEventListener('click', () => {
-      // Si se abrió al pasar el ratón, el clic lo fija en vez de cerrarlo.
-      if (byHover) { byHover = false; return; }
-      set(!item.classList.contains('is-open'));
+    btn.addEventListener('click', (e) => {
+      const conTeclado = e.detail === 0;
+      if (abierto() && !fijado && !conTeclado) { set(true, true); return; } // abierto al pasar: se fija
+      set(!abierto(), true);
     });
 
     if (window.matchMedia('(hover: hover)').matches) {
       item.addEventListener('mouseenter', () => {
         clearTimeout(timer);
-        if (!item.classList.contains('is-open')) { set(true); byHover = true; }
+        if (!abierto()) set(true);
       });
       item.addEventListener('mouseleave', () => {
+        if (fijado) return;
         timer = setTimeout(() => set(false), 200);
       });
     }
 
-    item.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && item.classList.contains('is-open')) { set(false); btn.focus(); }
+    // En el documento y no solo en el menú: Safari no enfoca un botón al hacer clic, así que tras
+    // abrirlo con el ratón el foco puede no estar dentro. El foco vuelve al botón si estaba dentro.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !abierto()) return;
+      const dentro = item.contains(document.activeElement);
+      set(false);
+      if (dentro) btn.focus();
     });
     item.addEventListener('focusout', (e) => {
       if (!item.contains(e.relatedTarget)) set(false);
@@ -104,7 +117,12 @@
     document.querySelectorAll('#site-header a[href], #mobile-nav a[href]').forEach((a) => {
       if (a.getAttribute('href') !== current || a.classList.contains('site-logo')) return;
       a.setAttribute('aria-current', 'page');
-      a.closest('.nav__item--carta')?.querySelector('.nav__carta-btn')?.classList.add('is-current');
+      // El botón "Carta" no es un enlace: dice con texto oculto que la página actual está en su menú.
+      const carta = a.closest('.nav__item--carta')?.querySelector('.nav__carta-btn');
+      if (carta && !carta.classList.contains('is-current')) {
+        carta.classList.add('is-current');
+        carta.insertAdjacentHTML('beforeend', '<span class="sr-only"> (sección actual)</span>');
+      }
     });
   }
 
@@ -131,10 +149,9 @@
   const precioCO = (n) => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
   function initAddControls(root = document) {
-    let maxTallas = 0;
-
     root.querySelectorAll('.add[data-product]').forEach((add) => {
-      if (add.dataset.addReady) return;
+      // Ya listo, o ya avisado como roto: no se repite en llamadas posteriores.
+      if (add.dataset.addReady || add.dataset.addError) return;
       const producto = add.dataset.product;
       const boton = add.querySelector('.btn-add');
       if (!boton) return;
@@ -150,6 +167,7 @@
         }
       } catch (err) {
         console.warn(`NYW carta: "${producto}" no se inicializa (${err.message})`);
+        add.dataset.addError = '1';
         return;
       }
       add.dataset.addReady = '1';
@@ -172,7 +190,6 @@
       };
 
       if (tallas) {
-        maxTallas = Math.max(maxTallas, tallas.length);
         const grupo = document.createElement('div');
         grupo.className = 'size-picker';
         grupo.setAttribute('role', 'radiogroup');
@@ -232,19 +249,23 @@
           boton.classList.remove('is-added');
           if (uso) uso.setAttribute('href', original.replace(/#.*$/, '#plus'));
         }, 1400);
-        if (add.hasAttribute('data-open-drawer')) NYWCart.openDrawer();
+        if (add.hasAttribute('data-open-drawer')) NYWCart.openDrawer(boton);
       });
     });
 
     // Todas las listas reservan el ancho del selector más largo de la página: los precios alinean.
+    // Se cuenta sobre todos los selectores del documento (no solo los de esta llamada), para que
+    // un initAddControls(nodo) posterior no deje listas con anchos distintos.
+    const maxTallas = Math.max(0, ...[...document.querySelectorAll('.add .size-picker')].map((g) => g.children.length));
     if (maxTallas) {
-      root.querySelectorAll('.menu-list').forEach((l) => l.style.setProperty('--tallas', maxTallas));
+      document.querySelectorAll('.menu-list').forEach((l) => l.style.setProperty('--tallas', maxTallas));
     }
   }
 
   // ── CARTA: filtros por categoría ─────────────
   // [data-filter-group] > button[data-filter-btn="cafes"|"all"] deja ver solo los [data-category]
   // de esa categoría dentro de la misma sección; aria-pressed marca el filtro activo.
+  // data-category admite varias categorías separadas por espacios (Brunch completo: "completo combos").
   function initFilters() {
     document.querySelectorAll('[data-filter-btn]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.classList.contains('active')));
@@ -258,7 +279,7 @@
         const filter = btn.dataset.filterBtn;
         group.closest('section, main, .menu-container')
              .querySelectorAll('[data-category]').forEach(item => {
-          if (filter === 'all' || item.dataset.category === filter) {
+          if (filter === 'all' || item.dataset.category.split(/\s+/).includes(filter)) {
             item.style.display = '';
           } else {
             item.style.display = 'none';
@@ -295,7 +316,7 @@
 
     // Botones que abren el carrito (p. ej. "Ver mi pedido" al final de una carta).
     document.querySelectorAll('[data-open-cart]').forEach((b) => {
-      b.addEventListener('click', () => { if (typeof NYWCart !== 'undefined') NYWCart.openDrawer(); });
+      b.addEventListener('click', () => { if (typeof NYWCart !== 'undefined') NYWCart.openDrawer(b); });
     });
 
     // ── COPY PHONE NUMBER ───────────────────────

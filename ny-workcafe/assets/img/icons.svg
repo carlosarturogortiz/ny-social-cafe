@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg">
 <!--
-  NY Workcafe: sprite de iconos. Se usan con NYW.icon('<id>') o
-  <svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#<id>"></use></svg>.
+  NY Workcafe: sprite de iconos (la fuente). Las páginas no lo piden: assets/js/icons.js lleva
+  una copia de los símbolos y los mete en la página, así <use href="#<id>"> funciona también con
+  file://. Tras editar este archivo: node tools/icons-js.mjs. Se usan con NYW.icon('<id>') o
+  <svg class="icon" aria-hidden="true"><use href="#<id>"></use></svg>.
   El trazo (stroke, ancho, puntas) lo pone la clase .icon de styles.css.
 
   Iconos de lucide-static 1.83.0 (copiados de icons/<id>.svg). Solo están los que usa el sitio:

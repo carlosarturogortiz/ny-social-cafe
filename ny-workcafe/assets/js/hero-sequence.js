@@ -166,7 +166,13 @@
     }
 
     size();
-    window.addEventListener('resize', () => { size(); render(); });
+    // Un resize dispara muchos eventos seguidos: se redimensiona y pinta una vez por fotograma.
+    let resizePendiente = false;
+    window.addEventListener('resize', () => {
+      if (resizePendiente) return;
+      resizePendiente = true;
+      requestAnimationFrame(() => { resizePendiente = false; size(); render(); });
+    });
 
     load(0, 'high').then((ok) => {
       if (!ok) return;

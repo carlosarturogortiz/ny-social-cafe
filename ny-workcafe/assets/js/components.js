@@ -29,7 +29,7 @@ const NYW = (function () {
 
   // Icono del sprite local (Lucide y marcas). Siempre decorativo: lo nombra el texto o el aria-label del control.
   function icon(id) {
-    return `<svg class="icon" aria-hidden="true"><use href="assets/img/icons.svg#${id}"></use></svg>`;
+    return `<svg class="icon" aria-hidden="true"><use href="#${id}"></use></svg>`;
   }
 
   // El logo es café sobre transparente; sobre la pared oscura se tiñe de crema (#f4e5d3) con este filtro.
@@ -67,7 +67,7 @@ const NYW = (function () {
     </nav>
 
     <div class="site-header__actions">
-      <button id="cart-nav-btn" class="icon-btn cart-nav-btn" type="button" aria-label="Ver tu pedido" onclick="if(typeof NYWCart!=='undefined')NYWCart.openDrawer()">
+      <button id="cart-nav-btn" class="icon-btn cart-nav-btn" type="button" aria-label="Ver tu pedido">
         ${icon('shopping-cart')}
         <span id="cart-nav-badge" class="cart-badge"></span>
       </button>
@@ -194,6 +194,14 @@ const NYW = (function () {
 <\/script>`;
   }
 
-  return { header, footer, schemaScript, icon };
+  // Mientras un diálogo modal (cajón del carrito o menú móvil) está abierto, el resto de la página
+  // es inerte: sin foco con Tab, sin clics y fuera del árbol accesible. Los diálogos viven fuera de
+  // estos nodos (#mobile-nav va junto al header, el cajón al final del body).
+  const FONDO = ['#site-header', '#main-content', '.site-footer', '.float-group'];
+  function fondoInerte(on) {
+    FONDO.forEach((sel) => document.querySelectorAll(sel).forEach((el) => { el.inert = on; }));
+  }
+
+  return { header, footer, schemaScript, icon, fondoInerte };
 
 })();

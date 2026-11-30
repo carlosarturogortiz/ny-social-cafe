@@ -170,15 +170,19 @@ const NYWCart = (function () {
   let opener = null;
   const isOpen = () => document.getElementById('cart-drawer')?.classList.contains('is-open') ?? false;
 
-  function openDrawer() {
+  // `origen`: el control que lo abre (un elemento o el evento de clic). Hace falta en Safari, que no
+  // enfoca un botón al hacer clic: sin él, al cerrar el foco no sabría a dónde volver.
+  function openDrawer(origen) {
     const drawer  = document.getElementById('cart-drawer');
     const overlay = document.getElementById('cart-overlay');
     if (!drawer) return;
-    if (!isOpen()) opener = document.activeElement;
+    const desde = origen instanceof Element ? origen : (origen && origen.currentTarget instanceof Element ? origen.currentTarget : null);
+    if (!isOpen()) opener = desde || document.activeElement;
     drawer.classList.add('is-open');
     overlay?.classList.add('is-open');
     drawer.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    if (typeof NYW !== 'undefined') NYW.fondoInerte(true);
     document.getElementById('cart-close')?.focus();
   }
 
@@ -190,6 +194,7 @@ const NYWCart = (function () {
     overlay?.classList.remove('is-open');
     drawer.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (typeof NYW !== 'undefined') NYW.fondoInerte(false);
     if (opener && document.contains(opener)) opener.focus();
     opener = null;
   }
@@ -249,6 +254,7 @@ const NYWCart = (function () {
     (document.querySelector('.float-group') || document.body).append(fab);
 
     fab.addEventListener('click', openDrawer);
+    document.getElementById('cart-nav-btn')?.addEventListener('click', openDrawer);
     document.getElementById('cart-close')?.addEventListener('click', closeDrawer);
     document.getElementById('cart-overlay')?.addEventListener('click', closeDrawer);
 

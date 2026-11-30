@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PAGINAS, NUEVO, VIEJO, mensajeWhatsApp } from './paginas.js';
+import { PAGINAS, ARTICULOS, NUEVO, VIEJO, mensajeWhatsApp } from './paginas.js';
 
 const propio = (u) => {
   const url = new URL(u);
@@ -57,23 +57,47 @@ test('un solo grupo flotante con carrito y WhatsApp', async ({ page }) => {
   }
 });
 
-test('sin Material Symbols y cada <use> existe en el sprite', async ({ page }) => {
-  const sprite = await page.request.get('/assets/img/icons.svg');
-  expect(sprite.status(), 'icons.svg').toBe(200);
-  const simbolos = new Set([...(await sprite.text()).matchAll(/<symbol[^>]*\sid="([^"]+)"/g)].map((m) => m[1]));
-  expect(simbolos.size, 'símbolos en icons.svg').toBeGreaterThan(0);
+// Símbolos de un sprite; los comentarios se quitan antes (el de icons.svg trae un <symbol id="<id>"> de ejemplo).
+const simbolosDe = (texto) =>
+  new Set([...texto.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<symbol[^>]*\sid="([^"]+)"/g)].map((m) => m[1]));
 
-  for (const p of PAGINAS) {
+test('icons.js lleva los mismos símbolos que icons.svg', async ({ page }) => {
+  const svg = await page.request.get('/assets/img/icons.svg');
+  const js = await page.request.get('/assets/js/icons.js');
+  expect(svg.status(), 'icons.svg').toBe(200);
+  expect(js.status(), 'icons.js').toBe(200);
+  const deSvg = simbolosDe(await svg.text());
+  expect(deSvg.size).toBeGreaterThan(0);
+  expect(deSvg.has('<id>'), 'el ejemplo del comentario no cuenta').toBe(false);
+  // En icons.js el sprite va dentro de una cadena JSON (comillas escapadas).
+  const textoJs = (await js.text()).replace(/\\"/g, '"');
+  expect([...simbolosDe(textoJs)].sort(), 'si falla: node tools/icons-js.mjs').toEqual([...deSvg].sort());
+  // Y el dibujo de cada símbolo es el mismo (espacios aparte).
+  const bloques = (t) => (t.replace(/<!--[\s\S]*?-->/g, '').match(/<symbol[\s\S]*?<\/symbol>/g) ?? []).map((b) => b.replace(/\s+/g, ' ').replace(/> </g, '><'));
+  expect(bloques(textoJs), 'si falla: node tools/icons-js.mjs').toEqual(bloques(await (await page.request.get('/assets/img/icons.svg')).text()));
+});
+
+test('sin Material Symbols y cada <use> apunta a un símbolo de la página', async ({ page }) => {
+  for (const p of [...PAGINAS, ...ARTICULOS.map((a) => a.archivo)]) {
     await page.goto(`/${p}`);
     // Con un producto en el carrito el cajón pinta también sus botones de cantidad.
     await page.evaluate(() => NYWCart.add('Espresso', 4500));
     await expect(page.locator('.material-symbols-outlined'), p).toHaveCount(0);
-    const usos = await page.$$eval('use', (els) => els.map((e) => e.getAttribute('href') ?? e.getAttribute('xlink:href')));
+    await expect(page.locator('#nyw-sprite'), p).toHaveCount(1);
+    const usos = await page.$$eval('use', (els) =>
+      els.map((e) => {
+        const href = e.getAttribute('href') ?? e.getAttribute('xlink:href');
+        const destino = href.startsWith('#') ? document.querySelectorAll(href) : [];
+        return { href, n: destino.length, simbolo: destino[0]?.tagName === 'symbol' && destino[0].closest('#nyw-sprite') !== null };
+      }));
     expect(usos.length, `${p}: iconos`).toBeGreaterThan(0);
     for (const u of usos) {
-      expect(u, p).toMatch(/^assets\/img\/icons\.svg#/);
-      expect(simbolos.has(u.split('#')[1]), `${p}: ${u}`).toBe(true);
+      expect(u.href, p).toMatch(/^#[\w-]+$/);
+      expect(u, `${p}: ${u.href}`).toEqual({ href: u.href, n: 1, simbolo: true });
     }
+    // El icono se pinta: el <svg> del carrito del header tiene caja y su <use> también.
+    const caja = await page.locator('#cart-fab svg.icon use').evaluate((u) => { const b = u.getBBox(); return b.width * b.height; });
+    expect(caja, `${p}: icono pintado`).toBeGreaterThan(0);
   }
 });
 
@@ -251,5 +275,169 @@ test('el grupo flotante no tapa el pie de página al final', async ({ page }, in
         .map((el) => el.textContent.trim());
     });
     expect(tapados, p).toEqual([]);
+  }
+});
+
+// ── Diálogos modales: el resto de la página es inerte y Tab no sale ──
+const TAB = (browserName) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+const SHIFT_TAB = (browserName) => (browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+const fondo = (page) =>
+  page.evaluate(() => ['#site-header', '#main-content', '.site-footer', '.float-group'].map((s) => document.querySelector(s).inert));
+
+test('cajón del carrito: el resto de la página es inerte y Tab no sale del cajón', async ({ page, browserName }) => {
+  await page.goto('/bebidas-calientes.html');
+  await page.evaluate(() => { NYWCart.add('Espresso', 4500); NYWCart.add('Latte (M)', 8500); });
+  expect(await fondo(page)).toEqual([false, false, false, false]);
+  await page.locator('#cart-fab').click();
+  await expect(page.locator('#cart-close')).toBeFocused();
+  expect(await fondo(page)).toEqual([true, true, true, true]);
+  // Un control del fondo no se puede enfocar mientras el cajón está abierto.
+  expect(await page.evaluate(() => { document.querySelector('main .btn-add').focus(); return document.activeElement.closest('#cart-drawer') !== null || document.activeElement === document.body; })).toBe(true);
+  await page.locator('#cart-close').focus();
+  const dentro = () => page.evaluate(() => document.getElementById('cart-drawer').contains(document.activeElement));
+  const n = await page.locator('#cart-drawer').locator('button, a[href]').count();
+  for (let i = 0; i < n + 2; i++) {
+    await page.keyboard.press(TAB(browserName));
+    expect(await dentro(), `Tab ${i + 1}`).toBe(true);
+  }
+  for (let i = 0; i < n + 2; i++) {
+    await page.keyboard.press(SHIFT_TAB(browserName));
+    expect(await dentro(), `Shift+Tab ${i + 1}`).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cart-drawer')).toBeHidden();
+  expect(await fondo(page)).toEqual([false, false, false, false]);
+  await expect(page.locator('#cart-fab')).toBeFocused();
+});
+
+test('el botón del carrito del header abre el cajón (sin onclick en línea)', async ({ page }, info) => {
+  test.skip(info.project.name === 'movil', 'en móvil el header muestra el menú');
+  await page.goto('/index.html');
+  const btn = page.locator('#cart-nav-btn');
+  expect(await btn.getAttribute('onclick')).toBeNull();
+  await btn.click();
+  await expect(page.locator('#cart-drawer')).toHaveAttribute('aria-hidden', 'false');
+  await expect(page.locator('#cart-close')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(btn).toBeFocused();
+});
+
+test('menú móvil: el resto de la página es inerte y Tab no sale del panel', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'el menú lateral es de móvil');
+  await page.goto('/index.html');
+  await page.locator('#nav-toggle').click();
+  await expect(page.locator('#mobile-nav')).toBeVisible();
+  expect(await fondo(page)).toEqual([true, true, true, true]);
+  const dentro = () => page.evaluate(() => document.getElementById('mobile-nav').contains(document.activeElement));
+  expect(await dentro()).toBe(true);
+  const n = await page.locator('#mobile-nav').locator('a[href], button').count();
+  for (let i = 0; i < n + 2; i++) {
+    await page.keyboard.press('Tab');
+    expect(await dentro(), `Tab ${i + 1}`).toBe(true);
+  }
+  for (let i = 0; i < n + 2; i++) {
+    await page.keyboard.press('Shift+Tab');
+    expect(await dentro(), `Shift+Tab ${i + 1}`).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mobile-nav')).toBeHidden();
+  expect(await fondo(page)).toEqual([false, false, false, false]);
+  await expect(page.locator('#nav-toggle')).toBeFocused();
+});
+
+// ── "Carta" del header en escritorio ──
+test.describe('menú "Carta" del header', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name === 'movil', 'en móvil la carta está en el menú lateral'));
+
+  test('tras abrirse al pasar el ratón, Enter lo cierra y lo vuelve a abrir', async ({ page }) => {
+    await page.goto('/index.html');
+    const btn = page.locator('#nav-carta-btn');
+    await btn.hover();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await btn.focus();
+    await page.keyboard.press('Enter');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await expect(btn).toBeFocused();
+  });
+
+  test('un clic tras abrirse al pasar lo fija: no se cierra al salir; sí con clic fuera o Escape', async ({ page }) => {
+    await page.goto('/index.html');
+    const btn = page.locator('#nav-carta-btn');
+    const panel = page.locator('#nav-carta');
+    await btn.hover();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await page.mouse.move(700, 600);
+    await page.waitForTimeout(500);
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel.getByRole('link', { name: 'Brunch' })).toBeVisible();
+    await page.mouse.click(700, 600);
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    // Fijado otra vez, Escape también lo cierra.
+    await btn.hover();
+    await btn.click();
+    await page.mouse.move(700, 600);
+    await page.waitForTimeout(400);
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('sin fijar, se cierra al sacar el ratón; un segundo clic sobre el fijado lo cierra', async ({ page }) => {
+    await page.goto('/index.html');
+    const btn = page.locator('#nav-carta-btn');
+    await btn.hover();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await page.mouse.move(700, 600);
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await btn.hover();
+    await btn.click();
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('dice "sección actual" en las cartas y no en las demás páginas', async ({ page }) => {
+    await page.goto('/bebidas-calientes.html');
+    const btn = page.locator('#nav-carta-btn');
+    await expect(btn).toHaveAccessibleName('Carta (sección actual)');
+    await expect(page.locator('#nav-carta a[aria-current="page"]')).toHaveAttribute('href', 'bebidas-calientes.html');
+    await page.goto('/nosotros.html');
+    await expect(btn).toHaveAccessibleName('Carta');
+  });
+});
+
+test('con el teclado a media página, el grupo flotante no tapa el control enfocado', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
+  for (const p of PAGINAS) {
+    await page.goto(`/${p}`);
+    // A media página, sin scrollIntoView: se enfoca el primer control visible y se avanza con Tab;
+    // el navegador desplaza la página por su cuenta (con scroll-padding-bottom).
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' }));
+    await page.waitForTimeout(100);
+    const empezo = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('main a[href], main button, main input, main select, main textarea')]
+        .find((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight / 2; });
+      el?.focus({ preventScroll: true });
+      return !!el;
+    });
+    if (!empezo) continue;
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      const r = await page.evaluate(() => {
+        const a = document.activeElement;
+        if (!a || !a.closest('main')) return null;
+        const g = document.querySelector('.float-group').getBoundingClientRect();
+        const e = a.getBoundingClientRect();
+        const pisa = e.left < g.right && e.right > g.left && e.top < g.bottom && e.bottom > g.top;
+        return pisa ? a.outerHTML.slice(0, 80) : '';
+      });
+      if (r === null) break;
+      expect(r, `${p}, Tab ${i + 1}`).toBe('');
+    }
   }
 });
