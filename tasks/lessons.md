@@ -31,3 +31,17 @@ Each lesson follows this structure:
 ### Safari de macOS no enfoca enlaces con Tab
 - **What happened**: Dos tests de foco por teclado fallaban solo en webkit.
 - **Rule**: En tests de webkit usar `Alt+Tab` para recorrer enlaces; no es un fallo del sitio.
+
+### Un clic de ratón y un Enter llegan al mismo listener de click
+- **What happened**: El menú "Carta" se fijaba con un clic tras abrirse al pasar el ratón, pero el primer Enter del teclado también entraba por ahí y se tragaba.
+- **Rule**: Distingue teclado de ratón con `event.detail === 0` (clic sintético de Enter/Espacio). No escribas en un comentario un comportamiento ("fijar") que el código no tenga.
+
+### Safari no enfoca un botón al hacer clic
+- **What happened**: Al cerrar el cajón o el menú tras abrirlos con el ratón en webkit, el foco no volvía al botón (`document.activeElement` era el body).
+- **Rule**: Pasa el control que abre el diálogo (`NYWCart.openDrawer(boton)`) y escucha Escape en el documento, no solo dentro del menú.
+
+### `aria-modal` sin `inert` no aísla la página
+- **Rule**: Si un diálogo declara `aria-modal="true"`, pon `inert` al resto (NYW.fondoInerte) mientras está abierto y quítalo antes de devolver el foco.
+
+### `<use>` a un SVG externo no pinta con file://
+- **Rule**: El sprite vive en la página (icons.js, generado desde icons.svg con `node tools/icons-js.mjs`); los iconos usan `href="#id"`.

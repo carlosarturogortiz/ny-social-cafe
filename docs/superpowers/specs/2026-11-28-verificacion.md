@@ -6,12 +6,31 @@ Fecha: 2026-11-29. Rama `rediseno-inmersivo`.
 
 | Comando | Resultado |
 |---|---|
-| `npx playwright test` (escritorio, movil, tablet) | 252 pasan, 18 omitidas (pruebas solo móvil/escritorio según proyecto), 0 fallos |
+| `npx playwright test` (escritorio, movil, tablet) | 252 pasan, 18 omitidas (ver los motivos por proyecto abajo), 0 fallos |
 | `npx playwright test --project webkit` | 83 pasan, 7 omitidas, 0 fallos |
 | `python3 -m unittest tools/media/test_realzar.py` | 16 pasan |
 | Tras la revisión final (2026-11-29): `npx playwright test` | 263 pasan, 22 omitidas, 0 fallos |
 | Tras la revisión final: `npx playwright test --project webkit` | 87 pasan, 8 omitidas, 0 fallos |
 | Tras la revisión final: `python3 -m unittest tools/media/test_realzar.py` | 22 pasan |
+| Tras el pulido final (2026-11-30): `npx playwright test` | 474 pasan, 36 omitidas, 0 fallos |
+| Tras el pulido final: `npx playwright test --project webkit` | 159 pasan, 11 omitidas, 0 fallos |
+| Tras el pulido final: `python3 -m unittest tools/media/test_realzar.py` | 27 pasan |
+
+Pruebas omitidas (2026-11-30), por motivo y proyecto. Cada omisión es una prueba que no aplica a ese tamaño o modo, no un fallo escondido:
+
+| Motivo (texto de `test.skip`) | Proyectos donde se omite |
+|---|---|
+| Carta sin filtros (Bebidas saludables y Sodas no tienen chips): "los filtros siguen el orden de la lista" | escritorio 2, movil 2, tablet 2, webkit 2 |
+| "se comprueba a 390 px": grupo flotante (3 pruebas) y vídeo móvil del hero | escritorio 4, tablet 4, webkit 4 |
+| Menú lateral solo en móvil (2 pruebas) | escritorio 2, tablet 2, webkit 2 |
+| "a 390 px el modo es mobile": Lenis, parallax, Lenis parado con el carrito | movil 3 |
+| "el modo mobile se da por debajo de 768 px": pruebas del modo mobile | escritorio 2, tablet 2, webkit 2 |
+| "la tablet táctil se emula sobre el proyecto tablet" | escritorio 1, movil 1, webkit 1 |
+| Menú "Carta" del header (4 pruebas) y botón del carrito del header: en móvil están en el menú lateral | movil 5 |
+| Hero: scrub, póster de la secuencia, fundido del texto (a 390 px el hero es un vídeo) | movil 3 |
+| Hero tipográfico en dos columnas (en móvil va en una) | movil 1 |
+
+El registro del pulido está en `2026-11-30-pulido-final.md`.
 
 En la primera pasada de webkit fallaban 2 pruebas de foco por teclado (`fundacion: el foco con teclado se ve`, `home: CTA alcanzable con teclado`): Safari de macOS no enfoca enlaces con Tab. Se corrigieron las pruebas (Alt+Tab en webkit); el sitio no tenía el fallo.
 
