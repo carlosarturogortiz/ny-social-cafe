@@ -9,8 +9,11 @@ OUT="$RAIZ/ny-workcafe/assets/img/v2"
 mkdir -p "$OUT"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 PRE="${GRADE:+$GRADE,}"
+# La lista de codificadores se guarda primero: con pipefail, "ffmpeg | grep -q" puede fallar por
+# SIGPIPE (grep sale al primer acierto y ffmpeg muere al seguir escribiendo).
+ENCODERS="$(ffmpeg -hide_banner -encoders 2>/dev/null || true)"
 for w in 640 1280 1920; do
-  if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libwebp; then
+  if grep -q libwebp <<<"$ENCODERS"; then
     ffmpeg -y -loglevel error -i "$1" -vf "${PRE}scale=${w}:-2:flags=lanczos" -c:v libwebp -quality 78 "$OUT/$2-$w.webp"
   else
     # ffmpeg sin libwebp: escala con ffmpeg y codifica con Chromium (Playwright)

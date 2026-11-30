@@ -120,6 +120,46 @@ class TestRealzar(Base):
         cmd = realzar.construir_comando(it, realzar.prompt_de(cfg, it), self.tmp)
         self.assertEqual(cmd[cmd.index("--prompt") + 1], "Slow dolly-in.")
 
+    def test_nota_se_anade_al_estilo(self):
+        cfg = {"estilo_producto": "P estilo.", "estilo_interior": "I estilo.", "lotes": {}}
+        self.assertEqual(realzar.prompt_de(cfg, dict(ITEM, nota="Solo el croissant.")), "P estilo. Solo el croissant.")
+        self.assertEqual(realzar.prompt_de(cfg, dict(ITEM, estilo="interior", nota="Sin gente.")), "I estilo. Sin gente.")
+        self.assertEqual(realzar.prompt_de(cfg, ITEM), "P estilo.")
+        cmd = realzar.construir_comando(ITEM, realzar.prompt_de(cfg, dict(ITEM, nota="N.")), self.tmp)
+        self.assertEqual(cmd[cmd.index("--prompt") + 1], "P estilo. N.")
+
+    def test_prompt_vacio_es_error(self):
+        cfg = {"estilo_producto": "P", "estilo_interior": "I", "lotes": {}}
+        for malo in ("", "   ", None):
+            with self.assertRaises(ValueError):
+                realzar.prompt_de(cfg, dict(ITEM, prompt=malo))
+
+    def test_prompt_vacio_rechaza_el_lote_sin_llamar_cli(self):
+        self.escribe_gasto(0.0)
+        fake = Fake(0.10)
+        cfg = {"estilo_producto": "P", "estilo_interior": "I", "lotes": {"1": [dict(ITEM, prompt="")]}}
+        self.assertNotEqual(realzar.procesar_lote(cfg, 1, self.gasto, self.crudo, runner=fake), 0)
+        self.assertNotEqual(realzar.procesar_lote(cfg, 1, self.gasto, self.crudo, runner=fake, solo_estimar=True), 0)
+        self.assertEqual(fake.llamadas, [])
+
+    def test_prompt_compartido(self):
+        cfg = {"estilo_producto": "P", "estilo_interior": "I", "prompts": {"hv": "Slow dolly-in."}, "lotes": {}}
+        self.assertEqual(realzar.prompt_de(cfg, dict(ITEM, prompt_ref="hv")), "Slow dolly-in.")
+        for malo in ({"prompts": {"hv": ""}}, {"prompts": {}}, {}):
+            with self.assertRaises(ValueError):
+                realzar.prompt_de(dict(cfg, **malo) if malo else {k: v for k, v in cfg.items() if k != "prompts"},
+                                  dict(ITEM, prompt_ref="hv"))
+
+    def test_lotes_json_prompts_resuelven(self):
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        cfg = json.load(open(os.path.join(aqui, "lotes.json")))
+        for items in cfg["lotes"].values():
+            for it in items:
+                self.assertTrue(realzar.prompt_de(cfg, it).strip(), it["nombre"])
+        videos = {it["nombre"]: realzar.prompt_de(cfg, it) for it in cfg["lotes"]["6"]}
+        self.assertEqual(videos["hero-video-16x9"], videos["hero-video-9x16"])
+        self.assertTrue(videos["hero-video-16x9"].startswith("Slow steady dolly-in"))
+
     def test_prohibidas_en_comando(self):
         for n in ("cafe1", "cafe2", "cafe3", "cafe4", "cafe6"):
             with self.assertRaises(ValueError):

@@ -65,8 +65,22 @@ def construir_comando(item, prompt, carpeta, estimar=False):
 
 
 def prompt_de(cfg, item):
-    if item.get("prompt"):  # prompt literal (vídeo): sin estilo de producto/interior
-        return item["prompt"]
+    """Prompt del ítem. Tres formas, en este orden:
+    - "prompt_ref": nombre de un prompt compartido en cfg["prompts"] (p. ej. el del vídeo del hero).
+    - "prompt": prompt literal (vídeo), sin estilo de producto/interior.
+    - si no, el estilo (producto o interior) seguido de la "nota" del ítem, si la hay.
+    Un "prompt" o un prompt compartido vacío es un error (ValueError): no cae al estilo en silencio."""
+    nombre = item.get("nombre", "?")
+    if "prompt_ref" in item:
+        ref = item["prompt_ref"]
+        prompt = cfg.get("prompts", {}).get(ref)
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError(f'{nombre}: "prompt_ref" "{ref}" no existe o está vacío en "prompts"')
+        return prompt.strip()
+    if "prompt" in item:
+        if not isinstance(item["prompt"], str) or not item["prompt"].strip():
+            raise ValueError(f'{nombre}: "prompt" vacío')
+        return item["prompt"].strip()
     estilo = cfg["estilo_interior" if item.get("estilo") == "interior" else "estilo_producto"]
     nota = item.get("nota", "")
     return f"{estilo} {nota}".strip()
@@ -128,6 +142,12 @@ def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_es
     for it in items:
         if prohibida(it["fuente"]):
             print(f"RECHAZADO: {it['fuente']} es una foto con personas (prohibida)", file=sys.stderr)
+            return 1
+    for it in items:
+        try:
+            prompt_de(cfg, it)
+        except ValueError as e:
+            print(f"RECHAZADO: {e}", file=sys.stderr)
             return 1
     if solo_estimar:
         total = 0.0

@@ -1,6 +1,9 @@
 {
   "estilo_producto": "Re-photograph this exact product without changing it: same shape, same cup or glass with its NY Workcafe logo, same toppings, same size and quantity. Soft natural window light from the left, dark walnut wooden table or matte black table, warm neutral color grade, shallow depth of field, clean uncluttered background, editorial food photography.",
   "estilo_interior": "Re-photograph this exact café interior without changing it: same black walls, same arches with their New York skyline illustrations, same lettering and signs, same plants, furniture and layout. Warm evening light from the pendant lamps, natural contrast, no people, editorial architecture photography.",
+  "prompts": {
+    "hero_video": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+  },
   "lotes": {
     "1": [
       {
@@ -307,7 +310,7 @@
         "modelo": "kling-3.0",
         "aspect": "16:9",
         "duracion": 6,
-        "prompt": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+        "prompt_ref": "hero_video"
       },
       {
         "fuente": "tools/media/crudo/lote-6/frames/hero-9x16.png",
@@ -315,7 +318,7 @@
         "modelo": "kling-3.0",
         "aspect": "9:16",
         "duracion": 6,
-        "prompt": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+        "prompt_ref": "hero_video"
       }
     ]
   }
