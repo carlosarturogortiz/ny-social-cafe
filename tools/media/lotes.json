@@ -2,7 +2,10 @@
   "estilo_producto": "Re-photograph this exact product without changing it: same shape, same cup or glass with its NY Workcafe logo, same toppings, same size and quantity. Soft natural window light from the left, dark walnut wooden table or matte black table, warm neutral color grade, shallow depth of field, clean uncluttered background, editorial food photography.",
   "estilo_interior": "Re-photograph this exact café interior without changing it: same black walls, same arches with their New York skyline illustrations, same lettering and signs, same plants, furniture and layout. Warm evening light from the pendant lamps, natural contrast, no people, editorial architecture photography.",
   "prompts": {
-    "hero_video": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing."
+    "hero_video": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing.",
+    "latte_k1k2": "Same clear plastic cup with the same round NY Workcafe sticker and green straw stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; ice cubes and a few coffee beans drift slowly. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker.",
+    "latte_k2k3": "Same clear plastic cup with the same round NY Workcafe sticker and green straw stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; the swirl settles into the cup in layers; ice cubes and a few coffee beans drift slowly. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker.",
+    "latte_k3k4": "Same clear plastic cup with the same round NY Workcafe sticker and green straw stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; ice cubes and a few coffee beans drift slowly. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker. Two smaller identical cups slide in beside it, all three aligned."
   },
   "lotes": {
     "1": [
@@ -320,6 +323,38 @@
         "duracion": 6,
         "prompt_ref": "hero_video"
       }
-    ]
+    ],
+    "8": {
+      "tope_usd": 6.0,
+      "items": [
+        {
+          "fuente": "tools/media/crudo/latte/k1.png",
+          "ultimo": "tools/media/crudo/latte/k2.png",
+          "nombre": "latte-k1-k2",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte_k1k2"
+        },
+        {
+          "fuente": "tools/media/crudo/latte/k2.png",
+          "ultimo": "tools/media/crudo/latte/k3.png",
+          "nombre": "latte-k2-k3",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte_k2k3"
+        },
+        {
+          "fuente": "tools/media/crudo/latte/k3.png",
+          "ultimo": "tools/media/crudo/latte/k4.png",
+          "nombre": "latte-k3-k4",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte_k3k4"
+        }
+      ]
+    }
   }
 }

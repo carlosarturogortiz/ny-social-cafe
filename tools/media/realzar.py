@@ -54,6 +54,9 @@ def construir_comando(item, prompt, carpeta, estimar=False):
            "--model", item["modelo"], "--prompt", prompt,
            "--first-frame" if video else "--ref", fuente,
            "--aspect-ratio", item["aspect"]]
+    if video and item.get("ultimo"):
+        ultimo = item["ultimo"]
+        cmd += ["--last-frame", ultimo if os.path.isabs(ultimo) else os.path.join(RAIZ, ultimo)]
     if video:
         cmd += ["--duration", str(item.get("duracion", 5)), "--mode", "pro", "--no-audio"]
     else:
@@ -84,6 +87,11 @@ def prompt_de(cfg, item):
     estilo = cfg["estilo_interior" if item.get("estilo") == "interior" else "estilo_producto"]
     nota = item.get("nota", "")
     return f"{estilo} {nota}".strip()
+
+
+def items_de(lote):
+    """Ítems de un lote: lista, o dict {"tope_usd": n, "items": [...]}."""
+    return lote["items"] if isinstance(lote, dict) else lote
 
 
 def leer_gasto(ruta):
@@ -133,6 +141,8 @@ def archivos_de(datos):
 
 def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_estimar=False, solo=None):
     items = cfg["lotes"][str(lote)]
+    tope_lote = items.get("tope_usd") if isinstance(items, dict) else None
+    items = items_de(items)
     if solo:
         items = [it for it in items if it["nombre"] in solo]
         if not items:
@@ -173,6 +183,12 @@ def procesar_lote(cfg, lote, ruta_gasto, base_crudo, runner=runner_real, solo_es
             print(f"RECHAZADO: {gasto['total_usd']:.2f} + {est:.2f} supera el tope de {TOPE_USD:.2f}",
                   file=sys.stderr)
             return 1
+        if tope_lote is not None:
+            del_lote = sum(i["estimado_usd"] for i in gasto["items"] if i.get("lote") == int(lote))
+            if del_lote + est > tope_lote:
+                print(f"RECHAZADO: lote {lote}: {del_lote:.2f} + {est:.2f} supera el sub-tope de "
+                      f"{tope_lote:.2f}", file=sys.stderr)
+                return 1
         os.makedirs(carpeta, exist_ok=True)
         try:
             code, out, err = runner(construir_comando(it, prompt, carpeta), cwd=ESTUDIO,
