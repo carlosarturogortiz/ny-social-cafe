@@ -26,64 +26,213 @@
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 
-  <link rel="preload" as="image" href="assets/video/hero-movil-poster.webp" media="(max-width: 47.99rem)" fetchpriority="high">
-  <link rel="preload" as="image" imagesrcset="assets/img/hero-poster-1280.webp 1280w, assets/img/hero-poster-1920.webp 1920w" imagesizes="100vw" media="(min-width: 48rem)" fetchpriority="high">
+  <!-- LCP: el póster del hook, uno por medio (igual que las <source> de .latte-poster). -->
+  <link rel="preload" as="image" imagesrcset="assets/img/latte/k1-960.webp 960w, assets/img/latte/k1-1600.webp 1600w, assets/img/latte/k1-1920.webp 1920w" imagesizes="100vw" media="(prefers-reduced-motion: no-preference) and (min-width: 48rem) and (min-aspect-ratio: 1/1)" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="assets/img/latte/k1-v-720.webp 720w, assets/img/latte/k1-v-1080.webp 1080w" imagesizes="100vw" media="(prefers-reduced-motion: no-preference) and (max-width: 47.99rem), (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 999/1000)" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="assets/img/latte/k3-960.webp 960w, assets/img/latte/k3-1600.webp 1600w, assets/img/latte/k3-1920.webp 1920w" imagesizes="100vw" media="(prefers-reduced-motion: reduce) and (min-width: 48rem) and (min-aspect-ratio: 1/1)" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="assets/img/latte/k3-v-720.webp 720w, assets/img/latte/k3-v-1080.webp 1080w" imagesizes="100vw" media="(prefers-reduced-motion: reduce) and (max-width: 47.99rem), (prefers-reduced-motion: reduce) and (max-aspect-ratio: 999/1000)" fetchpriority="high">
 
   <style>
     /* HOME: una historia en 7 secciones. Componentes compartidos en styles.css. */
 
-    /* 1 · Hook: secuencia con scrub en escritorio, vídeo en bucle en móvil, póster con reduced motion */
-    .hook { background: var(--c-carbon); }
-    /* El escenario es lo que se fija: así el pin-spacer queda dentro de la sección. */
+    /* 1 · Hook: la historia del Latte Frío, sobre el mismo crema de los renders (--c-latte).
+       Por defecto (móvil, tablets táctiles, pantallas en vertical, reduced motion o sin GSAP) los tres
+       pasos se apilan: el póster arriba y cada paso con su imagen. En pantallas apaisadas con ratón
+       (modo full) el escenario se fija y los pasos se turnan alrededor del vaso (latte-sequence.js). */
+    .hook { background: var(--c-latte); color: var(--c-tinta); }
     .hook__stage {
+      --media-h: min(88vw, 42svh);
+      --subrayado: var(--c-tinta);
       position: relative;
-      display: grid;
-      align-items: end;
-      height: calc(100svh - var(--header-h));
-      min-height: 34rem;
-      overflow: hidden;
-      isolation: isolate;
-      background: var(--c-carbon);
-      color: var(--c-crema);
-      --foco: var(--c-oro);
-      --btn-bg: var(--c-oro);
-      --btn-fg: var(--c-tinta);
-      --btn-bg-hover: var(--c-crema);
-      --texto-suave: rgb(244 229 211 / 0.72);
+      background: var(--c-latte);
     }
-    .hook__media { position: absolute; inset: 0; z-index: -2; }
+    .hook__media { position: absolute; inset: 0 0 auto; height: var(--media-h); overflow: hidden; }
     .hook__media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .hero-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .hero-poster { transition: opacity 0.45s var(--ease), visibility 0s linear 0.45s; }
-    .hook.is-ready .hero-poster { opacity: 0; visibility: hidden; }
-    .hero-canvas, .hero-video { display: none; }
-    .hero-video { object-fit: cover; }
-    html[data-motion="full"] .hero-canvas { display: block; }
-    html[data-motion="mobile"] .hero-video { display: block; }
-    /* Entrada del hero en CSS: empieza con el primer pintado (no espera a GSAP) y solo sube.
-       motion.js no toca estos elementos porque ya están en pantalla al arrancar. */
-    @media (prefers-reduced-motion: no-preference) {
-      .hook__body > [data-reveal] { animation: fade-up var(--d-3) var(--ease) both; }
-      .hook__body > [data-reveal]:nth-child(2) { animation-delay: var(--stagger); }
-      .hook__body > [data-reveal]:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+    /* En vertical el póster es casi cuadrado: el encuadre termina justo debajo del vaso. */
+    .latte-poster img, .latte-video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+    .latte-poster { transition: opacity 0.45s var(--ease), visibility 0s linear 0.45s; }
+    .hook.is-ready .latte-poster { opacity: 0; visibility: hidden; }
+    .latte-canvas, .latte-video, .latte-indicador { display: none; }
+    .hook.has-video .latte-video { display: block; }
+
+    /* Posicionada: así queda por encima del póster (que es absoluto) cuando el paso 1 va sobre él. */
+    .latte-pasos { position: relative; list-style: none; padding-top: var(--media-h); padding-bottom: var(--s-9); }
+    .paso {
+      display: grid;
+      gap: var(--s-6);
+      max-width: calc(34rem + 2 * var(--gutter));
+      margin-inline: auto;
+      padding-inline: var(--gutter);
     }
-    /* Velo de carbón: el texto se lee sobre el tercio inferior oscuro. */
-    .hook__stage::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background:
-        linear-gradient(to top, rgb(27 26 24 / 0.85) 0%, rgb(27 26 24 / 0.5) 34%, rgb(27 26 24 / 0) 64%),
-        linear-gradient(to right, rgb(27 26 24 / 0.6) 0%, rgb(27 26 24 / 0.25) 38%, rgb(27 26 24 / 0) 60%);
+    .paso[data-paso="1"] { padding-top: var(--s-5); }
+    .paso + .paso { margin-top: var(--s-9); }
+    .paso__texto > * + * { margin-top: var(--s-4); }
+    .paso__num {
+      display: flex;
+      align-items: center;
+      gap: var(--s-3);
+      font-size: var(--t-1);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--c-tinta-suave);
     }
-    .hook__body { padding-block: var(--s-8) var(--s-7); }
-    .hook__body h1 { max-width: 12ch; font-size: var(--t-7); line-height: 0.98; }
-    .hook__body h1 em { font-style: italic; color: var(--c-oro); }
-    .hook__body .lede { max-width: 36ch; margin-top: var(--s-5); color: rgb(244 229 211 / 0.86); }
-    .hook__body .acciones { margin-top: var(--s-6); }
-    .hook__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; --subrayado: var(--c-oro); }
+    .paso__num::after { content: ''; width: 2.5rem; height: 1px; background: currentColor; }
+    .paso h1 { max-width: 11ch; font-size: var(--t-7); line-height: 0.96; letter-spacing: -0.01em; }
+    .paso h1 em { font-style: italic; }
+    .paso h2 { max-width: 12ch; font-size: var(--t-6); line-height: 1; letter-spacing: -0.01em; }
+    .paso .lede { max-width: 34ch; }
+    .hook__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; }
     .hook__wa .icon { font-size: 1.25em; }
+
+    /* Cada paso con su fotograma vertical, a sangre (no con reduced motion: ahí solo va el póster). */
+    .paso__img { display: none; }
+    .paso__img img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 34%; }
+    .paso[data-paso="3"] .paso__img img { aspect-ratio: 3 / 2; object-position: 50% 47%; }
+
+    /* Precios en tres columnas: con la imagen encima, cada uno queda debajo de su vaso. */
+    .latte-precios {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      list-style: none;
+      padding-top: var(--s-4);
+      border-top: 1px solid var(--linea);
+      text-align: center;
+    }
+    .latte-precios li { display: grid; gap: var(--s-1); }
+    .latte-precios__talla { font-size: var(--t-1); font-weight: 500; color: var(--c-tinta-suave); }
+    .latte-precios .precio { font-size: var(--t-3); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .paso__img { display: block; margin-inline: calc(-1 * var(--gutter)); }
+      .paso__img + .latte-precios { margin-top: calc(-1 * var(--s-6)); padding-top: 0; border-top: 0; }
+      /* Entrada del paso 1 en CSS: empieza con el primer pintado (no espera a GSAP) y solo sube. */
+      .paso__entra { animation: fade-up var(--d-3) var(--ease) both; }
+      .paso__texto > .paso__entra:nth-child(2) { animation-delay: var(--stagger); }
+      .paso__texto > .paso__entra:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+      .paso > .acciones.paso__entra { animation-delay: calc(var(--stagger) * 3); }
+    }
+
+    /* Tablet en vertical: el póster más alto, para que el vaso entre entero. */
+    @media (min-width: 48rem) { .hook__stage { --media-h: min(88vw, 60svh); } }
+
+    /* Pantalla apaisada: el vaso al centro de una pantalla entera y el texto a su lado.
+       --col es el ancho libre entre el margen y el vaso (el vaso mide un 25 % del fotograma 16:9
+       dibujado con cover); los titulares se ajustan a ese ancho. */
+    @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+      .hook__stage {
+        --media-h: max(34rem, calc(100svh - var(--header-h)));
+        --col: calc(50vw - 0.125 * max(100vw, var(--media-h) * 1.7778) - var(--gutter) - var(--s-7));
+      }
+      .latte-poster img, .latte-video { object-position: 50% 50%; }
+      .latte-pasos {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 var(--s-8);
+        max-width: calc(80rem + 2 * var(--gutter));
+        margin-inline: auto;
+        padding: 0 var(--gutter) var(--s-9);
+      }
+      .paso { align-content: start; max-width: none; margin: 0; padding: 0; }
+      .paso + .paso { margin-top: 0; }
+      .paso[data-paso="1"] {
+        grid-column: 1 / -1;
+        align-content: center;
+        min-height: var(--media-h);
+        padding-block: var(--s-8);
+      }
+      .paso[data-paso="1"] > * { max-width: var(--col); }
+      .paso h1 { max-width: none; font-size: min(var(--t-7), var(--col) / 5.1); }
+      .paso h2 { font-size: min(var(--t-7), var(--col) / 5.4); }
+      /* Apaisada, las imágenes por paso son solo para pantallas táctiles (modo mobile): con ratón
+         manda la secuencia, y así el escritorio no las pide antes de que motion.js fije el modo. */
+      .paso__img { display: none; margin-inline: 0; }
+      @media (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) { .paso__img { display: block; } }
+      .paso__img img, .paso[data-paso="3"] .paso__img img { aspect-ratio: 16 / 9; object-position: 50% 50%; }
+      @media (prefers-reduced-motion: no-preference) {
+        .paso__img + .latte-precios { margin-top: calc(-1 * var(--s-6)); padding-inline: 12%; }
+      }
+
+      /* Modo full: el escenario se fija y los tres pasos ocupan el mismo sitio, uno a la vez. */
+      :root[data-motion="full"] .hook:not(.is-estatico) .hook__stage { height: var(--media-h); overflow: hidden; }
+      :root[data-motion="full"] .hook:not(.is-estatico) .hook__media { height: 100%; }
+      :root[data-motion="full"] .hook:not(.is-estatico) .latte-canvas { display: block; }
+      :root[data-motion="full"] .hook:not(.is-estatico) .latte-pasos { position: absolute; inset: 0; display: block; max-width: none; padding: 0; }
+      :root[data-motion="full"] .hook:not(.is-estatico) .paso {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--s-6);
+        padding-inline: var(--gutter);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(1.5rem);
+        transition: opacity 0.6s var(--ease), transform var(--d-3) var(--ease), visibility 0s linear 0.6s;
+      }
+      :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-activo] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+      :root[data-motion="full"] .hook:not(.is-estatico) .paso > * { width: var(--col); max-width: none; }
+      /* 01 a la izquierda, centrado; 02 a la derecha, abajo; 03 arriba a la izquierda, sobre los vasos. */
+      :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-paso="1"] { justify-content: center; min-height: 0; padding-block: 0; }
+      :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-paso="2"] { align-items: flex-end; justify-content: flex-end; padding-bottom: var(--s-9); }
+      :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-paso="3"] { padding-top: var(--s-7); }
+
+      /* Los precios, debajo de cada vaso del último fotograma (--marco-w/h: tamaño del fotograma dibujado). */
+      :root[data-motion="full"] .hook:not(.is-estatico) .latte-precios {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity var(--d-2) var(--ease);
+      }
+      :root[data-motion="full"] .hook[data-final] .latte-precios { opacity: 1; }
+      :root[data-motion="full"] .hook:not(.is-estatico) .latte-precios li {
+        position: absolute;
+        top: calc(50% + 0.35 * var(--marco-h, var(--media-h)));
+        left: calc(50% + (var(--x) - 0.5) * var(--marco-w, 100%));
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+      .latte-precios [data-talla="P"] { --x: 0.241; }
+      .latte-precios [data-talla="M"] { --x: 0.484; }
+      .latte-precios [data-talla="G"] { --x: 0.748; }
+
+      /* Indicador del paso: 01 02 03 con una línea que se llena con el scroll (--a1…--a3). */
+      :root[data-motion="full"] .hook:not(.is-estatico) .latte-indicador {
+        position: absolute;
+        left: var(--gutter);
+        bottom: var(--s-6);
+        display: flex;
+        gap: var(--s-4);
+        font-size: var(--t-1);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--c-tinta-suave);
+      }
+      .latte-indicador span { position: relative; padding-right: 3rem; transition: color var(--d-1) var(--ease); }
+      .latte-indicador span::before, .latte-indicador span::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 50%;
+        width: 2.25rem;
+        height: 1px;
+        background: var(--c-linea);
+      }
+      .latte-indicador span::after { background: var(--c-tinta); transform: scaleX(var(--a, 0)); transform-origin: left; }
+      .latte-indicador span:nth-child(1) { --a: var(--a1, 0); }
+      .latte-indicador span:nth-child(2) { --a: var(--a2, 0); }
+      .latte-indicador span:nth-child(3) { --a: var(--a3, 0); }
+      .hook:not([data-paso]) .latte-indicador span:nth-child(1),
+      .hook[data-paso="1"] .latte-indicador span:nth-child(1),
+      .hook[data-paso="2"] .latte-indicador span:nth-child(2),
+      .hook[data-paso="3"] .latte-indicador span:nth-child(3) { color: var(--c-tinta); }
+    }
 
     /* 2 · Introduce: la frase al centro y el local alrededor, con fotos que se solapan un poco */
     .intro__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
@@ -246,32 +395,87 @@
 
   <main id="main-content">
 
-    <!-- 1 · HOOK: la cámara entra al local mientras la sección está fijada -->
+    <!-- 1 · HOOK: la historia del Latte Frío. En pantallas anchas con ratón el vaso queda fijo y el
+         scroll lo transforma en 3 pasos (latte-sequence.js); en móvil y con reduced motion, los pasos se apilan. -->
     <section class="hook" data-section="hook" aria-labelledby="hook-title">
       <div class="hook__stage">
-      <div class="hook__media">
-        <picture class="hero-poster">
-          <source media="(max-width: 47.99rem)" srcset="assets/video/hero-movil-poster.webp" width="720" height="1280">
-          <img src="assets/img/hero-poster-1920.webp"
-               srcset="assets/img/hero-poster-1280.webp 1280w, assets/img/hero-poster-1920.webp 1920w"
-               sizes="100vw" width="1920" height="1080" fetchpriority="high" decoding="async"
-               alt="Interior de NY Workcafe: paredes negras, arcos con letreros de calles de Nueva York y plantas colgantes">
-        </picture>
-        <canvas class="hero-canvas" aria-hidden="true"></canvas>
-        <video class="hero-video" muted loop playsinline preload="none" aria-hidden="true"
-               poster="assets/video/hero-movil-poster.webp" data-src="assets/video/hero-movil.mp4"></video>
-      </div>
-
-      <div class="container hook__body" data-reveal-group>
-        <h1 id="hook-title" data-reveal>Café estilo <em>Nueva York</em> en el centro de Manizales</h1>
-        <p class="lede" data-reveal>Bebidas de café, brunch, panadería y mesas para trabajar. De lunes a sábado desde las 7:30 am.</p>
-        <div class="acciones" data-reveal>
-          <a class="btn btn--primary" href="#carta">Ver la carta <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
-          <a class="link-u hook__wa" href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener">
-            <svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Pedir por WhatsApp
-          </a>
+        <div class="hook__media">
+          <picture class="latte-poster">
+            <source media="(prefers-reduced-motion: reduce) and (max-width: 47.99rem), (prefers-reduced-motion: reduce) and (max-aspect-ratio: 999/1000)"
+                    srcset="assets/img/latte/k3-v-720.webp 720w, assets/img/latte/k3-v-1080.webp 1080w" sizes="100vw" width="1080" height="1920">
+            <source media="(prefers-reduced-motion: reduce)"
+                    srcset="assets/img/latte/k3-960.webp 960w, assets/img/latte/k3-1600.webp 1600w, assets/img/latte/k3-1920.webp 1920w" sizes="100vw" width="1920" height="1080">
+            <source media="(max-width: 47.99rem), (max-aspect-ratio: 999/1000)"
+                    srcset="assets/img/latte/k1-v-720.webp 720w, assets/img/latte/k1-v-1080.webp 1080w" sizes="100vw" width="1080" height="1920">
+            <img src="assets/img/latte/k1-1600.webp"
+                 srcset="assets/img/latte/k1-960.webp 960w, assets/img/latte/k1-1600.webp 1600w, assets/img/latte/k1-1920.webp 1920w"
+                 sizes="100vw" width="1920" height="1080" fetchpriority="high"
+                 alt="Vaso de NY Workcafe con hielo y café">
+          </picture>
+          <canvas class="latte-canvas" aria-hidden="true"></canvas>
+          <video class="latte-video" muted loop playsinline preload="none" aria-hidden="true"></video>
         </div>
-      </div>
+
+        <ol class="latte-pasos" role="list">
+          <li class="paso" data-paso="1" data-activo>
+            <div class="paso__texto">
+              <p class="paso__num paso__entra" aria-hidden="true">01</p>
+              <h1 id="hook-title" class="paso__entra">Café estilo <em>Nueva York</em> en el centro de Manizales</h1>
+              <p class="lede paso__entra">Bebidas de café, brunch, panadería y mesas para trabajar. De lunes a sábado desde las 7:30&nbsp;am.</p>
+            </div>
+            <div class="acciones paso__entra">
+              <a class="btn btn--primary" href="#carta">Ver la carta <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+              <a class="link-u hook__wa" href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Pedir por WhatsApp
+              </a>
+            </div>
+          </li>
+          <li class="paso" data-paso="2">
+            <div class="paso__texto">
+              <p class="paso__num" aria-hidden="true">02</p>
+              <h2>Café y leche, sin prisa.</h2>
+              <p class="lede">El Latte Frío se sirve con hielo, en el vaso de NY&nbsp;Workcafe.</p>
+            </div>
+            <picture class="paso__img">
+              <source media="(min-width: 48rem) and (min-aspect-ratio: 1/1)"
+                      srcset="assets/img/latte/k2-960.webp 960w, assets/img/latte/k2-1600.webp 1600w" sizes="50vw" width="1920" height="1080">
+              <img src="assets/img/latte/k2-v-720.webp"
+                   srcset="assets/img/latte/k2-v-720.webp 720w, assets/img/latte/k2-v-1080.webp 1080w"
+                   sizes="100vw" width="1080" height="1920" loading="lazy" decoding="async"
+                   alt="Café y leche en espiral sobre el vaso de NY Workcafe, con hielo y granos de café alrededor">
+            </picture>
+          </li>
+          <li class="paso" data-paso="3">
+            <div class="paso__texto">
+              <p class="paso__num" aria-hidden="true">03</p>
+              <h2>Latte Frío</h2>
+              <p class="lede">Suave y sedoso sobre hielo.</p>
+            </div>
+            <picture class="paso__img">
+              <source media="(min-width: 48rem) and (min-aspect-ratio: 1/1)"
+                      srcset="assets/img/latte/k4-960.webp 960w, assets/img/latte/k4-1600.webp 1600w" sizes="50vw" width="1920" height="1080">
+              <img src="assets/img/latte/k4-v-720.webp"
+                   srcset="assets/img/latte/k4-v-720.webp 720w, assets/img/latte/k4-v-1080.webp 1080w"
+                   sizes="100vw" width="1080" height="1920" loading="lazy" decoding="async"
+                   alt="Tres vasos de Latte Frío de NY Workcafe, de menor a mayor: P, M y G">
+            </picture>
+            <ul class="latte-precios" role="list" aria-label="Tamaños y precios">
+              <li data-talla="P"><span class="latte-precios__talla">P</span> <span class="precio">$7.500</span></li>
+              <li data-talla="M"><span class="latte-precios__talla">M</span> <span class="precio">$8.500</span></li>
+              <li data-talla="G"><span class="latte-precios__talla">G · 16&nbsp;oz</span> <span class="precio">$10.500</span></li>
+            </ul>
+            <div class="acciones">
+              <a class="btn btn--primary" href="#carta">Ver la carta <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+              <a class="link-u hook__wa" href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Pedir por WhatsApp
+              </a>
+            </div>
+          </li>
+        </ol>
+
+        <div class="latte-indicador" aria-hidden="true">
+          <span>01</span><span>02</span><span>03</span>
+        </div>
       </div>
     </section>
 
@@ -540,6 +744,8 @@
   <script src="assets/js/components.js"></script>
   <script>
     document.getElementById('header-placeholder').innerHTML = NYW.header();
+    // El hook es crema: el header empieza en su variante clara (latte-sequence.js la mantiene al hacer scroll).
+    document.getElementById('site-header').classList.add('is-claro');
     document.getElementById('footer-placeholder').innerHTML = NYW.footer();
     if (typeof NYWCart !== 'undefined') NYWCart.render();
     document.head.insertAdjacentHTML('beforeend', NYW.schemaScript());
@@ -547,11 +753,16 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
-  <script src="assets/js/hero-sequence.js"></script>
+  <script src="assets/js/latte-sequence.js"></script>
   <script>
-    // El hero arranca cuando motion.js ya activó su modo (en full, con GSAP cargado tras el load).
+    // La historia del latte arranca cuando motion.js ya activó su modo (en full, con GSAP cargado tras el load).
+    // Plan B: los cuatro fotogramas clave de Blender, fundidos entre sí.
     if (window.NYWMotion) NYWMotion.ready.then(function () {
-      if (window.NYWHero) NYWHero.init({ canvas: document.querySelector('.hero-canvas'), base: 'assets/img/hero-seq/f-', count: 48, pad: 3, ext: '.webp' });
+      if (window.NYWLatte) NYWLatte.init({
+        canvas: document.querySelector('.latte-canvas'),
+        segments: [{ base: 'assets/img/latte/k', count: 4, pad: 1, ext: '-1600.webp' }],
+        steps: document.querySelectorAll('.latte-pasos > li'),
+      });
     });
   </script>
 </body>

@@ -362,9 +362,26 @@ a:hover .arrow, button:hover .arrow, a:focus-visible .arrow, button:focus-visibl
   background: var(--c-carbon);
   color: var(--c-crema);
   border-bottom: 1px solid transparent;
-  transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease);
+  transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), color var(--d-2) var(--ease);
 }
 .site-header.is-scrolled { background: var(--c-carbon-2); border-bottom-color: var(--c-linea-oscura); }
+/* Variante clara: mientras el hook crema de la home está debajo (index.html y latte-sequence.js).
+   Mismo fondo que la sección, texto tinta (13:1), logo en su café original y foco en tinta. */
+.site-header.is-claro {
+  background: var(--c-latte);
+  color: var(--c-tinta);
+  border-bottom-color: transparent;
+  --foco: var(--c-tinta);
+  --texto-suave: var(--c-tinta-suave);
+  --linea: var(--c-linea);
+  --linea-fuerte: var(--c-tinta-suave);
+}
+.site-header.is-claro .site-logo img { filter: none; }
+.site-header.is-claro .nav__link { --subrayado: var(--c-tinta); }
+.site-header.is-claro .nav__link[aria-current="page"], .site-header.is-claro .nav__carta-btn.is-current { color: var(--c-tinta); }
+.site-header.is-claro .icon-btn:hover { background: rgb(31 27 24 / 0.06); }
+/* El panel de la carta sigue siendo oscuro. */
+.site-header.is-claro .nav__panel { color: var(--c-crema); --foco: var(--c-oro); }
 
 .site-header__inner {
   display: flex;
