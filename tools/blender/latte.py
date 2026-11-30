@@ -9,8 +9,10 @@ Uso (dentro de Blender, p. ej. con execute_blender_code o la consola de Python):
     ns["pose_k"](2)                   # deja la escena en el fotograma clave K2
     ns["renderizar"](2, False, ".../k2.png")
 
-O en segundo plano:  Blender -b latte.blend --python latte.py -- --render 1 2 3 4
-Unidades en metros. El vaso G (16 oz) mide 13,5 cm.
+O en segundo plano (un render por proceso; ver README):
+    Blender -b --python latte.py -- --construir --k N [--vertical | --solo-vertical]
+Flags: --construir, --guardar, --k N..., --vertical, --solo-vertical, --prueba PCT SPP CARPETA.
+Unidades en metros. El vaso G (16 oz) mide 13,2 cm.
 """
 import bpy, bmesh, math, os, random, sys, time
 from mathutils import Vector, Matrix, Euler

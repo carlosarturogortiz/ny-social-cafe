@@ -16,10 +16,16 @@ Probado con Blender 5.3 (Cycles en GPU Metal). El sticker sale de
 
 ## Volver a renderizar (recomendado: en segundo plano)
 
+Un render por proceso (varios seguidos en la misma sesión tumban Blender 5.3 con Metal):
+
 ```sh
 cd "Sitio web Ny Workcafe"
-/Applications/Blender.app/Contents/MacOS/Blender -b --python tools/blender/latte.py -- \
-  --construir --guardar --k 1 2 3 4 --vertical
+B=/Applications/Blender.app/Contents/MacOS/Blender
+for n in 1 2 3 4; do
+  $B -b --python tools/blender/latte.py -- --construir --k $n
+  $B -b --python tools/blender/latte.py -- --construir --k $n --solo-vertical
+done
+$B -b --python tools/blender/latte.py -- --construir --guardar   # guarda latte.blend (pose K1)
 ```
 
 - `--construir` borra la escena y la arma (idempotente). `--guardar` guarda
