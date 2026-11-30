@@ -48,9 +48,28 @@ function ratio(texto, fondo) {
   return (a + 0.05) / (b + 0.05);
 }
 
-test('texto sobre fondo cumple AA', () => {
-  expect(ratio('--c-tinta', '--c-lienzo'), 'tinta sobre lienzo').toBeGreaterThanOrEqual(4.5);
-  expect(ratio('--c-tinta-suave', '--c-lienzo'), 'tinta suave sobre lienzo').toBeGreaterThanOrEqual(4.5);
-  expect(ratio('--c-crema', '--c-carbon'), 'crema sobre carbón').toBeGreaterThanOrEqual(4.5);
-  expect(ratio('--c-oro', '--c-carbon'), 'oro sobre carbón').toBeGreaterThanOrEqual(3); // solo texto grande
-});
+// Los 12 pares de la tabla "Contrastes medidos" del brief de estilo
+// (docs/superpowers/specs/2026-11-28-brief-estilo.md): todos son texto de cualquier tamaño, así que
+// todos deben llegar a 4,5:1 (AA). La razón anotada en el brief también se comprueba (±0,02).
+const PARES = [
+  ['--c-tinta', '--c-lienzo', 15.36],
+  ['--c-tinta-suave', '--c-lienzo', 5.71],
+  ['--c-crema', '--c-carbon', 14.07],
+  ['--c-oro', '--c-carbon', 7.08],
+  ['--c-tinta', '--c-oro', 6.96],
+  ['--c-cafe', '--c-lienzo', 10.94],
+  ['--c-tinta', '--c-crema', 13.84],
+  ['--c-tinta-suave', '--c-crema', 5.14],
+  ['--c-crema', '--c-carbon-2', 12.53],
+  ['--c-oro', '--c-carbon-2', 6.30],
+  ['--c-crema', '--c-cafe', 9.85],
+  ['--c-oro', '--c-cafe', 4.96],
+];
+
+for (const [texto, fondo, brief] of PARES) {
+  test(`${texto} sobre ${fondo} cumple AA (4,5:1)`, () => {
+    const r = ratio(texto, fondo);
+    expect(r).toBeGreaterThanOrEqual(4.5);
+    expect(Math.abs(r - brief), `razón del brief: ${brief}`).toBeLessThan(0.02);
+  });
+}

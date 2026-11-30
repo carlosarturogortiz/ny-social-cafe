@@ -54,6 +54,16 @@ test('el fixture coincide con el sitio viejo', async ({ page }) => {
 
 test('mensajeWhatsApp devuelve el pedido decodificado', async ({ page }) => {
   await page.goto(`${VIEJO}/index.html`);
-  await page.evaluate(() => NYWCart.add('Americano (M)', 5500));
-  expect(await mensajeWhatsApp(page)).toContain('Americano (M)');
+  await page.evaluate(() => {
+    NYWCart.add('Americano (M)', 5500);
+    NYWCart.add('Americano (M)', 5500);
+    NYWCart.add('Prueba 100%', 1000); // un "%" no sobrevive a una doble decodificación
+  });
+  const msg = await mensajeWhatsApp(page);
+  const lineas = msg.split('\n');
+  expect(lineas[0]).toBe('Hola, quiero hacer el siguiente pedido en NY Workcafe:');
+  expect(lineas).toContainEqual(expect.stringMatching(/^• 2x Americano \(M\) — \$\s?5\.500 c\/u$/));
+  expect(lineas).toContainEqual(expect.stringMatching(/^• 1x Prueba 100% — \$\s?1\.000 c\/u$/));
+  expect(lineas).toContainEqual(expect.stringMatching(/^\*Total estimado: \$\s?12\.000\*$/));
+  expect(msg).not.toMatch(/%[0-9A-F]{2}/i);
 });

@@ -1,3 +1,4 @@
+// Orígenes de los dos servidores; playwright.config.js los importa de aquí (una sola definición).
 export const NUEVO = 'http://127.0.0.1:8080';
 export const VIEJO = 'http://127.0.0.1:8081';
 
@@ -37,7 +38,8 @@ export async function mensajeWhatsApp(page) {
     return capturada;
   });
   if (!url) throw new Error('checkout no llamó a window.open');
-  return decodeURIComponent(new URL(url).searchParams.get('text') ?? '');
+  // searchParams.get ya decodifica: un segundo decodeURIComponent rompería un "%" del texto.
+  return new URL(url).searchParams.get('text') ?? '';
 }
 
 // Expande cada control .add de la página en sus pares [nombre, precio] (uno por talla),

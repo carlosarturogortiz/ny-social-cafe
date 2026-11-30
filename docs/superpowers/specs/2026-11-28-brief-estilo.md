@@ -107,7 +107,7 @@ pared bajo un bombillo. `--c-tinta` es un pelo más café que el carbón: tinta 
   (Ritual) → carbón (Space) → café (Private) → carbón (Invite y footer). La página abre y cierra
   en la pared del local.
 
-**Contrastes medidos** (WCAG 2.x). `tests/contraste.spec.js` vigila los cuatro primeros.
+**Contrastes medidos** (WCAG 2.x). `tests/contraste.spec.js` vigila los doce pares (4,5:1 como mínimo en todos).
 
 | Texto / fondo | Razón | | Texto / fondo | Razón |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 /* NY Workcafe: tokens de diseño (color, tipo, espacio, radios, movimiento).
    Criterio de uso: docs/superpowers/specs/2026-11-28-brief-estilo.md
-   Los colores que mide tests/contraste.spec.js (tinta, tinta-suave, crema, carbon, oro, lienzo)
+   Los colores que mide tests/contraste.spec.js (tinta, tinta-suave, crema, carbon, carbon-2, oro, cafe, lienzo)
    van siempre en hex de 6 dígitos. */
 
 :root {

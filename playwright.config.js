@@ -1,7 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-
-export const NUEVO = 'http://127.0.0.1:8080';
-export const VIEJO = 'http://127.0.0.1:8081';
+import { NUEVO, VIEJO } from './tests/paginas.js';
 
 // webkit solo se incluye al pedirlo con --project webkit (o --project=webkit).
 // Los workers heredan el entorno pero no los argumentos, por eso se fija NYW_WEBKIT en el proceso principal.
@@ -24,8 +22,9 @@ export default defineConfig({
       ? [{ name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } }]
       : []),
   ],
+  // Fuera de CI se reutiliza un servidor ya abierto (p. ej. la vista previa de .claude/launch.json en :8080).
   webServer: [
-    { command: 'npx http-server ny-workcafe -p 8080 -c-1 -s', url: NUEVO, reuseExistingServer: false },
-    { command: 'npx http-server ny-workcafe-respaldo-2026-11-28 -p 8081 -c-1 -s', url: VIEJO, reuseExistingServer: false },
+    { command: 'npx http-server ny-workcafe -p 8080 -c-1 -s', url: NUEVO, reuseExistingServer: !process.env.CI },
+    { command: 'npx http-server ny-workcafe-respaldo-2026-11-28 -p 8081 -c-1 -s', url: VIEJO, reuseExistingServer: !process.env.CI },
   ],
 });
