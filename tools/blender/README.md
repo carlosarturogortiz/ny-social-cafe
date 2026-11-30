@@ -26,6 +26,9 @@ cd "Sitio web Ny Workcafe"
   `tools/media/crudo/latte/latte.blend` (carpeta ignorada por git).
 - `--k 1 2 3 4` renderiza `tools/media/crudo/latte/k1.png … k4.png` (1920×1080);
   `--vertical` añade `k1-v.png … k4-v.png` (1080×1920, cámara propia, no un recorte).
+- `--solo-vertical` renderiza solo la vertical. **Un render por proceso**: en Blender 5.3 +
+  Metal el tercer render seguido en la misma sesión tumbó Blender (`MetalDevice::const_copy_to`),
+  así que lo seguro es un `Blender -b ... --k N` por fotograma (y otro con `--solo-vertical`).
 - `--prueba PCT SPP CARPETA` para pruebas rápidas (p. ej. `--prueba 50 64 /tmp/latte`).
 
 ## Desde el Blender abierto (MCP / consola de Python)

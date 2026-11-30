@@ -980,7 +980,7 @@ def activar_gpu():
 
 
 if __name__ == "__main__" and "--" in sys.argv:
-    # Blender -b --python latte.py -- [--construir] [--guardar] [--k 1 2 3 4] [--vertical]
+    # Blender -b --python latte.py -- [--construir] [--guardar] [--k 1 2 3 4] [--vertical | --solo-vertical]
     #                                  [--prueba PCT SPP CARPETA]
     args = sys.argv[sys.argv.index("--") + 1:]
     activar_gpu()
@@ -1005,6 +1005,7 @@ if __name__ == "__main__" and "--" in sys.argv:
     if spp:
         sc.cycles.samples = spp
     for k in ks:
-        renderizar(k, False, os.path.join(destino, f"k{k}.png"))
-        if "--vertical" in args:
+        if "--solo-vertical" not in args:
+            renderizar(k, False, os.path.join(destino, f"k{k}.png"))
+        if "--vertical" in args or "--solo-vertical" in args:
             renderizar(k, True, os.path.join(destino, f"k{k}-v.png"))
