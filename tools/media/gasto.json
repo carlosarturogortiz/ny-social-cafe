@@ -1,5 +1,5 @@
 {
-  "total_usd": 5.76,
+  "total_usd": 6.21,
   "items": [
     {
       "nombre": "croissant",
@@ -371,6 +371,13 @@
       "lote": 8,
       "estimado_usd": 0.45,
       "archivo": "tools/media/crudo/lote-8/kling-3.0-same-clear-plastic-cup-with-the-same-rou-20261130-181834-42aebe.mp4"
+    },
+    {
+      "nombre": "latte-k3-k4",
+      "modelo": "kling-3.0",
+      "lote": 8,
+      "estimado_usd": 0.45,
+      "archivo": "tools/media/crudo/lote-8/kling-3.0-same-clear-plastic-cup-with-the-same-rou-20261130-182847-99b446.mp4"
     }
   ]
 }
