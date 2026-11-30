@@ -51,167 +51,165 @@
             <button class="filtro" type="button" data-filter-btn="cafes">Cafés fríos</button>
             <button class="filtro" type="button" data-filter-btn="especiales">Especialidades frías</button>
           </div>
-          <p class="meta">P: pequeño · M: mediano · G: grande</p>
+          <ul class="meta leyenda" role="list" aria-label="Tamaños"><li>P: pequeño</li><li>M: mediano</li><li>G: grande</li></ul>
           <p class="meta">Combo PM: una bebida fría de 16 oz con Mini Hotdog x4 por $15.500 (no aplica Matcha ni Chai).</p>
         </div>
 
         <div class="carta__lista">
-        <section class="menu-group" id="cafes" data-category="cafes" aria-labelledby="cafes-title">
-          <div class="menu-group__head">
-            <h2 id="cafes-title">Cafés fríos</h2>
-            <p class="meta">Pequeño, mediano o grande</p>
-          </div>
-          <ul class="menu-list" role="list">
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Shaken Espresso</h3>
-              <p class="menu-row__desc">Espresso agitado sobre hielo</p>
+          <section class="menu-group" id="cafes" data-category="cafes" aria-labelledby="cafes-title">
+            <div class="menu-group__head">
+              <h2 id="cafes-title">Cafés fríos</h2>
             </div>
-            <div class="add" data-product="Shaken Espresso" data-price="6000">
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+            <ul class="menu-list" role="list">
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Shaken Espresso</h3>
+                  <p class="menu-row__desc">Espresso agitado sobre hielo</p>
+                </div>
+                <div class="add" data-product="Shaken Espresso" data-price="6000">
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Café con Leche Frío</h3>
+                  <p class="menu-row__desc">Clásico colombiano versión helada</p>
+                </div>
+                <div class="add" data-product="Café con Leche Frío" data-sizes='{"P":6500,"M":7500,"G":9500}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.500</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Cappuccino Frío</h3>
+                  <p class="menu-row__desc">Cremoso y fresco</p>
+                </div>
+                <div class="add" data-product="Cappuccino Frío" data-sizes='{"P":8500,"M":9500,"G":12500}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.500</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Mocaccino Frío</h3>
+                  <p class="menu-row__desc">Café con chocolate helado</p>
+                </div>
+                <div class="add" data-product="Mocaccino Frío" data-sizes='{"P":10000,"M":11000,"G":13000}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$10.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Latte Frío</h3>
+                  <p class="menu-row__desc">Suave y sedoso sobre hielo</p>
+                </div>
+                <div class="add" data-product="Latte Frío" data-sizes='{"P":7500,"M":8500,"G":10500}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Americano / Tinto Frío</h3>
+                  <p class="menu-row__desc">Café negro sobre hielo</p>
+                </div>
+                <div class="add" data-product="Americano Frío" data-sizes='{"P":5000,"M":6000,"G":8000}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$5.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Macchiato Frío</h3>
+                  <p class="menu-row__desc">Intenso, manchado con espuma fría</p>
+                </div>
+                <div class="add" data-product="Macchiato Frío" data-sizes='{"P":8500,"M":9500,"G":11500}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.500</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Frappé de Café</h3>
+                  <p class="menu-row__desc">Blended cremoso con café espresso</p>
+                </div>
+                <div class="add" data-product="Frappé de Café" data-sizes='{"P":10000,"M":11000,"G":13000}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$10.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+            </ul>
+          </section>
+          <section class="menu-group" id="especiales" data-category="especiales" aria-labelledby="especiales-title">
+            <div class="menu-group__head">
+              <h2 id="especiales-title">Especialidades frías</h2>
             </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Café con Leche Frío</h3>
-              <p class="menu-row__desc">Clásico colombiano versión helada</p>
-            </div>
-            <div class="add" data-product="Café con Leche Frío" data-sizes='{"P":6500,"M":7500,"G":9500}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$6.500</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Cappuccino Frío</h3>
-              <p class="menu-row__desc">Cremoso y fresco</p>
-            </div>
-            <div class="add" data-product="Cappuccino Frío" data-sizes='{"P":8500,"M":9500,"G":12500}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.500</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Mocaccino Frío</h3>
-              <p class="menu-row__desc">Café con chocolate helado</p>
-            </div>
-            <div class="add" data-product="Mocaccino Frío" data-sizes='{"P":10000,"M":11000,"G":13000}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$10.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Latte Frío</h3>
-              <p class="menu-row__desc">Suave y sedoso sobre hielo</p>
-            </div>
-            <div class="add" data-product="Latte Frío" data-sizes='{"P":7500,"M":8500,"G":10500}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Americano / Tinto Frío</h3>
-              <p class="menu-row__desc">Café negro sobre hielo</p>
-            </div>
-            <div class="add" data-product="Americano Frío" data-sizes='{"P":5000,"M":6000,"G":8000}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$5.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Macchiato Frío</h3>
-              <p class="menu-row__desc">Intenso, manchado con espuma fría</p>
-            </div>
-            <div class="add" data-product="Macchiato Frío" data-sizes='{"P":8500,"M":9500,"G":11500}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.500</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Frappé de Café</h3>
-              <p class="menu-row__desc">Blended cremoso con café espresso</p>
-            </div>
-            <div class="add" data-product="Frappé de Café" data-sizes='{"P":10000,"M":11000,"G":13000}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$10.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          </ul>
-        </section>
-        <section class="menu-group" id="especiales" data-category="especiales" aria-labelledby="especiales-title">
-          <div class="menu-group__head">
-            <h2 id="especiales-title">Especialidades frías</h2>
-            <p class="meta">Pequeño, mediano o grande</p>
-          </div>
-          <ul class="menu-list" role="list">
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Té Matcha Frío</h3>
-              <p class="menu-row__desc">Matcha ceremonial japonés sobre hielo</p>
-            </div>
-            <div class="add" data-product="Té Matcha Frío" data-sizes='{"P":11000,"M":12000,"G":14000}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$11.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Té Matcha Latte Frío</h3>
-              <p class="menu-row__desc">Matcha con leche vaporizada fría</p>
-            </div>
-            <div class="add" data-product="Té Matcha Latte Frío" data-sizes='{"P":12000,"M":13000,"G":15000}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$12.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Milo Frío</h3>
-              <p class="menu-row__desc">El clásico maltado en versión helada</p>
-            </div>
-            <div class="add" data-product="Milo Frío" data-sizes='{"P":7500,"M":8500,"G":10500}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Milo con Espuma Fría</h3>
-              <p class="menu-row__desc">Milo frío con espuma cremosa</p>
-            </div>
-            <div class="add" data-product="Milo con Espuma Fría" data-sizes='{"P":8500,"M":9500,"G":11500}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.500</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Té Chai Latte Frío</h3>
-              <p class="menu-row__desc">Especias orientales con leche fría</p>
-            </div>
-            <div class="add" data-product="Té Chai Latte Frío" data-sizes='{"P":12000,"M":13000,"G":15000}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$12.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          <li class="menu-row">
-            <div>
-              <h3 class="menu-row__name">Té Chai Frío</h3>
-              <p class="menu-row__desc">Chai puro sobre hielo, sin leche</p>
-            </div>
-            <div class="add" data-product="Té Chai Frío" data-sizes='{"P":11000,"M":12000,"G":14000}'>
-              <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$11.000</span>
-              <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-            </div>
-          </li>
-          </ul>
-        </section>
+            <ul class="menu-list" role="list">
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Té Matcha Frío</h3>
+                  <p class="menu-row__desc">Matcha ceremonial japonés sobre hielo</p>
+                </div>
+                <div class="add" data-product="Té Matcha Frío" data-sizes='{"P":11000,"M":12000,"G":14000}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$11.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Té Matcha Latte Frío</h3>
+                  <p class="menu-row__desc">Matcha con leche vaporizada fría</p>
+                </div>
+                <div class="add" data-product="Té Matcha Latte Frío" data-sizes='{"P":12000,"M":13000,"G":15000}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$12.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Milo Frío</h3>
+                  <p class="menu-row__desc">El clásico maltado en versión helada</p>
+                </div>
+                <div class="add" data-product="Milo Frío" data-sizes='{"P":7500,"M":8500,"G":10500}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Milo con Espuma Fría</h3>
+                  <p class="menu-row__desc">Milo frío con espuma cremosa</p>
+                </div>
+                <div class="add" data-product="Milo con Espuma Fría" data-sizes='{"P":8500,"M":9500,"G":11500}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$8.500</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Té Chai Latte Frío</h3>
+                  <p class="menu-row__desc">Especias orientales con leche fría</p>
+                </div>
+                <div class="add" data-product="Té Chai Latte Frío" data-sizes='{"P":12000,"M":13000,"G":15000}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$12.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+              <li class="menu-row">
+                <div>
+                  <h3 class="menu-row__name">Té Chai Frío</h3>
+                  <p class="menu-row__desc">Chai puro sobre hielo, sin leche</p>
+                </div>
+                <div class="add" data-product="Té Chai Frío" data-sizes='{"P":11000,"M":12000,"G":14000}'>
+                  <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$11.000</span>
+                  <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
+                </div>
+              </li>
+            </ul>
+          </section>
         </div>
       </div>
     </section>

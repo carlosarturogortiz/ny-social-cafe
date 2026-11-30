@@ -259,6 +259,64 @@ test('una fila con datos rotos se salta y las demás funcionan', async ({ page }
   await expect(buena.locator('[data-price-out]')).toHaveAttribute('aria-live', 'polite');
   await buena.getByRole('button', { name: /^Agregar Prueba \(G\)/ }).click();
   expect(await page.evaluate(() => NYWCart.getItems().map((i) => [i.name, i.price]))).toEqual([['Prueba (G)', 3000]]);
+
+  // Todas las listas de la página (las de antes y la nueva) reservan el selector más largo: 3 tallas.
+  const tallas = () => page.$$eval('.menu-list', (ls) => [...new Set(ls.map((l) => l.style.getPropertyValue('--tallas')))]);
+  expect(await tallas()).toEqual(['3']);
+  // Otra llamada sobre el mismo nodo no vuelve a avisar de las filas rotas, y una sobre un nodo
+  // con un solo precio no rebaja el ancho reservado.
+  await page.waitForTimeout(100);
+  const antes = avisos.length;
+  await page.evaluate(() => {
+    NYWCarta.initAddControls(document.getElementById('prueba-rota'));
+    const r = document.createElement('div');
+    r.innerHTML = '<ul class="menu-list"><li><div class="add" data-product="Uno" data-price="1000"><button class="btn-add" type="button">Agregar</button></div></li></ul>';
+    document.querySelector('main').appendChild(r);
+    NYWCarta.initAddControls(r);
+  });
+  await page.waitForTimeout(100);
+  expect(avisos.length).toBe(antes);
+  expect(await tallas()).toEqual(['3']);
+});
+
+for (const archivo of CARTAS) test(`${archivo}: los filtros siguen el orden de la lista`, async ({ page }) => {
+  await page.goto(`/${archivo}`);
+  const chips = await page.$$eval('[data-filter-btn]', (bs) => bs.map((b) => b.dataset.filterBtn).filter((f) => f !== 'all'));
+  test.skip(chips.length === 0, 'carta sin filtros');
+  const lista = await page.$$eval('.carta__lista [data-category]', (gs) => [...new Set(gs.map((g) => g.dataset.category.split(/\s+/)[0]))]);
+  expect(chips).toEqual(lista);
+});
+
+test('Brunch Completo aparece también con el filtro de combos, sin repetir su fila', async ({ page }) => {
+  await page.goto('/brunch.html');
+  await page.locator('[data-filter-group]').getByRole('button', { name: 'Combos del día' }).click();
+  const visibles = page.locator('.carta__lista .menu-row:visible .menu-row__name');
+  await expect(visibles).toContainText(['Brunch Completo', 'Combo AM', 'Combo PM']);
+  await page.locator('[data-filter-group]').getByRole('button', { name: 'A la carta' }).click();
+  await expect(page.locator('.carta__lista .menu-row:visible .menu-row__name', { hasText: 'Brunch Completo' })).toHaveCount(0);
+  await expect(page.locator('.add[data-product="Brunch Completo"]')).toHaveCount(1);
+});
+
+test('la leyenda de tallas no parte ninguna talla en dos líneas', async ({ page }) => {
+  for (const archivo of CARTAS) {
+    await page.goto(`/${archivo}`);
+    for (const li of await page.locator('.leyenda li').all()) {
+      expect(await li.evaluate((e) => e.getClientRects().length), `${archivo}: ${await li.innerText()}`).toBe(1);
+      const alto = await li.evaluate((e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+      expect(alto, `${archivo}: ${await li.innerText()}`).toBeLessThan(1.5);
+    }
+    expect(await page.locator('.carta__aside').innerText(), archivo).not.toMatch(/·\s*$/m);
+  }
+});
+
+test('hero tipográfico en dos columnas en pantallas anchas', async ({ page }, info) => {
+  test.skip(info.project.name === 'movil', 'en móvil el texto va en una columna');
+  for (const archivo of ['jugos-naturales.html', 'sodas-saborizadas.html']) {
+    await page.goto(`/${archivo}`);
+    const h1 = await page.locator('.cat-hero h1').boundingBox();
+    const lede = await page.locator('.cat-hero .lede').boundingBox();
+    expect(lede.x, archivo).toBeGreaterThan(h1.x + h1.width);
+  }
 });
 
 test('hechos de las cartas: tamaños de las sodas y nada de "por unidad" que el sitio viejo no dijera', async ({ page, request }) => {

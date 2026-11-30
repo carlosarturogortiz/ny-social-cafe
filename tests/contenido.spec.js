@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { PAGINAS, VIEJO } from './paginas.js';
+import { readdirSync } from 'node:fs';
+import { PAGINAS, ARTICULOS, VIEJO } from './paginas.js';
 
 // Brunch privados, Nosotros y Blog: mismo contenido real que el sitio viejo, en el sistema nuevo.
 
@@ -212,5 +213,52 @@ test('el grupo flotante no tapa lo último que se lee ni lo que recibe el foco',
       return fuera;
     });
     expect(tapados, p).toEqual([]);
+  }
+});
+
+test('Nosotros: sin tres bandas oscuras seguidas al final (el CTA final es claro)', async ({ page }) => {
+  await page.goto('/nosotros.html');
+  const fondos = await page.evaluate(() => {
+    const oscuro = (el) => {
+      const [r, g, b] = getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b < 100;
+    };
+    return [...document.querySelectorAll('main > section'), document.querySelector('.site-footer')].map(oscuro);
+  });
+  for (let i = 2; i < fondos.length; i++) expect(fondos.slice(i - 2, i + 1), `bandas ${i - 2}–${i}`).not.toEqual([true, true, true]);
+  await expect(page.locator('main > section').last()).toHaveClass(/cta-final--claro/);
+});
+
+test('Brunch privados no repite la foto del hero de Brunch ni una foto dentro de la página', async ({ page }) => {
+  const fotos = async (archivo) => {
+    await page.goto(`/${archivo}`);
+    return page.$$eval('main img', (is) => is.map((i) => i.getAttribute('src').replace(/-\d+\.webp$/, '')));
+  };
+  const heroDe = async (archivo) => { await page.goto(`/${archivo}`); return page.locator('.cat-hero img').getAttribute('src'); };
+  const base = (u) => u.replace(/-\d+\.webp$/, '');
+  expect(base(await heroDe('brunch-privados.html'))).not.toBe(base(await heroDe('brunch.html')));
+  const bp = await fotos('brunch-privados.html');
+  expect(bp.length).toBe(new Set(bp).size);
+  await expect(page.locator('.paquete__horas')).toHaveCount(0);
+  await expect(page.locator('.paquete__desc')).toHaveCount(3);
+});
+
+test('cada srcset lista todas las variantes que existen y ningún sizes es redundante', async ({ page }) => {
+  const v2 = readdirSync(new URL('../ny-workcafe/assets/img/v2/', import.meta.url));
+  for (const p of [...PAGINAS, ...ARTICULOS.map((a) => a.archivo)]) {
+    await page.goto(`/${p}`);
+    const imgs = await page.$$eval('img[srcset]', (is) => is.map((i) => ({ srcset: i.getAttribute('srcset'), sizes: i.getAttribute('sizes') ?? '' })));
+    for (const { srcset, sizes } of imgs) {
+      const m = srcset.match(/assets\/img\/v2\/(.+?)-\d+\.webp/);
+      if (!m) continue;
+      const nombre = decodeURIComponent(m[1]);
+      const existen = v2.filter((f) => f.startsWith(`${nombre}-`) && /^\d+\.webp$/.test(f.slice(nombre.length + 1)))
+        .map((f) => Number(f.slice(nombre.length + 1, -5))).sort((a, b) => a - b);
+      const listados = [...srcset.matchAll(/ (\d+)w/g)].map((x) => Number(x[1]));
+      expect(listados, `${p}: ${nombre}`).toEqual(existen);
+      const partes = sizes.split(',').map((x) => x.trim());
+      const ultimo = partes.at(-1);
+      expect(partes.slice(0, -1).some((x) => x.endsWith(` ${ultimo}`)), `${p}: sizes="${sizes}"`).toBe(false);
+    }
   }
 });
