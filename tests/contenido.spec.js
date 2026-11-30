@@ -236,7 +236,14 @@ test('Brunch privados no repite la foto del hero de Brunch ni una foto dentro de
   };
   const heroDe = async (archivo) => { await page.goto(`/${archivo}`); return page.locator('.cat-hero img').getAttribute('src'); };
   const base = (u) => u.replace(/-\d+\.webp$/, '');
-  expect(base(await heroDe('brunch-privados.html'))).not.toBe(base(await heroDe('brunch.html')));
+  const heroBp = base(await heroDe('brunch-privados.html'));
+  expect(heroBp).not.toBe(base(await heroDe('brunch.html')));
+  expect(heroBp).not.toBe(base(await heroDe('nosotros.html')));
+  // El collage del local tampoco repite el de Nosotros (mismas fotos en el mismo orden).
+  const collage = async (archivo) => { await page.goto(`/${archivo}`); return page.$$eval('.galeria img', (is) => is.map((i) => i.getAttribute('src').replace(/-\d+\.webp$/, ''))); };
+  const [cBp, cNos] = [await collage('brunch-privados.html'), await collage('nosotros.html')];
+  expect(cBp[0]).not.toBe(cNos[0]);
+  expect(cBp.filter((f) => cNos.includes(f)).length, `${cBp} / ${cNos}`).toBeLessThanOrEqual(1);
   const bp = await fotos('brunch-privados.html');
   expect(bp.length).toBe(new Set(bp).size);
   await expect(page.locator('.paquete__horas')).toHaveCount(0);

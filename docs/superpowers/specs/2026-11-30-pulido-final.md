@@ -58,7 +58,9 @@ No se cambió ningún dato, precio, nombre de producto, número o mensaje de Wha
 
 **19. Nosotros.** El CTA final usa `.cta-final--claro` (crema, variables del contexto claro): la secuencia es crema → carbón (El local) → crema (Información) → pie. El collage cierra en una línea: la foto vertical baja hasta la base de la tercera (`align-self: end`), sin hueco debajo. Prueba: nunca tres bandas oscuras seguidas al final.
 
-**20. Brunch privados.** Hero con `hero-bg` (el salón vacío, foto publicada con solo corrección de color), distinto del hero de Brunch. Como `hero-bg` ya estaba en el collage, allí se usa `cafe1` (para no repetir una foto en la página). `.paquete__horas` pasa a `.paquete__desc`. `sizes` redundante corregido. Prueba: el hero no es la foto de Brunch, ninguna foto se repite en la página, no queda `.paquete__horas`.
+**20. Brunch privados.** Hero con `cafe4` (el grupo reunido en el salón, foto publicada con solo corrección de color; encaja con "eventos"), distinto del hero de Brunch (`brunch-hero`) y del de Nosotros (`hero-bg`). Por eso la foto en arco de "Lo que hay en el espacio" pasa a `cafe6` (también solo corrección de color). El collage "Nuestro espacio" ya no repite el de Nosotros "El local" (`cafe1`, `cafe4`, `cafe2`): va en espejo (`.galeria--espejo`: la foto ancha a la derecha, la vertical a la izquierda) y lleva `hero-bg` primero (el salón vacío y listo para un evento; es el interior re-fotografiado con IA en el lote 3, nano-banana-pro, sin personas, permitido por el spec), `cafe5` (bebida fría con el logo, sin personas; es un producto del lote 2 de `lotes.json`, nano-banana-2, y ya se publica en la home) y `cafe1` (solo corrección de color: `cafe1`, `cafe4` y `cafe6` están en `PROHIBIDAS` y nunca pasaron por un modelo). Ninguna foto se repite en la página. `.paquete__horas` pasa a `.paquete__desc`. `sizes` redundante corregido. Prueba: el hero no es la foto de Brunch ni la de Nosotros, el collage no empieza por la misma foto que el de Nosotros y comparte con él como mucho una, ninguna foto se repite en la página, no queda `.paquete__horas`.
+
+Corrección del registro (2026-11-30, tras la revisión): una primera versión de este punto ponía `hero-bg` como hero y lo describía como "foto publicada con solo corrección de color". Era falso: `hero-bg` es el interior vacío re-fotografiado con IA (lote 3, nano-banana-pro, sin personas). Además coincidía con el hero de Nosotros y el collage repetía el de Nosotros; se cambió como se describe arriba.
 
 **21.** Desbordamiento a 390 y 820, contraste AA y pruebas de hechos: verdes (ver abajo).
 
@@ -80,6 +82,8 @@ python3 -m unittest tools/media/test_realzar.py
 En la primera pasada de webkit fallaron 3 pruebas nuevas: Safari no enfoca un botón al hacer clic, así que el foco no volvía al botón del carrito al cerrar el cajón y Escape (escuchado solo dentro del menú) no cerraba el menú Carta fijado. Se corrigió el sitio (`openDrawer(origen)` y Escape en el documento), no las pruebas.
 
 Motivos de las omitidas por proyecto: tabla en `2026-11-28-verificacion.md`.
+
+Tras la revisión (I1, I2 y menores): la prueba del grupo flotante a media página falla si no hay ningún control desde la mitad de la página hacia abajo (antes lo saltaba en silencio) y el comentario de la prueba del sprite nombra `#cart-fab`. Nueva pasada: `npx playwright test` 474 pasan, 36 omitidas, 0 fallos; `--project webkit` 159 pasan, 11 omitidas, 0 fallos. Capturas nuevas de brunch-privados y nosotros (1440 y 390) en la misma carpeta.
 
 ## Pendiente
 

@@ -95,7 +95,7 @@ test('sin Material Symbols y cada <use> apunta a un símbolo de la página', asy
       expect(u.href, p).toMatch(/^#[\w-]+$/);
       expect(u, `${p}: ${u.href}`).toEqual({ href: u.href, n: 1, simbolo: true });
     }
-    // El icono se pinta: el <svg> del carrito del header tiene caja y su <use> también.
+    // El icono se pinta: el <use> del botón flotante del carrito (#cart-fab) tiene caja.
     const caja = await page.locator('#cart-fab svg.icon use').evaluate((u) => { const b = u.getBBox(); return b.width * b.height; });
     expect(caja, `${p}: icono pintado`).toBeGreaterThan(0);
   }
@@ -415,17 +415,17 @@ test('con el teclado a media página, el grupo flotante no tapa el control enfoc
   test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
   for (const p of PAGINAS) {
     await page.goto(`/${p}`);
-    // A media página, sin scrollIntoView: se enfoca el primer control visible y se avanza con Tab;
+    // A media página, sin scrollIntoView: se enfoca (sin desplazar) el primer control desde ahí hacia abajo y se avanza con Tab;
     // el navegador desplaza la página por su cuenta (con scroll-padding-bottom).
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' }));
     await page.waitForTimeout(100);
     const empezo = await page.evaluate(() => {
       const el = [...document.querySelectorAll('main a[href], main button, main input, main select, main textarea')]
-        .find((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight / 2; });
+        .find((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0; });
       el?.focus({ preventScroll: true });
       return !!el;
     });
-    if (!empezo) continue;
+    expect(empezo, `${p}: ningún control desde la mitad de la página hacia abajo`).toBe(true);
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab');
       const r = await page.evaluate(() => {
