@@ -13,7 +13,7 @@ async function sinErrores(page, fn) {
 }
 
 test('escritorio y tablet con ratón: modo full con Lenis', async ({ page }, info) => {
-  test.skip(info.project.name === 'movil');
+  test.skip(info.project.name === 'movil', 'a 390 px el modo es mobile: sin Lenis ni parallax');
   await page.goto('/index.html');
   // El proyecto tablet no emula pantalla táctil: puntero fino, así que va en full.
   expect(await page.evaluate((q) => matchMedia(q).matches, TACTIL)).toBe(false);
@@ -25,7 +25,7 @@ test('escritorio y tablet con ratón: modo full con Lenis', async ({ page }, inf
 });
 
 test('móvil: sin Lenis ni parallax', async ({ page }, info) => {
-  test.skip(info.project.name !== 'movil');
+  test.skip(info.project.name !== 'movil', 'el modo mobile se da por debajo de 768 px; los demás proyectos van en full');
   await page.goto('/index.html');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'mobile');
   await expect(page.locator('html')).not.toHaveClass(/lenis/);
@@ -39,7 +39,7 @@ test('móvil: sin Lenis ni parallax', async ({ page }, info) => {
 });
 
 test('escritorio: el parallax mueve la imagen', async ({ page }, info) => {
-  test.skip(info.project.name === 'movil');
+  test.skip(info.project.name === 'movil', 'a 390 px el modo es mobile: sin Lenis ni parallax');
   await page.goto('/index.html');
   await listo(page);
   expect(await page.locator('[data-parallax]').count()).toBeGreaterThanOrEqual(1);
@@ -98,7 +98,7 @@ test('si GSAP no carga, todo se ve', async ({ page }) => {
 });
 
 test('el carrito detiene Lenis mientras está abierto', async ({ page }, info) => {
-  test.skip(info.project.name === 'movil');
+  test.skip(info.project.name === 'movil', 'a 390 px el modo es mobile: sin Lenis ni parallax');
   await page.goto('/index.html');
   await listo(page);
   await page.evaluate(() => NYWCart.openDrawer());
@@ -120,7 +120,7 @@ test('ninguna página conserva .reveal y todas cargan motion.js sin errores', as
 });
 
 test('móvil: sin smooth scroll nativo', async ({ page }, info) => {
-  test.skip(info.project.name !== 'movil');
+  test.skip(info.project.name !== 'movil', 'el modo mobile se da por debajo de 768 px; los demás proyectos van en full');
   await page.goto('/index.html');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
 });
@@ -128,7 +128,7 @@ test('móvil: sin smooth scroll nativo', async ({ page }, info) => {
 test.describe('tablet táctil', () => {
   test.use({ hasTouch: true });
   test('pantalla táctil sin hover: modo mobile (vídeo, sin Lenis ni fotogramas)', async ({ page }, info) => {
-    test.skip(info.project.name !== 'tablet', 'tablet de 820 px con pantalla táctil');
+    test.skip(info.project.name !== 'tablet', 'la tablet táctil se emula sobre el proyecto tablet (820 px)');
     const pedidos = [];
     page.on('request', (r) => pedidos.push(r.url()));
     await page.goto('/index.html');

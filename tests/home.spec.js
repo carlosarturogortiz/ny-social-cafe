@@ -16,7 +16,7 @@ test('sin contadores ni cifras sin respaldo', async ({ page }) => {
 });
 
 test('el hero avanza con el scroll', async ({ page }, info) => {
-  test.skip(info.project.name !== 'escritorio', 'el scrub es de escritorio');
+  test.skip(info.project.name === 'movil', 'a 390 px no hay scrub: el hero es un vídeo en bucle');
   await page.goto('/index.html');
   const canvas = page.locator('[data-section="hook"] canvas');
   await expect(canvas).toHaveAttribute('data-frame', '1', { timeout: 10000 });
@@ -99,7 +99,7 @@ test('"centro de Manizales" solo en el titular del hero', async ({ page }) => {
 });
 
 test('pasado el hero, sus enlaces (ya invisibles) no reciben foco', async ({ page, browserName }, info) => {
-  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'el fundido del texto es del scrub de escritorio');
+  test.skip(info.project.name === 'movil', 'el fundido del texto es del scrub (modo full); a 390 px no hay scrub');
   await page.goto('/index.html');
   await page.evaluate(() => NYWMotion.ready);
   await expect(page.locator('[data-section="hook"] canvas')).toHaveAttribute('data-frame', /\d+/, { timeout: 10000 });
