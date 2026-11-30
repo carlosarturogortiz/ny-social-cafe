@@ -176,8 +176,21 @@
       :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-paso="1"] { justify-content: center; min-height: 0; padding-block: 0; }
       :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-paso="2"] { align-items: flex-end; justify-content: flex-end; padding-bottom: var(--s-9); }
       :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-paso="3"] { padding-top: var(--s-7); }
+      /* Los CTA del cierre, en una sola línea, llegan con los tres vasos (data-final): para entonces la
+         cámara ya se alejó lo justo para que no pisen ningún vaso ni pitillo (latte-sequence.js). */
+      :root[data-motion="full"] .hook:not(.is-estatico) .paso[data-paso="3"] > .acciones {
+        flex-wrap: nowrap;
+        width: auto;
+        white-space: nowrap;
+        transition: opacity var(--d-2) var(--ease), visibility 0s linear 0s;
+      }
+      :root[data-motion="full"] .hook:not([data-final]) .paso[data-paso="3"] > .acciones {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity var(--d-1) var(--ease), visibility 0s linear var(--d-1);
+      }
 
-      /* Los precios, debajo de cada vaso del último fotograma (--marco-w/h: tamaño del fotograma dibujado). */
+      /* Los precios, debajo de cada vaso del último fotograma (--marco-x/y/w/h: el fotograma dibujado). */
       :root[data-motion="full"] .hook:not(.is-estatico) .latte-precios {
         position: absolute;
         inset: 0;
@@ -193,8 +206,8 @@
       :root[data-motion="full"] .hook[data-final] .latte-precios { opacity: 1; }
       :root[data-motion="full"] .hook:not(.is-estatico) .latte-precios li {
         position: absolute;
-        top: calc(50% + 0.35 * var(--marco-h, var(--media-h)));
-        left: calc(50% + (var(--x) - 0.5) * var(--marco-w, 100%));
+        top: calc(var(--marco-y, 0px) + 0.81 * var(--marco-h, 100%));
+        left: calc(var(--marco-x, 0px) + var(--x) * var(--marco-w, 100%));
         transform: translateX(-50%);
         white-space: nowrap;
       }

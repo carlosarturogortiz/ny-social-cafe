@@ -116,6 +116,7 @@
     let drawnMix = -1;
     let paso = 0;
     let vivo = true;
+    const fondo = getComputedStyle(hook.querySelector('.hook__stage') || hook).backgroundColor;
 
     // Recorrido: cada paso empieza en su fotograma clave nítido y, cerca de su final, funde al
     // siguiente (la imagen cambia justo antes que el texto). El paso 3 llega al último fotograma al
@@ -130,6 +131,37 @@
     // Fundido entre dos fotogramas: nítido la mayor parte del tramo y suave (smoothstep) al cambiar.
     const fundido = (t) => { const x = Math.min(1, Math.max(0, (t - 0.5) / 0.42)); return x * x * (3 - 2 * x); };
 
+    // Cajas de los vasos y pitillos en el último fotograma (K4), en fracciones del fotograma 16:9:
+    // [izquierda, arriba, derecha, abajo]. Con ellas se calcula cuánto se aleja la cámara al final
+    // para que ni el texto ni los CTA del paso 3 pisen el producto, y dónde van los precios.
+    const VASOS = [
+      [0.164, 0.41, 0.318, 0.79], [0.31, 0.235, 0.345, 0.45], // P y su pitillo
+      [0.397, 0.358, 0.57, 0.79], [0.556, 0.16, 0.595, 0.37], // M
+      [0.648, 0.31, 0.848, 0.79], [0.82, 0.08, 0.868, 0.31], // G
+    ];
+    const PRECIOS_V = 0.81; // los precios empiezan justo debajo de los vasos
+    const HOLGURA = 24;
+    let caja = { cw: 0, ch: 0, W: 0, H: 0, z: 1, yPrecios: 0 };
+    let marcoPuesto = '';
+
+    // Encuadre del fotograma (px CSS) para un avance q (0–1) del último fundido: con q = 0, cover
+    // centrado; con q = 1, reducido a z y colocado para que los precios queden sobre el indicador.
+    function encuadre(q) {
+      const { cw, ch, W, H, z, yPrecios } = caja;
+      const k = 1 + (z - 1) * q;
+      const w = W * k, h = H * k;
+      const yc = (ch - H) / 2;
+      const yf = yPrecios - PRECIOS_V * h;
+      return { x: (cw - w) / 2, y: yc + (yf - yc) * q, w, h };
+    }
+
+    function chocan(r, m) {
+      return VASOS.some(([l, t, rr, b]) => {
+        const v = { l: m.x + l * m.w, t: m.y + t * m.h, r: m.x + rr * m.w, b: m.y + b * m.h };
+        return v.l < r.r && v.r > r.l && v.t < r.b && v.b > r.t;
+      });
+    }
+
     function size() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const cw = canvas.clientWidth, ch = canvas.clientHeight;
@@ -138,24 +170,75 @@
       if (w && h && (canvas.width !== w || canvas.height !== h)) {
         canvas.width = w;
         canvas.height = h;
-        drawn = -1;
       }
-      // Tamaño del fotograma dibujado (cover, 16:9 o el de la imagen cargada), en px CSS: con él los
-      // precios se colocan debajo de cada vaso, sea cual sea la proporción de la pantalla.
+      drawn = -1;
       const ref = frames.find(Boolean);
       const ar = ref ? ref.naturalWidth / ref.naturalHeight : 16 / 9;
       const s = Math.max(cw / ar, ch);
-      hook.style.setProperty('--marco-w', (s * ar).toFixed(1) + 'px');
-      hook.style.setProperty('--marco-h', s.toFixed(1) + 'px');
+      caja = { cw, ch, W: s * ar, H: s, z: 1, yPrecios: ch };
+      // Medidas del paso 3 relativas al escenario (el li ocupa todo el escenario; su transform no cuenta).
+      const li = steps[2];
+      const base = li && li.getBoundingClientRect();
+      const rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top }; };
+      if (li) {
+        const precio = li.querySelector('.latte-precios li');
+        const alto = precio ? precio.offsetHeight : 56;
+        const ind = indicador && indicador.offsetHeight ? rel(indicador).t : ch;
+        caja.yPrecios = ind - HOLGURA / 2 - alto;
+        const partes = [li.querySelector('.paso__texto'), li.querySelector('.acciones')].filter(Boolean).map(rel);
+        if (partes.length) {
+          const t = {
+            l: Math.min(...partes.map((x) => x.l)) - HOLGURA, t: Math.min(...partes.map((x) => x.t)) - HOLGURA,
+            r: Math.max(...partes.map((x) => x.r)) + HOLGURA, b: Math.max(...partes.map((x) => x.b)) + HOLGURA,
+          };
+          // El mayor z (hasta 1) con el que los vasos no tocan el texto; como mucho se aleja al 60 %.
+          for (let z = 1; z >= 0.6; z -= 0.01) {
+            caja.z = z;
+            if (!chocan(t, encuadre(1))) break;
+          }
+        }
+      }
     }
 
-    // Ajuste cover, centrado.
-    function paint(img, alpha) {
-      const cw = canvas.width, ch = canvas.height;
-      const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-      const w = img.naturalWidth * s, h = img.naturalHeight * s;
+    function marco(m) {
+      const v = [m.x, m.y, m.w, m.h].map((n) => n.toFixed(1) + 'px').join(' ');
+      if (v === marcoPuesto) return;
+      marcoPuesto = v;
+      hook.style.setProperty('--marco-x', m.x.toFixed(1) + 'px');
+      hook.style.setProperty('--marco-y', m.y.toFixed(1) + 'px');
+      hook.style.setProperty('--marco-w', m.w.toFixed(1) + 'px');
+      hook.style.setProperty('--marco-h', m.h.toFixed(1) + 'px');
+    }
+
+    // Dibuja el fotograma en el encuadre m (px CSS), escalado a los px del lienzo. Si el encuadre no
+    // cubre el lienzo (la cámara alejada), estira el borde del propio fotograma hasta los lados: el
+    // fondo de los renders no es plano (tiene un degradado suave) y así no se ve el rectángulo.
+    function paint(img, alpha, m) {
+      const k = canvas.width / (caja.cw || 1);
+      const x = m.x * k, y = m.y * k, w = m.w * k, h = m.h * k;
+      const W = canvas.width, H = canvas.height;
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const e = 2; // muestra a 2 px del borde (evita el filo de la compresión)
       ctx.globalAlpha = alpha;
-      ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+      if (x > 0) {
+        ctx.drawImage(img, e, 0, 1, ih, 0, y, x + 1, h);
+        ctx.drawImage(img, iw - e - 1, 0, 1, ih, x + w - 1, y, W - x - w + 1, h);
+      }
+      if (y > 0) {
+        ctx.drawImage(img, 0, e, iw, 1, x, 0, w, y + 1);
+        if (x > 0) {
+          ctx.drawImage(img, e, e, 1, 1, 0, 0, x + 1, y + 1);
+          ctx.drawImage(img, iw - e - 1, e, 1, 1, x + w - 1, 0, W - x - w + 1, y + 1);
+        }
+      }
+      if (y + h < H) {
+        ctx.drawImage(img, 0, ih - e - 1, iw, 1, x, y + h - 1, w, H - y - h + 1);
+        if (x > 0) {
+          ctx.drawImage(img, e, ih - e - 1, 1, 1, 0, y + h - 1, x + 1, H - y - h + 1);
+          ctx.drawImage(img, iw - e - 1, ih - e - 1, 1, 1, x + w - 1, y + h - 1, W - x - w + 1, H - y - h + 1);
+        }
+      }
+      ctx.drawImage(img, x, y, w, h);
     }
 
     // El fotograma cargado más cercano por debajo de i.
@@ -173,9 +256,17 @@
       // En pasos de 2,5 % para no redibujar de más.
       const mix = next > 0 ? Math.round(fundido(t) * 40) / 40 : 0;
       if (a === drawn && mix === drawnMix) return;
-      paint(frames[a], 1);
-      if (mix > 0) paint(frames[next], mix);
+      // La cámara se aleja durante el último fundido (K3 → K4) y se queda así.
+      const q = a >= count - 1 ? 1 : a === count - 2 ? mix : 0;
+      const m = encuadre(q);
+      // Fuera del fotograma (al alejarse) se ve el mismo crema de la sección.
       ctx.globalAlpha = 1;
+      ctx.fillStyle = fondo;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      paint(frames[a], 1, m);
+      if (mix > 0) paint(frames[next], mix, m);
+      ctx.globalAlpha = 1;
+      marco(m);
       drawn = a;
       drawnMix = mix;
       canvas.dataset.frame = String((mix >= 0.5 ? next : a) + 1);
@@ -264,6 +355,9 @@
       requestAnimationFrame(() => { resizePendiente = false; size(); render(); });
     };
     window.addEventListener('resize', onResize);
+
+    // Con las fuentes ya cargadas cambia el ancho del texto: se vuelve a medir.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (vivo) { size(); render(); } });
 
     load(0, 'high').then((ok) => {
       if (!ok || !vivo) return;

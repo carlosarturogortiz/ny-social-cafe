@@ -237,3 +237,53 @@ test('header claro con contraste AA sobre la sección y oscuro al salir', async 
   await ir(page, 0);
   await expect(header).toHaveClass(/is-claro/, { timeout: 5000 });
 });
+
+// Paso 3 en pantallas apaisadas de 1024 a 1440: ni el texto, ni los CTA, ni los precios pisan un vaso
+// o un pitillo del último fotograma, y los precios quedan por encima del indicador 01·02·03.
+// Cajas medidas a mano sobre k4-1600.webp (fracciones del fotograma 16:9: izquierda, arriba, derecha, abajo).
+const VASOS_K4 = {
+  'vaso P': [0.164, 0.41, 0.318, 0.79], 'pitillo P': [0.31, 0.235, 0.345, 0.45],
+  'vaso M': [0.397, 0.358, 0.57, 0.79], 'pitillo M': [0.556, 0.16, 0.595, 0.37],
+  'vaso G': [0.648, 0.31, 0.848, 0.79], 'pitillo G': [0.82, 0.08, 0.868, 0.31],
+};
+for (const [ancho, alto] of [[1024, 768], [1180, 820], [1280, 800], [1440, 900]]) {
+  test(`paso 3 a ${ancho}×${alto}: CTA y precios no pisan los vasos ni el indicador`, async ({ page }, info) => {
+    test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'solo la secuencia con ratón');
+    await page.setViewportSize({ width: ancho, height: alto });
+    await secuenciaLista(page, info);
+    await ir(page, await finDelPin(page));
+    await expect(page.locator('.hook')).toHaveAttribute('data-final', '', { timeout: 5000 });
+    await expect(page.locator('.latte-canvas')).toHaveAttribute('data-frame', '4');
+    await expect(page.locator('li[data-paso="3"] > .acciones')).toBeVisible();
+    await page.waitForTimeout(1200); // fin de las transiciones del texto y del pin
+    const r = await page.evaluate((vasos) => {
+      const hook = document.querySelector('.hook');
+      const st = document.querySelector('.hook__stage').getBoundingClientRect();
+      const v = (n) => parseFloat(hook.style.getPropertyValue(n));
+      const m = { x: st.left + v('--marco-x'), y: st.top + v('--marco-y'), w: v('--marco-w'), h: v('--marco-h') };
+      const caja = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      const corta = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+      const cajasVasos = Object.entries(vasos).map(([n, [l, t, rr, b]]) => [n, { l: m.x + l * m.w, t: m.y + t * m.h, r: m.x + rr * m.w, b: m.y + b * m.h }]);
+      const li = document.querySelector('li[data-paso="3"]');
+      const textos = [['texto', li.querySelector('.paso__texto')], ['CTA', li.querySelector('.acciones')],
+        ...[...li.querySelectorAll('.latte-precios li')].map((e) => ['precio ' + e.dataset.talla, e])];
+      const choques = [];
+      for (const [nt, e] of textos) for (const [nv, c] of cajasVasos) if (corta(caja(e), c)) choques.push(`${nt} × ${nv}`);
+      const ind = caja(document.querySelector('.latte-indicador'));
+      for (const e of li.querySelectorAll('.latte-precios li')) if (corta(caja(e), ind)) choques.push(`precio ${e.dataset.talla} × indicador`);
+      const precios = [...li.querySelectorAll('.latte-precios li')].map(caja);
+      return {
+        marco: m.w > 0 && m.h > 0,
+        choques,
+        ctaUnaLinea: li.querySelector('.acciones').getBoundingClientRect().height < 64,
+        preciosSobreIndicador: Math.max(...precios.map((p) => p.b)) <= ind.t,
+        dentro: precios.every((p) => p.l >= st.left && p.r <= st.right && p.b <= st.bottom),
+      };
+    }, VASOS_K4);
+    expect(r.marco).toBe(true);
+    expect(r.choques).toEqual([]);
+    expect(r.ctaUnaLinea).toBe(true);
+    expect(r.preciosSobreIndicador).toBe(true);
+    expect(r.dentro).toBe(true);
+  });
+}
