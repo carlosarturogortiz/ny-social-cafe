@@ -15,6 +15,9 @@ Fecha: 2026-11-29. Rama `rediseno-inmersivo`.
 | Tras el pulido final (2026-11-30): `npx playwright test` | 474 pasan, 36 omitidas, 0 fallos |
 | Tras el pulido final: `npx playwright test --project webkit` | 159 pasan, 11 omitidas, 0 fallos |
 | Tras el pulido final: `python3 -m unittest tools/media/test_realzar.py` | 27 pasan |
+| Historia del latte, verificación final (2026-11-30): `npx playwright test` | 499 pasan, 68 omitidas, 0 fallos |
+| Historia del latte, verificación final: `npx playwright test --project webkit` | 176 pasan, 13 omitidas, 0 fallos |
+| Historia del latte, verificación final: `python3 -m unittest tools/media/test_realzar.py` | 29 pasan |
 
 Pruebas omitidas (2026-11-30), por motivo y proyecto. Cada omisión es una prueba que no aplica a ese tamaño o modo, no un fallo escondido:
 
@@ -51,6 +54,18 @@ Excepciones aceptadas (con motivo):
 - El movimiento autoplay del hero móvil (vídeo en bucle) se detiene con `prefers-reduced-motion` (solo póster) y está en la tabla de excepciones del spec.
 - Títulos en mayúscula inicial de frase (español), no Title Case: es la norma del idioma.
 - Mensajes de error de formulario: el formulario usa validación nativa del navegador; no se añadió validación propia.
+
+### 2a. Revisión de la historia del latte (2026-11-30): `index.html`, `latte-sequence.js`, `styles.css`
+
+Corregido:
+- El vídeo en bucle del hook en móvil (15 s) no se podía parar (WCAG 2.2.2; también `design-taste-frontend`: "loop over 5 s with no pause button"): botón `.latte-pausa` (Pausar / Reproducir la animación, iconos Lucide `pause`/`play` añadidos al sprite); el scroll no deshace la pausa.
+- `theme-color` de la home `#f7f2ec` → `#ecdfcc` (`--c-latte`, el fondo de arriba de la home).
+- CTA del paso 3 invisibles e inalcanzables con teclado hasta `data-final`: ahora son tabulables desde el inicio del paso 3 y el foco lleva la historia a su final.
+- Contraste del h1 y del texto del paso 2 con granos, hielo y chorro detrás (mínimo 1:1 en algunos píxeles): velo crema difuminado en el lienzo detrás de la columna de texto; AA en todo el recorrido (test por píxeles).
+
+Sin hallazgos: `transition: all`, `outline: none` sin sustituto, imágenes sin `width`/`height`/`alt`, `aria-hidden` en lienzo, vídeo e iconos, sin lecturas de layout por fotograma (`getBoundingClientRect` solo al medir en `size()`), `prefers-reduced-motion` (sin vídeo ni secuencia), `tabular-nums` en precios e indicador.
+
+Excepciones (con motivo): scroll fijado con Lenis y vídeo en bucle (tabla de excepciones del spec); títulos en mayúscula de frase (español); precios escritos en el HTML (`$7.500`), no con `Intl.NumberFormat` (son contenido fijo, comparado con la carta en los tests); sin `translate="no"` en la marca (convención de todo el sitio, fuera del alcance).
 
 ## 2b. design-taste-frontend (copy, fotos, tarjetas, secciones)
 
@@ -101,6 +116,15 @@ Medición: `lcp.mjs` (Playwright + CDP, latencia 150 ms, 1,44 Mbit/s, CPU 4×, c
 
 En escritorio el CLS de 0,11 ya estaba con el plan B (mismo perfil, misma sesión): viene del pin del hook, no de la secuencia.
 
+Verificación final (2026-11-30, mismo perfil, `cls.mjs` = `lcp.mjs` con las fuentes de cada desplazamiento). Las fuentes del 0,11 no eran el pin (llega tras el `load` y lo que mueve queda fuera de pantalla) sino el primer pintado: el header se inyecta al final del body (el hook bajaba 73 px) y `data-motion` lo ponía `motion.js`, también al final (el hook cambiaba de la maqueta apilada a la fijada). Arreglo: el modo se fija con un script en línea en el `<head>` (misma regla que `motion.js`) y el sitio del header queda reservado (`#header-placeholder:empty`). Test: con `icons.js` frenado, el escenario y el h1 están en el mismo sitio en el primer pintado y tras la secuencia.
+
+| Perfil (gzip) | LCP (mediana de 3) | CLS (máx. de 3) | Elemento LCP |
+|---|---|---|---|
+| Móvil 390×844, DPR 3 | 1,14 s (antes 1,16 s) | 0,003 (antes 0,003) | póster `k1-v-1080.webp` |
+| Escritorio 1440×900 | 3,03 s (antes 2,99 s) | 0,019 (antes 0,11) | póster `k1-1600.webp` |
+
+El resto del CLS de escritorio (≤ 0,019) es el cambio de fuente del texto del paso 1.
+
 ## 3c. Desviaciones del spec aceptadas
 
 - Formulario de brunch privados: etiquetas normales encima de cada campo, sin floating labels.
@@ -117,6 +141,8 @@ En escritorio el CLS de 0,11 ya estaba con el plan B (mismo perfil, misma sesió
 ## 5. Capturas para el dueño
 
 `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/final/`: home y bebidas calientes a 1440 y 390 (página completa con movimiento reducido), más capturas del hero con movimiento y tras hacer scroll.
+
+Historia del latte (2026-11-30): `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte-entrega/`: `1440-scroll.webm` (scroll completo, 19 s), `1440-paso1/2/3.png`, `390-hook.png`, `390-hook-tres-vasos.png`, `390-video.webm`, `1440-reduced.png`, `390-reduced.png`.
 
 ## 6. Para el dueño (no se tocó)
 
