@@ -13,7 +13,8 @@
    - Orden de carga: el fotograma 1, el último (la placa) y el resto del segmento 1; tras load, los demás.
    - Memoria: los fotogramas se descargan una vez y se guardan comprimidos (Blob, ~22 kB cada uno); solo
      se decodifican (ImageBitmap, ~5,8 MB cada uno a 1600 × 900) los que están a ±VENTANA de la posición
-     actual, y los que se alejan se cierran. NYWLatte.estado() da { decodificados, ventana, total, descargados }.
+     actual, y los que se alejan se cierran. NYWLatte.estado() da { decodificados, ventana, total, descargados, enVuelo, picoVuelo }; como mucho
+     EN_VUELO (6) decodificaciones a la vez.
    - mobile: sin pin ni lienzo; si el vídeo tiene data-src, lo reproduce en bucle (muted, inline) con
      data-poster como póster; si no, queda el póster y los pasos apilados con su imagen.
    - reduced, o full con la pantalla en vertical: no hace nada (póster y pasos apilados, solo CSS).
@@ -137,11 +138,13 @@
       : [0, 1, 2].map((k) => [(k * (count - 1)) / 3, ((k + 1) * (count - 1)) / 3]);
     const blobs = new Array(count).fill(null); // fotogramas descargados (comprimidos)
     const bitmaps = new Map(); // índice → imagen decodificada (solo la ventana)
-    const pendientes = new Set();
+    const pendientes = new Set(); // decodificaciones en curso (como mucho EN_VUELO)
+    let picoVuelo = 0;
     const pedidos = new Set(); // fotogramas ya pedidos a la red
     let placa = null; // el último fotograma, en pequeño: de él salen los bordes al alejar la cámara
     const VENTANA = 8; // se decodifican los fotogramas a ±VENTANA del actual
     const HOLGURA_V = 3; // y se cierran los que pasan de ±(VENTANA + HOLGURA_V)
+    const EN_VUELO = 6; // como mucho, tantas decodificaciones a la vez (un scroll rápido no las dispara todas)
     const ctx = canvas.getContext('2d');
     const state = { p: 0 };
     const indicador = hook.querySelector('.latte-indicador');
@@ -152,7 +155,7 @@
     let vivo = true;
     const fondo = getComputedStyle(hook.querySelector('.hook__stage') || hook).backgroundColor;
     canvas.dataset.total = String(count);
-    estado = () => ({ decodificados: bitmaps.size, ventana: 2 * (VENTANA + HOLGURA_V) + 1, total: count, descargados: blobs.filter(Boolean).length });
+    estado = () => ({ decodificados: bitmaps.size, ventana: 2 * (VENTANA + HOLGURA_V) + 1, total: count, descargados: blobs.filter(Boolean).length, enVuelo: pendientes.size, picoVuelo });
 
     // Recorrido: el paso k recorre su segmento de principio a fin (la imagen y el texto cambian juntos en
     // el fotograma clave que comparten dos segmentos). El paso 3 llega a su último fotograma (los tres
@@ -160,6 +163,9 @@
     const LLEGADA = 0.7;
     const ALEJA = 0.55; // avance del segmento 3 en el que la cámara ya terminó de alejarse
     const FINAL = 0.9; // avance del segmento 3 desde el que se ven los precios (los vasos ya en su sitio)
+    // Avance del segmento 3 desde el que entra el texto del paso 3: antes, los vasos que llegan por la
+    // izquierda (y sus pitillos) cruzan la columna del texto (medido a 1024–1440: hasta ~0,40).
+    const TEXTO3 = 0.45;
     const frameDe = (p) => {
       const t = Math.min(1, Math.max(0, p));
       const k = Math.min(2, Math.floor(t * 3));
@@ -222,6 +228,7 @@
       const ar = ref ? ancho(ref) / alto(ref) : 16 / 9;
       const s = Math.max(cw / ar, ch);
       caja = { cw, ch, W: s * ar, H: s, z: 1, yPrecios: ch };
+      velos = [0, 1].map((k) => cajaVelo(steps[k]));
       // Medidas del paso 3 relativas al escenario (el li ocupa todo el escenario; su transform no cuenta).
       const li = steps[2];
       const base = li && li.getBoundingClientRect();
@@ -243,6 +250,89 @@
             if (!chocan(t, encuadre(1))) break;
           }
         }
+      }
+    }
+
+    // Velo de los pasos 1 y 2: un crema muy suave solo detrás de la columna de texto (sin caja visible:
+    // es la sombra difuminada de un rectángulo), para que los granos, el hielo y el chorro que pasan por
+    // detrás no bajen el contraste del texto. Se pinta una vez por tamaño en un lienzo aparte.
+    let velos = [null, null];
+    const DIFUSO = 40; // px CSS de difuminado (y de margen alrededor del texto)
+    function cajaVelo(li) {
+      if (!li) return null;
+      // Relativo al li (que ocupa todo el escenario, como el lienzo): así no cuenta el desplazamiento
+      // de su transición de entrada.
+      const cr = li.getBoundingClientRect();
+      const rs = [li.querySelector('.paso__texto'), li.querySelector(':scope > .acciones')].filter(Boolean).flatMap((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return [...r.getClientRects()].filter((q) => q.width > 1);
+      });
+      if (!rs.length) return null;
+      const l = Math.min(...rs.map((q) => q.left)) - cr.left, t = Math.min(...rs.map((q) => q.top)) - cr.top;
+      const r = Math.max(...rs.map((q) => q.right)) - cr.left, b = Math.max(...rs.map((q) => q.bottom)) - cr.top;
+      const k = canvas.width / (caja.cw || 1);
+      const pad = DIFUSO * k;
+      const lienzo = document.createElement('canvas');
+      lienzo.width = canvas.width;
+      lienzo.height = canvas.height;
+      const c = lienzo.getContext('2d');
+      // El rectángulo se dibuja fuera del lienzo y solo cae dentro su sombra (shadowBlur funciona en
+      // todos los navegadores; ctx.filter no).
+      const lejos = lienzo.width + 4 * pad;
+      c.shadowColor = fondo;
+      c.shadowBlur = pad;
+      c.shadowOffsetX = lejos;
+      c.fillStyle = fondo;
+      c.fillRect(l * k - pad - lejos, t * k - pad, (r - l) * k + 2 * pad, (b - t) * k + 2 * pad);
+      return lienzo;
+    }
+    const VELO = 0.9; // opacidad del velo en el centro
+
+    // Bordes del fotograma al alejarse la cámara: en vez de un corte recto (un vaso que entra por la
+    // izquierda quedaría cortado en seco), el fotograma se funde con la placa en una franja de hasta
+    // PLUMA px (nunca más ancha que el hueco, para que al empezar a alejarse no aparezca de golpe).
+    const PLUMA = 96;
+    const tiras = {};
+    function tira(lado, w, h) {
+      const t = tiras[lado] || (tiras[lado] = document.createElement('canvas'));
+      if (t.width !== w || t.height !== h) { t.width = w; t.height = h; }
+      return t;
+    }
+    function pluma(x, y, w, h, kk) {
+      if (!placa) return;
+      const W = canvas.width, H = canvas.height;
+      const iw = ancho(placa), ih = alto(placa);
+      const lados = [
+        ['izq', x, Math.min(PLUMA * kk, 1.5 * x, w / 4)],
+        ['der', W - x - w, Math.min(PLUMA * kk, 1.5 * (W - x - w), w / 4)],
+        ['arr', y, Math.min(PLUMA * kk, 1.5 * y, h / 4)],
+        ['aba', H - y - h, Math.min(PLUMA * kk, 1.5 * (H - y - h), h / 4)],
+      ];
+      for (const [lado, hueco, F0] of lados) {
+        const F = Math.round(F0);
+        if (hueco <= 0 || F < 2) continue;
+        const vert = lado === 'izq' || lado === 'der';
+        const tw = vert ? F : Math.max(1, Math.round(w)), th = vert ? Math.max(1, Math.round(h)) : F;
+        const t = tira(lado, tw, th);
+        const c = t.getContext('2d');
+        c.globalCompositeOperation = 'source-over';
+        c.clearRect(0, 0, tw, th);
+        // La columna (o fila) del borde de la placa, estirada a lo ancho de la franja.
+        if (lado === 'izq') c.drawImage(placa, 0, 0, 1, ih, 0, 0, tw, th);
+        if (lado === 'der') c.drawImage(placa, iw - 1, 0, 1, ih, 0, 0, tw, th);
+        if (lado === 'arr') c.drawImage(placa, 0, 0, iw, 1, 0, 0, tw, th);
+        if (lado === 'aba') c.drawImage(placa, 0, ih - 1, iw, 1, 0, 0, tw, th);
+        const g = vert ? c.createLinearGradient(0, 0, tw, 0) : c.createLinearGradient(0, 0, 0, th);
+        const fuera = lado === 'izq' || lado === 'arr' ? 0 : 1; // el extremo pegado al borde del fotograma
+        g.addColorStop(fuera, 'rgba(0,0,0,1)');
+        g.addColorStop(1 - fuera, 'rgba(0,0,0,0)');
+        c.globalCompositeOperation = 'destination-in';
+        c.fillStyle = g;
+        c.fillRect(0, 0, tw, th);
+        const dx = lado === 'izq' ? x : lado === 'der' ? x + w - tw : x;
+        const dy = lado === 'arr' ? y : lado === 'aba' ? y + h - th : y;
+        ctx.drawImage(t, dx, dy);
       }
     }
 
@@ -268,7 +358,9 @@
       const fuente = img;
       img = placa || img;
       const iw = ancho(img), ih = alto(img);
-      const e = 2; // muestra a 2 px del borde (evita el filo de la compresión)
+      // Muestra a 2 px del borde del fotograma (evita el filo de la compresión); la placa es diminuta y
+      // ya promediada: su borde no tiene ruido (sin franjas al estirarlo).
+      const e = placa ? 0 : 2;
       ctx.globalAlpha = alpha;
       if (x > 0) {
         ctx.drawImage(img, e, 0, 1, ih, 0, y, x + 1, h);
@@ -313,7 +405,9 @@
       // (completa al ALEJA del tramo): los vasos que entran por la izquierda ya llegan más abajo y más
       // pequeños, lejos del título del paso 3.
       const q = Math.round(suave(Math.min(1, avance3(f) / ALEJA)) * 200) / 200;
-      const clave = a + '|' + b + '|' + mix + '|' + q + '|' + canvas.width + 'x' + canvas.height;
+      // Velo de cada paso: entero mientras su texto está a la vista y fuera en el 2 % de scroll siguiente.
+      const v = [1, 2].map((n) => Math.round(Math.min(1, Math.max(0, Math.min(n / 3 + 0.02 - state.p, state.p - (n - 1) / 3 + 0.02) / 0.02)) * 20) / 20);
+      const clave = a + '|' + b + '|' + mix + '|' + q + '|' + v + '|' + canvas.width + 'x' + canvas.height;
       if (clave === dibujado) return;
       const m = encuadre(q);
       // Fuera del fotograma (al alejarse) se ve el mismo crema de la sección.
@@ -322,6 +416,12 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       paint(bitmaps.get(a), 1, m);
       if (b > 0) paint(bitmaps.get(b), mix, m);
+      ctx.globalAlpha = 1;
+      const kk = canvas.width / (caja.cw || 1);
+      pluma(m.x * kk, m.y * kk, m.w * kk, m.h * kk, kk);
+      v.forEach((x, i) => {
+        if (x > 0 && velos[i]) { ctx.globalAlpha = x * VELO; ctx.drawImage(velos[i], 0, 0); }
+      });
       ctx.globalAlpha = 1;
       marco(m);
       dibujado = clave;
@@ -332,13 +432,16 @@
 
     function decodificar(i) {
       if (i < 0 || i >= count || !blobs[i] || bitmaps.has(i) || pendientes.has(i)) return;
+      if (pendientes.size >= EN_VUELO) return; // al terminar una, ventana() pide la siguiente más cercana
       pendientes.add(i);
+      picoVuelo = Math.max(picoVuelo, pendientes.size);
+      const fin = () => { pendientes.delete(i); if (vivo) ventana(true); };
       decodeBlob(blobs[i]).then((img) => {
-        pendientes.delete(i);
-        if (!vivo || Math.abs(i - f) > VENTANA + HOLGURA_V) { cerrar(img); return; }
+        if (!vivo || Math.abs(i - f) > VENTANA + HOLGURA_V) { cerrar(img); fin(); return; }
         bitmaps.set(i, img);
         if (Math.abs(i - f) < 2 || bitmaps.size === 1) render();
-      }, () => pendientes.delete(i));
+        fin();
+      }, fin);
     }
 
     // Decodifica la ventana alrededor de f (primero lo más cercano) y cierra lo que quedó lejos.
@@ -377,6 +480,8 @@
       activar(pasoDe(state.p));
       // Los precios aparecen al final del segmento 3, cuando los tres vasos ya están en su sitio.
       hook.toggleAttribute('data-final', avance3(f) >= FINAL);
+      // El texto del paso 3 entra cuando los vasos ya cruzaron su columna.
+      hook.toggleAttribute('data-texto3', avance3(f) >= TEXTO3);
       if (indicador) {
         for (let i = 0; i < 3; i++) {
           const v = Math.min(1, Math.max(0, state.p * 3 - i));
@@ -399,7 +504,7 @@
           blobs[i] = blob;
           if (i === count - 1 && !placa) {
             const chica = window.createImageBitmap
-              ? createImageBitmap(blob, { resizeWidth: 320, resizeHeight: 180, resizeQuality: 'medium' }).catch(() => decodeBlob(blob))
+              ? createImageBitmap(blob, { resizeWidth: 64, resizeHeight: 36, resizeQuality: 'high' }).catch(() => decodeBlob(blob))
               : decodeBlob(blob);
             chica.then((img) => { if (vivo) { placa = img; dibujado = ''; render(); } else cerrar(img); }, () => {});
           }
@@ -446,6 +551,19 @@
     activar(1);
     size();
 
+    // Con teclado: los CTA del paso 3 son tabulables desde que empieza el paso (sin data-final están
+    // transparentes y sin puntero, no ocultos). Al recibir el foco, la historia avanza hasta su final
+    // (los tres vasos y los precios) y los CTA aparecen.
+    const st = tween.scrollTrigger;
+    const alFoco = (e) => {
+      if (!vivo || !steps[2] || !steps[2].contains(e.target) || hook.hasAttribute('data-final')) return;
+      const y = st.end - 2;
+      const lenis = window.NYWMotion && window.NYWMotion.lenis;
+      if (lenis) lenis.scrollTo(y, { duration: 0.8 });
+      else window.scrollTo(0, y);
+    };
+    hook.addEventListener('focusin', alFoco);
+
     let resizePendiente = false;
     const onResize = () => {
       if (resizePendiente) return;
@@ -489,9 +607,11 @@
       placa = null;
       estado = () => ({ decodificados: 0, ventana: 0, total: 0 });
       window.removeEventListener('resize', onResize);
+      hook.removeEventListener('focusin', alFoco);
       tween.kill();
       hook.classList.remove('is-secuencia', 'is-ready');
       hook.removeAttribute('data-final');
+      hook.removeAttribute('data-texto3');
       delete hook.dataset.paso;
       delete canvas.dataset.frame;
       delete canvas.dataset.step;

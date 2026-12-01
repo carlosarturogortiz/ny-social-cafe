@@ -21,6 +21,9 @@
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
+       así el hook se pinta ya con su maqueta final y no salta cuando corre motion.js (CLS). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
@@ -34,6 +37,10 @@
 
   <style>
     /* HOME: una historia en 7 secciones. Componentes compartidos en styles.css. */
+
+    /* El header se inyecta al final del body: hasta entonces su sitio queda reservado (con el crema del
+       header claro), para que el hook no baje cuando aparece (CLS). */
+    #header-placeholder:empty { display: block; height: calc(var(--header-h) + 1px); background: var(--c-latte); }
 
     /* 1 · Hook: la historia del Latte Frío, sobre el mismo crema de los renders (--c-latte).
        Por defecto (móvil, tablets táctiles, pantallas en vertical, reduced motion o sin GSAP) los tres
@@ -121,7 +128,10 @@
     @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
       .hook__stage {
         --media-h: max(34rem, calc(100svh - var(--header-h)));
-        --col: calc(50vw - 0.125 * max(100vw, var(--media-h) * 1.7778) - var(--gutter) - var(--s-7));
+        /* --borde: donde empieza el contenido de .container (y el logo del header): el gutter, o más
+           si la pantalla pasa de 80rem + 2 gutters. */
+        --borde: max(var(--gutter), 50vw - 40rem);
+        --col: calc(50vw - 0.125 * max(100vw, var(--media-h) * 1.7778) - var(--borde) - var(--s-7));
       }
       .latte-poster img, .latte-video { object-position: 50% 50%; }
       .latte-pasos {
@@ -164,7 +174,8 @@
         flex-direction: column;
         align-items: flex-start;
         gap: var(--s-6);
-        padding-inline: var(--gutter);
+        /* El mismo borde que .container (en %: el ancho del escenario, sin la barra de scroll). */
+        padding-inline: max(var(--gutter), 50% - 40rem);
         opacity: 0;
         visibility: hidden;
         transform: translateY(1.5rem);
@@ -184,10 +195,22 @@
         white-space: nowrap;
         transition: opacity var(--d-2) var(--ease), visibility 0s linear 0s;
       }
+      /* Antes de data-final los CTA son transparentes y sin puntero, pero no ocultos: con teclado se
+         llega a ellos desde que empieza el paso 3, y al recibir el foco la historia salta a su final. */
       :root[data-motion="full"] .hook:not([data-final]) .paso[data-paso="3"] > .acciones {
         opacity: 0;
-        visibility: hidden;
-        transition: opacity var(--d-1) var(--ease), visibility 0s linear var(--d-1);
+        pointer-events: none;
+        transition: opacity var(--d-1) var(--ease);
+      }
+      /* El texto del paso 3 entra cuando los vasos que llegan por la izquierda ya cruzaron su columna
+         (data-texto3, latte-sequence.js). */
+      :root[data-motion="full"] .hook.is-secuencia .paso[data-paso="3"] > .paso__texto {
+        transition: opacity 0.6s var(--ease), transform var(--d-3) var(--ease);
+      }
+      :root[data-motion="full"] .hook.is-secuencia:not([data-texto3]) .paso[data-paso="3"] > .paso__texto {
+        opacity: 0;
+        transform: translateY(1rem);
+        transition-duration: var(--d-1);
       }
 
       /* Los precios, debajo de cada vaso del último fotograma (--marco-x/y/w/h: el fotograma dibujado). */
@@ -218,7 +241,7 @@
       /* Indicador del paso: 01 02 03 con una línea que se llena con el scroll (--a1…--a3). */
       :root[data-motion="full"] .hook:not(.is-estatico) .latte-indicador {
         position: absolute;
-        left: var(--gutter);
+        left: max(var(--gutter), 50% - 40rem);
         bottom: var(--s-6);
         display: flex;
         gap: var(--s-4);

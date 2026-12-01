@@ -261,6 +261,20 @@ for (const [ancho, alto] of [[1024, 768], [1180, 820], [1280, 800], [1440, 900]]
     test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'solo la secuencia con ratón');
     await page.setViewportSize({ width: ancho, height: alto });
     await secuenciaLista(page, info);
+    // A lo largo del paso 3 (no solo al final): mientras el texto del paso 3 está a la vista, debajo de sus
+    // líneas el lienzo solo tiene fondo (ni los vasos que entran por la izquierda ni sus pitillos).
+    await page.evaluate(() => new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r))));
+    await expect.poll(() => page.evaluate(() => NYWLatte.estado().descargados === NYWLatte.estado().total), { timeout: 20000 }).toBe(true);
+    const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
+    const visto = [];
+    for (let s = 0.67; s <= 0.9; s += 0.02) {
+      await ir(page, pin.a + (pin.b - pin.a - 4) * s);
+      await page.waitForTimeout(700); // scrub (0,5 s) y transiciones del texto
+      const m = await page.evaluate(debajoDelTexto, 'li[data-paso="3"] > .paso__texto');
+      if (m.visible) visto.push([+s.toFixed(2), m.producto]);
+    }
+    expect(visto.length).toBeGreaterThan(3); // el texto sí entra antes del final
+    expect(visto.filter(([, x]) => x > 0.002)).toEqual([]);
     await ir(page, await finDelPin(page));
     await expect(page.locator('.hook')).toHaveAttribute('data-final', '', { timeout: 5000 });
     // Los precios llegan un poco antes que el último fotograma (los vasos ya en su sitio): se espera a este.
@@ -298,6 +312,157 @@ for (const [ancho, alto] of [[1024, 768], [1180, 820], [1280, 800], [1440, 900]]
     expect(r.dentro).toBe(true);
   });
 }
+
+// Píxeles del lienzo debajo de las líneas de texto de un selector (rects de un Range, 6 px de margen).
+// producto: fracción de píxeles que no son fondo (> 40 en algún canal respecto al crema del escenario);
+// contraste: la menor razón WCAG entre el color del texto y esos píxeles; visible: opacidad efectiva > 0.
+function debajoDelTexto(sel) {
+  const el = document.querySelector(sel);
+  const c = document.querySelector('.latte-canvas');
+  const ctx = c.getContext('2d');
+  const cr = c.getBoundingClientRect();
+  const k = c.width / cr.width;
+  const rgb = (v) => v.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const fondo = rgb(getComputedStyle(document.querySelector('.hook__stage')).backgroundColor);
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  let visible = 1;
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden') visible = 0;
+    visible *= +cs.opacity;
+  }
+  const textos = [el, ...el.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  let tot = 0, producto = 0, contraste = 99;
+  for (const t of textos) {
+    const lt = lum(rgb(getComputedStyle(t).color));
+    const r = document.createRange();
+    r.selectNodeContents(t);
+    for (const q of r.getClientRects()) {
+      if (q.width < 2) continue;
+      const d = ctx.getImageData(Math.round((q.left - cr.left - 6) * k), Math.round((q.top - cr.top - 6) * k), Math.round((q.width + 12) * k), Math.round((q.height + 12) * k)).data;
+      for (let i = 0; i < d.length; i += 4) {
+        tot++;
+        if (Math.max(Math.abs(d[i] - fondo[0]), Math.abs(d[i + 1] - fondo[1]), Math.abs(d[i + 2] - fondo[2])) > 40) producto++;
+        const [x, y] = [lt, lum([d[i], d[i + 1], d[i + 2]])].sort((a, b) => b - a);
+        contraste = Math.min(contraste, (x + 0.05) / (y + 0.05));
+      }
+    }
+  }
+  return { visible: visible > 0.01, producto: tot ? producto / tot : 1, contraste, pixeles: tot };
+}
+
+// Granos, hielo y el chorro de café pasan por detrás del texto de los pasos 1 y 2: el velo crema del
+// lienzo (solo detrás de la columna de texto) mantiene AA en todo el recorrido de cada paso.
+for (const [ancho, alto] of [[1024, 768], [1440, 900]]) {
+  test(`pasos 1 y 2 a ${ancho}×${alto}: el texto mantiene AA sobre el lienzo`, async ({ page }, info) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await secuenciaLista(page, info);
+    await expect.poll(() => page.evaluate(() => NYWLatte.estado().descargados === NYWLatte.estado().total), { timeout: 20000 }).toBe(true);
+    const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
+    const malos = [];
+    const puntos = [[1, [0.02, 0.1, 0.16, 0.2, 0.24, 0.28, 0.32]], [2, [0.36, 0.42, 0.5, 0.58, 0.64]]];
+    for (const [n, ss] of puntos) {
+      for (const s of ss) {
+        await ir(page, pin.a + (pin.b - pin.a - 4) * s);
+        await page.waitForTimeout(700);
+        for (const sel of n === 1 ? ['#hook-title', 'li[data-paso="1"] .lede'] : ['li[data-paso="2"] h2', 'li[data-paso="2"] .lede']) {
+          const m = await page.evaluate(debajoDelTexto, sel);
+          expect(m.pixeles).toBeGreaterThan(0);
+          if (m.contraste < 4.5) malos.push(`${sel} @${s}: ${m.contraste.toFixed(2)}`);
+        }
+      }
+    }
+    expect(malos).toEqual([]);
+  });
+}
+
+// El texto, el número y el indicador 01·02·03 empiezan donde empieza el contenido de .container (el logo).
+for (const [ancho, alto] of [[1024, 768], [1280, 800], [1440, 900]]) {
+  test(`a ${ancho}×${alto} el texto del hook se alinea con el logo`, async ({ page }, info) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await secuenciaLista(page, info);
+    const x = await page.evaluate(() => {
+      const l = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left);
+      return [l('#hook-title'), l('li[data-paso="1"] .paso__num'), l('li[data-paso="3"] h2'), l('.latte-indicador')];
+    });
+    const logo = await page.locator('#site-header .site-logo').evaluate((e) => Math.round(e.getBoundingClientRect().left));
+    const intro = await page.locator('[data-section="introduce"] .container').evaluate((e) => Math.round(e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft)));
+    expect(intro).toBe(logo);
+    for (const v of x) expect(Math.abs(v - logo)).toBeLessThanOrEqual(1);
+  });
+}
+
+test('Tab al empezar el paso 3 llega al CTA y la historia salta a su final', async ({ page, browserName }, info) => {
+  await secuenciaLista(page, info);
+  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
+  await ir(page, pin.a + (pin.b - pin.a) * 0.69);
+  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', '3', { timeout: 5000 });
+  await expect(page.locator('.hook')).not.toHaveAttribute('data-final', '');
+  const cta = page.locator('li[data-paso="3"] > .acciones a').first();
+  // Sin data-final los CTA no se ven y no reciben el puntero…
+  expect(await cta.evaluate((a) => +getComputedStyle(a.parentElement).opacity)).toBe(0);
+  await page.locator('#cart-nav-btn').evaluate((b) => b.focus({ preventScroll: true }));
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  // …pero con teclado se llega a ellos, y el foco lleva la historia a su final, con los CTA a la vista.
+  await expect(cta).toBeFocused();
+  await expect(page.locator('.hook')).toHaveAttribute('data-final', '', { timeout: 5000 });
+  await expect.poll(() => cta.evaluate((a) => +getComputedStyle(a.parentElement).opacity), { timeout: 3000 }).toBe(1);
+  await expect(cta).toBeInViewport();
+  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', '3');
+});
+
+test('scroll rápido: el lienzo nunca queda en blanco y acaba en el fotograma correcto', async ({ page }, info) => {
+  await secuenciaLista(page, info);
+  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
+  // Diez saltos sin pausa (dos fotogramas de pantalla entre uno y otro); en cada uno, el lienzo tiene
+  // un fotograma pintado: data-frame puesto y, en la zona del vaso (el tercio central), píxeles que no son
+  // el fondo liso (el lienzo vacío es solo el crema del escenario).
+  const r = await page.evaluate(async ({ a, b }) => {
+    const c = document.querySelector('.latte-canvas');
+    const ctx = c.getContext('2d');
+    const fondo = getComputedStyle(document.querySelector('.hook__stage')).backgroundColor.match(/\d+/g).map(Number);
+    const raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const enBlanco = [];
+    const fr = [0.92, 0.08, 0.61, 0.33, 0.97, 0.02, 0.5, 0.79, 0.21, 1];
+    for (const x of fr) {
+      NYWMotion.lenis.scrollTo(a + (b - a - 4) * x, { immediate: true });
+      await raf();
+      const d = ctx.getImageData(Math.round(c.width / 3), 0, Math.round(c.width / 3), c.height).data;
+      let dist = 0;
+      for (let i = 0; i < d.length; i += 4 * 7) dist = Math.max(dist, Math.abs(d[i] - fondo[0]), Math.abs(d[i + 1] - fondo[1]), Math.abs(d[i + 2] - fondo[2]));
+      if (!c.dataset.frame || dist < 60) enBlanco.push([x, c.dataset.frame, dist]);
+    }
+    return { enBlanco, maxVuelo: NYWLatte.estado().picoVuelo };
+  }, pin);
+  expect(r.enBlanco).toEqual([]);
+  expect(r.maxVuelo).toBeLessThanOrEqual(6);
+  await expect.poll(() => page.locator('.latte-canvas').evaluate((c) => c.dataset.frame === c.dataset.total), { timeout: 10000 }).toBe(true);
+  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', '3');
+});
+
+test('el hook no se mueve del primer pintado a la secuencia (CLS)', async ({ page }, info) => {
+  test.skip(!['escritorio', 'webkit', 'movil'].includes(info.project.name), 'escritorio y móvil');
+  // Se frena el primer script del body: lo que se ve es el primer pintado (sin header inyectado y sin
+  // motion.js). El modo ya está fijado en el <head> y el sitio del header, reservado.
+  let soltar;
+  const frenado = new Promise((r) => { soltar = r; });
+  await page.route(/assets\/js\/icons\.js$/, async (route) => { await frenado; await route.continue(); });
+  await page.goto('/index.html', { waitUntil: 'commit' });
+  await page.waitForSelector('#hook-title', { state: 'attached' });
+  await page.waitForTimeout(500);
+  const medir = () => page.evaluate(() => {
+    const st = document.querySelector('.hook__stage').getBoundingClientRect();
+    return { motion: document.documentElement.dataset.motion, top: Math.round(st.top), alto: Math.round(st.height), h1: Math.round(document.querySelector('#hook-title').getBoundingClientRect().left) };
+  });
+  const antes = await medir();
+  soltar();
+  await page.waitForLoadState('load');
+  await listo(page);
+  await page.waitForTimeout(300);
+  const despues = await medir();
+  expect(antes.motion).toBe(despues.motion);
+  expect(antes).toEqual(despues);
+});
 
 // Secuencia final (vídeos del estudio exportados a webp): presupuesto de bytes, fotogramas contiguos y
 // los mismos recuentos que index.html declara en segments.
