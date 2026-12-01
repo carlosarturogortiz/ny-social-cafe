@@ -16,7 +16,7 @@
      actual, y los que se alejan se cierran. NYWLatte.estado() da { decodificados, ventana, total, descargados, enVuelo, picoVuelo }; como mucho
      EN_VUELO (6) decodificaciones a la vez.
    - mobile: sin pin ni lienzo; si el vídeo tiene data-src, lo reproduce en bucle (muted, inline) con
-     data-poster como póster; si no, queda el póster y los pasos apilados con su imagen.
+     data-poster como póster y muestra .latte-pausa (pausar / reproducir); si no, queda el póster y los pasos apilados con su imagen.
    - reduced, o full con la pantalla en vertical: no hace nada (póster y pasos apilados, solo CSS).
    Además, mientras el hook está debajo del header, el header usa su variante clara (.is-claro).
    Va después de motion.js; la home lo llama con NYWMotion.ready.then(...). */
@@ -112,9 +112,23 @@
     if (video.dataset.poster) video.poster = video.dataset.poster;
     video.src = video.dataset.src;
     hook.classList.add('has-video');
-    const play = () => { const p = video.play(); if (p && p.catch) p.catch(() => {}); };
+    let pausado = false; // pausa pedida por la persona: el scroll no la deshace
+    let visible = true;
+    const play = () => { if (pausado || !visible) return; const p = video.play(); if (p && p.catch) p.catch(() => {}); };
+    // Botón de pausa (WCAG 2.2.2: el bucle dura más de 5 s junto a otro contenido).
+    const boton = hook.querySelector('.latte-pausa');
+    if (boton) {
+      boton.hidden = false;
+      boton.addEventListener('click', () => {
+        pausado = !pausado;
+        if (pausado) video.pause(); else play();
+        boton.setAttribute('aria-label', pausado ? 'Reproducir la animación' : 'Pausar la animación');
+        const uso = boton.querySelector('use');
+        if (uso) uso.setAttribute('href', pausado ? '#play' : '#pause');
+      });
+    }
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => (e.isIntersecting ? play() : video.pause())).observe(hook);
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) play(); else video.pause(); }).observe(hook);
     } else {
       play();
     }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <link rel="icon" href="assets/img/logo-400.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f2ec">
+  <meta name="theme-color" content="#ecdfcc">
   <title>NY Workcafe Manizales | Café Premium & Workspace</title>
   <meta name="description" content="NY Workcafe — Bebidas bien hechas, estética cuidada y un espacio pensado para enfocarte, reunirte y avanzar. Manizales, Café & WorkCafé.">
   <meta name="keywords" content="café premium, workcafe, bebidas artesanales, brunch, panadería, espacio de trabajo, café manizales">
@@ -61,6 +61,17 @@
     .hook.is-ready .latte-poster { opacity: 0; visibility: hidden; }
     .latte-canvas, .latte-video, .latte-indicador { display: none; }
     .hook.has-video .latte-video { display: block; }
+    /* Pausa del vídeo: abajo a la derecha del medio, sobre el crema. */
+    .latte-pausa {
+      position: absolute;
+      z-index: 1;
+      top: calc(var(--media-h) - 2.75rem - var(--s-3));
+      right: var(--s-3);
+      background: rgb(236 223 204 / 0.85);
+      color: var(--c-tinta);
+    }
+    .latte-pausa:hover { background: var(--c-latte); }
+    .latte-pausa[hidden] { display: none; }
 
     /* Posicionada: así queda por encima del póster (que es absoluto) cuando el paso 1 va sobre él. */
     .latte-pasos { position: relative; list-style: none; padding-top: var(--media-h); padding-bottom: var(--s-9); }
@@ -452,6 +463,10 @@
           <video class="latte-video" muted loop playsinline preload="none" aria-hidden="true"
                  data-src="assets/video/latte-movil.mp4" data-poster="assets/video/latte-movil-poster.webp"></video>
         </div>
+        <!-- El vídeo en bucle de móvil se puede parar (WCAG 2.2.2); solo se ve cuando hay vídeo. -->
+        <button class="icon-btn latte-pausa" type="button" aria-label="Pausar la animación" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#pause"></use></svg>
+        </button>
 
         <ol class="latte-pasos" role="list">
           <li class="paso" data-paso="1" data-activo>

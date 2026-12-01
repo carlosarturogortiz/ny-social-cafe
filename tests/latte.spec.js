@@ -118,6 +118,22 @@ async function apilado(page) {
     await expect(video).toBeVisible();
     await expect(video).toHaveAttribute('poster', /latte/);
     expect(await video.evaluate((v) => v.loop && v.muted && v.playsInline)).toBe(true);
+    // El bucle se puede parar y volver a poner (WCAG 2.2.2), y el scroll no deshace la pausa.
+    const pausa = page.locator('.latte-pausa');
+    await expect(pausa).toBeVisible();
+    await expect(pausa).toHaveAccessibleName('Pausar la animación');
+    await expect.poll(() => video.evaluate((v) => !v.paused), { timeout: 5000 }).toBe(true);
+    await pausa.click();
+    await expect(pausa).toHaveAccessibleName('Reproducir la animación');
+    expect(await video.evaluate((v) => v.paused)).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    expect(await video.evaluate((v) => v.paused)).toBe(true);
+    await pausa.click();
+    await expect(pausa).toHaveAccessibleName('Pausar la animación');
+    await expect.poll(() => video.evaluate((v) => !v.paused), { timeout: 5000 }).toBe(true);
   } else {
     await expect(video).toBeHidden();
     await expect(page.locator('.latte-poster')).toBeVisible();
@@ -179,6 +195,7 @@ test.describe('reduced motion', () => {
     await expect.poll(() => img.evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte\/k3(-v)?-\d+\.webp$/);
     await expect(page.locator('.latte-canvas')).toBeHidden();
     await expect(page.locator('video.latte-video')).toBeHidden();
+    await expect(page.locator('.latte-pausa')).toBeHidden();
     await expect(page.locator('.pin-spacer')).toHaveCount(0);
     for (const n of ['1', '2', '3']) {
       const li = page.locator(`li[data-paso="${n}"]`);
