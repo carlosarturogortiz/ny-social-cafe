@@ -10,6 +10,7 @@
      es continuo). El paso 1, 2 o 3 activo lleva data-activo; los otros quedan inert.
      canvas.dataset.frame (base 1), canvas.dataset.total y canvas.dataset.step (1–3).
      El póster (.latte-poster) se oculta cuando el primer fotograma ya está pintado.
+   - Orden de carga: el fotograma 1, el último (la placa) y el resto del segmento 1; tras load, los demás.
    - Memoria: los fotogramas se descargan una vez y se guardan comprimidos (Blob, ~22 kB cada uno); solo
      se decodifican (ImageBitmap, ~5,8 MB cada uno a 1600 × 900) los que están a ±VENTANA de la posición
      actual, y los que se alejan se cierran. NYWLatte.estado() da { decodificados, ventana, total, descargados }.
@@ -469,9 +470,10 @@
         requestAnimationFrame(() => requestAnimationFrame(() => { if (vivo) hook.classList.add('is-ready'); }));
       };
       listo();
+      // Enseguida el último fotograma: la placa de los bordes ya existe si se baja rápido al paso 3.
+      load(count - 1, 'auto');
       loadFrom(1, primeros, 'auto').then(() => {
-        // Primero el último fotograma (la placa de los bordes), después el resto en orden.
-        const resto = () => load(count - 1, 'auto').then(() => loadFrom(primeros, count, 'low'));
+        const resto = () => loadFrom(primeros, count, 'low');
         if (document.readyState === 'complete') resto();
         else window.addEventListener('load', resto, { once: true });
       });

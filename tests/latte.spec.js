@@ -137,26 +137,35 @@ async function apilado(page) {
   }
 }
 
-// Fotogramas 16:9 pedidos por la página (imágenes o la secuencia), sin contar los <link rel=preload>:
-// el emulador de Playwright evalúa su media con la pantalla del descriptor (1920 × 1080), no con el
-// viewport; en un teléfono real la pantalla es el viewport (el LCP se mide aparte, con el perfil estricto).
-const fotogramas169 = (page) => page.evaluate(() => performance.getEntriesByType('resource')
-  .filter((e) => /latte\/k\d-(960|1600|1920)\.webp/.test(e.name) && e.initiatorType !== 'link')
-  .map((e) => e.name));
+// Fotogramas 16:9 pedidos por la página: los fotogramas clave como imágenes (resource timing, sin contar
+// los <link rel=preload>: el emulador de Playwright evalúa su media con la pantalla del descriptor,
+// 1920 × 1080, no con el viewport; en un teléfono real la pantalla es el viewport) y cualquier petición a
+// la secuencia latte-seq/ (se escucha en la red: una petición cuyo cuerpo no se lee no deja resource timing).
+function vigilarFotogramas(page) {
+  const seq = [];
+  page.on('request', (r) => { if (/\/latte-seq\//.test(r.url())) seq.push(r.url()); });
+  return async () => [...seq, ...(await page.evaluate(() => performance.getEntriesByType('resource')
+    .filter((e) => /latte\/k\d-(960|1600|1920)\.webp/.test(e.name) && e.initiatorType !== 'link')
+    .map((e) => e.name)))];
+}
 
 test('móvil: vídeo o póster, sin pin ni canvas', async ({ page }, info) => {
   test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
+  const fotogramas169 = vigilarFotogramas(page);
   await apilado(page);
   expect(await page.locator('.latte-poster img').evaluate((i) => i.currentSrc)).toMatch(/latte\/k1-v-\d+\.webp$/);
-  expect(await fotogramas169(page)).toEqual([]);
+  await page.waitForTimeout(1000); // por si la secuencia se pidiera tras ready
+  expect(await fotogramas169()).toEqual([]);
 });
 
 test.describe('tablet táctil', () => {
   test.use({ hasTouch: true });
   test('tablet táctil: vídeo o póster, sin pin ni canvas', async ({ page }, info) => {
     test.skip(info.project.name !== 'tablet', 'la tablet táctil se emula sobre el proyecto tablet (820 px)');
+    const fotogramas169 = vigilarFotogramas(page);
     await apilado(page);
-    expect(await fotogramas169(page)).toEqual([]);
+    await page.waitForTimeout(1000); // por si la secuencia se pidiera tras ready
+    expect(await fotogramas169()).toEqual([]);
   });
 });
 

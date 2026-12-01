@@ -90,7 +90,7 @@ Parpadeo: antes, todos los `[data-reveal]` del primer pantallazo se pintaban vis
 
 ### 3d. Home con la secuencia final del latte (2026-11-30)
 
-Cambio: el plan B (4 fotogramas clave fundidos) se reemplaza por los tres clips aprobados del estudio: `assets/img/latte-seq/s1` (60 fotogramas, 12 fps), `s2` (120, 24 fps), `s3` (61, 12 fps), webp 1600×900 calidad 78; 5 375 132 bytes en total, `s1` 1 324 110. Móvil y tabletas táctiles: `assets/video/latte-movil.mp4` (1024×896, h264, 15 s, 1 285 855 bytes, faststart, sin audio). El vídeo y la secuencia solo se piden después del `load`.
+Cambio: el plan B (4 fotogramas clave fundidos) se reemplaza por los tres clips aprobados del estudio: `assets/img/latte-seq/s1` (60 fotogramas, 12 fps), `s2` (120, 24 fps), `s3` (61, 12 fps), webp 1600×900 calidad 78; 5 375 132 bytes en total, `s1` 1 324 110. Móvil y tabletas táctiles: `assets/video/latte-movil.mp4` (1024×896, h264, 15 s, 1 239 848 bytes, faststart, sin audio). El vídeo y la secuencia solo se piden después del `load`.
 
 Medición: `lcp.mjs` (Playwright + CDP, latencia 150 ms, 1,44 Mbit/s, CPU 4×, caché desactivada), 3 cargas, mediana; espera 5 s tras el `load` para que el CLS incluya el arranque del vídeo o de la secuencia.
 
@@ -106,6 +106,8 @@ En escritorio el CLS de 0,11 ya estaba con el plan B (mismo perfil, misma sesió
 - Formulario de brunch privados: etiquetas normales encima de cada campo, sin floating labels.
 - Sección del espacio (home): foto fija, sin vídeo en bucle.
 - Orden de entrada en los bloques "split": título → texto → CTA → imagen (el spec decía titular → subtítulo → imagen → CTA).
+- Vídeo móvil del latte en 8:7 (1024×896), no 9:16: es la proporción del hueco del hook en móvil y tableta (390×343, 820×708). Su encuadre se abre en el clip 3 para que los tres vasos queden enteros; arriba y abajo se completa con el fondo limpio del último fotograma, fundido 40 px.
+- Sin `assets/img/latte/poster-{960,1600,1920}.webp`: serían copias exactas de `k1-*.webp` (K1 es el primer fotograma de la secuencia), que siguen siendo el póster y el LCP.
 - Tablets y cualquier pantalla táctil sin hover (`(hover: none) and (pointer: coarse)`) usan el modo mobile: vídeo en bucle en el hero en vez de decodificar 48 fotogramas, sin Lenis ni parallax. El modo full queda para >= 768 px con puntero fino.
 
 ## 4. SEO sin cambios
