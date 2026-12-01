@@ -88,6 +88,19 @@ Con este perfil las tres páginas quedan por debajo de 2,5 s también sin gzip. 
 
 Parpadeo: antes, todos los `[data-reveal]` del primer pantallazo se pintaban visibles, motion.js los ocultaba al poner `js-motion` y luego volvían a aparecer (la opacidad del h1 bajaba de 1 a 0). Ahora lo que ya está en pantalla cuando arranca motion.js no se oculta (`.is-shown`) y la entrada del hero de la home es CSS desde el primer pintado. Prueba: `motion.spec` "el h1 no parpadea".
 
+### 3d. Home con la secuencia final del latte (2026-11-30)
+
+Cambio: el plan B (4 fotogramas clave fundidos) se reemplaza por los tres clips aprobados del estudio: `assets/img/latte-seq/s1` (60 fotogramas, 12 fps), `s2` (120, 24 fps), `s3` (61, 12 fps), webp 1600×900 calidad 78; 5 375 132 bytes en total, `s1` 1 324 110. Móvil y tabletas táctiles: `assets/video/latte-movil.mp4` (1024×896, h264, 15 s, 1 285 855 bytes, faststart, sin audio). El vídeo y la secuencia solo se piden después del `load`.
+
+Medición: `lcp.mjs` (Playwright + CDP, latencia 150 ms, 1,44 Mbit/s, CPU 4×, caché desactivada), 3 cargas, mediana; espera 5 s tras el `load` para que el CLS incluya el arranque del vídeo o de la secuencia.
+
+| Perfil | LCP (sin gzip) | LCP (gzip) | CLS | Elemento LCP |
+|---|---|---|---|---|
+| Móvil 390×844, DPR 3 | 1,16 s | 1,16 s | 0,003 | póster `k1-v-1080.webp` |
+| Escritorio 1440×900 (referencia) | no medido | 2,99 s | 0,11 (igual antes del cambio: 0,108) | póster `k1-1600.webp` |
+
+En escritorio el CLS de 0,11 ya estaba con el plan B (mismo perfil, misma sesión): viene del pin del hook, no de la secuencia.
+
 ## 3c. Desviaciones del spec aceptadas
 
 - Formulario de brunch privados: etiquetas normales encima de cada campo, sin floating labels.

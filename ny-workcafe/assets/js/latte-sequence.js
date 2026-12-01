@@ -1,14 +1,20 @@
 /* NY Workcafe: la historia del Latte Frío en la sección hook de la home.
    NYWLatte.init({ canvas, segments, steps })
    - segments: [{ base, count, pad, ext }] → fotogramas base + NNN + ext, en orden, en un solo recorrido.
-     Plan B (fotogramas de Blender): [{ base: 'assets/img/latte/k', count: 4, pad: 1, ext: '-1600.webp' }].
+     Con tres segmentos, el segmento k es el paso k (cada uno con su propio número de fotogramas): el
+     paso k empieza en el primer fotograma del segmento k y termina en el primero del siguiente.
+     Con otro número de segmentos (p. ej. el plan B de 4 fotogramas) el recorrido se parte en tercios.
    - full, con la pantalla apaisada (NYWLatte.ANCHO): fija .hook__stage con ScrollTrigger (end '+=300%',
-     scrub 0.5) y dibuja en el <canvas> con ajuste cover; entre dos fotogramas funde el siguiente encima,
-     así cuatro fotogramas ya se ven como un movimiento continuo. El paso 1, 2 o 3 activo lleva
-     data-activo; los otros quedan inert. canvas.dataset.frame (base 1) y canvas.dataset.step (1–3).
+     scrub 0.5) y dibuja en el <canvas> con ajuste cover; entre dos fotogramas vecinos funde el siguiente
+     encima en proporción lineal a la posición (sin mesetas: con 60–120 fotogramas por paso el movimiento
+     es continuo). El paso 1, 2 o 3 activo lleva data-activo; los otros quedan inert.
+     canvas.dataset.frame (base 1), canvas.dataset.total y canvas.dataset.step (1–3).
      El póster (.latte-poster) se oculta cuando el primer fotograma ya está pintado.
-   - mobile: sin pin ni lienzo; si el vídeo tiene data-src, lo reproduce en bucle (muted, inline);
-     si no, queda el póster y los pasos apilados con su imagen.
+   - Memoria: los fotogramas se descargan una vez y se guardan comprimidos (Blob, ~22 kB cada uno); solo
+     se decodifican (ImageBitmap, ~5,8 MB cada uno a 1600 × 900) los que están a ±VENTANA de la posición
+     actual, y los que se alejan se cierran. NYWLatte.estado() da { decodificados, ventana, total, descargados }.
+   - mobile: sin pin ni lienzo; si el vídeo tiene data-src, lo reproduce en bucle (muted, inline) con
+     data-poster como póster; si no, queda el póster y los pasos apilados con su imagen.
    - reduced, o full con la pantalla en vertical: no hace nada (póster y pasos apilados, solo CSS).
    Además, mientras el hook está debajo del header, el header usa su variante clara (.is-claro).
    Va después de motion.js; la home lo llama con NYWMotion.ready.then(...). */
@@ -17,7 +23,8 @@
 
   // Igual que las media queries del <style> de la home y del <picture> del póster.
   const ANCHO = '(min-width: 48rem) and (min-aspect-ratio: 1/1)';
-  const NYWLatte = { init, ANCHO };
+  let estado = () => ({ decodificados: 0, ventana: 0, total: 0 });
+  const NYWLatte = { init, ANCHO, estado: () => estado() };
   window.NYWLatte = NYWLatte;
 
   headerClaro();
@@ -56,6 +63,18 @@
     });
   }
 
+  // Blob → imagen decodificada: ImageBitmap (se libera con close()), o <img> si no se puede.
+  function decodeBlob(blob) {
+    const conImg = () => new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.src = url;
+      (img.decode ? img.decode() : new Promise((r, j) => { img.onload = r; img.onerror = j; }))
+        .then(() => { URL.revokeObjectURL(url); resolve(img); }, (e) => { URL.revokeObjectURL(url); reject(e); });
+    });
+    return window.createImageBitmap ? createImageBitmap(blob).catch(conImg) : conImg();
+  }
+
   function settle(els) {
     const anims = [];
     els.forEach((el) => { if (el.getAnimations) anims.push(...el.getAnimations()); });
@@ -88,6 +107,7 @@
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
+    if (video.dataset.poster) video.poster = video.dataset.poster;
     video.src = video.dataset.src;
     hook.classList.add('has-video');
     const play = () => { const p = video.play(); if (p && p.catch) p.catch(() => {}); };
@@ -101,35 +121,60 @@
   /* ---- Escritorio: secuencia fijada con scrub ---- */
   function startSequence(hook, canvas, steps, segments) {
     const urls = [];
-    const primeros = segments.length ? segments[0].count : 0; // el primer segmento se pide enseguida
+    const inicios = []; // índice del primer fotograma de cada segmento
     segments.forEach((s) => {
+      inicios.push(urls.length);
       for (let i = 1; i <= s.count; i++) urls.push(s.base + String(i).padStart(s.pad, '0') + s.ext);
     });
     const count = urls.length;
     if (!count) throw new Error('sin fotogramas');
-    const frames = new Array(count).fill(null); // Image decodificada o null
+    const primeros = segments[0].count; // el primer segmento se pide enseguida; el resto, tras load
+    // Tramo de cada paso en el recorrido de fotogramas [desde, hasta]: el segmento k, hasta el primer
+    // fotograma del siguiente (el último, hasta el último fotograma). Sin tres segmentos, tercios.
+    const tramos = segments.length === 3
+      ? [[inicios[0], inicios[1]], [inicios[1], inicios[2]], [inicios[2], count - 1]]
+      : [0, 1, 2].map((k) => [(k * (count - 1)) / 3, ((k + 1) * (count - 1)) / 3]);
+    const blobs = new Array(count).fill(null); // fotogramas descargados (comprimidos)
+    const bitmaps = new Map(); // índice → imagen decodificada (solo la ventana)
+    const pendientes = new Set();
+    const pedidos = new Set(); // fotogramas ya pedidos a la red
+    let placa = null; // el último fotograma, en pequeño: de él salen los bordes al alejar la cámara
+    const VENTANA = 8; // se decodifican los fotogramas a ±VENTANA del actual
+    const HOLGURA_V = 3; // y se cierran los que pasan de ±(VENTANA + HOLGURA_V)
     const ctx = canvas.getContext('2d');
     const state = { p: 0 };
     const indicador = hook.querySelector('.latte-indicador');
     let f = 0;
-    let drawn = -1;
-    let drawnMix = -1;
+    let centro = -1;
+    let dibujado = '';
     let paso = 0;
     let vivo = true;
     const fondo = getComputedStyle(hook.querySelector('.hook__stage') || hook).backgroundColor;
+    canvas.dataset.total = String(count);
+    estado = () => ({ decodificados: bitmaps.size, ventana: 2 * (VENTANA + HOLGURA_V) + 1, total: count, descargados: blobs.filter(Boolean).length });
 
-    // Recorrido: cada paso empieza en su fotograma clave nítido y, cerca de su final, funde al
-    // siguiente (la imagen cambia justo antes que el texto). El paso 3 llega al último fotograma al
-    // 88 % y lo sostiene hasta el final del pin (los tres vasos con sus precios).
-    const LLEGADA = 0.88;
+    // Recorrido: el paso k recorre su segmento de principio a fin (la imagen y el texto cambian juntos en
+    // el fotograma clave que comparten dos segmentos). El paso 3 llega a su último fotograma (los tres
+    // vasos) al LLEGADA de su tramo y lo sostiene hasta el final del pin, ya con los precios.
+    const LLEGADA = 0.7;
+    const ALEJA = 0.55; // avance del segmento 3 en el que la cámara ya terminó de alejarse
+    const FINAL = 0.9; // avance del segmento 3 desde el que se ven los precios (los vasos ya en su sitio)
     const frameDe = (p) => {
       const t = Math.min(1, Math.max(0, p));
-      const base = t < 2 / 3 ? t * 3 : 2 + Math.min(1, (t - 2 / 3) / (LLEGADA - 2 / 3));
-      return Math.min(count - 1, (base / 3) * (count - 1));
+      const k = Math.min(2, Math.floor(t * 3));
+      const u = t * 3 - k;
+      const [a, b] = tramos[k];
+      return a + (k === 2 ? Math.min(1, u / LLEGADA) : u) * (b - a);
     };
     const pasoDe = (p) => (p < 1 / 3 ? 1 : p < 2 / 3 ? 2 : 3);
-    // Fundido entre dos fotogramas: nítido la mayor parte del tramo y suave (smoothstep) al cambiar.
-    const fundido = (t) => { const x = Math.min(1, Math.max(0, (t - 0.5) / 0.42)); return x * x * (3 - 2 * x); };
+    // Avance (0–1) dentro del tramo del paso 3: guía el alejamiento de la cámara y los precios.
+    const avance3 = (x) => {
+      const [a, b] = tramos[2];
+      return b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : (x >= b ? 1 : 0);
+    };
+    const suave = (x) => x * x * (3 - 2 * x);
+    const ancho = (img) => img.naturalWidth || img.width;
+    const alto = (img) => img.naturalHeight || img.height;
 
     // Cajas de los vasos y pitillos en el último fotograma (K4), en fracciones del fotograma 16:9:
     // [izquierda, arriba, derecha, abajo]. Con ellas se calcula cuánto se aleja la cámara al final
@@ -144,7 +189,7 @@
     let caja = { cw: 0, ch: 0, W: 0, H: 0, z: 1, yPrecios: 0 };
     let marcoPuesto = '';
 
-    // Encuadre del fotograma (px CSS) para un avance q (0–1) del último fundido: con q = 0, cover
+    // Encuadre del fotograma (px CSS) para un avance q (0–1) del alejamiento del paso 3: con q = 0, cover
     // centrado; con q = 1, reducido a z y colocado para que los precios queden sobre el indicador.
     function encuadre(q) {
       const { cw, ch, W, H, z, yPrecios } = caja;
@@ -171,9 +216,9 @@
         canvas.width = w;
         canvas.height = h;
       }
-      drawn = -1;
-      const ref = frames.find(Boolean);
-      const ar = ref ? ref.naturalWidth / ref.naturalHeight : 16 / 9;
+      dibujado = '';
+      const ref = bitmaps.values().next().value;
+      const ar = ref ? ancho(ref) / alto(ref) : 16 / 9;
       const s = Math.max(cw / ar, ch);
       caja = { cw, ch, W: s * ar, H: s, z: 1, yPrecios: ch };
       // Medidas del paso 3 relativas al escenario (el li ocupa todo el escenario; su transform no cuenta).
@@ -211,13 +256,17 @@
     }
 
     // Dibuja el fotograma en el encuadre m (px CSS), escalado a los px del lienzo. Si el encuadre no
-    // cubre el lienzo (la cámara alejada), estira el borde del propio fotograma hasta los lados: el
-    // fondo de los renders no es plano (tiene un degradado suave) y así no se ve el rectángulo.
+    // cubre el lienzo (la cámara alejada), estira hasta los lados el borde de la placa: el fondo de los
+    // renders no es plano (tiene un degradado suave) y así no se ve el rectángulo. La placa es el último
+    // fotograma en pequeño (sus bordes son solo fondo); el borde del fotograma actual no sirve, porque
+    // en el clip 3 los vasos entran por la izquierda y se estirarían en franjas.
     function paint(img, alpha, m) {
       const k = canvas.width / (caja.cw || 1);
       const x = m.x * k, y = m.y * k, w = m.w * k, h = m.h * k;
       const W = canvas.width, H = canvas.height;
-      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const fuente = img;
+      img = placa || img;
+      const iw = ancho(img), ih = alto(img);
       const e = 2; // muestra a 2 px del borde (evita el filo de la compresión)
       ctx.globalAlpha = alpha;
       if (x > 0) {
@@ -238,38 +287,75 @@
           ctx.drawImage(img, iw - e - 1, ih - e - 1, 1, 1, x + w - 1, y + h - 1, W - x - w + 1, H - y - h + 1);
         }
       }
-      ctx.drawImage(img, x, y, w, h);
+      ctx.drawImage(fuente, x, y, w, h);
     }
 
-    // El fotograma cargado más cercano por debajo de i.
-    function loadedAtOrBelow(i) {
-      for (let k = i; k >= 0; k--) if (frames[k]) return k;
-      return -1;
+    // El fotograma decodificado más cercano a x (mientras se decodifica el que toca).
+    function cercano(x) {
+      let mejor = -1;
+      bitmaps.forEach((_, i) => { if (mejor < 0 || Math.abs(i - x) < Math.abs(mejor - x)) mejor = i; });
+      return mejor;
     }
 
     function render() {
       const base = Math.min(count - 1, Math.floor(f));
       const t = f - base;
-      const a = loadedAtOrBelow(base);
+      let a = bitmaps.has(base) ? base : -1;
+      let b = a >= 0 && t > 0 && bitmaps.has(base + 1) ? base + 1 : -1;
+      if (a < 0 && t > 0 && bitmaps.has(base + 1)) a = base + 1;
+      if (a < 0) a = cercano(f);
       if (a < 0) return;
-      const next = base + 1 < count && frames[base + 1] && a === base ? base + 1 : -1;
-      // En pasos de 2,5 % para no redibujar de más.
-      const mix = next > 0 ? Math.round(fundido(t) * 40) / 40 : 0;
-      if (a === drawn && mix === drawnMix) return;
-      // La cámara se aleja durante el último fundido (K3 → K4) y se queda así.
-      const q = a >= count - 1 ? 1 : a === count - 2 ? mix : 0;
+      // Fundido lineal entre los dos vecinos, en pasos de 1/32 para no redibujar de más.
+      const mix = b > 0 ? Math.round(t * 32) / 32 : 0;
+      if (mix === 0) b = -1;
+      // La cámara se aleja durante el tramo del paso 3 (suave) y se queda así. Va por delante del clip
+      // (completa al ALEJA del tramo): los vasos que entran por la izquierda ya llegan más abajo y más
+      // pequeños, lejos del título del paso 3.
+      const q = Math.round(suave(Math.min(1, avance3(f) / ALEJA)) * 200) / 200;
+      const clave = a + '|' + b + '|' + mix + '|' + q + '|' + canvas.width + 'x' + canvas.height;
+      if (clave === dibujado) return;
       const m = encuadre(q);
       // Fuera del fotograma (al alejarse) se ve el mismo crema de la sección.
       ctx.globalAlpha = 1;
       ctx.fillStyle = fondo;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      paint(frames[a], 1, m);
-      if (mix > 0) paint(frames[next], mix, m);
+      paint(bitmaps.get(a), 1, m);
+      if (b > 0) paint(bitmaps.get(b), mix, m);
       ctx.globalAlpha = 1;
       marco(m);
-      drawn = a;
-      drawnMix = mix;
-      canvas.dataset.frame = String((mix >= 0.5 ? next : a) + 1);
+      dibujado = clave;
+      canvas.dataset.frame = String((b > 0 && mix >= 0.5 ? b : a) + 1);
+    }
+
+    function cerrar(img) { if (img && img.close) img.close(); }
+
+    function decodificar(i) {
+      if (i < 0 || i >= count || !blobs[i] || bitmaps.has(i) || pendientes.has(i)) return;
+      pendientes.add(i);
+      decodeBlob(blobs[i]).then((img) => {
+        pendientes.delete(i);
+        if (!vivo || Math.abs(i - f) > VENTANA + HOLGURA_V) { cerrar(img); return; }
+        bitmaps.set(i, img);
+        if (Math.abs(i - f) < 2 || bitmaps.size === 1) render();
+      }, () => pendientes.delete(i));
+    }
+
+    // Decodifica la ventana alrededor de f (primero lo más cercano) y cierra lo que quedó lejos.
+    function ventana(forzar) {
+      const c = Math.round(f);
+      if (c === centro && !forzar) return;
+      centro = c;
+      bitmaps.forEach((img, i) => {
+        if (Math.abs(i - f) > VENTANA + HOLGURA_V) { cerrar(img); bitmaps.delete(i); }
+      });
+      for (let d = 0; d <= VENTANA; d++) {
+        for (const i of [c + d, c - d]) {
+          if (i < 0 || i >= count) continue;
+          // Si el scroll salta a fotogramas que aún no se descargaron, se piden ya, antes que el resto.
+          if (!blobs[i] && !pedidos.has(i) && pedidos.has(0)) load(i, 'high');
+          decodificar(i);
+        }
+      }
     }
 
     function activar(n) {
@@ -288,36 +374,47 @@
     function update() {
       f = frameDe(state.p);
       activar(pasoDe(state.p));
-      // Los precios aparecen a mitad del último fundido, cuando los tres vasos ya se ven.
-      hook.toggleAttribute('data-final', f >= count - 1.25);
+      // Los precios aparecen al final del segmento 3, cuando los tres vasos ya están en su sitio.
+      hook.toggleAttribute('data-final', avance3(f) >= FINAL);
       if (indicador) {
         for (let i = 0; i < 3; i++) {
           const v = Math.min(1, Math.max(0, state.p * 3 - i));
           indicador.style.setProperty('--a' + (i + 1), v.toFixed(3));
         }
       }
+      ventana(false);
       render();
     }
 
+    // Descarga un fotograma y guarda sus bytes; si cae en la ventana, lo decodifica.
     function load(i, priority) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.decoding = 'async';
-        if (priority) img.fetchPriority = priority;
-        img.src = urls[i];
-        const done = () => { frames[i] = img; resolve(true); };
-        (img.decode ? img.decode() : new Promise((r, j) => { img.onload = r; img.onerror = j; }))
-          .then(done, () => resolve(false));
-      });
+      if (pedidos.has(i)) return Promise.resolve(!!blobs[i]);
+      pedidos.add(i);
+      const opts = priority ? { priority } : {};
+      return fetch(urls[i], opts)
+        .then((r) => (r.ok ? r.blob() : null))
+        .then((blob) => {
+          if (!blob || !vivo) { pedidos.delete(i); return false; }
+          blobs[i] = blob;
+          if (i === count - 1 && !placa) {
+            const chica = window.createImageBitmap
+              ? createImageBitmap(blob, { resizeWidth: 320, resizeHeight: 180, resizeQuality: 'medium' }).catch(() => decodeBlob(blob))
+              : decodeBlob(blob);
+            chica.then((img) => { if (vivo) { placa = img; dibujado = ''; render(); } else cerrar(img); }, () => {});
+          }
+          if (Math.abs(i - f) <= VENTANA) decodificar(i);
+          return true;
+        }, () => { pedidos.delete(i); return false; });
     }
 
     // Del 2 en adelante: primero el resto del primer segmento, después los demás (tras load).
     function loadFrom(desde, hasta, priority) {
       let next = desde;
       const worker = () => {
+        while (next < hasta && pedidos.has(next)) next++;
         if (!vivo || next >= hasta) return Promise.resolve();
         const i = next++;
-        return load(i, priority).then(() => { if (vivo && Math.floor(f) >= i - 1) render(); return worker(); });
+        return load(i, priority).then(worker);
       };
       const ws = [];
       for (let k = 0; k < 4; k++) ws.push(worker());
@@ -338,7 +435,7 @@
         pin: hook.querySelector('.hook__stage') || true,
         scrub: 0.5,
         invalidateOnRefresh: true,
-        onRefresh: () => { size(); drawn = -1; render(); },
+        onRefresh: () => { size(); dibujado = ''; render(); },
       },
     });
 
@@ -361,12 +458,20 @@
 
     load(0, 'high').then((ok) => {
       if (!ok || !vivo) return;
-      size();
       update();
-      // Doble rAF: el fotograma ya está en pantalla cuando empieza el fundido del póster.
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (vivo) hook.classList.add('is-ready'); }));
+      // El póster se va cuando el primer fotograma ya se pintó (su decodificación es asíncrona); doble
+      // rAF: el fotograma ya está en pantalla cuando empieza el fundido del póster.
+      const listo = () => {
+        if (!vivo) return;
+        if (!canvas.dataset.frame) { if (pendientes.size || bitmaps.size) requestAnimationFrame(listo); return; }
+        size();
+        render();
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (vivo) hook.classList.add('is-ready'); }));
+      };
+      listo();
       loadFrom(1, primeros, 'auto').then(() => {
-        const resto = () => loadFrom(primeros, count, 'low');
+        // Primero el último fotograma (la placa de los bordes), después el resto en orden.
+        const resto = () => load(count - 1, 'auto').then(() => loadFrom(primeros, count, 'low'));
         if (document.readyState === 'complete') resto();
         else window.addEventListener('load', resto, { once: true });
       });
@@ -376,6 +481,11 @@
     // al estado apilado.
     return () => {
       vivo = false;
+      bitmaps.forEach(cerrar);
+      bitmaps.clear();
+      cerrar(placa);
+      placa = null;
+      estado = () => ({ decodificados: 0, ventana: 0, total: 0 });
       window.removeEventListener('resize', onResize);
       tween.kill();
       hook.classList.remove('is-secuencia', 'is-ready');
@@ -383,6 +493,7 @@
       delete hook.dataset.paso;
       delete canvas.dataset.frame;
       delete canvas.dataset.step;
+      delete canvas.dataset.total;
       steps.forEach((li) => { li.inert = false; li.toggleAttribute('data-activo', li === steps[0]); });
     };
   }

@@ -426,7 +426,8 @@
                  alt="Vaso de NY Workcafe con hielo y café">
           </picture>
           <canvas class="latte-canvas" aria-hidden="true"></canvas>
-          <video class="latte-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+          <video class="latte-video" muted loop playsinline preload="none" aria-hidden="true"
+                 data-src="assets/video/latte-movil.mp4" data-poster="assets/video/latte-movil-poster.webp"></video>
         </div>
 
         <ol class="latte-pasos" role="list">
@@ -769,11 +770,16 @@
   <script src="assets/js/latte-sequence.js"></script>
   <script>
     // La historia del latte arranca cuando motion.js ya activó su modo (en full, con GSAP cargado tras el load).
-    // Plan B: los cuatro fotogramas clave de Blender, fundidos entre sí.
+    // La secuencia final: un segmento por paso; cada fotograma funde linealmente con el siguiente.
     if (window.NYWMotion) NYWMotion.ready.then(function () {
       if (window.NYWLatte) NYWLatte.init({
         canvas: document.querySelector('.latte-canvas'),
-        segments: [{ base: 'assets/img/latte/k', count: 4, pad: 1, ext: '-1600.webp' }],
+        // Los tres clips del estudio (K1→K2, K2→K3, K3→K4) a 1600 px: 12, 24 y 12 fotogramas por segundo.
+        segments: [
+          { base: 'assets/img/latte-seq/s1/f-', count: 60, pad: 3, ext: '.webp' },
+          { base: 'assets/img/latte-seq/s2/f-', count: 120, pad: 3, ext: '.webp' },
+          { base: 'assets/img/latte-seq/s3/f-', count: 61, pad: 3, ext: '.webp' },
+        ],
         steps: document.querySelectorAll('.latte-pasos > li'),
       });
     });

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 
 // Home: la historia del Latte Frío en la sección hook (NYWLatte, latte-sequence.js).
 // En pantallas anchas con ratón (modo full) el escenario se fija y el scroll cambia de fotograma y de paso;
@@ -66,7 +66,8 @@ test('el scroll avanza y retrocede fotograma y paso', async ({ page }, info) => 
   await expect(page.locator('li[data-paso="1"]')).toHaveAttribute('data-activo', '');
   await ir(page, await finDelPin(page));
   await expect(canvas).toHaveAttribute('data-step', '3', { timeout: 5000 });
-  await expect(canvas).toHaveAttribute('data-frame', '4', { timeout: 5000 });
+  // El último fotograma de la secuencia: los tres vasos.
+  await expect.poll(() => canvas.evaluate((c) => c.dataset.frame === c.dataset.total), { timeout: 5000 }).toBe(true);
   await expect(page.locator('li[data-paso="3"]')).toHaveAttribute('data-activo', '');
   await expect(page.locator('li[data-paso="1"]')).not.toHaveAttribute('data-activo', '');
   // Al final se ven los precios, debajo de los tres vasos.
@@ -96,7 +97,7 @@ test('pasos inactivos inert y "Ver la carta" alcanzable', async ({ page, browser
 
 test('póster visible mientras cargan los fotogramas', async ({ page }) => {
   // En todos los modos: el póster está a la vista desde el primer pintado; el lienzo no pinta nada aún.
-  await page.route('**/img/latte/**', async (route) => {
+  await page.route(/\/img\/latte(-seq)?\//, async (route) => {
     await new Promise((r) => setTimeout(r, 3000));
     await route.continue().catch(() => {});
   });
@@ -253,7 +254,8 @@ for (const [ancho, alto] of [[1024, 768], [1180, 820], [1280, 800], [1440, 900]]
     await secuenciaLista(page, info);
     await ir(page, await finDelPin(page));
     await expect(page.locator('.hook')).toHaveAttribute('data-final', '', { timeout: 5000 });
-    await expect(page.locator('.latte-canvas')).toHaveAttribute('data-frame', '4');
+    // Los precios llegan un poco antes que el último fotograma (los vasos ya en su sitio): se espera a este.
+    await expect.poll(() => page.locator('.latte-canvas').evaluate((c) => c.dataset.frame === c.dataset.total), { timeout: 5000 }).toBe(true);
     await expect(page.locator('li[data-paso="3"] > .acciones')).toBeVisible();
     await page.waitForTimeout(1200); // fin de las transiciones del texto y del pin
     const r = await page.evaluate((vasos) => {
@@ -287,3 +289,68 @@ for (const [ancho, alto] of [[1024, 768], [1180, 820], [1280, 800], [1440, 900]]
     expect(r.dentro).toBe(true);
   });
 }
+
+// Secuencia final (vídeos del estudio exportados a webp): presupuesto de bytes, fotogramas contiguos y
+// los mismos recuentos que index.html declara en segments.
+const SITIO = new URL('../ny-workcafe/', import.meta.url);
+const bytesDe = (dir) => readdirSync(dir, { withFileTypes: true })
+  .reduce((n, e) => n + (e.isDirectory() ? bytesDe(new URL(e.name + '/', dir)) : statSync(new URL(e.name, dir)).size), 0);
+const segmentosHome = () => {
+  const html = readFileSync(new URL('index.html', SITIO), 'utf8');
+  return [...html.matchAll(/base:\s*'assets\/img\/latte-seq\/(s\d)\/f-',\s*count:\s*(\d+),\s*pad:\s*(\d+),\s*ext:\s*'([^']+)'/g)]
+    .map(([, dir, count, pad, ext]) => ({ dir, count: Number(count), pad: Number(pad), ext }));
+};
+
+test('secuencia: presupuesto de bytes y fotogramas contiguos', async ({}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'archivos en disco: basta con un proyecto');
+  const seq = new URL('assets/img/latte-seq/', SITIO);
+  const segs = segmentosHome();
+  expect(segs.map((s) => s.dir)).toEqual(['s1', 's2', 's3']);
+  for (const s of segs) {
+    const esperados = Array.from({ length: s.count }, (_, i) => 'f-' + String(i + 1).padStart(s.pad, '0') + s.ext);
+    expect(readdirSync(new URL(s.dir + '/', seq)).filter((n) => !n.startsWith('.')).sort()).toEqual(esperados);
+    expect(s.count).toBeGreaterThanOrEqual(40);
+  }
+  expect(bytesDe(seq)).toBeLessThanOrEqual(6000000);
+  expect(bytesDe(new URL('s1/', seq))).toBeLessThanOrEqual(1500000);
+  const mp4 = new URL('assets/video/latte-movil.mp4', SITIO);
+  expect(statSync(mp4).size).toBeLessThanOrEqual(2000000);
+  expect(existsSync(new URL('assets/video/latte-movil-poster.webp', SITIO))).toBe(true);
+  // El vídeo de la home apunta a ese MP4 y a su póster.
+  const html = readFileSync(new URL('index.html', SITIO), 'utf8');
+  expect(html).toMatch(/<video class="latte-video"[^>]*data-src="assets\/video\/latte-movil\.mp4"/);
+  expect(html).toMatch(/<video class="latte-video"[^>]*data-poster="assets\/video\/latte-movil-poster\.webp"/);
+});
+
+test('secuencia: cada paso empieza en el primer fotograma de su segmento', async ({ page }, info) => {
+  await secuenciaLista(page, info);
+  const segs = segmentosHome();
+  const inicio = [0, segs[0].count, segs[0].count + segs[1].count];
+  const total = inicio[2] + segs[2].count;
+  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-total', String(total));
+  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
+  for (const k of [1, 2]) {
+    // Justo después del cambio de paso: el fotograma es el primero del segmento k + 1 (base 1).
+    await ir(page, pin.a + ((pin.b - pin.a) * k) / 3 + 3);
+    await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', String(k + 1), { timeout: 5000 });
+    await expect.poll(async () => Number(await page.locator('.latte-canvas').getAttribute('data-frame')), { timeout: 5000 })
+      .toBeGreaterThanOrEqual(inicio[k] + 1);
+    expect(Number(await page.locator('.latte-canvas').getAttribute('data-frame'))).toBeLessThanOrEqual(inicio[k] + 3);
+  }
+});
+
+test('secuencia: solo una ventana de fotogramas decodificados', async ({ page }, info) => {
+  await secuenciaLista(page, info);
+  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
+  await page.evaluate(() => new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r))));
+  let max = 0;
+  for (let i = 0; i <= 12; i++) {
+    await ir(page, pin.a + ((pin.b - pin.a - 4) * i) / 12);
+    await page.waitForTimeout(250);
+    max = Math.max(max, await page.evaluate(() => NYWLatte.estado().decodificados));
+  }
+  const { total, ventana } = await page.evaluate(() => NYWLatte.estado());
+  expect(max).toBeGreaterThan(0);
+  expect(max).toBeLessThanOrEqual(ventana);
+  expect(ventana).toBeLessThan(total / 4);
+});
