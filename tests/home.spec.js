@@ -25,13 +25,14 @@ test('CTA alcanzable con teclado', async ({ page, browserName }) => {
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     const r = await page.evaluate(() => ({
       cta: (document.activeElement?.textContent || '').trim() === 'Ver la carta' && !!document.activeElement.closest('li[data-paso="1"]'),
-      header: document.activeElement?.closest('#site-header') !== null,
+      // El botón de pausa del vídeo móvil (WCAG 2.2.2) va antes de los pasos: también es una parada legítima.
+      header: document.activeElement?.closest('#site-header') !== null || document.activeElement?.matches('.latte-pausa'),
     }));
     encontrado = r.cta;
     if (!r.cta) antes.push(r.header);
   }
   expect(encontrado).toBe(true);
-  expect(antes.every(Boolean), 'antes del CTA solo hay paradas del header').toBe(true);
+  expect(antes.every(Boolean), 'antes del CTA solo hay paradas del header (y la pausa del vídeo)').toBe(true);
   await expect(page.locator(':focus')).toBeInViewport();
 });
 

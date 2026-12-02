@@ -137,7 +137,10 @@ test.describe('tablet táctil', () => {
     expect(await motion(page)).toBe('mobile');
     expect(await page.evaluate(() => NYWMotion.lenis)).toBeNull();
     await expect(page.locator('.latte-canvas')).toBeHidden();
-    await expect(page.locator(await page.locator('video.latte-video').getAttribute('data-src') ? 'video.latte-video' : '.latte-poster')).toBeVisible();
+    // El hook lleva el vídeo móvil (data-src): en una tablet táctil se ve el vídeo, no solo el póster.
+    await expect(page.locator('video.latte-video')).toHaveAttribute('data-src', /latte-movil\.mp4$/);
+    await expect(page.locator('video.latte-video')).toBeVisible();
+    await expect(page.locator('.hook')).toHaveClass(/has-video/);
     // Sin la secuencia: ninguna imagen ni fotograma 16:9 pedido por la página (los <link rel=preload> se
     // excluyen: el emulador evalúa su media con la pantalla del descriptor, no con el viewport).
     expect(await page.evaluate(() => performance.getEntriesByType('resource')
