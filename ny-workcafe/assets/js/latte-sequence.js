@@ -90,16 +90,24 @@
     const hook = document.querySelector('[data-section="hook"]');
     const header = document.getElementById('site-header');
     if (!hook || !header) return;
-    let pendiente = false;
-    const update = () => {
-      pendiente = false;
-      const claro = hook.getBoundingClientRect().bottom > header.offsetHeight;
-      if (header.classList.contains('is-claro') !== claro) header.classList.toggle('is-claro', claro);
+    // Sin lecturas de layout por fotograma: un IntersectionObserver avisa cuando la parte del hook que
+    // queda bajo el header (la franja de su altura, recortada de la ventana) deja de verse.
+    let obs = null;
+    const poner = (claro) => { if (header.classList.contains('is-claro') !== claro) header.classList.toggle('is-claro', claro); };
+    const observar = () => {
+      if (obs) obs.disconnect();
+      obs = new IntersectionObserver((es) => poner(es[es.length - 1].isIntersecting), {
+        rootMargin: '-' + header.offsetHeight + 'px 0px 0px 0px',
+      });
+      obs.observe(hook);
     };
-    const pedir = () => { if (!pendiente) { pendiente = true; requestAnimationFrame(update); } };
-    window.addEventListener('scroll', pedir, { passive: true });
-    window.addEventListener('resize', pedir);
-    update();
+    let pendiente = false;
+    window.addEventListener('resize', () => {
+      if (pendiente) return;
+      pendiente = true;
+      requestAnimationFrame(() => { pendiente = false; observar(); });
+    });
+    observar();
   }
 
   /* ---- Móvil: vídeo en bucle, cuando exista ---- */
@@ -590,7 +598,16 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (vivo) { size(); render(); } });
 
     load(0, 'high').then((ok) => {
-      if (!ok || !vivo) return;
+      if (!vivo) return;
+      if (!ok) {
+        // El primer fotograma no llegó (y load() no lo reintenta): sin secuencia, igual que si fallara
+        // GSAP: se deshace el pin y los tres pasos quedan apilados y a la vista.
+        if (tween.scrollTrigger) tween.scrollTrigger.kill(true);
+        desmontar();
+        hook.classList.add('is-estatico');
+        if (window.console) console.warn('NYWLatte: no se pudo cargar el primer fotograma');
+        return;
+      }
       update();
       // El póster se va cuando el primer fotograma ya se pintó (su decodificación es asíncrona); doble
       // rAF: el fotograma ya está en pantalla cuando empieza el fundido del póster.
@@ -613,7 +630,7 @@
 
     // Si la pantalla deja de ser apaisada, gsap.matchMedia deshace el pin y esto devuelve los pasos
     // al estado apilado.
-    return () => {
+    function desmontar() {
       vivo = false;
       bitmaps.forEach(cerrar);
       bitmaps.clear();
@@ -631,6 +648,7 @@
       delete canvas.dataset.step;
       delete canvas.dataset.total;
       steps.forEach((li) => { li.inert = false; li.toggleAttribute('data-activo', li === steps[0]); });
-    };
+    }
+    return desmontar;
   }
 })();
