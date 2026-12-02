@@ -22,6 +22,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 LOGO = os.path.join(RAIZ, "ny-workcafe", "assets", "img", "logo.png")
 CRUDO = os.path.join(RAIZ, "tools", "media", "crudo", "latte")
+CRUDO2 = os.path.join(RAIZ, "tools", "media", "crudo", "latte2")   # sin pitillo K1-K4 + K5
 
 # --- medidas del vaso G (metros) -------------------------------------------------
 ALTO = 0.132            # borde superior del vaso
@@ -729,9 +730,9 @@ def encuadrar(n, vertical=False):
     o = bpy.data.objects["camara"]
     c = o.data
     if vertical:
-        dist, alto_mira, lens = (0.86, 0.118, 70) if n != 4 else (1.45, 0.10, 70)
+        dist, alto_mira, lens = (0.86, 0.118, 70) if n < 4 else (1.45, 0.10, 70)
     else:
-        dist, alto_mira, lens = (0.78, 0.090, 70) if n != 4 else (0.98, 0.080, 70)
+        dist, alto_mira, lens = (0.78, 0.090, 70) if n < 4 else (0.98, 0.080, 70)
     mira = Vector((0, 0, alto_mira))
     elev = math.radians(6.5)
     o.location = mira + Vector((0, -math.cos(elev), math.sin(elev))) * dist
@@ -896,17 +897,28 @@ def cinta_doble(col, M, N=560):
         objeto(nombre, me, col)
 
 
-def pose_k(n):
-    """Deja la escena en el fotograma clave n (1-4)."""
+def _mostrar_pitillos(si):
+    for clave in ("G", "M", "P"):
+        o = bpy.data.objects["pitillo_" + clave]
+        o.hide_render = o.hide_viewport = not si
+
+
+def pose_k(n, pitillo=None):
+    """Deja la escena en el fotograma clave n (1-5). K5 = K4 con pitillo en cada vaso.
+    pitillo=None: solo en K5 (K1-K4 sin pitillo); True/False lo fuerza."""
+    if pitillo is None:
+        pitillo = n == 5
     M = {m.name: m for m in bpy.data.materials}
     M = {"hielo": M["hielo"], "nucleo": M["hielo_nucleo"], "grano": M["grano"],
          "latte": M["latte_capas"], "mezcla": M["latte_mezcla"], "espresso": M["espresso"],
          "leche": M["leche"], "cinta_cafe": M["cinta_cafe"]}
     col = _limpiar_pose()
     encuadrar(n)
+    k4 = n >= 4
     for clave in ("M", "P"):
-        _mostrar_vaso(clave, n == 4, POS_K4[clave])
-    _mostrar_vaso("G", True, POS_K4["G"] if n == 4 else 0.0)
+        _mostrar_vaso(clave, k4, POS_K4[clave])
+    _mostrar_vaso("G", True, POS_K4["G"] if k4 else 0.0)
+    _mostrar_pitillos(pitillo)
     G = bpy.data.objects["vaso_G"]
 
     # granos en el piso (K3, K4): continuidad con los que flotan en K2
@@ -986,7 +998,7 @@ def activar_gpu():
 
 
 if __name__ == "__main__" and "--" in sys.argv:
-    # Blender -b --python latte.py -- [--construir] [--guardar] [--k 1 2 3 4] [--vertical | --solo-vertical]
+    # Blender -b --python latte.py -- [--construir] [--guardar] [--k 1 2 3 4 5] [--vertical | --solo-vertical]
     #                                  [--prueba PCT SPP CARPETA]
     args = sys.argv[sys.argv.index("--") + 1:]
     activar_gpu()
@@ -1002,10 +1014,11 @@ if __name__ == "__main__" and "--" in sys.argv:
             if not a.isdigit():
                 break
             ks.append(int(a))
-    destino, pct, spp = CRUDO, 100, None
+    destino, pct, spp = CRUDO2, 100, None
     if "--prueba" in args:
         j = args.index("--prueba")
         pct, spp, destino = int(args[j + 1]), int(args[j + 2]), args[j + 3]
+    os.makedirs(destino, exist_ok=True)
     sc = bpy.context.scene
     sc.render.resolution_percentage = pct
     if spp:
