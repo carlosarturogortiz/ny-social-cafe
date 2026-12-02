@@ -90,7 +90,7 @@ test('si GSAP no carga, todo se ve', async ({ page }) => {
     await page.waitForTimeout(300);
   });
   await expect(page.locator('html')).not.toHaveClass(/js-motion/);
-  // La entrada CSS del hero (no depende de GSAP) termina sola.
+  // La entrada CSS del hook (no depende de GSAP) termina sola.
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'));
   const els = await page.locator('[data-reveal]').all();
   expect(els.length).toBeGreaterThanOrEqual(1);
@@ -127,7 +127,7 @@ test('móvil: sin smooth scroll nativo', async ({ page }, info) => {
 
 test.describe('tablet táctil', () => {
   test.use({ hasTouch: true });
-  test('pantalla táctil sin hover: modo mobile (vídeo, sin Lenis ni fotogramas)', async ({ page }, info) => {
+  test('pantalla táctil sin hover: modo mobile (póster o vídeo, sin Lenis ni fotogramas)', async ({ page }, info) => {
     test.skip(info.project.name !== 'tablet', 'la tablet táctil se emula sobre el proyecto tablet (820 px)');
     const pedidos = [];
     page.on('request', (r) => pedidos.push(r.url()));
@@ -136,8 +136,15 @@ test.describe('tablet táctil', () => {
     await listo(page);
     expect(await motion(page)).toBe('mobile');
     expect(await page.evaluate(() => NYWMotion.lenis)).toBeNull();
-    await expect(page.locator('video.hero-video')).toBeVisible();
-    expect(pedidos.filter((u) => u.includes('/hero-seq/'))).toEqual([]);
+    await expect(page.locator('.latte-canvas')).toBeHidden();
+    // El hook lleva el vídeo móvil (data-src): en una tablet táctil se ve el vídeo, no solo el póster.
+    await expect(page.locator('video.latte-video')).toHaveAttribute('data-src', /latte-movil\.mp4$/);
+    await expect(page.locator('video.latte-video')).toBeVisible();
+    await expect(page.locator('.hook')).toHaveClass(/has-video/);
+    // Sin la secuencia: ninguna imagen ni fotograma 16:9 pedido por la página (los <link rel=preload> se
+    // excluyen: el emulador evalúa su media con la pantalla del descriptor, no con el viewport).
+    expect(await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter((e) => /latte\/k\d-(960|1600|1920)\.webp/.test(e.name) && e.initiatorType !== 'link').length)).toBe(0);
     expect(pedidos.filter((u) => u.includes('lenis.min.js'))).toEqual([]);
   });
 });

@@ -112,6 +112,29 @@ class TestRealzar(Base):
         self.assertNotEqual(realzar.procesar_lote(self._lote(), 1, self.gasto, self.crudo, runner=fake,
                                                   solo=["nada"]), 0)
 
+    def test_comando_video_con_ultimo_fotograma(self):
+        v = {"fuente": "a.png", "ultimo": "/abs/b.png", "nombre": "v", "modelo": "kling-3.0",
+             "aspect": "16:9", "duracion": 5}
+        cmd = realzar.construir_comando(v, "P", "/o")
+        self.assertEqual(cmd[cmd.index("--first-frame") + 1].split("/")[-1], "a.png")
+        self.assertEqual(cmd[cmd.index("--last-frame") + 1], "/abs/b.png")
+        sin = dict(v)
+        del sin["ultimo"]
+        self.assertNotIn("--last-frame", realzar.construir_comando(sin, "P", "/o"))
+
+    def test_tope_del_lote(self):
+        json.dump({"total_usd": 5.0, "items": [
+            {"nombre": "x", "modelo": "kling-3.0", "lote": 7, "estimado_usd": 5.8, "archivo": ""},
+            {"nombre": "y", "modelo": "kling-3.0", "lote": 1, "estimado_usd": 1.0, "archivo": ""}]},
+            open(self.gasto, "w"))
+        v = {"fuente": "a.png", "nombre": "v", "modelo": "kling-3.0", "aspect": "16:9", "prompt": "P"}
+        fake = Fake(0.5)
+        cfg_ok = {"lotes": {"7": {"tope_usd": 6.0, "items": [v]}}}
+        code = realzar.procesar_lote(cfg_ok, 7, self.gasto, self.crudo, runner=fake)
+        self.assertNotEqual(code, 0)
+        self.assertFalse(any("--estimate" not in c for c in fake.llamadas))
+        self.assertEqual(len(json.load(open(self.gasto))["items"]), 2)
+
     def test_prompt_literal_de_video(self):
         it = {"fuente": "ny-workcafe/assets/img/hero-bg.webp", "nombre": "hv", "modelo": "kling-3.0",
               "aspect": "16:9", "duracion": 6, "prompt": "Slow dolly-in."}
@@ -154,7 +177,7 @@ class TestRealzar(Base):
         aqui = os.path.dirname(os.path.abspath(__file__))
         cfg = json.load(open(os.path.join(aqui, "lotes.json")))
         for items in cfg["lotes"].values():
-            for it in items:
+            for it in realzar.items_de(items):
                 self.assertTrue(realzar.prompt_de(cfg, it).strip(), it["nombre"])
         videos = {it["nombre"]: realzar.prompt_de(cfg, it) for it in cfg["lotes"]["6"]}
         self.assertEqual(videos["hero-video-16x9"], videos["hero-video-9x16"])
@@ -177,7 +200,7 @@ class TestRealzar(Base):
     def test_lotes_json_sin_fotos_prohibidas(self):
         aqui = os.path.dirname(os.path.abspath(__file__))
         cfg = json.load(open(os.path.join(aqui, "lotes.json")))
-        malas = [it["fuente"] for items in cfg["lotes"].values() for it in items
+        malas = [it["fuente"] for items in cfg["lotes"].values() for it in realzar.items_de(items)
                  if realzar.prohibida(it["fuente"])]
         self.assertEqual(malas, [])
 

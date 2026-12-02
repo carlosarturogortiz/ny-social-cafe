@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// Home: la historia en 7 secciones y el hero que avanza con el scroll.
+// Home: la historia en 7 secciones. La sección hook (el Latte Frío) se prueba en latte.spec.js.
 
 test('secciones en el orden de la historia', async ({ page }) => {
   await page.goto('/index.html');
@@ -15,67 +15,24 @@ test('sin contadores ni cifras sin respaldo', async ({ page }) => {
   expect(texto).not.toContain('CLIENTES FELICES');
 });
 
-test('el hero avanza con el scroll', async ({ page }, info) => {
-  test.skip(info.project.name === 'movil', 'a 390 px no hay scrub: el hero es un vídeo en bucle');
-  await page.goto('/index.html');
-  const canvas = page.locator('[data-section="hook"] canvas');
-  await expect(canvas).toHaveAttribute('data-frame', '1', { timeout: 10000 });
-  await page.mouse.move(700, 450);
-  await page.mouse.wheel(0, 600);
-  await expect.poll(async () => Number(await canvas.getAttribute('data-frame')), { timeout: 5000 }).toBeGreaterThan(1);
-});
-
-test('póster visible mientras cargan los fotogramas', async ({ page }, info) => {
-  test.skip(info.project.name === 'movil', 'en móvil no hay secuencia');
-  await page.route('**/hero-seq/**', async (route) => {
-    await new Promise((r) => setTimeout(r, 3000));
-    await route.continue().catch(() => {});
-  });
-  await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(800);
-  await expect(page.locator('.hero-poster')).toBeVisible();
-  await expect(page.locator('[data-section="hook"] canvas')).not.toHaveAttribute('data-frame', /.+/);
-});
-
-test('móvil: vídeo en bucle con póster y sin pin', async ({ page }, info) => {
-  test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
-  await page.goto('/index.html');
-  const video = page.locator('video.hero-video');
-  await expect(video).toBeVisible();
-  await expect(video).toHaveAttribute('poster', /hero-movil-poster\.webp/);
-  expect(await video.evaluate((v) => v.loop && v.muted)).toBe(true);
-  await expect(page.locator('[data-section="hook"] canvas')).toBeHidden();
-  await expect(page.locator('.pin-spacer')).toHaveCount(0);
-});
-
-test.describe('reduced motion', () => {
-  test.use({ reducedMotion: 'reduce' });
-  test('reduced motion: solo póster', async ({ page }) => {
-    await page.goto('/index.html');
-    await expect(page.locator('video.hero-video')).toBeHidden();
-    await expect(page.locator('[data-section="hook"] canvas')).toBeHidden();
-    await expect(page.locator('.hero-poster')).toBeVisible();
-    await expect(page.locator('.pin-spacer')).toHaveCount(0);
-  });
-});
-
 test('CTA alcanzable con teclado', async ({ page, browserName }) => {
   await page.goto('/index.html');
   // El header tiene 7 paradas en escritorio (saltar al contenido, logo, Carta, 3 enlaces, carrito):
-  // el CTA es la 8.ª. Margen de una: 9 como mucho, y todo lo anterior debe ser del header.
+  // el CTA del paso 01 del hook es la 8.ª. Margen de una: 9 como mucho, y todo lo anterior debe ser del header.
   let encontrado = false;
   const antes = [];
   for (let i = 0; i < 9 && !encontrado; i++) {
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     const r = await page.evaluate(() => ({
-      cta: (document.activeElement?.textContent || '').trim() === 'Ver la carta',
-      header: document.activeElement?.closest('#site-header') !== null,
+      cta: (document.activeElement?.textContent || '').trim() === 'Ver la carta' && !!document.activeElement.closest('li[data-paso="1"]'),
+      // El botón de pausa del vídeo móvil (WCAG 2.2.2) va antes de los pasos: también es una parada legítima.
+      header: document.activeElement?.closest('#site-header') !== null || document.activeElement?.matches('.latte-pausa'),
     }));
     encontrado = r.cta;
     if (!r.cta) antes.push(r.header);
   }
   expect(encontrado).toBe(true);
-  expect(antes.every(Boolean), 'antes del CTA solo hay paradas del header').toBe(true);
+  expect(antes.every(Boolean), 'antes del CTA solo hay paradas del header (y la pausa del vídeo)').toBe(true);
   await expect(page.locator(':focus')).toBeInViewport();
 });
 
@@ -91,36 +48,11 @@ test('mapa estático enlazado a Google Maps', async ({ page }) => {
   await expect(page.locator('a .mapa__credito')).toHaveCount(0);
 });
 
-test('"centro de Manizales" solo en el titular del hero', async ({ page }) => {
+test('"centro de Manizales" solo en el h1 del hook', async ({ page }) => {
   await page.goto('/index.html');
   const titulos = await page.locator('main :is(h1, h2, h3)').allInnerTexts();
   const conCentro = titulos.filter((t) => /centro de Manizales/i.test(t.replace(/\s+/g, ' ')));
   expect(conCentro).toEqual([expect.stringMatching(/^Café estilo Nueva York en el centro de Manizales$/)]);
-});
-
-test('pasado el hero, sus enlaces (ya invisibles) no reciben foco', async ({ page, browserName }, info) => {
-  test.skip(info.project.name === 'movil', 'el fundido del texto es del scrub (modo full); a 390 px no hay scrub');
-  await page.goto('/index.html');
-  await page.evaluate(() => NYWMotion.ready);
-  await expect(page.locator('[data-section="hook"] canvas')).toHaveAttribute('data-frame', /\d+/, { timeout: 10000 });
-  await page.evaluate(() => {
-    const y = document.querySelector('[data-section="introduce"]').getBoundingClientRect().top + window.scrollY;
-    NYWMotion.lenis ? NYWMotion.lenis.scrollTo(y, { immediate: true }) : window.scrollTo(0, y);
-  });
-  await expect.poll(() => page.evaluate(() => document.querySelector('.hook__body').inert), { timeout: 5000 }).toBe(true);
-  await page.locator('.intro a.cta-link').evaluate((a) => a.focus({ preventScroll: true }));
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
-  const r = await page.evaluate(() => {
-    const a = document.activeElement;
-    let o = 1;
-    for (let e = a; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity;
-    return { enHero: !!a.closest('.hook__body'), opacidad: o };
-  });
-  expect(r.enHero).toBe(false);
-  expect(r.opacidad).toBeGreaterThan(0.5);
-  // De vuelta arriba, el texto del hero vuelve a ser accesible.
-  await page.evaluate(() => (NYWMotion.lenis ? NYWMotion.lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0)));
-  await expect.poll(() => page.evaluate(() => document.querySelector('.hook__body').inert), { timeout: 5000 }).toBe(false);
 });
 
 // Contraste del titular sobre la foto del corte visual: crema contra el píxel más claro que

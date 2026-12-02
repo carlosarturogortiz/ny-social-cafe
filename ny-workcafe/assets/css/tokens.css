@@ -15,6 +15,7 @@
   /* Superficies claras */
   --c-crema: #f4e5d3;
   --c-lienzo: #f7f2ec;
+  --c-latte: #ecdfcc; /* el fondo de los renders del Latte Frío: hook de la home y header sobre él */
 
   /* Texto y líneas */
   --c-tinta: #1f1b18;
