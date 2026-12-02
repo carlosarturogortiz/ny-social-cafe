@@ -13,7 +13,7 @@ The live site lives in `ny-workcafe/`. Do not edit the other top-level folders:
 
 ## Running the Site
 
-Use `http-server` (it supports HTTP Range requests, which the home's mobile latte video will need; `python -m http.server` does not):
+Use `http-server` (it supports HTTP Range requests, which the home's mobile latte video needs; `python -m http.server` does not):
 
 ```bash
 npx http-server ny-workcafe -p 8080 -c-1
@@ -28,6 +28,7 @@ Opening a page by double-click (`file://`) shows the layout and the icons (the s
 npm test                              # = npx playwright test: escritorio (1440), movil (390), tablet (820)
 npx playwright test --project webkit  # adds Safari (1440). Not in the default run.
 python3 -m unittest tools/media/test_realzar.py   # media pipeline
+node tools/medicion/lcp.mjs                       # LCP/CLS of the home with the strict profile (tools/medicion/README.md)
 ```
 
 `playwright.config.js` starts both servers itself: the new site on `:8080` and the backup on `:8081` (outside CI it reuses one that is already running, e.g. the preview; the origins `NUEVO`/`VIEJO` are defined once in `tests/paginas.js`). Suites in `tests/`: `base`, `fundacion` (shared header/footer/cart, SEO, WhatsApp message identical to the old site), `motion`, `contraste` (WCAG contrast), `home`, `latte` (the home hook), `carta` (menu template and size picker), `contenido`. In Safari for macOS, Tab does not focus links, so tests that tab through links use Alt+Tab when `browserName === 'webkit'`.

@@ -107,7 +107,7 @@ Parpadeo: antes, todos los `[data-reveal]` del primer pantallazo se pintaban vis
 
 Cambio: el plan B (4 fotogramas clave fundidos) se reemplaza por los tres clips aprobados del estudio: `assets/img/latte-seq/s1` (60 fotogramas, 12 fps), `s2` (120, 24 fps), `s3` (61, 12 fps), webp 1600×900 calidad 78; 5 375 132 bytes en total, `s1` 1 324 110. Móvil y tabletas táctiles: `assets/video/latte-movil.mp4` (1024×896, h264, 15 s, 1 239 848 bytes, faststart, sin audio). El vídeo y la secuencia solo se piden después del `load`.
 
-Medición: `lcp.mjs` (Playwright + CDP, latencia 150 ms, 1,44 Mbit/s, CPU 4×, caché desactivada), 3 cargas, mediana; espera 5 s tras el `load` para que el CLS incluya el arranque del vídeo o de la secuencia.
+Medición: `tools/medicion/lcp.mjs` (Playwright + CDP, latencia 150 ms, 1,44 Mbit/s, CPU 4×, caché desactivada; perfil exacto en `tools/medicion/README.md`), 3 cargas, mediana; espera tras el `load` para que el CLS incluya el arranque del vídeo o de la secuencia (las cifras de abajo se midieron esperando 5 s; el script espera 6 s).
 
 | Perfil | LCP (sin gzip) | LCP (gzip) | CLS | Elemento LCP |
 |---|---|---|---|---|
@@ -116,7 +116,7 @@ Medición: `lcp.mjs` (Playwright + CDP, latencia 150 ms, 1,44 Mbit/s, CPU 4×, c
 
 En escritorio el CLS de 0,11 ya estaba con el plan B (mismo perfil, misma sesión): viene del pin del hook, no de la secuencia.
 
-Verificación final (2026-11-30, mismo perfil, `cls.mjs` = `lcp.mjs` con las fuentes de cada desplazamiento). Las fuentes del 0,11 no eran el pin (llega tras el `load` y lo que mueve queda fuera de pantalla) sino el primer pintado: el header se inyecta al final del body (el hook bajaba 73 px) y `data-motion` lo ponía `motion.js`, también al final (el hook cambiaba de la maqueta apilada a la fijada). Arreglo: el modo se fija con un script en línea en el `<head>` (misma regla que `motion.js`) y el sitio del header queda reservado (`#header-placeholder:empty`). Test: con `icons.js` frenado, el escenario y el h1 están en el mismo sitio en el primer pintado y tras la secuencia.
+Verificación final (2026-11-30, mismo perfil; `FUENTES=1 node tools/medicion/lcp.mjs` lista los elementos de cada desplazamiento). Las fuentes del 0,11 no eran el pin (llega tras el `load` y lo que mueve queda fuera de pantalla) sino el primer pintado: el header se inyecta al final del body (el hook bajaba 73 px) y `data-motion` lo ponía `motion.js`, también al final (el hook cambiaba de la maqueta apilada a la fijada). Arreglo: el modo se fija con un script en línea en el `<head>` (misma regla que `motion.js`) y el sitio del header queda reservado (`#header-placeholder:empty`). Test: con `icons.js` frenado, el escenario y el h1 están en el mismo sitio en el primer pintado y tras la secuencia.
 
 | Perfil (gzip) | LCP (mediana de 3) | CLS (máx. de 3) | Elemento LCP |
 |---|---|---|---|
@@ -148,3 +148,24 @@ Historia del latte (2026-11-30): `/private/tmp/claude-501/-Users-dawood-Download
 
 - Lema de nosotros en dos fragmentos (ver 2b).
 - `tasks/todo.md` describe el carrito antiguo y está desactualizado; no se reescribió.
+
+## 7. Ola final de arreglos (2026-12-02)
+
+Revisión final de la rama `latte-inmersivo`. Cambios:
+
+1. **Pantallas táctiles apaisadas** (iPad 1180×820, 1024×768, móvil girado 844×390): estaban en modo `mobile` pero recibían la maqueta de escritorio (texto sobre el vídeo ampliado con `cover`, pausa bajo el grupo de WhatsApp y carrito). El bloque apaisado del `<style>` de `index.html` ahora excluye `(hover: none) and (pointer: coarse)`; esas pantallas siguen la maqueta apilada de móvil, con el medio en `object-fit: contain` (el vídeo 8:7 y el póster 16:9 se ven enteros sobre el mismo crema, `--media-h: min(88vw, 72svh)`) y los pasos con su imagen 16:9. El botón de pausa pasa de abajo a arriba a la derecha del medio, fuera del alcance del grupo fijo. Limitación: los bordes del vídeo se distinguen apenas del crema de la página.
+2. **Tecnología asistiva**: los pasos 2 y 3 quedan `inert` en la secuencia, así que el nombre y los precios del Latte Frío no llegaban a Tab ni a lectores. Un resumen `.sr-only` (`[data-latte-resumen]`) dentro del hook, sin `inert`: "Latte Frío, suave y sedoso sobre hielo: P $7.500, M $8.500, G 16 oz $10.500."
+3. **Primer fotograma sin cargar**: si `f-001.webp` falla, `latte-sequence.js` deshace el pin (`ScrollTrigger.kill(true)`), ejecuta el desmontaje habitual y añade `is-estatico` (pasos apilados, todo visible, precios), como en el `catch`. Antes quedaba el póster fijado con la secuencia a medias.
+4. **`headerClaro`** ya no lee layout en cada fotograma de scroll (`getBoundingClientRect` y `offsetHeight`): un `IntersectionObserver` con `rootMargin` negativo igual a la altura del header decide `.is-claro`; solo se recrea al cambiar el tamaño.
+5. **Docs**: `CLAUDE.md` en presente (el vídeo móvil necesita Range); las mediciones de §3d son reproducibles con `tools/medicion/lcp.mjs` y su `README.md` (perfil exacto); desaparecen las referencias a `cls.mjs` (su función, las fuentes del CLS, es `FUENTES=1`).
+
+Pruebas nuevas (`tests/latte.spec.js`, `tests/motion.spec.js`):
+
+- Táctil apaisado a 1180×820, 1024×768 y 844×390 (`hasTouch`, `isMobile`): modo `mobile`, sin pin; el centro de la pausa es el botón (`elementFromPoint`); ningún texto del hook cruza la caja del vídeo; `object-fit: contain`; sin desbordamiento horizontal. Fallan con el CSS anterior.
+- Resumen para lectores de pantalla: existe, con nombre y precios del catálogo, fuera de `inert` y de `aria-hidden`, en el árbol de accesibilidad (`ariaSnapshot`) y sin ocupar sitio visible.
+- Sin GSAP (ruta abortada): `is-estatico`, tres pasos visibles y sin `inert`, precios visibles.
+- Primer fotograma en 404: mismo resultado estático.
+- Giro horizontal → vertical → horizontal: el pin se quita y se rehace, los pasos quedan sin `inert` en vertical y vuelven a `[false, true, true]`, sin errores de consola.
+- `motion.spec` (tablet táctil): comprueba específicamente el vídeo móvil (`data-src`, visible, `has-video`), no "vídeo o póster".
+
+Capturas del hook táctil apaisado: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte-fix/`.
