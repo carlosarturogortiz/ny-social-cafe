@@ -61,11 +61,11 @@
     .hook.is-ready .latte-poster { opacity: 0; visibility: hidden; }
     .latte-canvas, .latte-video, .latte-indicador { display: none; }
     .hook.has-video .latte-video { display: block; }
-    /* Pausa del vídeo: abajo a la derecha del medio, sobre el crema. */
+    /* Pausa del vídeo: arriba a la derecha del medio (abajo la taparía el grupo fijo de WhatsApp y carrito). */
     .latte-pausa {
       position: absolute;
       z-index: 1;
-      top: calc(var(--media-h) - 2.75rem - var(--s-3));
+      top: var(--s-3);
       right: var(--s-3);
       background: rgb(236 223 204 / 0.85);
       color: var(--c-tinta);
@@ -136,7 +136,7 @@
     /* Pantalla apaisada: el vaso al centro de una pantalla entera y el texto a su lado.
        --col es el ancho libre entre el margen y el vaso (el vaso mide un 25 % del fotograma 16:9
        dibujado con cover); los titulares se ajustan a ese ancho. */
-    @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+    @media (min-width: 48rem) and (min-aspect-ratio: 1/1) and (not ((hover: none) and (pointer: coarse))) {
       .hook__stage {
         --media-h: max(34rem, calc(100svh - var(--header-h)));
         /* --borde: donde empieza el contenido de .container (y el logo del header): el gutter, o más
@@ -167,8 +167,6 @@
       /* Apaisada, las imágenes por paso son solo para pantallas táctiles (modo mobile): con ratón
          manda la secuencia, y así el escritorio no las pide antes de que motion.js fije el modo. */
       .paso__img { display: none; margin-inline: 0; }
-      @media (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) { .paso__img { display: block; } }
-      .paso__img img, .paso[data-paso="3"] .paso__img img { aspect-ratio: 16 / 9; object-position: 50% 50%; }
       @media (prefers-reduced-motion: no-preference) {
         .paso__img + .latte-precios { margin-top: calc(-1 * var(--s-6)); padding-inline: 12%; }
       }
@@ -279,6 +277,15 @@
       .hook[data-paso="1"] .latte-indicador span:nth-child(1),
       .hook[data-paso="2"] .latte-indicador span:nth-child(2),
       .hook[data-paso="3"] .latte-indicador span:nth-child(3) { color: var(--c-tinta); }
+    }
+
+    /* Pantalla táctil apaisada (iPad en horizontal, móvil girado): sigue la maqueta apilada de móvil, sin
+       el texto sobre el vaso. El medio se muestra entero (contain, sobre el mismo crema): con cover se
+       cortarían los vasos del vídeo 8:7 y del póster 16:9. Los pasos llevan su imagen en 16:9. */
+    @media (min-width: 48rem) and (min-aspect-ratio: 1/1) and (hover: none) and (pointer: coarse) {
+      .hook__stage { --media-h: min(88vw, 72svh); }
+      .latte-poster img, .latte-video { object-fit: contain; object-position: 50% 50%; }
+      .paso__img img, .paso[data-paso="3"] .paso__img img { aspect-ratio: 16 / 9; object-position: 50% 50%; }
     }
 
     /* 2 · Introduce: la frase al centro y el local alrededor, con fotos que se solapan un poco */
@@ -467,6 +474,10 @@
         <button class="icon-btn latte-pausa" type="button" aria-label="Pausar la animación" hidden>
           <svg class="icon" aria-hidden="true"><use href="#pause"></use></svg>
         </button>
+
+        <!-- Los pasos 2 y 3 quedan inertes en la secuencia fijada: este resumen lleva a lectores de pantalla
+             el nombre y los precios del Latte Frío sin repetirlos a la vista. -->
+        <p class="sr-only" data-latte-resumen>Latte Frío, suave y sedoso sobre hielo: P $7.500, M $8.500, G 16&nbsp;oz $10.500.</p>
 
         <ol class="latte-pasos" role="list">
           <li class="paso" data-paso="1" data-activo>

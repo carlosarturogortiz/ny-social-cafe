@@ -545,3 +545,130 @@ test('secuencia: solo una ventana de fotogramas decodificados', async ({ page },
   expect(max).toBeLessThanOrEqual(ventana);
   expect(ventana).toBeLessThan(total / 4);
 });
+
+// ---- Ola final de arreglos ----
+
+const errores = (page) => {
+  const e = [];
+  page.on('pageerror', (x) => e.push(x.message));
+  page.on('console', (m) => { if (m.type() === 'error') e.push(m.text()); });
+  return e;
+};
+const inertPasos = (page) => page.locator('ol.latte-pasos > li').evaluateAll((l) => l.map((x) => x.inert));
+
+async function estatico(page) {
+  await expect(page.locator('.hook')).toHaveClass(/is-estatico/, { timeout: 10000 });
+  await expect(page.locator('.hook')).not.toHaveClass(/is-secuencia/);
+  await expect(page.locator('.pin-spacer')).toHaveCount(0);
+  expect(await inertPasos(page)).toEqual([false, false, false]);
+  for (const n of ['1', '2', '3']) {
+    const li = page.locator(`li[data-paso="${n}"]`);
+    await li.scrollIntoViewIfNeeded();
+    await expect(li.locator('h1, h2')).toBeVisible();
+    expect(await li.evaluate((x) => getComputedStyle(x).opacity + getComputedStyle(x).visibility)).toBe('1visible');
+  }
+  for (const t of ['P', 'M', 'G']) {
+    await expect(page.locator(`.latte-precios [data-talla="${t}"] .precio`)).toBeVisible();
+    await expect(page.locator(`.latte-precios [data-talla="${t}"] .precio`)).toHaveText(precioCO(latte[t]));
+  }
+}
+
+test('resumen para lectores de pantalla: nombre y precios, sin inert y en el árbol de accesibilidad', async ({ page }) => {
+  await page.goto('/index.html');
+  await listo(page);
+  const resumen = page.locator('[data-latte-resumen]');
+  await expect(resumen).toHaveCount(1);
+  const texto = ((await resumen.textContent()) || '').replace(/\s+/g, ' ');
+  expect(texto).toContain('Latte Frío');
+  expect(texto).toContain('suave y sedoso sobre hielo');
+  for (const t of ['P', 'M', 'G']) expect(texto).toContain(`${t} ${t === 'G' ? '16 oz ' : ''}${precioCO(latte[t])}`);
+  // No está dentro de nada inert (a diferencia de los pasos 2 y 3 en la secuencia) ni oculto a la tecnología asistiva.
+  expect(await resumen.evaluate((e) => ({ inert: !!e.closest('[inert]'), oculto: !!e.closest('[aria-hidden="true"], [hidden]') }))).toEqual({ inert: false, oculto: false });
+  expect(await page.locator('.hook').ariaSnapshot()).toContain('Latte Frío, suave y sedoso sobre hielo');
+  // Y no se ve duplicado.
+  expect(await resumen.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+});
+
+test('sin GSAP el hook queda estático: tres pasos visibles, sin inert, con precios', async ({ page }, info) => {
+  test.skip(info.project.name === 'movil', 'en móvil no hay secuencia que falle: los pasos ya se apilan');
+  await page.route('**/vendor/gsap.min.js', (r) => r.abort());
+  const e = errores(page);
+  await page.goto('/index.html');
+  await listo(page);
+  await estatico(page);
+  expect(e.filter((x) => !/gsap|Failed to load resource|net::/i.test(x))).toEqual([]);
+});
+
+test('si el primer fotograma no carga, el hook cae a la maqueta estática', async ({ page }, info) => {
+  test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'la secuencia es solo de pantallas apaisadas con ratón');
+  await page.route('**/latte-seq/s1/f-001.webp', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.goto('/index.html');
+  await listo(page);
+  expect(await conSecuencia(page)).toBe(true);
+  await estatico(page);
+  await expect(page.locator('.latte-canvas')).toBeHidden();
+});
+
+test('girar la pantalla: horizontal → vertical → horizontal rehace el pin sin errores', async ({ page }, info) => {
+  test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'la secuencia es solo de pantallas apaisadas con ratón');
+  const e = errores(page);
+  await page.goto('/index.html');
+  await listo(page);
+  await expect(page.locator('.pin-spacer')).toHaveCount(1);
+  expect(await inertPasos(page)).toEqual([false, true, true]);
+  await page.setViewportSize({ width: 900, height: 1300 });
+  await expect(page.locator('.pin-spacer')).toHaveCount(0);
+  await expect(page.locator('.hook')).not.toHaveClass(/is-secuencia/);
+  expect(await inertPasos(page)).toEqual([false, false, false]);
+  await expect(page.locator('.latte-canvas')).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('.pin-spacer')).toHaveCount(1);
+  await expect(page.locator('.hook')).toHaveClass(/is-secuencia/);
+  expect(await inertPasos(page)).toEqual([false, true, true]);
+  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-frame', '1', { timeout: 10000 });
+  expect(e).toEqual([]);
+});
+
+// Pantallas táctiles apaisadas: modo mobile (maqueta apilada), el vídeo entero y la pausa al alcance.
+for (const [ancho, alto] of [[1180, 820], [1024, 768], [844, 390]]) {
+  test.describe(`táctil apaisado ${ancho}×${alto}`, () => {
+    test.use({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true });
+    test(`hook apilado a ${ancho}×${alto}: pausa pulsable, texto fuera del vídeo y vídeo entero`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'escritorio', 'se emula sobre el proyecto escritorio');
+      await page.goto('/index.html');
+      await listo(page);
+      expect(await page.evaluate(() => NYWMotion.mode)).toBe('mobile');
+      await expect(page.locator('.hook')).toHaveClass(/has-video/);
+      await expect(page.locator('.latte-pausa')).toBeVisible();
+      await expect(page.locator('.pin-spacer')).toHaveCount(0);
+      const r = await page.evaluate(() => {
+        const box = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+        const p = document.querySelector('.latte-pausa');
+        const c = box(p);
+        const el = document.elementFromPoint(c.x + c.w / 2, c.y + c.h / 2);
+        const v = document.querySelector('.latte-video');
+        const vb = box(v);
+        const choca = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        const textos = [...document.querySelectorAll('.hook .paso__texto > *, .hook .acciones, .hook .latte-precios')]
+          .map((t) => [t.className || t.tagName, box(t)]).filter(([, b]) => b.w > 0 && b.h > 0);
+        const pf = getComputedStyle(v);
+        return {
+          golpe: el && (el === p || p.contains(el)),
+          choques: textos.filter(([, b]) => choca(b, vb)).map(([n]) => n),
+          // Vídeo entero: contain (nunca cover) y la caja a la vista.
+          ajuste: pf.objectFit,
+          visible: vb.y >= 0 && vb.y + vb.h <= innerHeight + vb.h,
+          alto: vb.h,
+          pausaDentro: c.x >= 0 && c.x + c.w <= innerWidth && c.y >= 0 && c.y + c.h <= innerHeight,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      expect(r.golpe).toBe(true);
+      expect(r.choques).toEqual([]);
+      expect(r.ajuste).toBe('contain');
+      expect(r.alto).toBeGreaterThan(200);
+      expect(r.pausaDentro).toBe(true);
+      expect(r.overflow).toBeLessThanOrEqual(0);
+    });
+  });
+}
