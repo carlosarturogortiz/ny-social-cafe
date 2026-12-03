@@ -25,37 +25,64 @@
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
+  <main id="main-content" class="linea--nosotros">
 
-    <!-- HERO -->
-    <section class="cat-hero" aria-labelledby="nos-title">
-      <div class="cat-hero__body" data-reveal-group>
-        <h1 id="nos-title" data-reveal>Somos NY Workcafe</h1>
-        <p class="lede" data-reveal>Un espacio donde el buen café, el trabajo y la comunidad se encuentran.</p>
+    <!-- LETRERO DE ESTACIÓN: línea N -->
+    <header class="estacion" aria-labelledby="nos-title">
+      <div class="container estacion__fila" data-reveal-group>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">N</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="nos-title">Somos NY Workcafe</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Un espacio donde el buen café, el trabajo y la comunidad se encuentran.</p>
+        </div>
       </div>
-      <figure class="cat-hero__media">
-        <img fetchpriority="high" decoding="async" width="1920" height="1288"
-                 src="assets/img/v2/hero-bg-1280.webp"
-                 srcset="assets/img/v2/hero-bg-640.webp 640w, assets/img/v2/hero-bg-1280.webp 1280w, assets/img/v2/hero-bg-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 50vw, 100vw"
-                 alt="El salón: barra al fondo, arcos en la pared negra y plantas colgantes">
-      </figure>
-    </section>
+    </header>
 
-    <!-- HISTORIA -->
-    <section class="section section--lienzo" aria-labelledby="historia-title">
+    <!-- PARADA 1: INSPIRADOS EN NUEVA YORK -->
+    <section class="section section--lienzo parada parada--primera" aria-labelledby="historia-title">
+      <span class="parada__estacion" aria-hidden="true"></span>
       <div class="container">
         <div class="split" data-reveal-group>
-          <figure class="split__media" data-reveal>
+          <figure class="split__media zoom-lento" data-reveal>
+            <!-- En móvil se sirve la de 640 px (LCP: la de 1280 pesa 230 KB). -->
+            <picture>
+              <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe2-640.webp">
+              <img fetchpriority="high" decoding="async" width="1280" height="960"
+                   src="assets/img/v2/cafe2-1280.webp"
+                   srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w, assets/img/v2/cafe2-1920.webp 1920w"
+                   sizes="(min-width: 64rem) 36rem, (min-width: 48rem) 40vw, 100vw"
+                   alt="Arcos de la pared negra con murales de letreros de Nueva York y plantas colgantes">
+            </picture>
+          </figure>
+          <div class="split__body">
+            <p class="parada__sup" data-reveal>Parada 1</p>
+            <h2 class="letrero" id="historia-title" data-reveal>Inspirados en Nueva York</h2>
+            <p class="prosa" data-reveal>En NY WorkCafé creemos que una taza de café puede inspirar una gran idea. Somos un espacio que fusiona la esencia vibrante de Nueva York con el corazón de Manizales: un lugar para trabajar, conectar y compartir.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARADA 2: HECHOS PARA MANIZALES -->
+    <section class="section section--crema parada" aria-labelledby="manizales-title">
+      <span class="parada__estacion" aria-hidden="true"></span>
+      <div class="container">
+        <div class="split split--reverse" data-reveal-group>
+          <figure class="split__media zoom-lento" data-reveal>
             <img loading="lazy" decoding="async" width="1280" height="960"
                  src="assets/img/v2/cafe3-1280.webp"
                  srcset="assets/img/v2/cafe3-640.webp 640w, assets/img/v2/cafe3-1280.webp 1280w, assets/img/v2/cafe3-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 50vw, 100vw"
+                 sizes="(min-width: 64rem) 36rem, (min-width: 48rem) 40vw, 100vw"
                  alt="La barra con la vitrina de panadería y la carta en las pantallas">
           </figure>
           <div class="split__body">
-            <h2 id="historia-title" data-reveal>Inspirados en Nueva York. Hechos para Manizales.</h2>
-            <p class="prosa" data-reveal>En NY WorkCafé creemos que una taza de café puede inspirar una gran idea. Somos un espacio que fusiona la esencia vibrante de Nueva York con el corazón de Manizales: un lugar para trabajar, conectar y compartir.</p>
+            <p class="parada__sup" data-reveal>Parada 2</p>
+            <h2 class="letrero" id="manizales-title" data-reveal>Hechos para Manizales</h2>
             <p class="prosa" data-reveal>Más que una cafetería, somos una comunidad que impulsa encuentros, creatividad y nuevas historias, y queremos que el centro de la ciudad sea un punto de encuentro para quienes buscan algo diferente.</p>
             <a class="btn btn--primary" href="https://wa.me/573102017139?text=Hola%2C%20quiero%20agendar%20un%20evento%20en%20NY%20WorkCaf%C3%A9" target="_blank" rel="noopener" data-reveal>Agenda tu evento <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           </div>
@@ -63,11 +90,15 @@
       </div>
     </section>
 
-    <!-- LO QUE NOS DEFINE -->
-    <section class="section section--crema" aria-labelledby="define-title">
+    <!-- PARADA 3: LO QUE NOS DEFINE -->
+    <section class="section section--lienzo parada" aria-labelledby="define-title">
+      <span class="parada__estacion" aria-hidden="true"></span>
       <div class="container">
         <div class="split split--25-75 split--arriba" data-reveal-group>
-          <h2 id="define-title" data-reveal>Lo que nos define</h2>
+          <div class="parada__titulo">
+            <p class="parada__sup" data-reveal>Parada 3</p>
+            <h2 class="letrero" id="define-title" data-reveal>Lo que nos define</h2>
+          </div>
           <dl class="filas" data-reveal>
             <div><dt>Calidad</dt><dd>Escogemos con cuidado el grano y los ingredientes de cada bebida.</dd></div>
             <div><dt>Comunidad</dt><dd>Un espacio donde las personas se conectan, colaboran y crecen juntas.</dd></div>
@@ -78,16 +109,18 @@
       </div>
     </section>
 
-    <!-- EL LOCAL: el momento de la página (collage con parallax sutil) -->
-    <section class="section section--carbon" aria-labelledby="local-title">
+    <!-- PARADA 4: EL LOCAL (terminal; el momento de la página: collage con parallax sutil) -->
+    <section class="section section--carbon parada" aria-labelledby="local-title">
+      <span class="parada__estacion" aria-hidden="true"></span>
       <div class="container">
         <div class="section__head" data-reveal-group>
-          <h2 id="local-title" data-reveal>El local</h2>
+          <p class="parada__sup" data-reveal>Última parada</p>
+          <h2 class="letrero" id="local-title" data-reveal>El local</h2>
           <p class="lede" data-reveal>Paredes negras, arcos con murales de letreros de calles de Nueva York, plantas colgantes y un letrero NY en metal.</p>
           <a class="link-u cta-link" href="brunch-privados.html" data-reveal>Brunch y eventos privados <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
         <div class="collage galeria" data-reveal-group>
-          <figure class="galeria__a" data-reveal>
+          <figure class="galeria__a zoom-lento" data-reveal>
             <img loading="lazy" decoding="async" width="1280" height="960"
                  src="assets/img/v2/cafe1-1280.webp"
                  srcset="assets/img/v2/cafe1-640.webp 640w, assets/img/v2/cafe1-1280.webp 1280w, assets/img/v2/cafe1-1920.webp 1920w"
@@ -102,11 +135,11 @@
                  alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
           </figure>
           <figure class="galeria__c" data-reveal>
-            <img loading="lazy" decoding="async" width="1280" height="960" data-parallax="0.08"
-                 src="assets/img/v2/cafe2-1280.webp"
-                 srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w, assets/img/v2/cafe2-1920.webp 1920w"
+            <img loading="lazy" decoding="async" width="1280" height="1706" data-parallax="0.08"
+                 src="assets/img/v2/cafe6-1280.webp"
+                 srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
                  sizes="45vw"
-                 alt="Arcos de la pared negra con murales de letreros de Nueva York y plantas colgantes">
+                 alt="Clientes trabajando con portátil bajo el letrero NY en metal">
           </figure>
         </div>
       </div>

@@ -27,37 +27,56 @@
 
   <main id="main-content">
 
-    <!-- HERO -->
-    <section class="cat-hero" aria-labelledby="blog-title">
-      <div class="cat-hero__body" data-reveal-group>
-        <h1 id="blog-title" data-reveal>Café, cultura y bienestar</h1>
-        <p class="lede" data-reveal>Historias, tips y secretos del mundo del café.</p>
+    <!-- LETRERO DE ESTACIÓN: una línea por categoría -->
+    <header class="estacion estacion--blog" aria-labelledby="blog-title">
+      <div class="container estacion__fila" data-reveal-group>
+        <div class="estacion__rotulo" data-reveal>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="blog-title">Café, cultura y bienestar</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Historias, tips y secretos del mundo del café.</p>
+          <ul class="lineas-blog" role="list" aria-label="Líneas del blog, una por categoría">
+            <li class="linea--cafe"><span class="insignia" aria-hidden="true">C</span> Café</li>
+            <li class="linea--frias"><span class="insignia" aria-hidden="true">F</span> Bebidas frías</li>
+            <li class="linea--bienestar"><span class="insignia" aria-hidden="true">S</span> Bienestar</li>
+            <li class="linea--productividad"><span class="insignia" aria-hidden="true">W</span> Productividad</li>
+            <li class="linea--panaderia"><span class="insignia" aria-hidden="true">P</span> Panadería</li>
+            <li class="linea--brunch"><span class="insignia" aria-hidden="true">B</span> Eventos</li>
+            <li class="linea--cultura"><span class="insignia" aria-hidden="true">H</span> Cultura cafetera</li>
+          </ul>
+        </div>
       </div>
-      <figure class="cat-hero__media">
-        <img fetchpriority="high" decoding="async" width="1920" height="2560"
-                 src="assets/img/v2/cafe5-1280.webp"
-                 srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w, assets/img/v2/cafe5-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 50vw, 100vw"
-                 alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
-      </figure>
-    </section>
+    </header>
 
-    <!-- DESTACADO -->
-    <section class="section section--lienzo" aria-label="Artículo destacado">
+    <!-- DESTACADO: tablero de "próxima salida" -->
+    <section class="section section--lienzo salida" aria-label="Artículo destacado">
       <div class="container">
-        <article class="split" data-reveal-group>
-          <figure class="split__media" data-reveal>
-            <img loading="lazy" decoding="async" width="1280" height="1714"
+        <article class="tablero linea--cafe" data-reveal-group>
+          <figure class="tablero__foto" data-reveal>
+            <img fetchpriority="high" decoding="async" width="1280" height="1714"
                  src="assets/img/v2/bebida-caliente-1280.webp"
                  srcset="assets/img/v2/bebida-caliente-640.webp 640w, assets/img/v2/bebida-caliente-960.webp 960w, assets/img/v2/bebida-caliente-1280.webp 1280w, assets/img/v2/bebida-caliente-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 50vw, 100vw"
+                 sizes="(min-width: 80rem) 30rem, (min-width: 48rem) 40vw, 100vw"
                  alt="Vaso de café caliente con un mezclador de madera sobre una mesa de madera">
           </figure>
-          <div class="split__body">
-            <p class="meta post__meta" data-reveal>Café · Destacado</p>
-            <h2 data-reveal>¿Por qué el espresso colombiano es diferente al resto del mundo?</h2>
+          <div class="tablero__cuerpo">
+            <div class="tablero__cab" data-reveal>
+              <span><span class="tablero__punto" aria-hidden="true"></span>Próxima salida</span>
+              <span>Café · Destacado</span>
+            </div>
+            <div class="tablero__fila" data-reveal>
+              <span class="insignia" aria-hidden="true">C</span>
+              <h2>¿Por qué el espresso colombiano es diferente al resto del mundo?</h2>
+              <p class="tablero__linea">Línea C · Café</p>
+            </div>
             <p class="lede" data-reveal>El espresso es un método, no un origen. Repasamos qué hace distinto al café colombiano, desde las regiones hasta el lavado, y qué cambia en la taza.</p>
-            <a class="link-u cta-link" href="blog-espresso-colombiano.html" data-reveal>Leer<span class="sr-only">: ¿Por qué el espresso colombiano es diferente al resto del mundo?</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <div class="tablero__pie" data-reveal>
+              <p class="tablero__tiempo"><span class="sr-only">4 min de lectura</span><span class="tablero__flaps" aria-hidden="true"><span class="flap">4</span><span class="flap">m</span><span class="flap">i</span><span class="flap">n</span></span><span aria-hidden="true">de lectura</span></p>
+              <a class="link-u cta-link" href="blog-espresso-colombiano.html">Leer<span class="sr-only">: ¿Por qué el espresso colombiano es diferente al resto del mundo?</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            </div>
           </div>
         </article>
       </div>
@@ -77,7 +96,7 @@
                  srcset="assets/img/v2/bebidas-frias-640.webp 640w, assets/img/v2/bebidas-frias-960.webp 960w, assets/img/v2/bebidas-frias-1280.webp 1280w, assets/img/v2/bebidas-frias-1920.webp 1920w"
                  sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
                  alt="Bebidas frías en vaso con el logo de NY Workcafe">
-              <p class="meta post__meta">Bebidas frías</p>
+              <p class="meta post__meta linea-chip linea--frias"><span class="insignia" aria-hidden="true">F</span> Bebidas frías</p>
               <h3>5 razones para elegir cold brew sobre el café regular</h3>
               <p>El cold brew sabe más suave y se ajusta a tu gusto. También revisamos dos ideas populares: según los estudios, ni es mucho menos ácido ni siempre tiene más cafeína.</p>
               <p class="meta post__meta">Noviembre 2026 · 3 min de lectura</p>
@@ -91,7 +110,7 @@
                  srcset="assets/img/v2/cafe1-640.webp 640w, assets/img/v2/cafe1-1280.webp 1280w, assets/img/v2/cafe1-1920.webp 1920w"
                  sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
                  alt="Clientes trabajando con portátiles en las mesas del salón">
-              <p class="meta post__meta">Productividad</p>
+              <p class="meta post__meta linea-chip linea--productividad"><span class="insignia" aria-hidden="true">W</span> Productividad</p>
               <h3>Cómo organizar tu día cuando trabajas desde un café</h3>
               <p>Un buen workcafe no es solo el lugar, también es la actitud. Te compartimos tips para ser productivo desde nuestro espacio (o desde cualquier café).</p>
               <p class="meta post__meta">Noviembre 2026 · 4 min de lectura</p>
@@ -105,7 +124,7 @@
                  srcset="assets/img/v2/bebidas-saludables-640.webp 640w, assets/img/v2/bebidas-saludables-960.webp 960w, assets/img/v2/bebidas-saludables-1280.webp 1280w, assets/img/v2/bebidas-saludables-1920.webp 1920w"
                  sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
                  alt="Bebida saludable en vaso sobre una mesa">
-              <p class="meta post__meta">Bienestar</p>
+              <p class="meta post__meta linea-chip linea--bienestar"><span class="insignia" aria-hidden="true">S</span> Bienestar</p>
               <h3>Los 5 beneficios del matcha que tal vez no conocías</h3>
               <p>El matcha tiene cafeína, menos que el café, L-teanina y antioxidantes. Esto es lo que dicen la evidencia y los estudios, y lo que todavía no se sabe.</p>
               <p class="meta post__meta">Noviembre 2026 · 3 min de lectura</p>
@@ -119,7 +138,7 @@
                  srcset="assets/img/v2/croissant-640.webp 640w, assets/img/v2/croissant-1280.webp 1280w, assets/img/v2/croissant-1920.webp 1920w"
                  sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
                  alt="Croissant sobre una tabla de madera">
-              <p class="meta post__meta">Panadería</p>
+              <p class="meta post__meta linea-chip linea--panaderia"><span class="insignia" aria-hidden="true">P</span> Panadería</p>
               <h3>¿Qué hace especial a un buen croissant? Lo que debes buscar</h3>
               <p>Color, capas, miga en panal, olor a mantequilla y frescura: las señales que usan los pasteleros para reconocer un buen croissant.</p>
               <p class="meta post__meta">Noviembre 2026 · 3 min de lectura</p>
@@ -133,7 +152,7 @@
                  srcset="assets/img/v2/cafe4-640.webp 640w, assets/img/v2/cafe4-1280.webp 1280w, assets/img/v2/cafe4-1920.webp 1920w"
                  sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
                  alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
-              <p class="meta post__meta">Eventos</p>
+              <p class="meta post__meta linea-chip linea--brunch"><span class="insignia" aria-hidden="true">B</span> Eventos</p>
               <h3>Cómo hacer de tu próximo evento algo memorable</h3>
               <p>Define el objetivo, cuida el momento central y el cierre, y piensa en cada invitado. Ideas para un evento que se recuerde y los paquetes de brunch privados.</p>
               <p class="meta post__meta">Noviembre 2026 · 4 min de lectura</p>
@@ -147,7 +166,7 @@
                  srcset="assets/img/v2/extra-ta-640.webp 640w, assets/img/v2/extra-ta-1280.webp 1280w, assets/img/v2/extra-ta-1920.webp 1920w"
                  sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
                  alt="Bebida caliente en vaso frente al letrero NY de metal">
-              <p class="meta post__meta">Cultura cafetera</p>
+              <p class="meta post__meta linea-chip linea--cultura"><span class="insignia" aria-hidden="true">H</span> Cultura cafetera</p>
               <h3>Chai Latte: La bebida que conquistó el mundo desde India</h3>
               <p>Del té con especias de India al chai latte de cafetería: la historia del chai y en qué se diferencia el masala chai del chai latte.</p>
               <p class="meta post__meta">Noviembre 2026 · 3 min de lectura</p>

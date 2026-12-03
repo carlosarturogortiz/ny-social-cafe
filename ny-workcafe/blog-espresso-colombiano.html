@@ -51,26 +51,36 @@
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
+  <main id="main-content" class="linea--cafe">
     <article aria-labelledby="art-title">
 
-      <!-- HERO -->
-      <header class="cat-hero cat-hero--articulo">
-        <div class="cat-hero__body" data-reveal-group>
+      <!-- LETRERO DE ESTACIÓN: la línea de la categoría -->
+      <header class="estacion estacion--foto estacion--articulo">
+        <div class="container estacion__fila" data-reveal-group>
           <a class="cat-hero__volver link-u" href="blog.html" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>El blog</a>
-          <p class="meta" data-reveal>Café</p>
-          <h1 id="art-title" data-reveal>¿Por qué el espresso colombiano es diferente al resto del mundo?</h1>
-          <p class="lede" data-reveal>El espresso es un método, no un origen. Repasamos qué hace distinto al café colombiano, desde las regiones hasta el lavado, y qué cambia en la taza.</p>
-          <p class="meta" data-reveal><time datetime="2026-11-29">Noviembre 2026</time> · 4 min de lectura · Por NY Workcafe</p>
-        </div>
-        <figure class="cat-hero__media">
-          <img fetchpriority="high" decoding="async" width="1920" height="2572"
+          <div class="estacion__rotulo" data-reveal>
+            <span class="estacion__linea" aria-hidden="true">C</span>
+            <div>
+              <p class="estacion__ciudad">Café</p>
+              <h1 id="art-title">¿Por qué el espresso colombiano es diferente al resto del mundo?</h1>
+            </div>
+          </div>
+          <div class="estacion__texto" data-reveal>
+            <p class="lede">El espresso es un método, no un origen. Repasamos qué hace distinto al café colombiano, desde las regiones hasta el lavado, y qué cambia en la taza.</p>
+            <p class="meta"><time datetime="2026-11-29">Noviembre 2026</time> · 4 min de lectura · Por NY Workcafe</p>
+          </div>
+          <figure class="estacion__media">
+            <img fetchpriority="high" decoding="async" width="1920" height="2572"
                src="assets/img/v2/bebida-caliente-1280.webp"
                srcset="assets/img/v2/bebida-caliente-640.webp 640w, assets/img/v2/bebida-caliente-960.webp 960w, assets/img/v2/bebida-caliente-1280.webp 1280w, assets/img/v2/bebida-caliente-1920.webp 1920w"
-               sizes="(min-width: 48rem) 50vw, 100vw"
+               sizes="(min-width: 64rem) 26rem, (min-width: 48rem) 22rem, 100vw"
                alt="Vaso de café caliente con un mezclador de madera sobre una mesa de madera">
-        </figure>
+          </figure>
+        </div>
       </header>
+
+      <!-- LÍNEA DE LECTURA: la rellena assets/js/lectura.js (una estación por h2) -->
+      <div class="lectura" data-lectura></div>
 
       <!-- TEXTO -->
       <div class="section section--lienzo">
@@ -138,5 +148,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/lectura.js"></script>
 </body>
 </html>
