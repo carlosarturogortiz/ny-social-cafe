@@ -287,3 +287,20 @@ test('cada srcset lista todas las variantes que existen y ningún sizes es redun
     }
   }
 });
+
+// El CSS de la carta vitrina y de los interiores va en hojas propias: la home y las demás páginas no pagan esos bytes
+// (styles.css bloquea el render; con 77 KB la home subió ~0,5 s de LCP).
+test('CSS por página: styles.css no crece y la home no carga metro/carta/interiores', () => {
+  const css = (n) => readFileSync(new URL(`../ny-workcafe/assets/css/${n}`, import.meta.url), 'utf8');
+  const html = (n) => readFileSync(new URL(`../ny-workcafe/${n}`, import.meta.url), 'utf8');
+  expect(Buffer.byteLength(css('styles.css'))).toBeLessThanOrEqual(48 * 1024); // main: 45,7 KB
+  const hojas = (h) => [...h.matchAll(/<link rel="stylesheet" href="assets\/css\/([\w.-]+)"/g)].map((m) => m[1]);
+  const MENUS = ['bebidas-frias', 'bebidas-calientes', 'bebidas-saludables', 'jugos-naturales', 'sodas-saborizadas', 'panaderia', 'reposteria', 'brunch'];
+  const INTERIORES = ['brunch-privados', 'nosotros', 'blog', ...ARTICULOS.map((a) => a.archivo.replace('.html', ''))];
+  for (const n of MENUS) expect(hojas(html(`${n}.html`)), n).toEqual(expect.arrayContaining(['styles.css', 'metro.css', 'carta.css']));
+  for (const n of INTERIORES) expect(hojas(html(`${n}.html`)), n).toEqual(expect.arrayContaining(['styles.css', 'metro.css', 'interiores.css']));
+  for (const n of MENUS) expect(hojas(html(`${n}.html`)), n).not.toContain('interiores.css');
+  for (const n of INTERIORES) expect(hojas(html(`${n}.html`)), n).not.toContain('carta.css');
+  const home = hojas(html('index.html'));
+  for (const f of ['metro.css', 'carta.css', 'interiores.css']) expect(home, f).not.toContain(f);
+});
