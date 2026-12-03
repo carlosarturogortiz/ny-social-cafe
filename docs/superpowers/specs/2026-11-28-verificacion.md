@@ -191,3 +191,22 @@ Se antepone el clip K0→K1 (máquina de espresso → vaso, 1,1 s acelerado) a l
 | Escritorio 1440×900 | 1,99 s | 0 | `k0-1600.webp` |
 
 K0 pesa más que K1 (escritorio +0,3 s). Hallazgo: con el vídeo móvil más pesado, Chrome pasó a contar el `<video>` (invisible, precargado) como LCP a los 4,5 s porque `--media-h` (`min(88vw, 42svh)`) daba una altura fraccionaria y el vídeo medía 73 px² más que el póster (que se ajusta al píxel); `.hook__media` ahora usa `round(down, var(--media-h), 1px)` (con `@supports`) y el LCP vuelve al póster.
+
+### 8c. Verificación final del autoplay (2026-12-03, tarea 4)
+
+Pruebas: `npx playwright test` 522 pasan (108 omitidas por proyecto), `--project webkit` 190 pasan (20 omitidas), `python3 -m unittest tools/media/test_realzar.py` 29 OK. Tras el único cambio de CSS se repitió `tests/latte.spec.js` en ambos: 58 y 35 pasan.
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,69 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,97 s | 0 | `k0-1600.webp` |
+
+Revisión con `web-design-guidelines` y `design-taste-frontend` sobre el hook y `latte-autoplay.js`. Corregido: el indicador 01 02 03 pasaba ~0,5 s sobre la base oscura de la máquina; ahora lleva un halo crema (`text-shadow`) para seguir legible. Sin hallazgos en foco (`:focus-visible` global, sin `outline: none`), transiciones (propiedades listadas, ninguna `transition: all`), `prefers-reduced-motion` (estado final estático, sin vídeo), imágenes (width/height, LCP con `fetchpriority="high"` y K5 diferida), ni teclado (Esc, Espacio, flechas, Tab no queda atrapado).
+
+Excepciones justificadas (la tabla de excepciones del spec prevalece):
+- Autoplay de más de 5 s con otro contenido: el vídeo dura 7,1 s, pero va con el botón "Saltar animación" (primer elemento del hook al tabular), Esc, y un segundo gesto lo salta; con reduced motion no corre.
+- El gesto de scroll secuestrado (rueda, dedo, teclas) para arrancar: solo en el primer scroll con la página arriba, con tope duro de duración + 1 s; los gestos de arrastre tienen alternativa de teclado y botón.
+- `<video>` con `aria-hidden` y sin subtítulos: es decorativo y mudo; el nombre y los precios los lleva el resumen `sr-only`.
+- `overscroll-behavior: none` y `touch-action: none` solo mientras dura el bloqueo (`html.latte-bloqueo`).
+
+Capturas: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte2-entrega/` (1440.webm, 390.webm, capturas fijas y reduced-motion.png).
