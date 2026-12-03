@@ -25,9 +25,19 @@ cd "Sitio web Ny Workcafe"
 B=/Applications/Blender.app/Contents/MacOS/Blender
 for n in 0 1 2 3 4 5; do
   $B -b --python tools/blender/latte.py -- --construir --k $n
-  $B -b --python tools/blender/latte.py -- --construir --k $n --solo-vertical
+  [ $n != 0 ] && $B -b --python tools/blender/latte.py -- --construir --k $n --solo-vertical   # K0 no tiene vertical
 done
 $B -b --python tools/blender/latte.py -- --construir --guardar   # guarda latte.blend (pose K1)
+```
+
+K0 sale como `k0-ancho.png` (el plano abierto elegido). Exportar a la web (ffmpeg local no trae
+libwebp, por eso `png2webp.cjs`), desde la raíz del repo:
+
+```sh
+for w in 960 1600 1920; do
+  ffmpeg -y -i tools/media/crudo/latte2/k0-ancho.png -vf scale=$w:-1 /tmp/k0-$w.png
+  node tools/media/png2webp.cjs /tmp/k0-$w.png ny-workcafe/assets/img/latte/k0-$w.webp 82
+done
 ```
 
 - `--construir` borra la escena y la arma (idempotente). `--guardar` guarda
@@ -37,7 +47,7 @@ $B -b --python tools/blender/latte.py -- --construir --guardar   # guarda latte.
 - `--solo-vertical` renderiza solo la vertical. **Un render por proceso**: en Blender 5.3 +
   Metal el tercer render seguido en la misma sesión tumbó Blender (`MetalDevice::const_copy_to`),
   así que lo seguro es un `Blender -b ... --k N` por fotograma (y otro con `--solo-vertical`).
-- `--k 0 --ancho` renderiza la variante abierta de K0 (`k0-ancho.png`, se lee toda la máquina); `--k 0` es el plano cerrado.
+- `--k 0` renderiza K0 **abierto** (`k0-ancho.png`, el elegido por el dueño: se lee toda la máquina); `--k 0 --cerrado` da el plano cerrado (`k0-cerrado.png`). K0 no tiene versión vertical: `--vertical`/`--solo-vertical` lo omiten (con aviso).
 - `--prueba PCT SPP CARPETA` para pruebas rápidas (p. ej. `--prueba 50 64 /tmp/latte`).
 
 ## Desde el Blender abierto (MCP / consola de Python)

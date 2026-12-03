@@ -11,7 +11,9 @@ Uso (dentro de Blender, p. ej. con execute_blender_code o la consola de Python):
 
 O en segundo plano (un render por proceso; ver README):
     Blender -b --python latte.py -- --construir --k N [--vertical | --solo-vertical]
-Flags: --construir, --guardar, --k N..., --vertical, --solo-vertical, --prueba PCT SPP CARPETA.
+Flags: --construir, --guardar, --k N..., --vertical, --solo-vertical, --cerrado, --prueba PCT SPP CARPETA.
+--k 0 renderiza K0 abierto (k0-ancho.png, el elegido); --cerrado da el plano cerrado (k0-cerrado.png).
+K0 no tiene versión vertical (--vertical/--solo-vertical lo omiten).
 Unidades en metros. El vaso G (16 oz) mide 13,2 cm.
 """
 import bpy, bmesh, math, os, random, sys, time
@@ -34,7 +36,7 @@ CREMA = "#f4e5d3"
 ESPRESSO_ABS, ESPRESSO_DENS = (0.5, 0.2, 0.06, 1.0), 700.0
 VETA = 0.09
 NIVEL_LLENO = 0.109   # latte terminado (el hielo de arriba asoma)
-K0_ANCHO = False       # variante abierta de K0 (--ancho): se lee toda la silueta de la máquina
+K0_ANCHO = True        # K0 abierto (elegido por el dueño): se lee toda la silueta; --cerrado = plano cerrado
 K0_MIRA_X = 0.075      # centro horizontal del plano K0 (el vaso queda centro-izquierda)
 LUZ = {"principal": 7.0, "relleno": 2.6, "tira": 1.6, "cenital": 0.25}
 
@@ -1284,7 +1286,7 @@ def _mostrar_pitillos(si):
 
 
 def pose_k(n, pitillo=None):
-    """Deja la escena en el fotograma clave n (1-5). K5 = K4 con pitillo en cada vaso.
+    """Deja la escena en el fotograma clave n (0-5). K0 = la máquina con el espresso cayendo al vaso. K5 = K4 con pitillo en cada vaso.
     pitillo=None: solo en K5 (K1-K4 sin pitillo); True/False lo fuerza."""
     if pitillo is None:
         pitillo = n == 5
@@ -1409,10 +1411,14 @@ if __name__ == "__main__" and "--" in sys.argv:
     sc.render.resolution_percentage = pct
     if spp:
         sc.cycles.samples = spp
-    if "--ancho" in args:
-        K0_ANCHO = True
+    if "--cerrado" in args:
+        K0_ANCHO = False
     for k in ks:
+        nombre0 = "k0-ancho" if K0_ANCHO else "k0-cerrado"
         if "--solo-vertical" not in args:
-            renderizar(k, False, os.path.join(destino, f"k{k}{'-ancho' if K0_ANCHO and k == 0 else ''}.png"))
+            renderizar(k, False, os.path.join(destino, f"{nombre0 if k == 0 else f'k{k}'}.png"))
         if "--vertical" in args or "--solo-vertical" in args:
-            renderizar(k, True, os.path.join(destino, f"k{k}-v.png"))
+            if k == 0:
+                print("K0: no tiene versión vertical; se omite")
+            else:
+                renderizar(k, True, os.path.join(destino, f"k{k}-v.png"))
