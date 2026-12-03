@@ -1,0 +1,871 @@
+{
+ "Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)": {
+  "slug": "bebida-xl-24oz",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#5a2f16"
+   },
+   {
+    "pos": 1,
+    "color": "#8a5a38"
+   }
+  ],
+  "extras": [
+   "xl",
+   "chantilly",
+   "arte:ninguno"
+  ]
+ },
+ "Espresso": {
+  "slug": "espresso",
+  "pagina": "bebidas-calientes",
+  "base": "espresso",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#4b2410"
+   },
+   {
+    "pos": 1,
+    "color": "#b78650"
+   }
+  ],
+  "extras": [
+   "arte:crema"
+  ]
+ },
+ "Americano": {
+  "slug": "americano",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#3b1a08"
+   },
+   {
+    "pos": 1,
+    "color": "#7a4a22"
+   }
+  ],
+  "extras": [
+   "arte:crema"
+  ]
+ },
+ "Café con Leche": {
+  "slug": "cafe-con-leche",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#a0714a"
+   },
+   {
+    "pos": 1,
+    "color": "#c09266"
+   }
+  ],
+  "extras": [
+   "arte:ninguno"
+  ]
+ },
+ "Campesino": {
+  "slug": "campesino",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#8a4a1c"
+   },
+   {
+    "pos": 1,
+    "color": "#8a4a1c"
+   }
+  ],
+  "extras": [
+   "arte:te"
+  ]
+ },
+ "Cappuccino": {
+  "slug": "cappuccino",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#7a4a28"
+   },
+   {
+    "pos": 1,
+    "color": "#a06a3c"
+   }
+  ],
+  "extras": [
+   "arte:tulipan"
+  ]
+ },
+ "Mocaccino": {
+  "slug": "mocaccino",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#4a2616"
+   },
+   {
+    "pos": 1,
+    "color": "#6a3a22"
+   }
+  ],
+  "extras": [
+   "arte:corazon",
+   "espuma:#e8d6bd"
+  ]
+ },
+ "Latte": {
+  "slug": "latte",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#8a5a34"
+   },
+   {
+    "pos": 1,
+    "color": "#b8824f"
+   }
+  ],
+  "extras": [
+   "arte:corazon"
+  ]
+ },
+ "Macchiato": {
+  "slug": "macchiato",
+  "pagina": "bebidas-calientes",
+  "base": "espresso",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#4b2410"
+   },
+   {
+    "pos": 1,
+    "color": "#8a5a30"
+   }
+  ],
+  "extras": [
+   "arte:mancha"
+  ]
+ },
+ "Chocolate": {
+  "slug": "chocolate",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#3b2014"
+   },
+   {
+    "pos": 1,
+    "color": "#563322"
+   }
+  ],
+  "extras": [
+   "arte:ninguno"
+  ]
+ },
+ "Milo Caliente": {
+  "slug": "milo-caliente",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#5e3a22"
+   },
+   {
+    "pos": 1,
+    "color": "#7a4e30"
+   }
+  ],
+  "extras": [
+   "arte:ninguno"
+  ]
+ },
+ "Aromática": {
+  "slug": "aromatica",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#c8a24a"
+   },
+   {
+    "pos": 1,
+    "color": "#c8a24a"
+   }
+  ],
+  "extras": [
+   "arte:te"
+  ]
+ },
+ "Chai Latte": {
+  "slug": "chai-latte",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#b08a62"
+   },
+   {
+    "pos": 1,
+    "color": "#c9a47a"
+   }
+  ],
+  "extras": [
+   "arte:canela"
+  ]
+ },
+ "Matcha Latte": {
+  "slug": "matcha-latte",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#6f9440"
+   },
+   {
+    "pos": 1,
+    "color": "#9bb860"
+   }
+  ],
+  "extras": [
+   "arte:corazon",
+   "espuma:#eef0d8"
+  ]
+ },
+ "Infusiones con Fruta": {
+  "slug": "infusiones-con-fruta",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#b02a40"
+   },
+   {
+    "pos": 1,
+    "color": "#b02a40"
+   }
+  ],
+  "extras": [
+   "arte:te"
+  ]
+ },
+ "Infusión con Té": {
+  "slug": "infusion-con-te",
+  "pagina": "bebidas-calientes",
+  "base": "caliente",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#a8641e"
+   },
+   {
+    "pos": 1,
+    "color": "#a8641e"
+   }
+  ],
+  "extras": [
+   "arte:te"
+  ]
+ },
+ "Shaken Espresso": {
+  "slug": "shaken-espresso",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#5a2c12"
+   },
+   {
+    "pos": 0.7,
+    "color": "#6e3616"
+   },
+   {
+    "pos": 0.88,
+    "color": "#8a5a30"
+   },
+   {
+    "pos": 1,
+    "color": "#d9b78a"
+   }
+  ],
+  "extras": []
+ },
+ "Café con Leche Frío": {
+  "slug": "cafe-con-leche-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#c9a07a"
+   },
+   {
+    "pos": 0.6,
+    "color": "#b9855a"
+   },
+   {
+    "pos": 1,
+    "color": "#a8734a"
+   }
+  ],
+  "extras": []
+ },
+ "Cappuccino Frío": {
+  "slug": "cappuccino-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#b98a5c"
+   },
+   {
+    "pos": 0.45,
+    "color": "#a86f3f"
+   },
+   {
+    "pos": 0.72,
+    "color": "#c9a070"
+   },
+   {
+    "pos": 0.88,
+    "color": "#efe2cf"
+   },
+   {
+    "pos": 1,
+    "color": "#f6efe4"
+   }
+  ],
+  "extras": []
+ },
+ "Mocaccino Frío": {
+  "slug": "mocaccino-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#5b3220"
+   },
+   {
+    "pos": 0.5,
+    "color": "#4a2616"
+   },
+   {
+    "pos": 0.85,
+    "color": "#6a3f28"
+   },
+   {
+    "pos": 1,
+    "color": "#7a4a30"
+   }
+  ],
+  "extras": []
+ },
+ "Latte Frío": {
+  "slug": "latte-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#efe2cf"
+   },
+   {
+    "pos": 0.26,
+    "color": "#efe2cf"
+   },
+   {
+    "pos": 0.4,
+    "color": "#e3c6a2"
+   },
+   {
+    "pos": 0.54,
+    "color": "#c8925c"
+   },
+   {
+    "pos": 0.7,
+    "color": "#a25e2a"
+   },
+   {
+    "pos": 0.86,
+    "color": "#6e3616"
+   },
+   {
+    "pos": 1,
+    "color": "#a25e2a"
+   }
+  ],
+  "extras": [
+   "pitillo"
+  ]
+ },
+ "Americano Frío": {
+  "slug": "americano-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#3b1a08"
+   }
+  ],
+  "extras": [
+   "traslucido",
+   "largo:0.05"
+  ]
+ },
+ "Macchiato Frío": {
+  "slug": "macchiato-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#4a210c"
+   },
+   {
+    "pos": 0.55,
+    "color": "#5a2a10"
+   },
+   {
+    "pos": 0.8,
+    "color": "#7a4a25"
+   },
+   {
+    "pos": 0.9,
+    "color": "#e8d4b8"
+   },
+   {
+    "pos": 1,
+    "color": "#f6efe4"
+   }
+  ],
+  "extras": []
+ },
+ "Frappé de Café": {
+  "slug": "frappe-de-cafe",
+  "pagina": "bebidas-frias",
+  "base": "licuado",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#b28462"
+   },
+   {
+    "pos": 1,
+    "color": "#c19775"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo",
+   "chantilly"
+  ]
+ },
+ "Té Matcha Frío": {
+  "slug": "te-matcha-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#86a850"
+   },
+   {
+    "pos": 1,
+    "color": "#6f9440"
+   }
+  ],
+  "extras": []
+ },
+ "Té Matcha Latte Frío": {
+  "slug": "te-matcha-latte-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f0eadb"
+   },
+   {
+    "pos": 0.3,
+    "color": "#e8e4cf"
+   },
+   {
+    "pos": 0.5,
+    "color": "#c2d49a"
+   },
+   {
+    "pos": 0.75,
+    "color": "#8fb25a"
+   },
+   {
+    "pos": 1,
+    "color": "#7aa043"
+   }
+  ],
+  "extras": []
+ },
+ "Milo Frío": {
+  "slug": "milo-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#7a4a2c"
+   },
+   {
+    "pos": 1,
+    "color": "#6a3d22"
+   }
+  ],
+  "extras": []
+ },
+ "Milo con Espuma Fría": {
+  "slug": "milo-con-espuma-fria",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#7a4a2c"
+   },
+   {
+    "pos": 0.7,
+    "color": "#6a3d22"
+   },
+   {
+    "pos": 0.85,
+    "color": "#d9b890"
+   },
+   {
+    "pos": 1,
+    "color": "#f1e4d0"
+   }
+  ],
+  "extras": []
+ },
+ "Té Chai Latte Frío": {
+  "slug": "te-chai-latte-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#e8d2b2"
+   },
+   {
+    "pos": 0.5,
+    "color": "#d0aa7c"
+   },
+   {
+    "pos": 0.8,
+    "color": "#c19a6c"
+   },
+   {
+    "pos": 1,
+    "color": "#d9bf9c"
+   }
+  ],
+  "extras": []
+ },
+ "Té Chai Frío": {
+  "slug": "te-chai-frio",
+  "pagina": "bebidas-frias",
+  "base": "frio",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#8a3d12"
+   }
+  ],
+  "extras": [
+   "traslucido",
+   "largo:0.06"
+  ]
+ },
+ "Anti-inflamatorio": {
+  "slug": "anti-inflamatorio",
+  "pagina": "bebidas-saludables",
+  "base": "saludable",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f2b61c"
+   },
+   {
+    "pos": 1,
+    "color": "#f0a818"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Refuerzo Inmune": {
+  "slug": "refuerzo-inmune",
+  "pagina": "bebidas-saludables",
+  "base": "saludable",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f4a44a"
+   },
+   {
+    "pos": 0.5,
+    "color": "#ef8a52"
+   },
+   {
+    "pos": 1,
+    "color": "#e9736a"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Antioxidante": {
+  "slug": "antioxidante",
+  "pagina": "bebidas-saludables",
+  "base": "saludable",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#6b2a5a"
+   },
+   {
+    "pos": 1,
+    "color": "#8a3a6a"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Detox & Energizante": {
+  "slug": "detox-energizante",
+  "pagina": "bebidas-saludables",
+  "base": "saludable",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#8bb04a"
+   },
+   {
+    "pos": 1,
+    "color": "#7aa23c"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Digestivo & Calmante": {
+  "slug": "digestivo-calmante",
+  "pagina": "bebidas-saludables",
+  "base": "saludable",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f0a860"
+   },
+   {
+    "pos": 1,
+    "color": "#e89a50"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Jugo Maracuyá en Leche": {
+  "slug": "jugo-maracuya-en-leche",
+  "pagina": "jugos-naturales",
+  "base": "jugo",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f0c452"
+   },
+   {
+    "pos": 1,
+    "color": "#f4cc62"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Jugo Maracuyá en Agua": {
+  "slug": "jugo-maracuya-en-agua",
+  "pagina": "jugos-naturales",
+  "base": "jugo",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f09000"
+   },
+   {
+    "pos": 1,
+    "color": "#f7a208"
+   }
+  ],
+  "extras": [
+   "transparencia:0.3"
+  ]
+ },
+ "Jugo Mora en Leche": {
+  "slug": "jugo-mora-en-leche",
+  "pagina": "jugos-naturales",
+  "base": "jugo",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#a0507a"
+   },
+   {
+    "pos": 1,
+    "color": "#b0608a"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Jugo Mora en Agua": {
+  "slug": "jugo-mora-en-agua",
+  "pagina": "jugos-naturales",
+  "base": "jugo",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#7c1458"
+   },
+   {
+    "pos": 1,
+    "color": "#8c2068"
+   }
+  ],
+  "extras": [
+   "transparencia:0.3"
+  ]
+ },
+ "Jugo Guanábana en Leche": {
+  "slug": "jugo-guanabana-en-leche",
+  "pagina": "jugos-naturales",
+  "base": "jugo",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f4f0e4"
+   },
+   {
+    "pos": 1,
+    "color": "#f8f4ea"
+   }
+  ],
+  "extras": [
+   "espeso",
+   "sin_hielo"
+  ]
+ },
+ "Jugo Guanábana en Agua": {
+  "slug": "jugo-guanabana-en-agua",
+  "pagina": "jugos-naturales",
+  "base": "jugo",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f3efe2"
+   },
+   {
+    "pos": 1,
+    "color": "#f7f3e8"
+   }
+  ],
+  "extras": [
+   "transparencia:0.4"
+  ]
+ },
+ "Soda Frutos Verdes": {
+  "slug": "soda-frutos-verdes",
+  "pagina": "sodas-saborizadas",
+  "base": "soda",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#8fcf4a"
+   }
+  ],
+  "extras": [
+   "traslucido",
+   "turbio:6",
+   "hierbabuena"
+  ]
+ },
+ "Soda Maracuyá": {
+  "slug": "soda-maracuya",
+  "pagina": "sodas-saborizadas",
+  "base": "soda",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#f8b400"
+   }
+  ],
+  "extras": [
+   "traslucido",
+   "largo:0.16"
+  ]
+ },
+ "Soda Fresa": {
+  "slug": "soda-fresa",
+  "pagina": "sodas-saborizadas",
+  "base": "soda",
+  "liquido": [
+   {
+    "pos": 0,
+    "color": "#d8264a"
+   }
+  ],
+  "extras": [
+   "traslucido",
+   "turbio:14",
+   "largo:0.06"
+  ]
+ }
+}

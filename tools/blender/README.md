@@ -92,3 +92,47 @@ se cae la sesión abierta.
 - Dos chorros: `SEP_BOQUILLA` (K0 y K1 comparten `punto_chorro(doble=True)`).
 - Render: lanzar cada fotograma en su propio proceso y en primer plano; el material del hielo con volumen
   compila lento en Metal la primera vez (varios minutos por fotograma si el equipo está cargado).
+
+# Bebidas de la carta (`bebidas.py`)
+
+`bebidas.py` renderiza cada bebida de las 5 páginas de bebidas (44) como PNG 1200×1500 (4:5) **con fondo
+transparente y sombra** (suelo *shadow catcher*), para el escenario 3D de la carta. Importa `latte.py` sin
+modificarlo: mismos materiales (PET, hielo realista con burbujas y fracturas, pitillo, sticker NY, espresso),
+mismo vaso G con hielo, mismas luces de producto, lente de 70 mm y la misma altura de cámara en los vasos
+(6,5–7°); en tazas la cámara sube a ~31° para que se vea la superficie (arte del café). Sin volúmenes con ruido
+en el hielo (los hacían inviables en Metal).
+
+```sh
+cd "Sitio web Ny Workcafe"
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --python tools/blender/bebidas.py -- --producto "Latte Frío"        # un render (nombre = data-product, o el slug)
+$B -b --python tools/blender/bebidas.py -- --muestra                      # imprime los 6 nombres de la muestra
+$B -b --python tools/blender/bebidas.py -- --lista                        # base, slug y nombre de las 44 bebidas
+# borrador: --prueba PCT SPP  (p. ej. --prueba 40 48); --salida CARPETA; --guardar deja el .blend junto al PNG
+```
+
+**Un render por proceso** (Metal tumba Blender en el tercero de una misma sesión): un `Blender -b ...` por bebida.
+Salida: `tools/media/crudo/bebidas/<slug>.png` (carpeta ignorada por git).
+
+## `bebidas.json`
+
+Clave = el `data-product` **exacto** de la página (no se repite entre las 5 páginas: los jugos ya llevan
+"Jugo Maracuyá en Leche/en Agua", las sodas "Soda …"). No hace falta prefijo de página; `pagina` va dentro.
+
+```json
+"Latte Frío": { "slug": "latte-frio", "pagina": "bebidas-frias", "base": "frio",
+                "liquido": [{"pos": 0, "color": "#efe2cf"}, ...], "extras": ["pitillo"] }
+```
+
+- `base`: `frio` (vaso con hielo, líquido opaco por capas) · `caliente` (taza + plato de cerámica con sticker) ·
+  `espresso` (taza pequeña) · `licuado` (vaso sin hielo + chantillí) · `jugo` · `soda` (burbujas) · `saludable` (batido espeso, sin hielo).
+- `liquido`: en vasos opacos, paradas de color de abajo (`pos` 0) a arriba (1); con el extra `traslucido`, un solo
+  color = el que se ve tras ~8 cm de líquido. En tazas, `liquido[0]` = color del borde y `liquido[-1]` = centro de la superficie.
+- `extras` (`clave` o `clave:valor`): `traslucido`, `transparencia:0-1` (cuánto se entrevé del fondo/hielo en líquidos opacos), `turbio:N` (dispersión), `largo:M` (metros de líquido para el color), `espeso`, `sin_hielo`,
+  `chantilly`, `xl`, `pitillo`, `hierbabuena`, `arte:` (`tulipan`, `corazon`, `mancha`, `crema`, `canela`, `te`, `ninguno`),
+  `espuma:#hex`. Los colores salen solo de lo que dice el texto de la carta; no se inventan ingredientes.
+
+Notas: render final 128 muestras (adaptativo + OIDN). El fondo crema `#ecdfcc` de la carta se refracta en el vidrio
+(el ciclorama es invisible a cámara y a sombras) y la sombra es un *shadow catcher* con luces propias; al final se resta
+un velo de alfa <3,5 % para que no quede un rectángulo tenue. Las tazas llevan el mismo sticker NY. El chantillí del
+`licuado` y de la Bebida XL sale del tipo de base/nombre, no del texto de la carta de los demás productos.
