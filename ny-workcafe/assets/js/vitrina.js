@@ -4,7 +4,7 @@
      .estacion__linea                       círculo con la letra de la línea (de ahí se toma la letra)
      .carta__lista                          la lista; se envuelve en .vitrina si no lo está
      .vitrina > .vitrina__escenario[aria-hidden="true"][data-producto][data-talla] > .vitrina__pieza > img.vitrina__img
-                                            + p.vitrina__rotulo (la primera fila ya va en el HTML: es el LCP; se adopta)
+                                            + p.vitrina__rotulo (la primera fila ya va en el HTML: es el LCP; se adopta; si no tiene foto, va ahí su .vitrina__tarjeta)
      li.menu-row[data-img="assets/img/carta/<slug>"][data-img-alt]  (opcionales: data-rotulo = nombre en el escenario,
                                             data-encuadre = factor sobre el encuadre, p. ej. 0.8 para un vaso muy alto)
                                             el motor añade "-480.webp" / "-800.webp"; sin data-img, tarjeta de estación
@@ -117,18 +117,31 @@
       return h ? h.textContent.trim() : '';
     };
 
-    function tarjetaDe(fila) {
-      const t = document.createElement('div');
-      t.className = 'vitrina__tarjeta';
+    // Tarjeta de estación: línea, grupo de la carta, nombre, descripción corta (si la fila la trae) y precio.
+    function llenarTarjeta(t, fila) {
       const precio = fila.querySelector('[data-price-out]');
-      t.innerHTML = '<span class="linea-bullet"></span><span class="vitrina__nombre"></span><span class="vitrina__precio"></span>';
+      const grupo = fila.closest('.menu-group');
+      const titulo = grupo && grupo.querySelector('h2');
+      const desc = fila.querySelector('.menu-row__desc');
+      t.innerHTML = '<span class="linea-bullet"></span><span class="vitrina__kicker"></span><span class="vitrina__nombre"></span><span class="vitrina__desc"></span><span class="vitrina__precio"></span>';
       t.querySelector('.linea-bullet').textContent = letra;
+      t.querySelector('.vitrina__kicker').textContent = titulo ? titulo.textContent.trim() : '';
       t.querySelector('.vitrina__nombre').textContent = nombreDe(fila);
+      const d = t.querySelector('.vitrina__desc');
+      if (desc) d.textContent = desc.textContent.trim(); else d.remove();
       t.querySelector('.vitrina__precio').textContent = precio ? precio.textContent : '';
       return t;
     }
+    function tarjetaDe(fila) {
+      const t = document.createElement('div');
+      t.className = 'vitrina__tarjeta';
+      return llenarTarjeta(t, fila);
+    }
 
-    let actual = primera; // la pieza (imagen o tarjeta) que se ve
+    // Si la primera fila no tiene foto, la tarjeta de estación también viene en el HTML (sin parpadeo al cargar) y se adopta.
+    const tarjetaInicial = escenario.querySelector(':scope > .vitrina__tarjeta');
+    let adoptada = false;
+    let actual = primera || tarjetaInicial; // la pieza (imagen o tarjeta) que se ve
     let secuencia = 0;
     let activa = null;
     let desde = -Infinity; // instante de la última elección explícita (foco, ratón, talla)
@@ -201,7 +214,8 @@
       const mio = ++secuencia;
       const img = imagenDe(fila);
       if (!img) {
-        cambiarPieza(tarjetaDe(fila), direccion);
+        if (tarjetaInicial && actual === tarjetaInicial && !adoptada && fila === filas[0]) { adoptada = true; llenarTarjeta(tarjetaInicial, fila); }
+        else cambiarPieza(tarjetaDe(fila), direccion);
       } else {
         // La imagen se muestra ya decodificada (sin parpadeo); si tarda, no se espera más de 700 ms.
         const lista_ = img.complete && img.naturalWidth ? Promise.resolve() : Promise.race([img.decode ? img.decode() : Promise.resolve(), new Promise((r) => setTimeout(r, 700))]).catch(() => {});

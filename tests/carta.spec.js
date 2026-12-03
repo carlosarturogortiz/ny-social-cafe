@@ -24,17 +24,14 @@ test('el sitio ofrece 148 pares producto-precio en las 8 cartas', async ({ page 
   expect(total).toBe(148);
 });
 
-const BEBIDAS = ['bebidas-frias.html', 'bebidas-calientes.html', 'bebidas-saludables.html', 'jugos-naturales.html', 'sodas-saborizadas.html'];
-
-test('las 5 cartas de bebidas abren con un letrero de estación; las demás cartas, con la foto de categoría', async ({ page }) => {
-  for (const archivo of BEBIDAS) {
+test('las 8 cartas abren con un letrero de estación (línea, título, Manizales) y ya no con la foto de categoría', async ({ page }) => {
+  for (const archivo of CARTAS) {
     await page.goto(`/${archivo}`);
     await expect(page.locator('header.estacion'), archivo).toHaveCount(1);
+    await expect(page.locator('header.estacion .estacion__linea'), archivo).toHaveCount(1);
+    await expect(page.locator('header.estacion h1'), archivo).toHaveCount(1);
     await expect(page.locator('.cat-hero'), archivo).toHaveCount(0);
-  }
-  for (const archivo of CARTAS.filter((a) => !BEBIDAS.includes(a))) {
-    await page.goto(`/${archivo}`);
-    await expect(page.locator('.cat-hero img'), archivo).toHaveCount(1);
+    await expect(page.locator('.carta--vitrina'), archivo).toHaveCount(1);
   }
 });
 

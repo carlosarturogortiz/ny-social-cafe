@@ -65,7 +65,7 @@
           <!-- Escenario: la primera fila ya está en el HTML (es el LCP); vitrina.js lo adopta. Sin movimiento o sin JS no se muestra
                (con movimiento reducido o sin JS el <source> cambia la imagen por un GIF vacío: no se pide dos veces, la fila trae la suya). -->
           <div class="vitrina__escenario" aria-hidden="true" data-producto="Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)" data-talla="">
-            <div class="vitrina__pieza">
+            <div class="vitrina__pieza" data-encuadre="0.8">
               <picture>
                 <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
                 <img class="vitrina__img" width="800" height="1000" fetchpriority="high" decoding="async" alt=""
@@ -74,7 +74,7 @@
                      sizes="(min-width: 64rem) 40vw, 62vw">
               </picture>
             </div>
-            <p class="vitrina__rotulo"><span class="linea-bullet">C</span><span class="vitrina__nombre">Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)</span><span class="vitrina__talla"></span></p>
+            <p class="vitrina__rotulo"><span class="linea-bullet">C</span><span class="vitrina__nombre">Bebida de 24 oz</span><span class="vitrina__talla"></span></p>
           </div>
         <div class="carta__lista">
           <section class="menu-group" id="promo-xl" data-category="xl" aria-labelledby="promo-xl-title">

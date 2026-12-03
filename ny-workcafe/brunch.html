@@ -15,6 +15,9 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
+       así el escenario de la vitrina nace con su tamaño y no mueve nada (CLS). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -25,25 +28,26 @@
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
-    <!-- HERO DE CATEGORÍA -->
-    <section class="cat-hero" aria-labelledby="cat-title">
-      <div class="cat-hero__body" data-reveal-group>
+  <main id="main-content" class="linea--brunch">
+    <!-- LETRERO DE ESTACIÓN -->
+    <header class="estacion" aria-labelledby="cat-title">
+      <div class="container estacion__fila" data-reveal-group>
         <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>La carta</a>
-        <h1 id="cat-title" data-reveal>Brunch NY Workcafe</h1>
-        <p class="lede" data-reveal>Elige exactamente lo que se te antoja, a la hora que quieras.</p>
-        <p class="meta" data-reveal>Disponible durante nuestro horario de atención.</p>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">B</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="cat-title">Brunch NY Workcafe</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Elige exactamente lo que se te antoja, a la hora que quieras.</p>
+          <p class="meta">Disponible durante nuestro horario de atención.</p>
+        </div>
       </div>
-      <figure class="cat-hero__media">
-        <img width="1920" height="2572" fetchpriority="high" decoding="async"
-             src="assets/img/v2/brunch-hero-1280.webp"
-             srcset="assets/img/v2/brunch-hero-640.webp 640w, assets/img/v2/brunch-hero-960.webp 960w, assets/img/v2/brunch-hero-1280.webp 1280w, assets/img/v2/brunch-hero-1920.webp 1920w"
-             sizes="(min-width: 48rem) 50vw, 100vw"
-             alt="Parfait, café y tostadas con guacamole y tomate sobre una mesa de madera junto a una ventana">
-      </figure>
-    </section>
+    </header>
     <!-- CARTA -->
-    <section class="carta section--lienzo" aria-label="Productos">
+    <section class="carta carta--vitrina section--lienzo" aria-label="Productos">
       <div class="container carta__layout">
         <div class="carta__aside">
           <div class="filtros" data-filter-group role="group" aria-label="Filtrar por categoría">
@@ -54,6 +58,14 @@
           </div>
         </div>
 
+        <div class="vitrina">
+          <!-- Escenario: la primera fila no tiene foto todavía: su tarjeta de estación ya está en el HTML (vitrina.js la adopta).
+               Sin movimiento o sin JS el escenario no se muestra. -->
+          <div class="vitrina__escenario" aria-hidden="true" data-producto="Brunch Completo" data-talla="">
+            <div class="vitrina__pieza"></div>
+            <div class="vitrina__tarjeta"><span class="linea-bullet">B</span><span class="vitrina__kicker">Brunch completo</span><span class="vitrina__nombre">Brunch Completo</span><span class="vitrina__desc">Parfait con frutas, yogurt y granola; cappuccino caliente o frío; y tostadas con guacamole y tomate. Por persona. Adiciones opcionales: yogurt griego +$1.500, huevos cocidos +$1.500.</span><span class="vitrina__precio">$23.500</span></div>
+            <p class="vitrina__rotulo"><span class="linea-bullet">B</span><span class="vitrina__nombre">Brunch Completo</span><span class="vitrina__talla"></span></p>
+          </div>
         <div class="carta__lista">
           <!-- También es un combo: en el sitio viejo estaba con los combos; aparece con ambos filtros sin repetir la fila. -->
           <section class="menu-group" id="completo" data-category="completo combos" aria-labelledby="completo-title">
@@ -62,11 +74,7 @@
               <p class="meta">El combo para empezar el día</p>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/brunch-completo-640.webp"
-                     srcset="assets/img/v2/brunch-completo-640.webp 640w, assets/img/v2/brunch-completo-960.webp 960w, assets/img/v2/brunch-completo-1280.webp 1280w, assets/img/v2/brunch-completo-1920.webp 1920w"
-                     sizes="7rem" alt="Parfait, cappuccino y tostadas con guacamole y huevo sobre una mesa de madera">
+              <li class="menu-row">
                 <div>
                   <h3 class="menu-row__name">Brunch Completo</h3>
                   <p class="menu-row__desc">Parfait con frutas, yogurt y granola; cappuccino caliente o frío; y tostadas con guacamole y tomate. Por persona. Adiciones opcionales: yogurt griego +$1.500, huevos cocidos +$1.500.</p>
@@ -84,11 +92,8 @@
               <p class="meta">Arma tu brunch</p>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/parfait-640.webp"
-                     srcset="assets/img/v2/parfait-640.webp 640w, assets/img/v2/parfait-1280.webp 1280w, assets/img/v2/parfait-1920.webp 1920w"
-                     sizes="7rem" alt="Parfait en vaso con el logo de NY Workcafe, con fruta, granola y yogurt">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/parfait" data-img-alt="Parfait en vaso con el logo de NY Workcafe, con fruta, granola y yogurt">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/parfait-480.webp" srcset="assets/img/carta/parfait-480.webp 480w, assets/img/carta/parfait-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Parfait en vaso con el logo de NY Workcafe, con fruta, granola y yogurt">
                 <div>
                   <h3 class="menu-row__name">Parfait</h3>
                   <p class="menu-row__desc">Yogurt griego, granola artesanal, frutos rojos frescos y miel.</p>
@@ -98,11 +103,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/tostadas-640.webp"
-                     srcset="assets/img/v2/tostadas-640.webp 640w, assets/img/v2/tostadas-1280.webp 1280w, assets/img/v2/tostadas-1920.webp 1920w"
-                     sizes="7rem" alt="Tostadas con guacamole y huevo cocido sobre un mantel de cuadros">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/tostadas-guacamole-huevo" data-img-alt="Tostadas con guacamole y huevo cocido sobre un mantel de cuadros">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/tostadas-guacamole-huevo-480.webp" srcset="assets/img/carta/tostadas-guacamole-huevo-480.webp 480w, assets/img/carta/tostadas-guacamole-huevo-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Tostadas con guacamole y huevo cocido sobre un mantel de cuadros">
                 <div>
                   <h3 class="menu-row__name">Tostadas con Guacamole y Huevo</h3>
                   <p class="menu-row__desc">Pan artesanal tostado, aguacate aplastado con limón y cilantro, con huevo tibio encima.</p>
@@ -112,11 +114,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/wrap-frutas-640.webp"
-                     srcset="assets/img/v2/wrap-frutas-640.webp 640w, assets/img/v2/wrap-frutas-1280.webp 1280w, assets/img/v2/wrap-frutas-1920.webp 1920w"
-                     sizes="7rem" alt="Wrap de frutas sobre una bandeja">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/wrap-de-frutas" data-img-alt="Wrap de frutas sobre una bandeja">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/wrap-de-frutas-480.webp" srcset="assets/img/carta/wrap-de-frutas-480.webp 480w, assets/img/carta/wrap-de-frutas-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Wrap de frutas sobre una bandeja">
                 <div>
                   <h3 class="menu-row__name">Wrap de Frutas</h3>
                   <p class="menu-row__desc">Wrap relleno de frutas frescas de temporada con yogurt y miel. Ligero y nutritivo.</p>
@@ -126,11 +125,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/wrap-pollo-640.webp"
-                     srcset="assets/img/v2/wrap-pollo-640.webp 640w, assets/img/v2/wrap-pollo-1280.webp 1280w, assets/img/v2/wrap-pollo-1920.webp 1920w"
-                     sizes="7rem" alt="Wrap de pollo con verduras sobre una bandeja">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/wrap-de-pollo" data-img-alt="Wrap de pollo con verduras sobre una bandeja">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/wrap-de-pollo-480.webp" srcset="assets/img/carta/wrap-de-pollo-480.webp 480w, assets/img/carta/wrap-de-pollo-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Wrap de pollo con verduras sobre una bandeja">
                 <div>
                   <h3 class="menu-row__name">Wrap de Pollo</h3>
                   <p class="menu-row__desc">Pollo a la plancha, lechuga, tomate, maíz y salsa especial de la casa.</p>
@@ -167,11 +163,8 @@
               <h2 id="combos-title">Combos del día</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/combo%20am-640.webp"
-                     srcset="assets/img/v2/combo%20am-640.webp 640w, assets/img/v2/combo%20am-1280.webp 1280w, assets/img/v2/combo%20am-1920.webp 1920w"
-                     sizes="7rem" alt="Cappuccino en vaso con el logo de NY Workcafe junto a un croissant">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/combo-am" data-img-alt="Cappuccino en vaso con el logo de NY Workcafe junto a un croissant">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/combo-am-480.webp" srcset="assets/img/carta/combo-am-480.webp 480w, assets/img/carta/combo-am-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Cappuccino en vaso con el logo de NY Workcafe junto a un croissant">
                 <div>
                   <h3 class="menu-row__name">Combo AM</h3>
                   <p class="menu-row__desc">1 Cappuccino de 12 oz + 1 Croissant regular.</p>
@@ -181,11 +174,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/combo%20pm-640.webp"
-                     srcset="assets/img/v2/combo%20pm-640.webp 640w, assets/img/v2/combo%20pm-1280.webp 1280w, assets/img/v2/combo%20pm-1920.webp 1920w"
-                     sizes="7rem" alt="Mini hotdogs en vaso junto a una bebida fría de maracuyá con hielo">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/combo-pm" data-img-alt="Mini hotdogs en vaso junto a una bebida fría de maracuyá con hielo">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/combo-pm-480.webp" srcset="assets/img/carta/combo-pm-480.webp 480w, assets/img/carta/combo-pm-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Mini hotdogs en vaso junto a una bebida fría de maracuyá con hielo">
                 <div>
                   <h3 class="menu-row__name">Combo PM</h3>
                   <p class="menu-row__desc">1 Bebida fría de 16 oz + 1 Mini Hotdog x4. No aplica Matcha ni Chai.</p>
@@ -197,6 +187,7 @@
               </li>
             </ul>
           </section>
+        </div>
         </div>
       </div>
     </section>
@@ -224,5 +215,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/vitrina.js"></script>
 </body>
 </html>
