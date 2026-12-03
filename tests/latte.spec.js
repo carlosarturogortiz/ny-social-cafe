@@ -293,8 +293,8 @@ test.describe('revisión: inercia, vídeo lento, teclado, hash o posición resta
     await expect(hook(page)).toHaveAttribute('data-estado', 'inicio');
     await page.evaluate(() => document.readyState === 'complete' || new Promise((r) => addEventListener('load', r)));
     await rueda(page);
-    const t0 = Date.now();
     await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    const t0 = Date.now(); // desde que pasa a reproduciendo
     expect(await bloqueada(page)).toBe(true);
     // Mientras llega: el póster K1 a la vista y el vídeo sin pintar.
     await page.waitForTimeout(600);
@@ -303,7 +303,7 @@ test.describe('revisión: inercia, vídeo lento, teclado, hash o posición resta
     // Cuando llega, suena desde el principio.
     await expect.poll(() => page.locator('.latte-video').evaluate((v) => !v.paused && v.currentTime > 0), { timeout: 7000 }).toBe(true);
     await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
-    expect(Date.now() - t0).toBeLessThanOrEqual((DURACION + 1) * 1000 + 1500);
+    expect(Date.now() - t0).toBeLessThanOrEqual((DURACION + 1) * 1000 + 900);
     expect(await bloqueada(page)).toBe(false);
   });
 
@@ -620,6 +620,57 @@ for (const [ancho, alto] of [[1180, 820], [1024, 768], [844, 390]]) {
     });
   });
 }
+
+/* ---------- Teléfonos bajos (375 × 667): el final cabe sin hacer scroll ---------- */
+
+test.describe('teléfono bajo 375×667', () => {
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  test('final: título, precios y los dos CTA dentro de la pantalla; el botón no tapa texto ni vasos', async ({ page }, info) => {
+    test.skip(info.project.name !== 'movil', 'se emula sobre el proyecto movil');
+    await enInicio(page);
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    // El botón comparte fila con el número del paso: no pisa las líneas del paso activo (en cada paso).
+    const choca = () => page.evaluate(() => {
+      const c = document.querySelector('.latte-ctl').getBoundingClientRect();
+      const li = document.querySelector('.paso[data-activo]');
+      const out = [];
+      for (const e of li.querySelectorAll('.paso__texto *')) {
+        if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        for (const q of r.getClientRects()) if (q.width > 1 && q.left < c.right && q.right > c.left && q.top < c.bottom && q.bottom > c.top) out.push(e.tagName);
+      }
+      const m = document.querySelector('.hook__media').getBoundingClientRect();
+      return { texto: out, sobreElVideo: c.top < m.bottom - 1 };
+    });
+    for (const p of ['1', '2', '3']) {
+      await expect(hook(page)).toHaveAttribute('data-paso', p, { timeout: 6000 });
+      expect(await choca(), 'paso ' + p).toEqual({ texto: [], sobreElVideo: false });
+    }
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+    await expect(page.locator('li[data-paso="3"] .acciones')).toBeVisible();
+    await page.waitForTimeout(800);
+    const r = await page.evaluate(() => {
+      const caja = (e) => { const b = e.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
+      const li = document.querySelector('li[data-paso="3"]');
+      return {
+        ih: innerHeight, iw: innerWidth, scrollY,
+        cajas: Object.fromEntries([['titulo', 'h2'], ['precios', '.latte-precios'], ...[...li.querySelectorAll('.acciones a')].map((a, i) => ['cta' + i, a])]
+          .map(([n, s]) => [n, caja(typeof s === 'string' ? li.querySelector(s) : s)])),
+        n: li.querySelectorAll('.acciones a').length,
+        ctl: caja(document.querySelector('.latte-ctl')),
+      };
+    });
+    expect(r.scrollY).toBe(0);
+    expect(r.n).toBe(2);
+    for (const [n, c] of Object.entries(r.cajas)) {
+      expect(c.t, n).toBeGreaterThanOrEqual(0);
+      expect(c.b, n).toBeLessThanOrEqual(r.ih);
+      expect(c.r, n).toBeLessThanOrEqual(r.iw);
+    }
+  });
+});
 
 /* ---------- Cambio de formato ---------- */
 

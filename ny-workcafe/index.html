@@ -58,7 +58,7 @@
     }
     .hook__media { position: absolute; inset: 0 0 auto; height: var(--media-h); overflow: hidden; }
     .hook__media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .latte-poster img, .latte-final img, .latte-video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+    .latte-poster img, .latte-final img, .latte-video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
     .latte-poster, .latte-video, .latte-ctl, .latte-indicador { display: none; }
     .latte-ctl[hidden] { display: none !important; }
     .hook__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; }
@@ -138,18 +138,19 @@
       visibility: visible;
       transition-delay: 0s;
     }
-    /* "Saltar animación" mientras suena y "Ver de nuevo" al final: arriba a la derecha del medio (abajo lo
-       taparía el grupo fijo de WhatsApp y carrito). Es lo primero del hook en el orden del DOM. */
+    /* "Saltar animación" mientras suena y "Ver de nuevo" al final. En móvil, justo debajo del medio y a la
+       derecha (sobre el vídeo taparía vasos o pitillos; abajo del todo, el grupo fijo de WhatsApp y carrito).
+       Es lo primero del hook en el orden del DOM. */
     :root[data-motion]:not([data-motion="reduced"]) .latte-ctl {
       position: absolute;
       z-index: 3;
-      top: var(--s-3);
-      right: var(--s-3);
+      top: calc(var(--media-h) + var(--s-1));
+      right: var(--gutter);
       display: inline-flex;
       align-items: center;
       gap: var(--s-2);
-      min-height: 2.75rem;
-      padding: 0 var(--s-4);
+      min-height: 2rem; /* cabe en la fila del 01·02·03 (24 px de objetivo táctil mínimo, WCAG 2.5.8) */
+      padding: 0 var(--s-3);
       border: 1px solid rgb(31 27 24 / 0.32);
       border-radius: var(--r-3);
       background: rgb(236 223 204 / 0.88);
@@ -168,6 +169,7 @@
     :root[data-motion]:not([data-motion="reduced"]) .latte-pasos { display: grid; }
     :root[data-motion]:not([data-motion="reduced"]) .paso {
       grid-area: 1 / 1;
+      align-content: start; /* la celda mide lo que el paso más alto: sin esto las filas se reparten por ella */
       width: 100%;
       margin: 0;
       gap: var(--s-4);
