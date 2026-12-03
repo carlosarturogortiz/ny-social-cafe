@@ -398,6 +398,15 @@
           "aspect": "16:9",
           "duracion": 5,
           "prompt_ref": "latte2_k4k5"
+        },
+        {
+          "fuente": "tools/media/crudo/latte2/k0-ancho.png",
+          "ultimo": "tools/media/crudo/latte2/k1.png",
+          "nombre": "latte2-k0-k1",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt": "The camera moves smoothly down and closer, following the espresso stream from the machine's portafilter spouts into the clear cup with ice and the round NY Workcafe sticker, until the machine leaves the frame at the top. The machine, cup and sticker do not change shape. No straw, no new objects, no text changes, no morphing."
         }
       ]
     }
