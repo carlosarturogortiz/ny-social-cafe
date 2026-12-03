@@ -273,7 +273,7 @@ test('cada srcset lista todas las variantes que existen y ningún sizes es redun
       expect(partes.slice(0, -1).some((x) => x.endsWith(` ${ultimo}`)), `${p}: sizes="${sizes}"`).toBe(false);
     }
     // <source srcset>: cada ancho listado existe en disco (con descriptor w) y lleva sizes; puede ser un subconjunto
-    // si es una elección deliberada para móvil (la imagen del LCP; ver task-6-report.md).
+    // si es una elección deliberada para móvil (la imagen del LCP; ver docs/superpowers/specs/2026-11-28-verificacion.md, carta vitrina).
     const fuentes = await page.$$eval('source[srcset][media]', (ss) => ss.map((x) => ({ srcset: x.getAttribute('srcset'), sizes: x.getAttribute('sizes') ?? '' })));
     for (const { srcset, sizes } of fuentes) {
       if (!/assets\/img\/v2\//.test(srcset)) continue;

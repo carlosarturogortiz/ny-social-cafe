@@ -55,6 +55,7 @@
   });
   fila.appendChild(ruta);
   caja.appendChild(fila);
+  caja.classList.add('is-lista'); // el CSS solo muestra la barra una vez construida
 
   // ── Posiciones y avance ───────────────────────
   let anclas = [];

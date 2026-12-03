@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ARTICULOS } from './paginas.js';
+import { ARTICULOS, NUEVO } from './paginas.js';
 
 // Brunch privados, Nosotros, el Blog y sus 7 artículos con el lenguaje del metro de Nueva York:
 // letrero de estación (header.estacion), línea de color por página o categoría, tablero de salidas,
@@ -193,6 +193,14 @@ test.describe('movimiento reducido', () => {
     const anim = await page.locator('.estacion__media img').evaluate((e) => getComputedStyle(e).animationName);
     expect(anim).toBe('none');
     await expect(page.locator('.articulo h2').last()).toBeVisible();
+  });
+
+  test('artículo sin JS: la barra de lectura vacía no se muestra', async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto(`${NUEVO}/blog-cold-brew.html`);
+    expect(await page.locator('.lectura').evaluate((e) => getComputedStyle(e).display)).toBe('none');
+    await ctx.close();
   });
 
   test('blog: el tablero no anima', async ({ page }) => {

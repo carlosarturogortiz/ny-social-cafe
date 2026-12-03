@@ -1491,7 +1491,7 @@ body:has(.carta--vitrina, .estacion) #header-placeholder:empty { display: block;
 .zoom-lento { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .zoom-lento > img { animation: zoom-lento linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; will-change: transform; }
+    .zoom-lento img { animation: zoom-lento linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; will-change: transform; }
   }
   /* Foto de cabecera: un acercamiento muy lento al cargar. */
   .estacion__media img { animation: zoom-cabecera 22s var(--ease) both; }
@@ -1573,7 +1573,6 @@ body:has(.carta--vitrina, .estacion) #header-placeholder:empty { display: block;
   background: var(--c-crema);
 }
 .pasos--linea li:last-child { border-left-color: transparent; }
-.pasos--linea li:last-child::before { margin-left: 0; }
 .pasos--linea li:last-child::after { left: calc(-9px - var(--punto) / 2 + 6px); background: var(--metro); }
 @media (min-width: 48rem) { .pasos--linea { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 64rem) {
@@ -1706,7 +1705,7 @@ body:has(.carta--vitrina, .estacion) #header-placeholder:empty { display: block;
 /* ---- Artículos: línea de lectura bajo el header, una estación por h2 (la construye lectura.js) ---- */
 .lectura { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .lectura {
+  .lectura.is-lista {
     --foco: var(--c-oro);
     --pista: var(--c-crema);
     --anillo: var(--c-carbon);
@@ -1720,7 +1719,7 @@ body:has(.carta--vitrina, .estacion) #header-placeholder:empty { display: block;
     border-bottom: 1px solid var(--c-linea-oscura);
   }
   /* Con el oro de Panadería el relleno se lee mejor sobre una pista oscura. */
-  .linea--panaderia .lectura { --pista: var(--c-carbon-2); --anillo: var(--c-crema); }
+  .linea--panaderia .lectura.is-lista { --pista: var(--c-carbon-2); --anillo: var(--c-crema); }
 }
 .lectura__fila { display: flex; align-items: center; gap: var(--s-4); min-height: 2rem; }
 .lectura__ruta { position: relative; flex: 1; height: 2rem; margin-inline: 0.75rem; list-style: none; }
