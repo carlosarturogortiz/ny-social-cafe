@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 
-// Home: la historia del Latte Frío en la sección hook (NYWLatte, latte-sequence.js).
-// En pantallas anchas con ratón (modo full) el escenario se fija y el scroll cambia de fotograma y de paso;
-// en móvil, tablets táctiles, pantallas en vertical y con reduced motion los tres pasos se apilan.
+// Home: la historia del Latte Frío en la sección hook (NYWLatte, latte-autoplay.js).
+// Un vídeo de ~6 s que arranca solo con el primer gesto de scroll: estados inicio → reproduciendo → final
+// (section.dataset.estado). Escritorio y webkit usan latte-escritorio.mp4; móvil y tablets, latte-movil.mp4.
 
 const catalogo = JSON.parse(readFileSync(new URL('./fixtures/catalogo.json', import.meta.url), 'utf8'));
 const precioCO = (n) => '$' + n.toLocaleString('de-DE');
@@ -11,35 +11,57 @@ const latte = Object.fromEntries(catalogo['bebidas-frias.html']
   .filter(([n]) => /^Latte Frío \([PMG]\)$/.test(n))
   .map(([n, p]) => [n.match(/\(([PMG])\)/)[1], p]));
 
+const ESCRITORIO = ['escritorio', 'webkit'];
+const DURACION = 6;                 // la de index.html
+const hook = (page) => page.locator('main > section.hook[data-section="hook"]');
+const estado = (page) => page.evaluate(() => document.querySelector('.hook').dataset.estado);
 const listo = (page) => page.evaluate(() => NYWMotion.ready);
-// ¿Esta vista hace la secuencia con scrub? Solo en modo full y con la pantalla apaisada.
-const conSecuencia = (page) => page.evaluate(() => NYWMotion.mode === 'full' && !!window.NYWLatte && matchMedia(NYWLatte.ANCHO).matches);
-const ir = (page, y) => page.evaluate((v) => (NYWMotion.lenis ? NYWMotion.lenis.scrollTo(v, { immediate: true }) : window.scrollTo(0, v)), y);
-// Final del recorrido fijado (un poco antes, para seguir dentro del pin).
-const finDelPin = (page) => page.evaluate(() => ScrollTrigger.getAll().find((t) => t.pin).end - 4);
+const ir = (page, y) => page.evaluate((v) => (window.NYWMotion && NYWMotion.lenis ? NYWMotion.lenis.scrollTo(v, { immediate: true, force: true }) : window.scrollTo(0, v)), y);
+const tab = (page, browserName) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+const inertPasos = (page) => page.locator('ol.latte-pasos > li').evaluateAll((l) => l.map((x) => x.inert));
+const bloqueada = (page) => page.evaluate(() => document.documentElement.classList.contains('latte-bloqueo'));
+const rueda = async (page, dy = 120) => {
+  const { width, height } = page.viewportSize();
+  await page.mouse.move(width / 2, height / 2);
+  await page.mouse.wheel(0, dy);
+};
 
-async function secuenciaLista(page, info) {
-  test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'la secuencia con scrub es solo para pantallas apaisadas con ratón (1440 × 900); a 390 px y en la tablet vertical los pasos se apilan');
-  await page.goto('/index.html');
-  await listo(page);
-  expect(await conSecuencia(page)).toBe(true);
-  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-frame', '1', { timeout: 10000 });
+// Cuenta los 'play' del vídeo (un solo disparo por gesto).
+const contarPlay = (page) => page.addInitScript(() => {
+  window.__plays = 0;
+  document.addEventListener('DOMContentLoaded', () => document.querySelector('.latte-video').addEventListener('play', () => { window.__plays++; }));
+});
+
+async function enInicio(page, url = '/index.html') {
+  await page.goto(url);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'inicio');
 }
+
+const errores = (page) => {
+  const e = [];
+  page.on('pageerror', (x) => e.push(x.message));
+  page.on('console', (m) => { if (m.type() === 'error') e.push(m.text()); });
+  return e;
+};
+
+/* ---------- Estructura y datos ---------- */
 
 test('tres pasos en orden con el h1 en el 01', async ({ page }) => {
   await page.goto('/index.html');
-  const hook = page.locator('main > section.hook[data-section="hook"]');
-  await expect(hook).toHaveCount(1);
-  expect(await hook.locator('.hook__stage > ol.latte-pasos > li').evaluateAll((l) => l.map((x) => x.dataset.paso))).toEqual(['1', '2', '3']);
-  await expect(hook.locator('li[data-paso="1"] h1#hook-title')).toHaveCount(1);
-  await expect(hook.locator('h1')).toHaveCount(1);
+  await expect(hook(page)).toHaveCount(1);
+  expect(await hook(page).locator('.hook__stage > ol.latte-pasos > li').evaluateAll((l) => l.map((x) => x.dataset.paso))).toEqual(['1', '2', '3']);
+  await expect(hook(page).locator('li[data-paso="1"] h1#hook-title')).toHaveCount(1);
+  await expect(hook(page).locator('h1')).toHaveCount(1);
   await expect(page.locator('#hook-title')).toHaveText('Café estilo Nueva York en el centro de Manizales');
   await expect(page.locator('#hook-title em')).toHaveText('Nueva York');
-  for (const n of ['2', '3']) await expect(hook.locator(`li[data-paso="${n}"] h2`)).toHaveCount(1);
-  // El medio: póster, lienzo y vídeo dentro de .hook__media.
-  for (const sel of ['picture.latte-poster', 'canvas.latte-canvas', 'video.latte-video']) {
-    await expect(hook.locator(`.hook__stage > .hook__media > ${sel}`)).toHaveCount(1);
+  for (const n of ['2', '3']) await expect(hook(page).locator(`li[data-paso="${n}"] h2`)).toHaveCount(1);
+  // El medio: póster K1, vídeo y K5 dentro de .hook__media; ya no hay lienzo ni secuencia.
+  for (const sel of ['picture.latte-poster', 'video.latte-video', 'picture.latte-final']) {
+    await expect(hook(page).locator(`.hook__stage > .hook__media > ${sel}`)).toHaveCount(1);
   }
+  await expect(page.locator('canvas')).toHaveCount(0);
+  // "Saltar animación" / "Ver de nuevo" es lo primero del hook en el orden del DOM.
+  expect(await hook(page).locator('.hook__stage').evaluate((s) => s.firstElementChild.className)).toBe('latte-ctl');
 });
 
 test('el paso 03 muestra los precios reales del Latte Frío', async ({ page }) => {
@@ -59,155 +81,566 @@ test('el paso 03 muestra los precios reales del Latte Frío', async ({ page }) =
   await expect(paso.locator('a[href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido"]')).toHaveCount(1);
 });
 
-test('el scroll avanza y retrocede fotograma y paso', async ({ page }, info) => {
-  await secuenciaLista(page, info);
-  const canvas = page.locator('.latte-canvas');
-  await expect(canvas).toHaveAttribute('data-step', '1');
-  await expect(page.locator('li[data-paso="1"]')).toHaveAttribute('data-activo', '');
-  await ir(page, await finDelPin(page));
-  await expect(canvas).toHaveAttribute('data-step', '3', { timeout: 5000 });
-  // El último fotograma de la secuencia: los tres vasos.
-  await expect.poll(() => canvas.evaluate((c) => c.dataset.frame === c.dataset.total), { timeout: 5000 }).toBe(true);
-  await expect(page.locator('li[data-paso="3"]')).toHaveAttribute('data-activo', '');
-  await expect(page.locator('li[data-paso="1"]')).not.toHaveAttribute('data-activo', '');
-  // Al final se ven los precios, debajo de los tres vasos.
-  for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`)).toBeVisible();
-  await ir(page, 0);
-  await expect(canvas).toHaveAttribute('data-step', '1', { timeout: 5000 });
-  await expect(canvas).toHaveAttribute('data-frame', '1', { timeout: 5000 });
-  await expect(page.locator('li[data-paso="1"]')).toHaveAttribute('data-activo', '');
+test('presupuesto: MP4 ≤ 2,5 MB, pósters y sin restos de la secuencia', async ({}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'archivos en disco: basta con un proyecto');
+  const SITIO = new URL('../ny-workcafe/', import.meta.url);
+  for (const f of ['latte-escritorio.mp4', 'latte-movil.mp4']) {
+    expect(statSync(new URL('assets/video/' + f, SITIO)).size, f).toBeLessThanOrEqual(2500000);
+  }
+  for (const f of ['latte-movil-poster.webp', 'latte-movil-final.webp']) expect(existsSync(new URL('assets/video/' + f, SITIO)), f).toBe(true);
+  for (const n of [960, 1600, 1920]) for (const k of [1, 5]) expect(existsSync(new URL(`assets/img/latte/k${k}-${n}.webp`, SITIO))).toBe(true);
+  // Fuera: la secuencia, su script y las imágenes verticales (todavía con pitillo en todos los fotogramas).
+  expect(existsSync(new URL('assets/img/latte-seq/', SITIO))).toBe(false);
+  expect(existsSync(new URL('assets/js/latte-sequence.js', SITIO))).toBe(false);
+  expect(existsSync(new URL('assets/img/latte/k1-v-720.webp', SITIO))).toBe(false);
+  const html = readFileSync(new URL('index.html', SITIO), 'utf8');
+  expect(html).toMatch(/data-src-escritorio="assets\/video\/latte-escritorio\.mp4"/);
+  expect(html).toMatch(/data-src-movil="assets\/video\/latte-movil\.mp4"/);
+  expect(html).toMatch(/<script src="assets\/js\/latte-autoplay\.js">/);
+  expect(html).not.toMatch(/latte-sequence|latte-seq/);
 });
 
-test('pasos inactivos inert y "Ver la carta" alcanzable', async ({ page, browserName }, info) => {
-  await secuenciaLista(page, info);
-  const inert = () => page.locator('ol.latte-pasos > li').evaluateAll((l) => l.map((x) => x.inert));
-  expect(await inert()).toEqual([false, true, true]);
-  await ir(page, await finDelPin(page));
-  await expect.poll(inert, { timeout: 5000 }).toEqual([true, true, false]);
-  // Desde el último control del header, Tab salta los pasos inertes y llega al CTA del paso 3.
-  await page.locator('#cart-nav-btn').evaluate((b) => b.focus({ preventScroll: true }));
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-  const r = await page.evaluate(() => ({
-    texto: (document.activeElement.textContent || '').trim(),
-    paso: document.activeElement.closest('li[data-paso]')?.dataset.paso,
-  }));
-  expect(r).toEqual({ texto: 'Ver la carta', paso: '3' });
-  await expect(page.locator(':focus')).toBeInViewport();
-});
+/* ---------- Inicio y disparo (escritorio) ---------- */
 
-test('póster visible mientras cargan los fotogramas', async ({ page }) => {
-  // En todos los modos: el póster está a la vista desde el primer pintado; el lienzo no pinta nada aún.
-  await page.route(/\/img\/latte(-seq)?\//, async (route) => {
-    await new Promise((r) => setTimeout(r, 3000));
-    await route.continue().catch(() => {});
+test.describe('el primer gesto arranca el vídeo', () => {
+  test.beforeEach(({}, info) => { test.skip(!ESCRITORIO.includes(info.project.name), 'escritorio y Safari; móvil y tablet táctil más abajo'); });
+
+  test('inicio: K1 con el h1, sin bloqueo ni botón, y el vídeo ya pedido', async ({ page }) => {
+    await contarPlay(page);
+    await enInicio(page);
+    await listo(page);
+    await expect(page.locator('.latte-poster img')).toBeVisible();
+    await expect.poll(() => page.locator('.latte-poster img').evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte\/k1-\d+\.webp$/);
+    await expect(page.locator('#hook-title')).toBeVisible();
+    await expect(page.locator('li[data-paso="1"]')).toHaveAttribute('data-activo', '');
+    expect(await inertPasos(page)).toEqual([false, true, true]);
+    await expect(page.locator('.latte-ctl')).toBeHidden();
+    // El vídeo es invisible hasta que suena (el póster es lo que se ve), la página no está bloqueada y no se reproduce nada solo.
+    expect(await page.locator('.latte-video').evaluate((v) => +getComputedStyle(v).opacity)).toBe(0);
+    expect(await bloqueada(page)).toBe(false);
+    await page.waitForTimeout(1500);
+    expect(await estado(page)).toBe('inicio');
+    expect(await page.evaluate(() => window.__plays)).toBe(0);
+    // Precios y CTA del cierre todavía no (ni se ven ni se enfocan).
+    for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`)).toBeHidden();
+    await expect(page.locator('li[data-paso="3"] .acciones a').first()).toBeHidden();
   });
-  await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(800);
-  await expect(page.locator('.latte-poster')).toBeVisible();
-  await expect(page.locator('.latte-canvas')).not.toHaveAttribute('data-frame', /.+/);
-});
 
-async function apilado(page) {
-  await page.goto('/index.html');
-  await listo(page);
-  expect(await page.evaluate(() => NYWMotion.mode)).toBe('mobile');
-  await expect(page.locator('.latte-canvas')).toBeHidden();
-  await expect(page.locator('.pin-spacer')).toHaveCount(0);
-  const video = page.locator('video.latte-video');
-  if (await video.getAttribute('data-src')) {
-    await expect(video).toBeVisible();
-    await expect(video).toHaveAttribute('poster', /latte/);
-    expect(await video.evaluate((v) => v.loop && v.muted && v.playsInline)).toBe(true);
-    // El bucle se puede parar y volver a poner (WCAG 2.2.2), y el scroll no deshace la pausa.
-    const pausa = page.locator('.latte-pausa');
-    await expect(pausa).toBeVisible();
-    await expect(pausa).toHaveAccessibleName('Pausar la animación');
-    await expect.poll(() => video.evaluate((v) => !v.paused), { timeout: 5000 }).toBe(true);
-    await pausa.click();
-    await expect(pausa).toHaveAccessibleName('Reproducir la animación');
-    expect(await video.evaluate((v) => v.paused)).toBe(true);
-    await page.evaluate(() => window.scrollTo(0, 3000));
+  test('un wheel no mueve la página y arranca el vídeo (reproduciendo, bloqueada)', async ({ page }) => {
+    await contarPlay(page);
+    await enInicio(page);
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await bloqueada(page)).toBe(true);
+    await expect.poll(() => page.locator('.latte-video').evaluate((v) => !v.paused && v.currentTime > 0.05), { timeout: 5000 }).toBe(true);
+    expect(await page.locator('.latte-video').evaluate((v) => +getComputedStyle(v).opacity)).toBe(1);
+    await expect(page.getByRole('button', { name: 'Saltar animación' })).toBeVisible();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await page.evaluate(() => window.__plays)).toBe(1);
+    // Con Lenis (escritorio) también se para mientras dura.
+    expect(await page.evaluate(() => document.documentElement.classList.contains('lenis-stopped') || !window.NYWMotion.lenis)).toBe(true);
+  });
+
+  test('los pasos 02 y 03 se activan por el tiempo del vídeo', async ({ page }) => {
+    await enInicio(page);
+    await rueda(page);
+    const v = () => page.evaluate(() => ({ t: document.querySelector('.latte-video').currentTime, paso: document.querySelector('.hook').dataset.paso }));
+    await expect.poll(async () => (await v()).paso, { timeout: 5000 }).toBe('2');
+    let m = await v();
+    expect(m.t).toBeGreaterThanOrEqual(1.3);
+    expect(m.t).toBeLessThan(3.2);
+    expect(await inertPasos(page)).toEqual([true, false, true]);
+    await expect(page.locator('li[data-paso="2"] h2')).toBeVisible();
+    await expect(page.locator('li[data-paso="1"]')).not.toHaveAttribute('data-activo', '');
+    await expect.poll(async () => (await v()).paso, { timeout: 6000 }).toBe('3');
+    m = await v();
+    expect(m.t).toBeGreaterThanOrEqual(3.1);
+    expect(await inertPasos(page)).toEqual([true, true, false]);
+    await expect(page.locator('li[data-paso="3"] h2')).toBeVisible();
+    // Mientras suena, precios y CTA todavía esperan al final.
+    await expect(page.locator('li[data-paso="3"] .acciones')).toBeHidden();
+  });
+
+  test('al terminar: final con K5, precios y CTA, la página libre y el siguiente scroll baja', async ({ page }) => {
+    const peticiones = [];
+    page.on('request', (r) => peticiones.push(new URL(r.url()).origin));
+    await enInicio(page);
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+    expect(await bloqueada(page)).toBe(false);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(() => page.locator('.latte-final img').evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte\/k5-\d+\.webp$/);
+    await expect.poll(() => page.locator('.latte-final').evaluate((f) => +getComputedStyle(f).opacity), { timeout: 3000 }).toBe(1);
+    for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"] .precio`)).toBeVisible();
+    await expect(page.locator('li[data-paso="3"] .acciones a').first()).toBeVisible();
+    await expect(page.locator('li[data-paso="3"] .acciones a').first()).toHaveText(/Ver la carta/);
+    expect(await page.locator('.latte-video').evaluate((v) => v.paused)).toBe(true);
+    // "Ver de nuevo" sustituye a "Saltar animación"; el siguiente scroll baja de verdad.
+    await expect(page.getByRole('button', { name: 'Ver de nuevo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Saltar animación' })).toHaveCount(0);
+    await rueda(page, 600);
+    await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBeGreaterThan(50);
+    expect(await estado(page)).toBe('final');
+    // Todo local: ni una petición a otro origen.
+    expect(peticiones.filter((o) => o !== new URL(page.url()).origin)).toEqual([]);
+  });
+
+  test('segundo gesto, Esc o "Saltar animación" llevan al final al instante', async ({ page }) => {
+    for (const via of ['rueda', 'esc', 'boton']) {
+      await enInicio(page);
+      await rueda(page);
+      await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+      await page.waitForTimeout(400); // la inercia del primero ya pasó: lo que venga es otro gesto
+      if (via === 'rueda') await page.mouse.wheel(0, 120);
+      if (via === 'esc') await page.keyboard.press('Escape');
+      if (via === 'boton') await page.getByRole('button', { name: 'Saltar animación' }).click();
+      await expect(hook(page), via).toHaveAttribute('data-estado', 'final', { timeout: 1500 });
+      expect(await bloqueada(page), via).toBe(false);
+      expect(await page.evaluate(() => scrollY), via).toBe(0);
+      expect(await page.evaluate(() => document.querySelector('.latte-video').currentTime), via).toBeLessThan(2);
+      await expect(page.locator('li[data-paso="3"] .acciones a').first(), via).toBeVisible();
+      for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`), via).toBeVisible();
+    }
+  });
+
+  test('"Ver de nuevo" reproduce otra vez; volver arriba no la repite sola', async ({ page }) => {
+    await contarPlay(page);
+    await enInicio(page);
+    await rueda(page);
+    await page.waitForTimeout(400);
+    await page.getByRole('button', { name: 'Saltar animación' }).click();
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+    // Bajar y volver a subir no la repite (ni con una rueda más arriba del todo).
+    await ir(page, 1200);
     await page.waitForTimeout(300);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(500);
-    expect(await video.evaluate((v) => v.paused)).toBe(true);
-    await pausa.click();
-    await expect(pausa).toHaveAccessibleName('Pausar la animación');
-    await expect.poll(() => video.evaluate((v) => !v.paused), { timeout: 5000 }).toBe(true);
-  } else {
-    await expect(video).toBeHidden();
-    await expect(page.locator('.latte-poster')).toBeVisible();
-  }
-  // Los tres pasos se leen uno tras otro, sin inert, cada uno con su imagen vertical.
-  for (const n of ['1', '2', '3']) {
-    const li = page.locator(`li[data-paso="${n}"]`);
-    await li.scrollIntoViewIfNeeded();
-    await expect(li).toBeVisible();
-    expect(await li.evaluate((x) => x.inert)).toBe(false);
-  }
-  for (const n of ['2', '3']) {
-    const img = page.locator(`li[data-paso="${n}"] .paso__img img`);
-    await img.scrollIntoViewIfNeeded();
-    await expect(img).toBeVisible();
-    await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0 && i.currentSrc), { timeout: 5000 }).toMatch(/latte\/k\d-v-\d+\.webp$/);
-  }
-}
+    await ir(page, 0);
+    await page.waitForTimeout(600);
+    await rueda(page);
+    await page.waitForTimeout(600);
+    expect(await estado(page)).toBe('final');
+    expect(await page.evaluate(() => window.__plays)).toBe(1);
+    // Solo el botón la repite: vuelve arriba, bloquea y suena desde el principio.
+    await ir(page, 900);
+    await page.getByRole('button', { name: 'Ver de nuevo' }).evaluate((b) => b.click());
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    expect(await bloqueada(page)).toBe(true);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(() => page.locator('.latte-video').evaluate((v) => !v.paused && v.currentTime > 0.05 && v.currentTime < 2), { timeout: 5000 }).toBe(true);
+    expect(await page.evaluate(() => window.__plays)).toBe(2);
+    await expect(page.locator('li[data-paso="1"]')).toHaveAttribute('data-activo', '');
+    await expect(page.locator('.latte-final')).toHaveCSS('opacity', '0');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+    expect(await bloqueada(page)).toBe(false);
+  });
 
-// Fotogramas 16:9 pedidos por la página: los fotogramas clave como imágenes (resource timing, sin contar
-// los <link rel=preload>: el emulador de Playwright evalúa su media con la pantalla del descriptor,
-// 1920 × 1080, no con el viewport; en un teléfono real la pantalla es el viewport) y cualquier petición a
-// la secuencia latte-seq/ (se escucha en la red: una petición cuyo cuerpo no se lee no deja resource timing).
-function vigilarFotogramas(page) {
-  const seq = [];
-  page.on('request', (r) => { if (/\/latte-seq\//.test(r.url())) seq.push(r.url()); });
-  return async () => [...seq, ...(await page.evaluate(() => performance.getEntriesByType('resource')
-    .filter((e) => /latte\/k\d-(960|1600|1920)\.webp/.test(e.name) && e.initiatorType !== 'link')
-    .map((e) => e.name)))];
-}
-
-test('móvil: vídeo o póster, sin pin ni canvas', async ({ page }, info) => {
-  test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
-  const fotogramas169 = vigilarFotogramas(page);
-  await apilado(page);
-  expect(await page.locator('.latte-poster img').evaluate((i) => i.currentSrc)).toMatch(/latte\/k1-v-\d+\.webp$/);
-  await page.waitForTimeout(1000); // por si la secuencia se pidiera tras ready
-  expect(await fotogramas169()).toEqual([]);
-});
-
-test.describe('tablet táctil', () => {
-  test.use({ hasTouch: true });
-  test('tablet táctil: vídeo o póster, sin pin ni canvas', async ({ page }, info) => {
-    test.skip(info.project.name !== 'tablet', 'la tablet táctil se emula sobre el proyecto tablet (820 px)');
-    const fotogramas169 = vigilarFotogramas(page);
-    await apilado(page);
-    await page.waitForTimeout(1000); // por si la secuencia se pidiera tras ready
-    expect(await fotogramas169()).toEqual([]);
+  test('no dispara hacia arriba, con un cajón abierto ni con una tecla en un campo o botón', async ({ page, browserName }) => {
+    await enInicio(page);
+    await rueda(page, -120);
+    await page.waitForTimeout(300);
+    expect(await estado(page)).toBe('inicio');
+    // Con el carrito abierto, la rueda es del cajón.
+    await page.evaluate(() => NYWCart.openDrawer());
+    await rueda(page);
+    await page.waitForTimeout(300);
+    expect(await estado(page)).toBe('inicio');
+    await page.evaluate(() => NYWCart.closeDrawer());
+    // Espacio con el foco en un botón lo pulsa: no arranca nada.
+    await page.locator('#cart-nav-btn').evaluate((b) => b.focus({ preventScroll: true }));
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(300);
+    expect(await estado(page)).toBe('inicio');
+    await page.evaluate(() => NYWCart.closeDrawer());
+    await page.evaluate(() => document.activeElement.blur());
+    expect(browserName).toBeTruthy();
+    await page.keyboard.press('ArrowDown');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 });
+
+/* ---------- Review Focus 1–5 ---------- */
+
+test.describe('revisión: inercia, vídeo lento, teclado, hash o posición restaurada, pestaña oculta', () => {
+  test.beforeEach(({}, info) => { test.skip(!ESCRITORIO.includes(info.project.name), 'escritorio y Safari'); });
+
+  test('inercia o fling: un solo disparo y scrollY no cambia mientras suena', async ({ page }) => {
+    await contarPlay(page);
+    await enInicio(page);
+    await page.mouse.move(700, 450);
+    // Una cola de rueda como la de un trackpad: 80 eventos seguidos (sin pausas largas: bajo carga una espera real de 16 ms ya parte la cola) con deltas que decaen.
+    const ys = [];
+    for (let i = 0; i < 80; i++) {
+      await page.mouse.wheel(0, Math.max(2, 90 * Math.exp(-i / 18)));
+      if (i % 10 === 0) ys.push(await page.evaluate(() => scrollY));
+    }
+    expect(ys.every((y) => y === 0)).toBe(true);
+    // La cola entera es un gesto: arrancó una vez, no saltó al final y la página sigue en 0.
+    expect(await estado(page)).toBe('reproduciendo');
+    expect(await page.evaluate(() => window.__plays)).toBe(1);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    // Tras un silencio, un gesto nuevo sí salta.
+    await page.waitForTimeout(350);
+    await page.mouse.wheel(0, 120);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: 1500 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test('vídeo lento: se ve el póster, arranca al llegar y el bloqueo no pasa de duración + 1 s', async ({ page }) => {
+    // El MP4 tarda 3 s en responder.
+    await page.route('**/latte-escritorio.mp4', async (route) => { await new Promise((r) => setTimeout(r, 3000)); await route.continue().catch(() => {}); });
+    await page.goto('/index.html');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'inicio');
+    await page.evaluate(() => document.readyState === 'complete' || new Promise((r) => addEventListener('load', r)));
+    await rueda(page);
+    const t0 = Date.now();
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    expect(await bloqueada(page)).toBe(true);
+    // Mientras llega: el póster K1 a la vista y el vídeo sin pintar.
+    await page.waitForTimeout(600);
+    expect(await page.locator('.latte-video').evaluate((v) => ({ op: +getComputedStyle(v).opacity, t: v.currentTime }))).toEqual({ op: 0, t: 0 });
+    await expect(page.locator('.latte-poster img')).toBeVisible();
+    // Cuando llega, suena desde el principio.
+    await expect.poll(() => page.locator('.latte-video').evaluate((v) => !v.paused && v.currentTime > 0), { timeout: 7000 }).toBe(true);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+    expect(Date.now() - t0).toBeLessThanOrEqual((DURACION + 1) * 1000 + 1500);
+    expect(await bloqueada(page)).toBe(false);
+  });
+
+  test('vídeo que no llega nunca: a los duración + 1 s pasa a final y libera', async ({ page }) => {
+    await page.route('**/latte-escritorio.mp4', async (route) => { await new Promise((r) => setTimeout(r, 15000)); await route.abort().catch(() => {}); });
+    await page.goto('/index.html');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'inicio');
+    await page.evaluate(() => document.readyState === 'complete' || new Promise((r) => addEventListener('load', r)));
+    await rueda(page);
+    const t0 = Date.now();
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+    const dt = Date.now() - t0;
+    expect(dt).toBeGreaterThanOrEqual((DURACION + 1) * 1000 - 300);
+    expect(dt).toBeLessThanOrEqual((DURACION + 1) * 1000 + 900);
+    expect(await bloqueada(page)).toBe(false);
+    await expect(page.locator('li[data-paso="3"] .acciones a').first()).toBeVisible();
+  });
+
+  test('teclado: Tab no se atrapa y "Saltar animación" es alcanzable y funciona', async ({ page, browserName }) => {
+    await enInicio(page);
+    await listo(page);
+    // Desde el último control del header, la primera parada del hook es "Saltar animación"… cuando suena.
+    await page.locator('#cart-nav-btn').evaluate((b) => b.focus({ preventScroll: true }));
+    await page.evaluate(() => NYWLatte.estado());
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    await page.locator('#cart-nav-btn').evaluate((b) => b.focus({ preventScroll: true }));
+    await tab(page, browserName);
+    await expect(page.getByRole('button', { name: 'Saltar animación' })).toBeFocused();
+    // Enter lo activa: final, y el foco se queda en el mismo botón (ahora "Ver de nuevo"), no se pierde.
+    await page.keyboard.press('Enter');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+    await expect(page.getByRole('button', { name: 'Ver de nuevo' })).toBeFocused();
+    expect(await bloqueada(page)).toBe(false);
+    // Tab sigue de largo: primero los CTA del cierre y luego el resto de la página.
+    await tab(page, browserName);
+    await expect(page.locator('li[data-paso="3"] .acciones a').first()).toBeFocused();
+  });
+
+  test('teclado: Tab durante la reproducción no atrapa; salir del hook libera la página', async ({ page, browserName }) => {
+    await enInicio(page);
+    await page.keyboard.press('Space');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    // Varias paradas seguidas: el foco avanza siempre a otro elemento (nunca queda en el mismo) y no hay error.
+    const vistos = new Set();
+    for (let i = 0; i < 12; i++) {
+      await tab(page, browserName);
+      vistos.add(await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
+    }
+    expect(vistos.size).toBeGreaterThan(4);
+    // Y la página no se quedó bloqueada: o ya liberó (el foco salió del hook y la página se movió), o expira sola.
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+    expect(await bloqueada(page)).toBe(false);
+  });
+
+  test('con un # en la dirección no se dispara: directo al final, sin bloqueo', async ({ page }) => {
+    await contarPlay(page);
+    await page.goto('/index.html#carta');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+    expect(await bloqueada(page)).toBe(false);
+    await ir(page, 0);
+    await page.waitForTimeout(300);
+    await rueda(page);
+    await page.waitForTimeout(500);
+    expect(await estado(page)).toBe('final');
+    expect(await page.evaluate(() => window.__plays)).toBe(0);
+    // Un hash que no existe tampoco la dispara.
+    await page.goto('/index.html#no-existe');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+  });
+
+  test('con la posición de scroll restaurada no se dispara', async ({ page }) => {
+    await contarPlay(page);
+    await enInicio(page);
+    await page.evaluate(() => window.scrollTo(0, 1400)); // quien cambia la posición ya no es la historia
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+    await page.waitForTimeout(600); // el navegador guarda la posición un instante después de moverla
+    await page.reload();
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+    expect(await bloqueada(page)).toBe(false);
+    await ir(page, 0);
+    await page.waitForTimeout(300);
+    await rueda(page);
+    await page.waitForTimeout(500);
+    expect(await estado(page)).toBe('final');
+    expect(await page.evaluate(() => window.__plays)).toBe(0);
+  });
+
+  test('si la pestaña se oculta mientras suena, pasa a final', async ({ page }) => {
+    await enInicio(page);
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: 1000 });
+    expect(await bloqueada(page)).toBe(false);
+  });
+
+  test('un vídeo que falla (404) deja el final sin bloqueo y sin "Ver de nuevo"', async ({ page }) => {
+    await page.route('**/latte-escritorio.mp4', (r) => r.fulfill({ status: 404, body: '' }));
+    await page.goto('/index.html');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: 8000 });
+    expect(await bloqueada(page)).toBe(false);
+    await rueda(page, 600);
+    await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBeGreaterThan(50);
+    await ir(page, 0);
+    await expect(page.locator('.latte-final')).toHaveCSS('opacity', '1');
+    for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`)).toBeVisible();
+    await expect(page.locator('.latte-ctl')).toBeHidden();
+  });
+});
+
+/* ---------- Reduced motion y sin JS ---------- */
 
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('reduced motion: póster de K3 (latte terminado) y los tres textos visibles', async ({ page }) => {
+  test('reduced motion: final estático sin bloqueo ni vídeo (K5, tres textos, precios)', async ({ page }) => {
+    const pedidos = [];
+    page.on('request', (r) => pedidos.push(r.url()));
     await page.goto('/index.html');
     await listo(page);
-    const img = page.locator('.latte-poster img');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+    // Se ve K5 (el póster también lo es con reduced motion, pero la maqueta estática muestra la imagen del final).
+    const img = page.locator('.latte-final img');
     await expect(img).toBeVisible();
-    await expect.poll(() => img.evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte\/k3(-v)?-\d+\.webp$/);
-    await expect(page.locator('.latte-canvas')).toBeHidden();
+    await expect.poll(() => img.evaluate((i) => i.complete && i.currentSrc)).toMatch(/(latte\/k5-\d+|latte-movil-final)\.webp$/);
+    await expect(page.locator('.latte-poster')).toBeHidden();
     await expect(page.locator('video.latte-video')).toBeHidden();
-    await expect(page.locator('.latte-pausa')).toBeHidden();
-    await expect(page.locator('.pin-spacer')).toHaveCount(0);
+    await expect(page.locator('.latte-ctl')).toBeHidden();
+    expect(await bloqueada(page)).toBe(false);
     for (const n of ['1', '2', '3']) {
       const li = page.locator(`li[data-paso="${n}"]`);
       await li.scrollIntoViewIfNeeded();
       await expect(li.locator('h1, h2')).toBeVisible();
       expect(await li.evaluate((x) => x.inert)).toBe(false);
     }
-    // Sin imágenes por paso: solo el póster.
-    await expect(page.locator('.paso__img img').first()).toBeHidden();
     for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`)).toBeVisible();
+    await expect(page.locator('li[data-paso="3"] .acciones a').first()).toBeVisible();
+    // Un wheel arriba del todo no hace nada y no se pide ningún vídeo.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await rueda(page);
+    await page.waitForTimeout(500);
+    expect(await estado(page)).toBe('final');
+    expect(pedidos.filter((u) => /\.mp4$/.test(u))).toEqual([]);
   });
 });
+
+test.describe('sin JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('sin JS: el final estático (K5, tres textos apilados, precios y CTA)', async ({ page }) => {
+    await page.goto('/index.html');
+    await expect(page.locator('.latte-final img')).toBeVisible();
+    await expect.poll(() => page.locator('.latte-final img').evaluate((i) => i.complete && i.naturalWidth > 0 && i.currentSrc)).toMatch(/(latte\/k5-\d+|latte-movil-final)\.webp$/);
+    await expect(page.locator('.latte-poster')).toBeHidden();
+    await expect(page.locator('video.latte-video')).toBeHidden();
+    await expect(page.locator('.latte-ctl')).toBeHidden();
+    for (const n of ['1', '2', '3']) await expect(page.locator(`li[data-paso="${n}"]`).locator('h1, h2')).toBeVisible();
+    for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"] .precio`)).toBeVisible();
+    await expect(page.locator('li[data-paso="3"] .acciones a').first()).toBeVisible();
+    expect(await inertPasos(page)).toEqual([false, false, false]);
+  });
+});
+
+/* ---------- Móvil y tablets táctiles: el mismo flujo con latte-movil.mp4 ---------- */
+
+// Un dedo que sube desde (x, y0) hasta y1 con CDP (eventos táctiles reales).
+async function dedo(cdp, y0, y1, { x = 200, pasos = 8, soltar = true } = {}) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+  for (let i = 1; i <= pasos; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + ((y1 - y0) * i) / pasos }] });
+  }
+  if (soltar) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+async function flujoTactil(page, info) {
+  const mp4 = [];
+  page.on('request', (r) => { if (/\.mp4$/.test(r.url())) mp4.push(r.url().split('/').pop()); });
+  const cdp = await page.context().newCDPSession(page);
+  await enInicio(page);
+  await listo(page);
+  expect(await page.evaluate(() => NYWMotion.mode)).toBe('mobile');
+  await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.readyState >= 3), { timeout: 8000 }).toBe(true);
+  await expect(page.locator('.latte-poster img')).toBeVisible();
+  await expect.poll(() => page.locator('.latte-poster img').evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte-movil-poster\.webp$/);
+  // Solo el MP4 8:7 (nunca el de escritorio).
+  expect([...new Set(mp4)]).toEqual(['latte-movil.mp4']);
+  // Un dedo que sube arranca el vídeo y no mueve la página (con una pausa antes del umbral no pasa nada: <10 px).
+  await dedo(cdp, 600, 596);
+  expect(await estado(page)).toBe('inicio');
+  await dedo(cdp, 600, 420, { soltar: false });
+  await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await bloqueada(page)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Saltar animación' })).toBeVisible();
+  await expect.poll(() => page.locator('.latte-video').evaluate((v) => !v.paused && v.currentTime > 0.05), { timeout: 5000 }).toBe(true);
+  // Sin bucle y sin botón de pausa (la reproducción dura ≤ 6 s y la inicia la persona).
+  expect(await page.locator('.latte-video').evaluate((v) => v.loop)).toBe(false);
+  await expect(page.locator('.latte-pausa')).toHaveCount(0);
+  // Un dedo que sigue arrastrando (el mismo gesto) no salta; otro gesto, sí.
+  for (let y = 410; y >= 300; y -= 22) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y }] });
+  expect(await estado(page)).toBe('reproduciendo');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.currentTime), { timeout: 4000 }).toBeGreaterThan(1.5);
+  await dedo(cdp, 600, 400);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: 1500 });
+  expect(await bloqueada(page)).toBe(false);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`)).toBeVisible();
+  await expect(page.locator('li[data-paso="3"] .acciones a').first()).toBeVisible();
+  await expect.poll(() => page.locator('.latte-final img').evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte-movil-final\.webp$/);
+  // El siguiente dedo ya desplaza la página.
+  await dedo(cdp, 700, 300);
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 4000 }).toBeGreaterThan(50);
+  expect([...new Set(mp4)]).toEqual(['latte-movil.mp4']);
+}
+
+test('móvil (390): dedo arriba arranca latte-movil.mp4, un segundo gesto salta y la página sigue', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
+  await flujoTactil(page, info);
+});
+
+test.describe('tablet táctil', () => {
+  test.use({ hasTouch: true });
+  test('tablet táctil: el mismo flujo con el MP4 8:7', async ({ page }, info) => {
+    test.skip(info.project.name !== 'tablet', 'la tablet táctil se emula sobre el proyecto tablet (820 px)');
+    await flujoTactil(page, info);
+  });
+});
+
+test('móvil: también arranca con la rueda y con el final nada de pausa; el escritorio no baja su MP4', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
+  const mp4 = [];
+  page.on('request', (r) => { if (/\.mp4$/.test(r.url())) mp4.push(r.url().split('/').pop()); });
+  await enInicio(page);
+  await rueda(page);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+  await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+  expect([...new Set(mp4)]).toEqual(['latte-movil.mp4']);
+});
+
+test('escritorio: pide latte-escritorio.mp4 y nunca el vídeo móvil', async ({ page }, info) => {
+  test.skip(!ESCRITORIO.includes(info.project.name), 'escritorio y Safari');
+  const mp4 = [];
+  page.on('request', (r) => { if (/\.mp4$/.test(r.url())) mp4.push(r.url().split('/').pop()); });
+  await enInicio(page);
+  await rueda(page);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+  expect([...new Set(mp4)]).toEqual(['latte-escritorio.mp4']); // Safari parte el vídeo en varias peticiones de rango
+});
+
+test('pantalla en vertical con ratón (tablet 820 × 1180): el vídeo 8:7 y los pasos bajo el medio, de uno en uno', async ({ page }, info) => {
+  test.skip(info.project.name !== 'tablet', 'tablet sin táctil: modo full pero en vertical');
+  const mp4 = [];
+  page.on('request', (r) => { if (/\.mp4$/.test(r.url())) mp4.push(r.url().split('/').pop()); });
+  await enInicio(page);
+  await rueda(page);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+  await expect(hook(page)).toHaveAttribute('data-paso', '2', { timeout: 5000 });
+  const r = await page.evaluate(() => {
+    const m = document.querySelector('.hook__media').getBoundingClientRect();
+    const p = document.querySelector('li[data-paso="2"]').getBoundingClientRect();
+    return { mediaAbajo: Math.round(m.bottom), pasoArriba: Math.round(p.top) };
+  });
+  expect(r.pasoArriba).toBeGreaterThanOrEqual(r.mediaAbajo - 1); // el texto no va sobre el vídeo
+  await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+  expect([...new Set(mp4)]).toEqual(['latte-movil.mp4']);
+  for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`)).toBeVisible();
+});
+
+// Pantallas táctiles apaisadas: maqueta de móvil, el medio entero (contain) y "Saltar" al alcance.
+for (const [ancho, alto] of [[1180, 820], [1024, 768], [844, 390]]) {
+  test.describe(`táctil apaisado ${ancho}×${alto}`, () => {
+    test.use({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true });
+    test(`hook a ${ancho}×${alto}: botón pulsable, texto fuera del vídeo y vídeo entero`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'escritorio', 'se emula sobre el proyecto escritorio');
+      await enInicio(page);
+      await listo(page);
+      expect(await page.evaluate(() => NYWMotion.mode)).toBe('mobile');
+      await rueda(page);
+      await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+      const ctl = page.getByRole('button', { name: 'Saltar animación' });
+      await expect(ctl).toBeVisible();
+      const r = await page.evaluate(() => {
+        const box = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+        const p = document.querySelector('.latte-ctl');
+        const c = box(p);
+        const el = document.elementFromPoint(c.x + c.w / 2, c.y + c.h / 2);
+        const v = document.querySelector('.latte-video');
+        const vb = box(v);
+        const choca = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        const textos = [...document.querySelectorAll('.hook .paso[data-activo] .paso__texto > *')]
+          .map((t) => [t.className || t.tagName, box(t)]).filter(([, b]) => b.w > 0 && b.h > 0);
+        return {
+          golpe: el && (el === p || p.contains(el)),
+          choques: textos.filter(([, b]) => choca(b, vb)).map(([n]) => n),
+          ajuste: getComputedStyle(v).objectFit,
+          alto: vb.h,
+          dentro: c.x >= 0 && c.x + c.w <= innerWidth && c.y >= 0 && c.y + c.h <= innerHeight,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      expect(r.golpe).toBe(true);
+      expect(r.choques).toEqual([]);
+      expect(r.ajuste).toBe('contain');
+      expect(r.alto).toBeGreaterThan(200);
+      expect(r.dentro).toBe(true);
+      expect(r.overflow).toBeLessThanOrEqual(0);
+      await ctl.click();
+      await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+    });
+  });
+}
+
+/* ---------- Cambio de formato ---------- */
+
+test('girar la pantalla mientras suena: salta al final y el vídeo cambia de formato', async ({ page }, info) => {
+  test.skip(!ESCRITORIO.includes(info.project.name), 'escritorio y Safari');
+  const e = errores(page);
+  await enInicio(page);
+  await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.currentSrc)).toMatch(/latte-escritorio\.mp4$/);
+  await rueda(page);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+  await page.setViewportSize({ width: 900, height: 1300 });
+  await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+  await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.currentSrc)).toMatch(/latte-movil\.mp4$/);
+  expect(await bloqueada(page)).toBe(false);
+  for (const t of ['P', 'M', 'G']) await expect(page.locator(`.latte-precios [data-talla="${t}"]`)).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.currentSrc)).toMatch(/latte-escritorio\.mp4$/);
+  expect(e.filter((x) => !/Failed to load resource|net::/i.test(x))).toEqual([]);
+});
+
+/* ---------- Contraste, alineación y maqueta (escritorio) ---------- */
 
 // Razón de contraste WCAG entre dos colores CSS rgb()/rgba() opacos.
 const contrasteEnPagina = () => {
@@ -245,8 +678,8 @@ test('header claro con contraste AA sobre la sección y oscuro al salir', async 
   const fondoHook = await page.locator('.hook__stage').evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(claro.fondo).toBe(fondoHook);
   // El anillo de foco se ve sobre el crema (3:1 como mínimo).
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await tab(page, browserName);
+  await tab(page, browserName);
   const anillo = await page.evaluate(() => {
     const cs = getComputedStyle(document.activeElement);
     return { estilo: cs.outlineStyle, razon: __contraste(cs.outlineColor, getComputedStyle(document.getElementById('site-header')).backgroundColor) };
@@ -265,139 +698,76 @@ test('header claro con contraste AA sobre la sección y oscuro al salir', async 
   await expect(header).toHaveClass(/is-claro/, { timeout: 5000 });
 });
 
-// Paso 3 en pantallas apaisadas de 1024 a 1440: ni el texto, ni los CTA, ni los precios pisan un vaso
-// o un pitillo del último fotograma, y los precios quedan por encima del indicador 01·02·03.
-// Cajas medidas a mano sobre k4-1600.webp (fracciones del fotograma 16:9: izquierda, arriba, derecha, abajo).
-const VASOS_K4 = {
+// Final en pantallas apaisadas de 1024 a 1440: ni el texto, ni los CTA, ni los precios pisan un vaso o un
+// pitillo de K5, y los precios quedan por encima del indicador 01·02·03.
+// Cajas medidas a mano sobre k5-1600.webp (fracciones del fotograma 16:9: izquierda, arriba, derecha, abajo).
+const VASOS_K5 = {
   'vaso P': [0.164, 0.41, 0.318, 0.79], 'pitillo P': [0.31, 0.235, 0.345, 0.45],
   'vaso M': [0.397, 0.358, 0.57, 0.79], 'pitillo M': [0.556, 0.16, 0.595, 0.37],
   'vaso G': [0.648, 0.31, 0.848, 0.79], 'pitillo G': [0.82, 0.08, 0.868, 0.31],
 };
 for (const [ancho, alto] of [[1024, 768], [1180, 820], [1280, 800], [1440, 900]]) {
-  test(`paso 3 a ${ancho}×${alto}: CTA y precios no pisan los vasos ni el indicador`, async ({ page }, info) => {
-    test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'solo la secuencia con ratón');
+  test(`final a ${ancho}×${alto}: CTA y precios no pisan los vasos ni el indicador`, async ({ page }, info) => {
+    test.skip(!ESCRITORIO.includes(info.project.name), 'solo la maqueta con ratón');
     await page.setViewportSize({ width: ancho, height: alto });
-    await secuenciaLista(page, info);
-    // A lo largo del paso 3 (no solo al final): mientras el texto del paso 3 está a la vista, debajo de sus
-    // líneas el lienzo solo tiene fondo (ni los vasos que entran por la izquierda ni sus pitillos).
-    await page.evaluate(() => new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r))));
-    await expect.poll(() => page.evaluate(() => NYWLatte.estado().descargados === NYWLatte.estado().total), { timeout: 20000 }).toBe(true);
-    const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
-    const visto = [];
-    for (let s = 0.67; s <= 0.9; s += 0.02) {
-      await ir(page, pin.a + (pin.b - pin.a - 4) * s);
-      await page.waitForTimeout(700); // scrub (0,5 s) y transiciones del texto
-      const m = await page.evaluate(debajoDelTexto, 'li[data-paso="3"] > .paso__texto');
-      if (m.visible) visto.push([+s.toFixed(2), m.producto]);
-    }
-    expect(visto.length).toBeGreaterThan(3); // el texto sí entra antes del final
-    expect(visto.filter(([, x]) => x > 0.002)).toEqual([]);
-    await ir(page, await finDelPin(page));
-    await expect(page.locator('.hook')).toHaveAttribute('data-final', '', { timeout: 5000 });
-    // Los precios llegan un poco antes que el último fotograma (los vasos ya en su sitio): se espera a este.
-    await expect.poll(() => page.locator('.latte-canvas').evaluate((c) => c.dataset.frame === c.dataset.total), { timeout: 5000 }).toBe(true);
+    await enInicio(page);
+    await listo(page);
+    await page.evaluate(() => NYWLatte.saltar());
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final');
     await expect(page.locator('li[data-paso="3"] > .acciones')).toBeVisible();
-    await page.waitForTimeout(1200); // fin de las transiciones del texto y del pin
+    await expect(page.locator('.latte-final')).toHaveCSS('opacity', '1', { timeout: 3000 });
+    await page.waitForTimeout(800); // fin de las transiciones del texto
     const r = await page.evaluate((vasos) => {
-      const hook = document.querySelector('.hook');
+      const h = document.querySelector('.hook');
       const st = document.querySelector('.hook__stage').getBoundingClientRect();
-      const v = (n) => parseFloat(hook.style.getPropertyValue(n));
+      const v = (n) => parseFloat(h.style.getPropertyValue(n));
       const m = { x: st.left + v('--marco-x'), y: st.top + v('--marco-y'), w: v('--marco-w'), h: v('--marco-h') };
       const caja = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
       const corta = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
       const cajasVasos = Object.entries(vasos).map(([n, [l, t, rr, b]]) => [n, { l: m.x + l * m.w, t: m.y + t * m.h, r: m.x + rr * m.w, b: m.y + b * m.h }]);
       const li = document.querySelector('li[data-paso="3"]');
-      const textos = [['texto', li.querySelector('.paso__texto')], ['CTA', li.querySelector('.acciones')],
-        ...[...li.querySelectorAll('.latte-precios li')].map((e) => ['precio ' + e.dataset.talla, e])];
+      // Las líneas de texto reales (no la caja del bloque, más ancha que sus frases).
+      const lineas = (el) => {
+        const out = [];
+        for (const e of [el, ...el.querySelectorAll('*')].filter((x) => [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))) {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          for (const q of r.getClientRects()) if (q.width > 1) out.push({ l: q.left, t: q.top, r: q.right, b: q.bottom });
+        }
+        return out;
+      };
+      const textos = [...lineas(li.querySelector('.paso__texto')).map((c) => ['texto', c]), ['CTA', caja(li.querySelector('.acciones'))],
+        ['botón', caja(document.querySelector('.latte-ctl'))],
+        ...[...li.querySelectorAll('.latte-precios li')].map((e) => ['precio ' + e.dataset.talla, caja(e)])];
       const choques = [];
-      for (const [nt, e] of textos) for (const [nv, c] of cajasVasos) if (corta(caja(e), c)) choques.push(`${nt} × ${nv}`);
+      for (const [nt, c0] of textos) for (const [nv, c] of cajasVasos) if (corta(c0, c)) choques.push(`${nt} × ${nv}`);
       const ind = caja(document.querySelector('.latte-indicador'));
       for (const e of li.querySelectorAll('.latte-precios li')) if (corta(caja(e), ind)) choques.push(`precio ${e.dataset.talla} × indicador`);
       const precios = [...li.querySelectorAll('.latte-precios li')].map(caja);
+      const cta = caja(li.querySelector('.acciones'));
       return {
         marco: m.w > 0 && m.h > 0,
         choques,
-        ctaUnaLinea: li.querySelector('.acciones').getBoundingClientRect().height < 64,
+        ctaDentro: cta.l >= st.left && cta.r <= st.right && cta.b <= st.bottom,
         preciosSobreIndicador: Math.max(...precios.map((p) => p.b)) <= ind.t,
         dentro: precios.every((p) => p.l >= st.left && p.r <= st.right && p.b <= st.bottom),
       };
-    }, VASOS_K4);
+    }, VASOS_K5);
     expect(r.marco).toBe(true);
     expect(r.choques).toEqual([]);
-    expect(r.ctaUnaLinea).toBe(true);
+    expect(r.ctaDentro).toBe(true);
     expect(r.preciosSobreIndicador).toBe(true);
     expect(r.dentro).toBe(true);
-  });
-}
-
-// Píxeles del lienzo debajo de las líneas de texto de un selector (rects de un Range, 6 px de margen).
-// producto: fracción de píxeles que no son fondo (> 40 en algún canal respecto al crema del escenario);
-// contraste: la menor razón WCAG entre el color del texto y esos píxeles; visible: opacidad efectiva > 0.
-function debajoDelTexto(sel) {
-  const el = document.querySelector(sel);
-  const c = document.querySelector('.latte-canvas');
-  const ctx = c.getContext('2d');
-  const cr = c.getBoundingClientRect();
-  const k = c.width / cr.width;
-  const rgb = (v) => v.match(/[\d.]+/g).slice(0, 3).map(Number);
-  const fondo = rgb(getComputedStyle(document.querySelector('.hook__stage')).backgroundColor);
-  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-  let visible = 1;
-  for (let e = el; e && e !== document.body; e = e.parentElement) {
-    const cs = getComputedStyle(e);
-    if (cs.visibility === 'hidden') visible = 0;
-    visible *= +cs.opacity;
-  }
-  const textos = [el, ...el.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
-  let tot = 0, producto = 0, contraste = 99;
-  for (const t of textos) {
-    const lt = lum(rgb(getComputedStyle(t).color));
-    const r = document.createRange();
-    r.selectNodeContents(t);
-    for (const q of r.getClientRects()) {
-      if (q.width < 2) continue;
-      const d = ctx.getImageData(Math.round((q.left - cr.left - 6) * k), Math.round((q.top - cr.top - 6) * k), Math.round((q.width + 12) * k), Math.round((q.height + 12) * k)).data;
-      for (let i = 0; i < d.length; i += 4) {
-        tot++;
-        if (Math.max(Math.abs(d[i] - fondo[0]), Math.abs(d[i + 1] - fondo[1]), Math.abs(d[i + 2] - fondo[2])) > 40) producto++;
-        const [x, y] = [lt, lum([d[i], d[i + 1], d[i + 2]])].sort((a, b) => b - a);
-        contraste = Math.min(contraste, (x + 0.05) / (y + 0.05));
-      }
-    }
-  }
-  return { visible: visible > 0.01, producto: tot ? producto / tot : 1, contraste, pixeles: tot };
-}
-
-// Granos, hielo y el chorro de café pasan por detrás del texto de los pasos 1 y 2: el velo crema del
-// lienzo (solo detrás de la columna de texto) mantiene AA en todo el recorrido de cada paso.
-for (const [ancho, alto] of [[1024, 768], [1440, 900]]) {
-  test(`pasos 1 y 2 a ${ancho}×${alto}: el texto mantiene AA sobre el lienzo`, async ({ page }, info) => {
-    await page.setViewportSize({ width: ancho, height: alto });
-    await secuenciaLista(page, info);
-    await expect.poll(() => page.evaluate(() => NYWLatte.estado().descargados === NYWLatte.estado().total), { timeout: 20000 }).toBe(true);
-    const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
-    const malos = [];
-    const puntos = [[1, [0.02, 0.1, 0.16, 0.2, 0.24, 0.28, 0.32]], [2, [0.36, 0.42, 0.5, 0.58, 0.64]]];
-    for (const [n, ss] of puntos) {
-      for (const s of ss) {
-        await ir(page, pin.a + (pin.b - pin.a - 4) * s);
-        await page.waitForTimeout(700);
-        for (const sel of n === 1 ? ['#hook-title', 'li[data-paso="1"] .lede'] : ['li[data-paso="2"] h2', 'li[data-paso="2"] .lede']) {
-          const m = await page.evaluate(debajoDelTexto, sel);
-          expect(m.pixeles).toBeGreaterThan(0);
-          if (m.contraste < 4.5) malos.push(`${sel} @${s}: ${m.contraste.toFixed(2)}`);
-        }
-      }
-    }
-    expect(malos).toEqual([]);
   });
 }
 
 // El texto, el número y el indicador 01·02·03 empiezan donde empieza el contenido de .container (el logo).
 for (const [ancho, alto] of [[1024, 768], [1280, 800], [1440, 900]]) {
   test(`a ${ancho}×${alto} el texto del hook se alinea con el logo`, async ({ page }, info) => {
+    test.skip(!ESCRITORIO.includes(info.project.name), 'solo la maqueta con ratón');
     await page.setViewportSize({ width: ancho, height: alto });
-    await secuenciaLista(page, info);
+    await enInicio(page);
+    await listo(page);
     const x = await page.evaluate(() => {
       const l = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left);
       return [l('#hook-title'), l('li[data-paso="1"] .paso__num'), l('li[data-paso="3"] h2'), l('.latte-indicador')];
@@ -406,58 +776,137 @@ for (const [ancho, alto] of [[1024, 768], [1280, 800], [1440, 900]]) {
     const intro = await page.locator('[data-section="introduce"] .container').evaluate((e) => Math.round(e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft)));
     expect(intro).toBe(logo);
     for (const v of x) expect(Math.abs(v - logo)).toBeLessThanOrEqual(1);
+    // El botón se alinea con el borde derecho del contenedor (el carrito del header).
+    await page.evaluate(() => NYWLatte.verDeNuevo());
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    const dcha = await page.evaluate(() => ({
+      btn: Math.round(document.querySelector('.latte-ctl').getBoundingClientRect().right),
+      cont: Math.round(document.querySelector('[data-section="introduce"] .container').getBoundingClientRect().right - parseFloat(getComputedStyle(document.querySelector('[data-section="introduce"] .container')).paddingRight)),
+    }));
+    expect(Math.abs(dcha.btn - dcha.cont)).toBeLessThanOrEqual(1);
   });
 }
 
-test('Tab al empezar el paso 3 llega al CTA y la historia salta a su final', async ({ page, browserName }, info) => {
-  await secuenciaLista(page, info);
-  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
-  await ir(page, pin.a + (pin.b - pin.a) * 0.69);
-  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', '3', { timeout: 5000 });
-  await expect(page.locator('.hook')).not.toHaveAttribute('data-final', '');
-  const cta = page.locator('li[data-paso="3"] > .acciones a').first();
-  // Sin data-final los CTA no se ven y no reciben el puntero…
-  expect(await cta.evaluate((a) => +getComputedStyle(a.parentElement).opacity)).toBe(0);
-  await page.locator('#cart-nav-btn').evaluate((b) => b.focus({ preventScroll: true }));
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-  // …pero con teclado se llega a ellos, y el foco lleva la historia a su final, con los CTA a la vista.
-  await expect(cta).toBeFocused();
-  await expect(page.locator('.hook')).toHaveAttribute('data-final', '', { timeout: 5000 });
-  await expect.poll(() => cta.evaluate((a) => +getComputedStyle(a.parentElement).opacity), { timeout: 3000 }).toBe(1);
-  await expect(cta).toBeInViewport();
-  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', '3');
-});
-
-test('scroll rápido: el lienzo nunca queda en blanco y acaba en el fotograma correcto', async ({ page }, info) => {
-  await secuenciaLista(page, info);
-  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
-  // Diez saltos sin pausa (dos fotogramas de pantalla entre uno y otro); en cada uno, el lienzo tiene
-  // un fotograma pintado: data-frame puesto y, en la zona del vaso (el tercio central), píxeles que no son
-  // el fondo liso (el lienzo vacío es solo el crema del escenario).
-  const r = await page.evaluate(async ({ a, b }) => {
-    const c = document.querySelector('.latte-canvas');
-    const ctx = c.getContext('2d');
-    const fondo = getComputedStyle(document.querySelector('.hook__stage')).backgroundColor.match(/\d+/g).map(Number);
-    const raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const enBlanco = [];
-    const fr = [0.92, 0.08, 0.61, 0.33, 0.97, 0.02, 0.5, 0.79, 0.21, 1];
-    for (const x of fr) {
-      NYWMotion.lenis.scrollTo(a + (b - a - 4) * x, { immediate: true });
-      await raf();
-      const d = ctx.getImageData(Math.round(c.width / 3), 0, Math.round(c.width / 3), c.height).data;
-      let dist = 0;
-      for (let i = 0; i < d.length; i += 4 * 7) dist = Math.max(dist, Math.abs(d[i] - fondo[0]), Math.abs(d[i + 1] - fondo[1]), Math.abs(d[i + 2] - fondo[2]));
-      if (!c.dataset.frame || dist < 60) enBlanco.push([x, c.dataset.frame, dist]);
+// Texto sobre el vídeo: con el vídeo parado en cada instante muestreado, el texto (ocultado) deja ver lo que
+// hay debajo, velo incluido; de ahí salen la razón de contraste del texto (AA) y cuánto "producto" hay debajo.
+async function muestrear(page, tiempos, selectores) {
+  await page.addStyleTag({ content: '.hook *, .hook *::before, .hook *::after { transition: none !important; animation: none !important; }' });
+  const colores = await page.evaluate((sels) => Object.fromEntries(sels.map((s) => [s, getComputedStyle(document.querySelector(s)).color])), selectores);
+  const fondo = await page.locator('.hook__stage').evaluate((e) => getComputedStyle(e).backgroundColor);
+  await page.addStyleTag({ content: '.hook .paso__texto * { color: transparent !important; }' });
+  const salida = [];
+  for (const t of tiempos) {
+    await page.evaluate(async (t) => {
+      const v = document.querySelector('.latte-video');
+      v.pause();
+      await new Promise((r) => { v.addEventListener('seeked', r, { once: true }); v.currentTime = t; });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, t);
+    for (const sel of selectores) {
+      const info = await page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        let visible = 1;
+        for (let e = el; e && e !== document.body; e = e.parentElement) {
+          const cs = getComputedStyle(e);
+          if (cs.visibility === 'hidden') visible = 0;
+          visible *= +cs.opacity;
+        }
+        const textos = [el, ...el.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+        const rects = [];
+        for (const t of textos) {
+          const r = document.createRange();
+          r.selectNodeContents(t);
+          for (const q of r.getClientRects()) if (q.width >= 2) rects.push({ l: q.left - 6, t: q.top - 6, w: q.width + 12, h: q.height + 12 });
+        }
+        return { visible: visible > 0.99, rects };
+      }, sel);
+      if (!info.visible || !info.rects.length) { salida.push({ t, sel, visible: false }); continue; }
+      const x0 = Math.floor(Math.min(...info.rects.map((r) => r.l))), y0 = Math.floor(Math.min(...info.rects.map((r) => r.t)));
+      const x1 = Math.ceil(Math.max(...info.rects.map((r) => r.l + r.w))), y1 = Math.ceil(Math.max(...info.rects.map((r) => r.t + r.h)));
+      const clip = { x: Math.max(0, x0), y: Math.max(0, y0), width: x1 - Math.max(0, x0), height: y1 - Math.max(0, y0) };
+      const png = await page.screenshot({ clip });
+      const m = await page.evaluate(async ({ b64, rects, clip, color, fondo }) => {
+        const img = new Image();
+        img.src = 'data:image/png;base64,' + b64;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const k = img.naturalWidth / clip.width;
+        const rgb = (v) => v.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const lt = lum(rgb(color)), bg = rgb(fondo);
+        let tot = 0, producto = 0, contraste = 99;
+        for (const q of rects) {
+          const x = Math.max(0, Math.round((q.l - clip.x) * k)), y = Math.max(0, Math.round((q.t - clip.y) * k));
+          const w = Math.min(c.width - x, Math.round(q.w * k)), h = Math.min(c.height - y, Math.round(q.h * k));
+          if (w <= 0 || h <= 0) continue;
+          const d = ctx.getImageData(x, y, w, h).data;
+          for (let i = 0; i < d.length; i += 4) {
+            tot++;
+            if (Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2])) > 40) producto++;
+            const [a, b] = [lt, lum([d[i], d[i + 1], d[i + 2]])].sort((p, q2) => q2 - p);
+            contraste = Math.min(contraste, (a + 0.05) / (b + 0.05));
+          }
+        }
+        return { producto: tot ? producto / tot : 1, contraste, pixeles: tot };
+      }, { b64: png.toString('base64'), rects: info.rects, clip, color: colores[sel], fondo });
+      salida.push({ t, sel, visible: true, ...m });
     }
-    return { enBlanco, maxVuelo: NYWLatte.estado().picoVuelo };
-  }, pin);
-  expect(r.enBlanco).toEqual([]);
-  expect(r.maxVuelo).toBeLessThanOrEqual(6);
-  await expect.poll(() => page.locator('.latte-canvas').evaluate((c) => c.dataset.frame === c.dataset.total), { timeout: 10000 }).toBe(true);
-  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', '3');
+  }
+  return salida;
+}
+
+for (const [ancho, alto] of [[1024, 768], [1440, 900]]) {
+  test(`pasos 1 y 2 a ${ancho}×${alto}: el texto mantiene AA sobre el vídeo`, async ({ page }, info) => {
+    test.skip(!ESCRITORIO.includes(info.project.name) || (info.project.name === 'webkit' && ancho !== 1440), 'maqueta con ratón');
+    await page.setViewportSize({ width: ancho, height: alto });
+    await enInicio(page);
+    await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.readyState >= 3), { timeout: 8000 }).toBe(true);
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    const sels = ['#hook-title', 'li[data-paso="1"] .lede', 'li[data-paso="2"] h2', 'li[data-paso="2"] .lede'];
+    const m = await muestrear(page, [0.05, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8, 3.1], sels);
+    const medidos = m.filter((x) => x.visible);
+    expect(medidos.length).toBeGreaterThanOrEqual(12); // el paso 1 en 4 instantes y el 2 en 5, con sus dos textos
+    const malos = medidos.filter((x) => x.contraste < 4.5).map((x) => `${x.sel} @${x.t}: ${x.contraste.toFixed(2)}`);
+    expect(malos).toEqual([]);
+  });
+}
+
+test('paso 3 sobre el vídeo: debajo del texto solo hay fondo, del 3.º al último fotograma', async ({ page }, info) => {
+  test.skip(!ESCRITORIO.includes(info.project.name), 'maqueta con ratón');
+  await enInicio(page);
+  await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.readyState >= 3), { timeout: 8000 }).toBe(true);
+  await rueda(page);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+  const sels = ['li[data-paso="3"] h2', 'li[data-paso="3"] .lede'];
+  const m = (await muestrear(page, [3.25, 3.5, 3.8, 4.1, 4.5, 4.9, 5.3, 5.7, 6.0], sels)).filter((x) => x.visible);
+  expect(m.length).toBeGreaterThanOrEqual(12);
+  expect(m.filter((x) => x.producto > 0.002).map((x) => `${x.sel} @${x.t}: ${x.producto.toFixed(4)}`)).toEqual([]);
+  expect(m.filter((x) => x.contraste < 4.5).map((x) => `${x.sel} @${x.t}: ${x.contraste.toFixed(2)}`)).toEqual([]);
 });
 
-test('el hook no se mueve del primer pintado a la secuencia (CLS)', async ({ page }, info) => {
+/* ---------- Resumen para lectores de pantalla y CLS ---------- */
+
+test('resumen para lectores de pantalla: nombre y precios, sin inert y en el árbol de accesibilidad', async ({ page }) => {
+  await page.goto('/index.html');
+  await listo(page);
+  const resumen = page.locator('[data-latte-resumen]');
+  await expect(resumen).toHaveCount(1);
+  const texto = ((await resumen.textContent()) || '').replace(/\s+/g, ' ');
+  expect(texto).toContain('Latte Frío');
+  expect(texto).toContain('suave y sedoso sobre hielo');
+  for (const t of ['P', 'M', 'G']) expect(texto).toContain(`${t} ${t === 'G' ? '16 oz ' : ''}${precioCO(latte[t])}`);
+  // No está dentro de nada inert (a diferencia de los pasos 2 y 3 al inicio) ni oculto a la tecnología asistiva.
+  expect(await resumen.evaluate((e) => ({ inert: !!e.closest('[inert]'), oculto: !!e.closest('[aria-hidden="true"], [hidden]') }))).toEqual({ inert: false, oculto: false });
+  expect(await page.locator('.hook').ariaSnapshot()).toContain('Latte Frío, suave y sedoso sobre hielo');
+  // Y no se ve duplicado.
+  expect(await resumen.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+});
+
+test('el hook no se mueve del primer pintado al estado inicio (CLS)', async ({ page }, info) => {
   test.skip(!['escritorio', 'webkit', 'movil'].includes(info.project.name), 'escritorio y móvil');
   // Se frena el primer script del body: lo que se ve es el primer pintado (sin header inyectado y sin
   // motion.js). El modo ya está fijado en el <head> y el sitio del header, reservado.
@@ -475,200 +924,31 @@ test('el hook no se mueve del primer pintado a la secuencia (CLS)', async ({ pag
   soltar();
   await page.waitForLoadState('load');
   await listo(page);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'inicio');
   await page.waitForTimeout(300);
   const despues = await medir();
   expect(antes.motion).toBe(despues.motion);
   expect(antes).toEqual(despues);
 });
 
-// Secuencia final (vídeos del estudio exportados a webp): presupuesto de bytes, fotogramas contiguos y
-// los mismos recuentos que index.html declara en segments.
-const SITIO = new URL('../ny-workcafe/', import.meta.url);
-const bytesDe = (dir) => readdirSync(dir, { withFileTypes: true })
-  .reduce((n, e) => n + (e.isDirectory() ? bytesDe(new URL(e.name + '/', dir)) : statSync(new URL(e.name, dir)).size), 0);
-const segmentosHome = () => {
-  const html = readFileSync(new URL('index.html', SITIO), 'utf8');
-  return [...html.matchAll(/base:\s*'assets\/img\/latte-seq\/(s\d)\/f-',\s*count:\s*(\d+),\s*pad:\s*(\d+),\s*ext:\s*'([^']+)'/g)]
-    .map(([, dir, count, pad, ext]) => ({ dir, count: Number(count), pad: Number(pad), ext }));
-};
-
-test('secuencia: presupuesto de bytes y fotogramas contiguos', async ({}, info) => {
-  test.skip(info.project.name !== 'escritorio', 'archivos en disco: basta con un proyecto');
-  const seq = new URL('assets/img/latte-seq/', SITIO);
-  const segs = segmentosHome();
-  expect(segs.map((s) => s.dir)).toEqual(['s1', 's2', 's3']);
-  for (const s of segs) {
-    const esperados = Array.from({ length: s.count }, (_, i) => 'f-' + String(i + 1).padStart(s.pad, '0') + s.ext);
-    expect(readdirSync(new URL(s.dir + '/', seq)).filter((n) => !n.startsWith('.')).sort()).toEqual(esperados);
-    expect(s.count).toBeGreaterThanOrEqual(40);
-  }
-  expect(bytesDe(seq)).toBeLessThanOrEqual(6000000);
-  expect(bytesDe(new URL('s1/', seq))).toBeLessThanOrEqual(1500000);
-  const mp4 = new URL('assets/video/latte-movil.mp4', SITIO);
-  expect(statSync(mp4).size).toBeLessThanOrEqual(2000000);
-  expect(existsSync(new URL('assets/video/latte-movil-poster.webp', SITIO))).toBe(true);
-  // El vídeo de la home apunta a ese MP4 y a su póster.
-  const html = readFileSync(new URL('index.html', SITIO), 'utf8');
-  expect(html).toMatch(/<video class="latte-video"[^>]*data-src="assets\/video\/latte-movil\.mp4"/);
-  expect(html).toMatch(/<video class="latte-video"[^>]*data-poster="assets\/video\/latte-movil-poster\.webp"/);
-});
-
-test('secuencia: cada paso empieza en el primer fotograma de su segmento', async ({ page }, info) => {
-  await secuenciaLista(page, info);
-  const segs = segmentosHome();
-  const inicio = [0, segs[0].count, segs[0].count + segs[1].count];
-  const total = inicio[2] + segs[2].count;
-  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-total', String(total));
-  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
-  for (const k of [1, 2]) {
-    // Justo después del cambio de paso: el fotograma es el primero del segmento k + 1 (base 1).
-    await ir(page, pin.a + ((pin.b - pin.a) * k) / 3 + 3);
-    await expect(page.locator('.latte-canvas')).toHaveAttribute('data-step', String(k + 1), { timeout: 5000 });
-    await expect.poll(async () => Number(await page.locator('.latte-canvas').getAttribute('data-frame')), { timeout: 5000 })
-      .toBeGreaterThanOrEqual(inicio[k] + 1);
-    expect(Number(await page.locator('.latte-canvas').getAttribute('data-frame'))).toBeLessThanOrEqual(inicio[k] + 3);
-  }
-});
-
-test('secuencia: solo una ventana de fotogramas decodificados', async ({ page }, info) => {
-  await secuenciaLista(page, info);
-  const pin = await page.evaluate(() => { const t = ScrollTrigger.getAll().find((x) => x.pin); return { a: t.start, b: t.end }; });
-  await page.evaluate(() => new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r))));
-  let max = 0;
-  for (let i = 0; i <= 12; i++) {
-    await ir(page, pin.a + ((pin.b - pin.a - 4) * i) / 12);
-    await page.waitForTimeout(250);
-    max = Math.max(max, await page.evaluate(() => NYWLatte.estado().decodificados));
-  }
-  const { total, ventana } = await page.evaluate(() => NYWLatte.estado());
-  expect(max).toBeGreaterThan(0);
-  expect(max).toBeLessThanOrEqual(ventana);
-  expect(ventana).toBeLessThan(total / 4);
-});
-
-// ---- Ola final de arreglos ----
-
-const errores = (page) => {
-  const e = [];
-  page.on('pageerror', (x) => e.push(x.message));
-  page.on('console', (m) => { if (m.type() === 'error') e.push(m.text()); });
-  return e;
-};
-const inertPasos = (page) => page.locator('ol.latte-pasos > li').evaluateAll((l) => l.map((x) => x.inert));
-
-async function estatico(page) {
-  await expect(page.locator('.hook')).toHaveClass(/is-estatico/, { timeout: 10000 });
-  await expect(page.locator('.hook')).not.toHaveClass(/is-secuencia/);
-  await expect(page.locator('.pin-spacer')).toHaveCount(0);
-  expect(await inertPasos(page)).toEqual([false, false, false]);
-  for (const n of ['1', '2', '3']) {
-    const li = page.locator(`li[data-paso="${n}"]`);
-    await li.scrollIntoViewIfNeeded();
-    await expect(li.locator('h1, h2')).toBeVisible();
-    expect(await li.evaluate((x) => getComputedStyle(x).opacity + getComputedStyle(x).visibility)).toBe('1visible');
-  }
-  for (const t of ['P', 'M', 'G']) {
-    await expect(page.locator(`.latte-precios [data-talla="${t}"] .precio`)).toBeVisible();
-    await expect(page.locator(`.latte-precios [data-talla="${t}"] .precio`)).toHaveText(precioCO(latte[t]));
-  }
-}
-
-test('resumen para lectores de pantalla: nombre y precios, sin inert y en el árbol de accesibilidad', async ({ page }) => {
-  await page.goto('/index.html');
-  await listo(page);
-  const resumen = page.locator('[data-latte-resumen]');
-  await expect(resumen).toHaveCount(1);
-  const texto = ((await resumen.textContent()) || '').replace(/\s+/g, ' ');
-  expect(texto).toContain('Latte Frío');
-  expect(texto).toContain('suave y sedoso sobre hielo');
-  for (const t of ['P', 'M', 'G']) expect(texto).toContain(`${t} ${t === 'G' ? '16 oz ' : ''}${precioCO(latte[t])}`);
-  // No está dentro de nada inert (a diferencia de los pasos 2 y 3 en la secuencia) ni oculto a la tecnología asistiva.
-  expect(await resumen.evaluate((e) => ({ inert: !!e.closest('[inert]'), oculto: !!e.closest('[aria-hidden="true"], [hidden]') }))).toEqual({ inert: false, oculto: false });
-  expect(await page.locator('.hook').ariaSnapshot()).toContain('Latte Frío, suave y sedoso sobre hielo');
-  // Y no se ve duplicado.
-  expect(await resumen.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
-});
-
-test('sin GSAP el hook queda estático: tres pasos visibles, sin inert, con precios', async ({ page }, info) => {
-  test.skip(info.project.name === 'movil', 'en móvil no hay secuencia que falle: los pasos ya se apilan');
-  await page.route('**/vendor/gsap.min.js', (r) => r.abort());
-  const e = errores(page);
-  await page.goto('/index.html');
-  await listo(page);
-  await estatico(page);
-  expect(e.filter((x) => !/gsap|Failed to load resource|net::/i.test(x))).toEqual([]);
-});
-
-test('si el primer fotograma no carga, el hook cae a la maqueta estática', async ({ page }, info) => {
-  test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'la secuencia es solo de pantallas apaisadas con ratón');
-  await page.route('**/latte-seq/s1/f-001.webp', (r) => r.fulfill({ status: 404, body: '' }));
-  await page.goto('/index.html');
-  await listo(page);
-  expect(await conSecuencia(page)).toBe(true);
-  await estatico(page);
-  await expect(page.locator('.latte-canvas')).toBeHidden();
-});
-
-test('girar la pantalla: horizontal → vertical → horizontal rehace el pin sin errores', async ({ page }, info) => {
-  test.skip(!['escritorio', 'webkit'].includes(info.project.name), 'la secuencia es solo de pantallas apaisadas con ratón');
-  const e = errores(page);
-  await page.goto('/index.html');
-  await listo(page);
-  await expect(page.locator('.pin-spacer')).toHaveCount(1);
-  expect(await inertPasos(page)).toEqual([false, true, true]);
-  await page.setViewportSize({ width: 900, height: 1300 });
-  await expect(page.locator('.pin-spacer')).toHaveCount(0);
-  await expect(page.locator('.hook')).not.toHaveClass(/is-secuencia/);
-  expect(await inertPasos(page)).toEqual([false, false, false]);
-  await expect(page.locator('.latte-canvas')).toBeHidden();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator('.pin-spacer')).toHaveCount(1);
-  await expect(page.locator('.hook')).toHaveClass(/is-secuencia/);
-  expect(await inertPasos(page)).toEqual([false, true, true]);
-  await expect(page.locator('.latte-canvas')).toHaveAttribute('data-frame', '1', { timeout: 10000 });
-  expect(e).toEqual([]);
-});
-
-// Pantallas táctiles apaisadas: modo mobile (maqueta apilada), el vídeo entero y la pausa al alcance.
-for (const [ancho, alto] of [[1180, 820], [1024, 768], [844, 390]]) {
-  test.describe(`táctil apaisado ${ancho}×${alto}`, () => {
-    test.use({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true });
-    test(`hook apilado a ${ancho}×${alto}: pausa pulsable, texto fuera del vídeo y vídeo entero`, async ({ page }, info) => {
-      test.skip(info.project.name !== 'escritorio', 'se emula sobre el proyecto escritorio');
-      await page.goto('/index.html');
-      await listo(page);
-      expect(await page.evaluate(() => NYWMotion.mode)).toBe('mobile');
-      await expect(page.locator('.hook')).toHaveClass(/has-video/);
-      await expect(page.locator('.latte-pausa')).toBeVisible();
-      await expect(page.locator('.pin-spacer')).toHaveCount(0);
-      const r = await page.evaluate(() => {
-        const box = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
-        const p = document.querySelector('.latte-pausa');
-        const c = box(p);
-        const el = document.elementFromPoint(c.x + c.w / 2, c.y + c.h / 2);
-        const v = document.querySelector('.latte-video');
-        const vb = box(v);
-        const choca = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-        const textos = [...document.querySelectorAll('.hook .paso__texto > *, .hook .acciones, .hook .latte-precios')]
-          .map((t) => [t.className || t.tagName, box(t)]).filter(([, b]) => b.w > 0 && b.h > 0);
-        const pf = getComputedStyle(v);
-        return {
-          golpe: el && (el === p || p.contains(el)),
-          choques: textos.filter(([, b]) => choca(b, vb)).map(([n]) => n),
-          // Vídeo entero: contain (nunca cover) y la caja a la vista.
-          ajuste: pf.objectFit,
-          visible: vb.y >= 0 && vb.y + vb.h <= innerHeight + vb.h,
-          alto: vb.h,
-          pausaDentro: c.x >= 0 && c.x + c.w <= innerWidth && c.y >= 0 && c.y + c.h <= innerHeight,
-          overflow: document.documentElement.scrollWidth - innerWidth,
-        };
-      });
-      expect(r.golpe).toBe(true);
-      expect(r.choques).toEqual([]);
-      expect(r.ajuste).toBe('contain');
-      expect(r.alto).toBeGreaterThan(200);
-      expect(r.pausaDentro).toBe(true);
-      expect(r.overflow).toBeLessThanOrEqual(0);
-    });
+test('el disparo no mueve el layout (CLS del hook al bloquear y al soltar)', async ({ page }, info) => {
+  test.skip(!ESCRITORIO.includes(info.project.name), 'escritorio y Safari');
+  await enInicio(page);
+  const medir = () => page.evaluate(() => {
+    const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
+    return { vw: document.documentElement.clientWidth, h1: r('#hook-title'), media: r('.hook__media'), logo: r('#site-header .site-logo') };
   });
-}
+  const antes = await medir();
+  await rueda(page);
+  await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+  expect(await bloqueada(page)).toBe(true);
+  const durante = await medir();
+  expect(durante.vw).toBe(antes.vw);   // sin que la barra de scroll aparezca o desaparezca
+  expect(durante.media).toEqual(antes.media);
+  expect(durante.logo).toEqual(antes.logo);
+  await page.getByRole('button', { name: 'Saltar animación' }).click();
+  await expect(hook(page)).toHaveAttribute('data-estado', 'final');
+  const despues = await medir();
+  expect(despues.vw).toBe(antes.vw);
+  expect(despues.media).toEqual(antes.media);
+});

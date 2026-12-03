@@ -169,3 +169,14 @@ Pruebas nuevas (`tests/latte.spec.js`, `tests/motion.spec.js`):
 - `motion.spec` (tablet táctil): comprueba específicamente el vídeo móvil (`data-src`, visible, `has-video`), no "vídeo o póster".
 
 Capturas del hook táctil apaisado: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte-fix/`.
+
+## 8. El latte se reproduce solo (2026-12-02, rama `latte-autoplay`)
+
+Cambio: la secuencia de 241 fotogramas con scrub se sustituye por un vídeo de 6,03 s (30 fps) que arranca con el primer gesto de scroll (`latte-autoplay.js`, estados `inicio | reproduciendo | final`). `latte-escritorio.mp4` 1600×900, 1 935 647 bytes; `latte-movil.mp4` 1024×896 (8:7, recorte animado), 774 471 bytes; pósters K1/K5 por formato. Se borran `latte-sequence.js`, `assets/img/latte-seq/`, `k*-v-*` y K2-K4.
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,63 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,68 s | 0 | `k1-1600.webp` |
+
+Cada formato pide solo su MP4 (móvil: `latte-movil.mp4`; escritorio: `latte-escritorio.mp4`). Pruebas: `tests/latte.spec.js` reescrito (disparo, inercia, vídeo lento, teclado, hash o posición restaurada, pestaña oculta, reduced motion, sin JS, 404, táctil). Capturas: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte2-web/`.
