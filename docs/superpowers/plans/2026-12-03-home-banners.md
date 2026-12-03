@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- **Owner: it must look very real.** Photographic product-CGI quality (premium beverage ad): physically based glass with real refraction/caustics and condensation droplets, ice with internal bubbles/fractures (latte3 look), liquid with believable viscosity, motion blur on fast motion, soft studio light, depth of field. Anything that reads as CG/plastic is rejected before the owner sees it.
 - Only `ny-workcafe/index.html` (and its own assets/CSS/JS) changes on the site; other pages and shared `tokens.css`/`styles.css` do not change visibly. The new cream palette is home-scoped.
 - Only the portafilter/group head of the machine is ever visible (close framing), never the whole machine.
 - The glass vessel is only for this animation; the menu keeps its approved cups.
