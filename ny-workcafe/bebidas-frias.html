@@ -15,6 +15,9 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
+       así el escenario de la vitrina nace con su tamaño y no mueve nada (CLS). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -25,25 +28,26 @@
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
-    <!-- HERO DE CATEGORÍA -->
-    <section class="cat-hero" aria-labelledby="cat-title">
-      <div class="cat-hero__body" data-reveal-group>
+  <main id="main-content" class="linea--frias">
+    <!-- LETRERO DE ESTACIÓN -->
+    <header class="estacion" aria-labelledby="cat-title">
+      <div class="container estacion__fila" data-reveal-group>
         <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>La carta</a>
-        <h1 id="cat-title" data-reveal>Bebidas frías</h1>
-        <p class="lede" data-reveal>Café, matcha, chai y Milo sobre hielo. Elige el tamaño, agrégalo al pedido y envíalo por WhatsApp.</p>
-        <p class="meta" data-reveal>G = Grande (16 oz).</p>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">F</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="cat-title">Bebidas frías</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Café, matcha, chai y Milo sobre hielo. Elige el tamaño, agrégalo al pedido y envíalo por WhatsApp.</p>
+          <p class="meta">G = Grande (16 oz).</p>
+        </div>
       </div>
-      <figure class="cat-hero__media">
-        <img width="1920" height="2572" fetchpriority="high" decoding="async"
-             src="assets/img/v2/bebidas-frias-1280.webp"
-             srcset="assets/img/v2/bebidas-frias-640.webp 640w, assets/img/v2/bebidas-frias-960.webp 960w, assets/img/v2/bebidas-frias-1280.webp 1280w, assets/img/v2/bebidas-frias-1920.webp 1920w"
-             sizes="(min-width: 48rem) 50vw, 100vw"
-             alt="Vaso de bebida fría de café con crema batida y chocolate, con el logo de NY Workcafe, sobre una mesa de madera">
-      </figure>
-    </section>
+    </header>
     <!-- CARTA -->
-    <section class="carta section--lienzo" aria-label="Productos">
+    <section class="carta carta--vitrina section--lienzo" aria-label="Productos">
       <div class="container carta__layout">
         <div class="carta__aside">
           <div class="filtros" data-filter-group role="group" aria-label="Filtrar por categoría">
@@ -55,13 +59,25 @@
           <p class="meta">Combo PM: una bebida fría de 16 oz con Mini Hotdog x4 por $15.500 (no aplica Matcha ni Chai).</p>
         </div>
 
+        <div class="vitrina">
+          <!-- Escenario: la primera fila ya está en el HTML (es el LCP); vitrina.js lo adopta. Sin movimiento o sin JS no se muestra. -->
+          <div class="vitrina__escenario" aria-hidden="true" data-producto="Shaken Espresso" data-talla="">
+            <div class="vitrina__pieza">
+              <img class="vitrina__img" width="800" height="1000" fetchpriority="high" decoding="async" alt=""
+                   src="assets/img/carta/shaken-espresso-800.webp"
+                   srcset="assets/img/carta/shaken-espresso-480.webp 480w, assets/img/carta/shaken-espresso-800.webp 800w"
+                   sizes="(min-width: 64rem) 40vw, 62vw">
+            </div>
+            <p class="vitrina__rotulo"><span class="linea-bullet">F</span><span class="vitrina__nombre">Shaken Espresso</span><span class="vitrina__talla"></span></p>
+          </div>
         <div class="carta__lista">
           <section class="menu-group" id="cafes" data-category="cafes" aria-labelledby="cafes-title">
             <div class="menu-group__head">
               <h2 id="cafes-title">Cafés fríos</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/shaken-espresso" data-img-alt="Vaso transparente con bebida de café oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/shaken-espresso-480.webp" srcset="assets/img/carta/shaken-espresso-480.webp 480w, assets/img/carta/shaken-espresso-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida de café oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Shaken Espresso</h3>
                   <p class="menu-row__desc">Espresso agitado sobre hielo</p>
@@ -71,7 +87,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/cafe-con-leche-frio" data-img-alt="Vaso transparente con bebida de color café con leche y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/cafe-con-leche-frio-480.webp" srcset="assets/img/carta/cafe-con-leche-frio-480.webp 480w, assets/img/carta/cafe-con-leche-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida de color café con leche y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Café con Leche Frío</h3>
                   <p class="menu-row__desc">Clásico colombiano versión helada</p>
@@ -81,7 +98,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/cappuccino-frio" data-img-alt="Vaso transparente con una capa clara de espuma sobre café y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/cappuccino-frio-480.webp" srcset="assets/img/carta/cappuccino-frio-480.webp 480w, assets/img/carta/cappuccino-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con una capa clara de espuma sobre café y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Cappuccino Frío</h3>
                   <p class="menu-row__desc">Cremoso y fresco</p>
@@ -91,7 +109,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/mocaccino-frio" data-img-alt="Vaso transparente con bebida de café oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/mocaccino-frio-480.webp" srcset="assets/img/carta/mocaccino-frio-480.webp 480w, assets/img/carta/mocaccino-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida de café oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Mocaccino Frío</h3>
                   <p class="menu-row__desc">Café con chocolate helado</p>
@@ -101,7 +120,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/latte-frio" data-img-alt="Vaso transparente con café y leche en capas, y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/latte-frio-480.webp" srcset="assets/img/carta/latte-frio-480.webp 480w, assets/img/carta/latte-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con café y leche en capas, y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Latte Frío</h3>
                   <p class="menu-row__desc">Suave y sedoso sobre hielo</p>
@@ -111,7 +131,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/americano-frio" data-img-alt="Vaso transparente con bebida oscura y mucho hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/americano-frio-480.webp" srcset="assets/img/carta/americano-frio-480.webp 480w, assets/img/carta/americano-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida oscura y mucho hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Americano / Tinto Frío</h3>
                   <p class="menu-row__desc">Café negro sobre hielo</p>
@@ -121,7 +142,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/macchiato-frio" data-img-alt="Vaso transparente con una capa clara sobre café oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/macchiato-frio-480.webp" srcset="assets/img/carta/macchiato-frio-480.webp 480w, assets/img/carta/macchiato-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con una capa clara sobre café oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Macchiato Frío</h3>
                   <p class="menu-row__desc">Intenso, manchado con espuma fría</p>
@@ -131,7 +153,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/frappe-de-cafe" data-img-alt="Vaso transparente con bebida helada espesa de color café claro y crema batida, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/frappe-de-cafe-480.webp" srcset="assets/img/carta/frappe-de-cafe-480.webp 480w, assets/img/carta/frappe-de-cafe-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida helada espesa de color café claro y crema batida, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Frappé de Café</h3>
                   <p class="menu-row__desc">Blended cremoso con café espresso</p>
@@ -148,7 +171,8 @@
               <h2 id="especiales-title">Especialidades frías</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/te-matcha-frio" data-img-alt="Vaso transparente con bebida verde y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/te-matcha-frio-480.webp" srcset="assets/img/carta/te-matcha-frio-480.webp 480w, assets/img/carta/te-matcha-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida verde y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Té Matcha Frío</h3>
                   <p class="menu-row__desc">Matcha ceremonial japonés sobre hielo</p>
@@ -158,7 +182,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/te-matcha-latte-frio" data-img-alt="Vaso transparente con bebida verde claro y blanca, y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/te-matcha-latte-frio-480.webp" srcset="assets/img/carta/te-matcha-latte-frio-480.webp 480w, assets/img/carta/te-matcha-latte-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida verde claro y blanca, y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Té Matcha Latte Frío</h3>
                   <p class="menu-row__desc">Matcha con leche vaporizada fría</p>
@@ -168,7 +193,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/milo-frio" data-img-alt="Vaso transparente con bebida de chocolate oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/milo-frio-480.webp" srcset="assets/img/carta/milo-frio-480.webp 480w, assets/img/carta/milo-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida de chocolate oscuro y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Milo Frío</h3>
                   <p class="menu-row__desc">El clásico maltado en versión helada</p>
@@ -178,7 +204,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/milo-con-espuma-fria" data-img-alt="Vaso transparente con espuma clara sobre una bebida de chocolate y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/milo-con-espuma-fria-480.webp" srcset="assets/img/carta/milo-con-espuma-fria-480.webp 480w, assets/img/carta/milo-con-espuma-fria-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con espuma clara sobre una bebida de chocolate y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Milo con Espuma Fría</h3>
                   <p class="menu-row__desc">Milo frío con espuma cremosa</p>
@@ -188,7 +215,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/te-chai-latte-frio" data-img-alt="Vaso transparente con bebida beige claro y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/te-chai-latte-frio-480.webp" srcset="assets/img/carta/te-chai-latte-frio-480.webp 480w, assets/img/carta/te-chai-latte-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida beige claro y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Té Chai Latte Frío</h3>
                   <p class="menu-row__desc">Especias orientales con leche fría</p>
@@ -198,7 +226,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/te-chai-frio" data-img-alt="Vaso transparente con bebida ámbar y hielo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/te-chai-frio-480.webp" srcset="assets/img/carta/te-chai-frio-480.webp 480w, assets/img/carta/te-chai-frio-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con bebida ámbar y hielo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Té Chai Frío</h3>
                   <p class="menu-row__desc">Chai puro sobre hielo, sin leche</p>
@@ -210,6 +239,7 @@
               </li>
             </ul>
           </section>
+        </div>
         </div>
       </div>
     </section>
@@ -237,5 +267,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/vitrina.js"></script>
 </body>
 </html>

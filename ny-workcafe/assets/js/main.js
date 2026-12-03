@@ -207,6 +207,8 @@
           return r;
         });
         // Foco itinerante: solo la talla elegida entra en el orden de tabulación.
+        // `nyw:talla` avisa a la vitrina (vitrina.js) de qué talla se eligió; no se envía al fijar la primera.
+        let inicial = true;
         const elegir = (i, enfocar) => {
           radios.forEach((r, j) => {
             r.setAttribute('aria-checked', String(i === j));
@@ -214,6 +216,7 @@
           });
           fijar(`${producto} (${radios[i].dataset.size})`, Number(radios[i].dataset.price));
           if (enfocar) radios[i].focus();
+          if (!inicial) add.dispatchEvent(new CustomEvent('nyw:talla', { bubbles: true, detail: { talla: radios[i].dataset.size } }));
         };
         radios.forEach((r, i) => r.addEventListener('click', () => elegir(i, false)));
         grupo.addEventListener('keydown', (e) => {
@@ -227,6 +230,7 @@
         });
         add.insertBefore(grupo, add.firstChild);
         elegir(0, false);
+        inicial = false;
       } else {
         fijar(producto, Number(add.dataset.price));
       }

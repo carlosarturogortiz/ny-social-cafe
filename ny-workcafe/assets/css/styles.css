@@ -126,7 +126,7 @@ body {
 }
 
 .site-header, .mobile-nav, .site-footer, .float-group, .cart-toast, .cart-drawer,
-.section--carbon, .section--cafe, .cta-final, .visual-break, .card-cat, .cat-hero {
+.section--carbon, .section--cafe, .cta-final, .visual-break, .card-cat, .cat-hero, .estacion {
   --foco: var(--c-oro);
   --texto-suave: rgb(244 229 211 / 0.72);
   --linea: var(--c-linea-oscura);
@@ -1181,3 +1181,235 @@ html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(
 .fuentes ol { margin-top: var(--s-4); }
 .fuentes li, .fuentes p { font-size: var(--t-1); overflow-wrap: anywhere; }
 .fuentes p { margin-top: var(--s-4); color: var(--texto-suave); }
+
+
+/* 13. Carta vitrina: letrero de estación, escenario fijo y línea de metro ==========
+   Páginas de carta con vitrina (piloto: Bebidas frías). El color de la línea (--metro) y el de su letra
+   (--metro-letra, AA sobre el círculo) los fija una clase .linea--<página> en <main> (el HTML no lleva
+   estilos en línea); no se usa --linea porque ese es el separador fino del sitio. El aire de metro de Nueva York se evoca
+   (círculo con letra, franja de color, rótulos oscuros), sin el logo ni la tipografía oficial.
+   Con movimiento (html[data-motion] != reduced; lo fija el <head> antes del primer pintado) el escenario
+   va fijo con el producto de la fila activa y cada fila lleva su estación; sin JS o con movimiento
+   reducido la lista queda como siempre y cada fila lleva su propia imagen. */
+
+/* Las 8 líneas (letra, color): frías F, calientes C, saludables S, jugos J, sodas Z, panadería P, repostería R, brunch B. */
+.linea--frias { --metro: #2f7a3d; }
+.linea--calientes { --metro: #8a4b2a; }
+.linea--saludables { --metro: #468030; }
+.linea--jugos { --metro: #e0892b; --metro-letra: var(--c-tinta); }
+.linea--sodas { --metro: #c23b4a; }
+.linea--panaderia { --metro: #b8862f; --metro-letra: var(--c-tinta); }
+.linea--reposteria { --metro: #a23b6b; }
+.linea--brunch { --metro: #3a5f8f; }
+
+/* Letrero de estación: franja oscura compacta con la línea, el nombre de la página y "Manizales". */
+.estacion { position: relative; background: var(--c-carbon); color: var(--c-crema); }
+.estacion::after { content: ''; position: absolute; inset: auto 0 0; height: 0.375rem; background: var(--metro); }
+.estacion__fila { display: grid; gap: var(--s-3) var(--s-8); padding-block: var(--s-4) var(--s-6); }
+.estacion__rotulo { display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
+.estacion__rotulo > div > * + * { margin-top: var(--s-1); }
+.estacion__linea, .linea-bullet {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--metro);
+  color: var(--metro-letra, #fff);
+  font-family: var(--f-text);
+  font-weight: 700;
+  line-height: 1;
+}
+.estacion__linea { width: clamp(3.25rem, 2.4rem + 3.4vw, 4.75rem); aspect-ratio: 1; font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem); }
+.estacion__ciudad { font-size: var(--t-1); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--texto-suave); }
+.estacion h1 { font-size: var(--t-6); line-height: 0.95; }
+.estacion__texto > * + * { margin-top: var(--s-3); }
+.estacion .lede { max-width: 36ch; color: rgb(244 229 211 / 0.86); }
+@media (min-width: 48rem) {
+  .estacion__fila { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-rows: auto auto; align-items: end; padding-block: var(--s-4) var(--s-6); }
+  .estacion__fila > .cat-hero__volver { grid-column: 1 / -1; justify-self: start; }
+  .estacion h1 { font-size: var(--t-7); }
+}
+
+/* Cuerpo de la carta con vitrina. */
+.carta--vitrina { padding-block: var(--s-5) var(--s-9); }
+/* El header se inyecta por script: hasta entonces se reserva su alto, para que el letrero no baje de golpe (CLS). */
+body:has(.carta--vitrina) #header-placeholder:empty { display: block; height: calc(var(--header-h) + 1px); background: var(--c-carbon); }
+.carta--vitrina .carta__layout { gap: var(--s-4); }
+/* Con un filtro puesto, el grupo que queda visible no arrastra el espacio del grupo oculto que lo precede. */
+.carta--vitrina .menu-group[style*="display: none"] + .menu-group { margin-top: 0; }
+.estacion .lede { font-size: var(--t-2); }
+@media (min-width: 48rem) { .estacion .lede { font-size: var(--t-3); } }
+
+:root[data-motion]:not([data-motion="reduced"]) .vitrina { --escenario-fondo: var(--c-latte); }
+
+/* Estación de cada fila y línea: solo existen con el escenario (los pone vitrina.js). */
+.vitrina__estacion, .linea { display: none; }
+:root[data-motion]:not([data-motion="reduced"]) .carta--vitrina {
+  --linea-x: calc(var(--gutter) * -0.6);
+  --aro: 0.125rem;
+  --estacion: 0.625rem;
+}
+:root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .carta__lista { position: relative; }
+:root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row { position: relative; }
+:root[data-motion]:not([data-motion="reduced"]) .vitrina__estacion {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  left: var(--linea-x);
+  top: calc(var(--s-5) + var(--t-3) * 0.65);
+  width: var(--estacion, 0.75rem);
+  height: var(--estacion, 0.75rem);
+  margin: calc(var(--estacion, 0.75rem) / -2) 0 0 calc(var(--estacion, 0.75rem) / -2);
+  border: 2px solid var(--metro);
+  border-radius: 50%;
+  background: var(--c-lienzo);
+  transition: background-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease), transform var(--d-2) var(--ease);
+}
+:root[data-motion]:not([data-motion="reduced"]) .menu-row.is-activa .vitrina__estacion {
+  background: var(--metro);
+  box-shadow: 0 0 0 var(--aro, 0.25rem) color-mix(in srgb, var(--metro) 22%, transparent);
+  transform: scale(1.25);
+}
+:root[data-motion]:not([data-motion="reduced"]) .linea {
+  position: absolute;
+  display: block;
+  left: var(--linea-x);
+  top: var(--y0, 0);
+  height: var(--alto, 0);
+  width: 0.25rem;
+  margin-left: -0.125rem;
+  border-radius: 0.125rem;
+  background: color-mix(in srgb, var(--metro) 24%, transparent);
+  pointer-events: none;
+}
+:root[data-motion]:not([data-motion="reduced"]) .linea__recorrido {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--metro);
+  transform-origin: top;
+  transform: scaleY(var(--prog, 0));
+  transition: transform var(--d-2) var(--ease);
+}
+
+/* Imagen propia de cada fila: solo con movimiento reducido o sin JS (con escenario, la fila no la muestra). */
+:root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row__img { display: none; }
+:root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row--foto { grid-template-columns: minmax(0, 1fr); }
+:root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row--foto > .add { grid-column: auto; }
+@media (min-width: 48rem) {
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row--foto { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* Escenario: sin movimiento ni JS no existe. */
+.vitrina__escenario { display: none; }
+:root[data-motion]:not([data-motion="reduced"]) .vitrina__escenario {
+  position: sticky;
+  z-index: 5;
+  display: grid;
+  overflow: hidden;
+  background: var(--c-latte); /* el mismo crema de los renders: la imagen no deja borde */
+  color: var(--c-tinta);
+  isolation: isolate;
+}
+:root[data-motion]:not([data-motion="reduced"]) .vitrina__pieza {
+  position: relative;
+  min-height: 0;
+  transform-origin: 50% 90%; /* la base del vaso: al cambiar de talla el vaso "se apoya" en el mismo sitio */
+  /* --escala: la talla; --zoom y --desp: el encuadre (el render deja mucho aire alrededor del vaso). El vaso se apoya siempre en el mismo suelo. */
+  transform: translateY(var(--desp, 0)) scale(calc(var(--escala, 1) * var(--zoom, 1)));
+  transition: transform 0.55s var(--ease);
+}
+:root[data-motion]:not([data-motion="reduced"]) .vitrina__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 90%;
+  /* Los renders salen del export 2 unidades más oscuros que --c-latte (#eaddca): +0,87 % de brillo los iguala al fondo. */
+  filter: brightness(1.0087);
+  /* Borde suave: aunque el crema de la imagen difiera un grado del fondo, no se ve el rectángulo. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+.vitrina__rotulo { position: relative; z-index: 2; display: flex; align-items: center; gap: var(--s-3); pointer-events: none; }
+.vitrina__rotulo .linea-bullet { width: 2rem; height: 2rem; font-size: 1.125rem; }
+.vitrina__nombre { font-family: var(--f-display); font-size: var(--t-4); line-height: 1.05; text-wrap: balance; }
+.vitrina__talla { display: none; font-size: var(--t-1); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-tinta-suave); }
+.vitrina__escenario[data-talla]:not([data-talla=""]) .vitrina__talla { display: inline; }
+
+/* Tarjeta de estación: la fila no tiene imagen. Rótulo oscuro con la línea, el nombre y el precio. */
+.vitrina__tarjeta {
+  --texto-suave: rgb(244 229 211 / 0.72);
+  position: absolute;
+  inset: 12% 8% auto;
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  border-radius: var(--r-2);
+  border-top: 0.375rem solid var(--metro);
+  background: var(--c-carbon);
+  color: var(--c-crema);
+}
+.vitrina__tarjeta .linea-bullet { width: 2.5rem; height: 2.5rem; font-size: 1.375rem; }
+.vitrina__tarjeta .vitrina__nombre { font-size: var(--t-5); }
+.vitrina__tarjeta .vitrina__precio { font-size: var(--t-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Móvil y tablet: el escenario es una franja fija bajo el header (imagen a la izquierda, rótulo a la derecha). */
+@media (max-width: 63.99rem) {
+  :root[data-motion]:not([data-motion="reduced"]) { --esc-h: clamp(13rem, 38svh, 24rem); }
+  :root[data-motion]:not([data-motion="reduced"]):has(.carta--vitrina) { scroll-padding-top: calc(var(--header-h) + var(--esc-h) + var(--s-4)); }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__escenario {
+    top: var(--header-h);
+    height: var(--esc-h);
+    margin-inline: calc(var(--gutter) * -1);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: stretch;
+    column-gap: var(--s-3);
+    padding-inline: var(--gutter);
+    border-bottom: 1px solid var(--c-linea);
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__pieza { --zoom: 1.28; --desp: 6%; grid-column: 2; grid-row: 1; width: 100%; }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__rotulo { grid-column: 1; grid-row: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-2); }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__tarjeta { inset: 14% 0 auto; }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row { scroll-margin-top: calc(var(--header-h) + var(--esc-h) + var(--s-4)); }
+}
+
+/* Móviles bajos: el vaso se encuadra más justo para que el pitillo no se corte. */
+@media (max-width: 63.99rem) and (max-height: 46rem) {
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__pieza { --zoom: 1.1; --desp: 5%; }
+}
+
+/* Escritorio: el escenario fijo a la izquierda; a la derecha, los filtros y la lista. */
+@media (min-width: 64rem) {
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .carta__layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--s-8);
+    row-gap: var(--s-5);
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .carta__aside { grid-column: 2; grid-row: 1; position: static; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .carta__aside > * + * { margin-top: 0; }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .carta__aside > .meta:last-child { flex-basis: 100%; }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .filtros { flex-direction: row; }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .leyenda { flex-direction: row; }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina { --linea-x: calc(var(--s-8) * -0.5); --aro: 0.25rem; --estacion: 0.75rem; }
+  /* .vitrina no genera caja: el escenario y la lista son celdas de la rejilla de .carta__layout. */
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina { display: contents; }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina .carta__lista { grid-column: 2; grid-row: 2; max-width: none; }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__escenario {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    top: calc(var(--header-h) + var(--s-4));
+    height: min(calc(100svh - var(--header-h) - var(--s-4) * 2), 40rem);
+    border-radius: 1.5rem;
+    padding: var(--s-5);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__pieza { --zoom: 1.3; --desp: 9%; grid-area: 1 / 1; justify-self: center; width: 100%; }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__rotulo { grid-area: 1 / 1; align-self: start; justify-self: start; max-width: 38%; flex-direction: column; align-items: flex-start; gap: var(--s-3); }
+  :root[data-motion]:not([data-motion="reduced"]) .vitrina__tarjeta { inset: 18% 12% auto; }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-group { scroll-margin-top: calc(var(--header-h) + var(--s-5)); }
+}

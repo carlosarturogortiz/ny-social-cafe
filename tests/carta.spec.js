@@ -30,8 +30,12 @@ test('Jugos y Sodas usan hero tipográfico', async ({ page }) => {
     await expect(page.locator('.cat-hero'), archivo).toHaveClass(/cat-hero--texto/);
     await expect(page.locator('.cat-hero img'), archivo).toHaveCount(0);
   }
+  // Bebidas frías (la vitrina piloto) abre con un letrero de estación en vez del hero con foto.
+  await page.goto('/bebidas-frias.html');
+  await expect(page.locator('header.estacion')).toHaveCount(1);
+  await expect(page.locator('.cat-hero')).toHaveCount(0);
   // Las demás cartas con foto de categoría sí llevan imagen en el hero.
-  for (const archivo of CARTAS.filter((a) => !/jugos|sodas/.test(a))) {
+  for (const archivo of CARTAS.filter((a) => !/jugos|sodas|bebidas-frias/.test(a))) {
     await page.goto(`/${archivo}`);
     await expect(page.locator('.cat-hero img'), archivo).toHaveCount(1);
   }
