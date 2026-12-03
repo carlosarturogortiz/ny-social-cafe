@@ -1602,8 +1602,8 @@ body:has(.carta--vitrina, .estacion) #header-placeholder:empty { display: block;
   background: var(--metro);
   transform-origin: top;
 }
-.parada:first-of-type::before { top: var(--y); }
-.parada:last-of-type::before { bottom: calc(100% - var(--y)); }
+.parada--primera::before { top: var(--y); }
+.parada--ultima::before { bottom: calc(100% - var(--y)); }
 .parada__estacion {
   position: absolute;
   z-index: 2;
@@ -1615,7 +1615,7 @@ body:has(.carta--vitrina, .estacion) #header-placeholder:empty { display: block;
   border-radius: 50%;
   background: var(--fondo-parada);
 }
-.parada:last-of-type .parada__estacion { background: var(--metro); }
+.parada--ultima .parada__estacion { background: var(--metro); }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     @keyframes parada-nosotros { from { background-color: var(--fondo-parada); } to { background-color: var(--metro); } }

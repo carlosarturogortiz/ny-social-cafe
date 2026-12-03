@@ -272,5 +272,18 @@ test('cada srcset lista todas las variantes que existen y ningún sizes es redun
       const ultimo = partes.at(-1);
       expect(partes.slice(0, -1).some((x) => x.endsWith(` ${ultimo}`)), `${p}: sizes="${sizes}"`).toBe(false);
     }
+    // <source srcset>: cada ancho listado existe en disco (con descriptor w) y lleva sizes; puede ser un subconjunto
+    // si es una elección deliberada para móvil (la imagen del LCP; ver task-6-report.md).
+    const fuentes = await page.$$eval('source[srcset][media]', (ss) => ss.map((x) => ({ srcset: x.getAttribute('srcset'), sizes: x.getAttribute('sizes') ?? '' })));
+    for (const { srcset, sizes } of fuentes) {
+      if (!/assets\/img\/v2\//.test(srcset)) continue;
+      expect(sizes, `${p}: <source> sin sizes`).not.toBe('');
+      for (const item of srcset.split(',').map((x) => x.trim())) {
+        const m = item.match(/assets\/img\/v2\/(.+?)-(\d+)\.webp (\d+)w$/);
+        expect(m, `${p}: "${item}" sin descriptor w`).toBeTruthy();
+        expect(m[2], item).toBe(m[3]);
+        expect(v2, item).toContain(`${decodeURIComponent(m[1])}-${m[2]}.webp`);
+      }
+    }
   }
 });

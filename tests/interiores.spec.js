@@ -83,6 +83,22 @@ test('nosotros: cuatro paradas de una línea N, en orden', async ({ page }) => {
   expect(tope).toContain('cta-final--claro');
 });
 
+test('nosotros: la línea termina en la estación terminal "El local" y esta va rellena', async ({ page }) => {
+  await page.goto('/nosotros.html');
+  const r = await page.evaluate(() => {
+    const ult = document.querySelector('.parada--ultima');
+    const est = ult.querySelector('.parada__estacion');
+    const sec = ult.getBoundingClientRect();
+    const e = est.getBoundingClientRect();
+    const linea = getComputedStyle(ult, '::before');
+    return { esElLocal: ult.querySelector('h2').textContent.trim(), fin: sec.top + parseFloat(linea.top) + parseFloat(linea.height), centro: e.top + e.height / 2, alto: sec.height, relleno: getComputedStyle(est).backgroundColor, metro: getComputedStyle(ult).getPropertyValue('--metro').trim() };
+  });
+  expect(r.esElLocal).toBe('El local');
+  expect(Math.abs(r.fin - r.centro)).toBeLessThanOrEqual(2);
+  expect(r.relleno).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(page.locator('main .parada--ultima')).toHaveCount(1);
+});
+
 test('blog: el destacado es un tablero de "próxima salida" y las categorías son líneas', async ({ page }) => {
   await page.goto('/blog.html');
   const tablero = page.locator('.tablero');

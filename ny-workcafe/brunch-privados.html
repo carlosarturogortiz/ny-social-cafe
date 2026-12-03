@@ -45,9 +45,8 @@
           </div>
         </div>
         <figure class="estacion__media" data-reveal>
-          <!-- En móvil se sirve siempre la de 640 px (la foto se ve a ~360 px): es la imagen del LCP y la de 1280 pesa 330 KB. -->
           <picture>
-            <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-640.webp">
+            <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-640.webp 640w" sizes="calc(100vw - 2rem)">
             <img fetchpriority="high" decoding="async" width="1920" height="2560"
                  src="assets/img/v2/cafe4-1280.webp"
                  srcset="assets/img/v2/cafe4-640.webp 640w, assets/img/v2/cafe4-1280.webp 1280w, assets/img/v2/cafe4-1920.webp 1920w"
