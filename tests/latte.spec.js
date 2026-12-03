@@ -12,7 +12,7 @@ const latte = Object.fromEntries(catalogo['bebidas-frias.html']
   .map(([n, p]) => [n.match(/\(([PMG])\)/)[1], p]));
 
 const ESCRITORIO = ['escritorio', 'webkit'];
-const DURACION = 7.1;                 // la de index.html
+const DURACION = 7.1; // la de index.html
 const hook = (page) => page.locator('main > section.hook[data-section="hook"]');
 const estado = (page) => page.evaluate(() => document.querySelector('.hook').dataset.estado);
 const listo = (page) => page.evaluate(() => NYWMotion.ready);

@@ -293,6 +293,8 @@
         font-weight: 500;
         font-variant-numeric: tabular-nums;
         color: var(--c-tinta-suave);
+        /* Halo crema: durante el primer medio segundo pasa sobre la base oscura de la máquina. */
+        text-shadow: 0 0 0.375rem var(--c-latte), 0 0 0.75rem var(--c-latte), 0 0 1.25rem var(--c-latte);
       }
       .latte-indicador span { position: relative; padding-right: 3rem; transition: color var(--d-1) var(--ease); }
       .latte-indicador span::before, .latte-indicador span::after {
