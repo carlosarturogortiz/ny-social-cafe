@@ -34,6 +34,7 @@ CREMA = "#f4e5d3"
 ESPRESSO_ABS, ESPRESSO_DENS = (0.5, 0.2, 0.06, 1.0), 700.0
 VETA = 0.09
 NIVEL_LLENO = 0.109   # latte terminado (el hielo de arriba asoma)
+K0_ANCHO = False       # variante abierta de K0 (--ancho): se lee toda la silueta de la máquina
 K0_MIRA_X = 0.075      # centro horizontal del plano K0 (el vaso queda centro-izquierda)
 LUZ = {"principal": 7.0, "relleno": 2.6, "tira": 1.6, "cenital": 0.25}
 
@@ -705,7 +706,7 @@ def materiales_maquina():
     m, nt, b = material("maq_negro_brillo")          # columnas y banda: negro lacado
     ajustar(b, color=(0.006, 0.006, 0.007, 1), rough=0.12, spec=0.5, coat=0.6, coat_rough=0.05)
     M["negro_brillo"] = m
-    m, nt, b = met("maq_espejo", (0.68, 0.68, 0.69, 1), 0.13)   # acero pulido espejo
+    m, nt, b = met("maq_espejo", (0.30, 0.30, 0.31, 1), 0.20)   # acero pulido espejo
     M["espejo"] = m
     m, nt, b = material("maq_vidrio_negro")          # carátulas de botonera
     ajustar(b, color=(0.004, 0.004, 0.005, 1), rough=0.06, coat=1.0, coat_rough=0.03)
@@ -1072,8 +1073,8 @@ def encuadrar(n, vertical=False):
     c = o.data
     if n == 0:
         # K0: plano abierto con la máquina; la cámara baja y se acerca hasta el encuadre de K1
-        dist, alto_mira, lens = 1.02, 0.145, 70
-        mira = Vector((K0_MIRA_X, 0, alto_mira))
+        dist, alto_mira, lens, mx = (1.42, 0.135, 50, 0.085) if K0_ANCHO else (1.02, 0.145, 70, K0_MIRA_X)
+        mira = Vector((mx, 0, alto_mira))
         elev = math.radians(9.0)
         o.location = mira + Vector((0, -math.cos(elev), math.sin(elev))) * dist
         o.rotation_euler = (mira - o.location).to_track_quat("-Z", "Y").to_euler()
@@ -1408,8 +1409,10 @@ if __name__ == "__main__" and "--" in sys.argv:
     sc.render.resolution_percentage = pct
     if spp:
         sc.cycles.samples = spp
+    if "--ancho" in args:
+        K0_ANCHO = True
     for k in ks:
         if "--solo-vertical" not in args:
-            renderizar(k, False, os.path.join(destino, f"k{k}.png"))
+            renderizar(k, False, os.path.join(destino, f"k{k}{'-ancho' if K0_ANCHO and k == 0 else ''}.png"))
         if "--vertical" in args or "--solo-vertical" in args:
             renderizar(k, True, os.path.join(destino, f"k{k}-v.png"))

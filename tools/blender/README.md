@@ -37,6 +37,7 @@ $B -b --python tools/blender/latte.py -- --construir --guardar   # guarda latte.
 - `--solo-vertical` renderiza solo la vertical. **Un render por proceso**: en Blender 5.3 +
   Metal el tercer render seguido en la misma sesión tumbó Blender (`MetalDevice::const_copy_to`),
   así que lo seguro es un `Blender -b ... --k N` por fotograma (y otro con `--solo-vertical`).
+- `--k 0 --ancho` renderiza la variante abierta de K0 (`k0-ancho.png`, se lee toda la máquina); `--k 0` es el plano cerrado.
 - `--prueba PCT SPP CARPETA` para pruebas rápidas (p. ej. `--prueba 50 64 /tmp/latte`).
 
 ## Desde el Blender abierto (MCP / consola de Python)
