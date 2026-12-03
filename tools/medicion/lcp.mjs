@@ -32,10 +32,11 @@ async function run(nombre, opciones) {
       }).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(url, { waitUntil: 'load' });
-    await page.waitForTimeout(6000); // tras el load: que el CLS incluya el arranque del vídeo o de la secuencia
+    await page.waitForTimeout(6000); // tras el load: que el CLS incluya la carga del vídeo del hook (sin gesto de scroll: se queda en inicio)
     const r = await page.evaluate(() => ({ lcp: Math.round(window.__lcp), el: window.__el.split('/').pop(), cls: +window.__cls.toFixed(3), fuentes: window.__src }));
-    r.secuencia = pedidos.filter((u) => /\/latte-seq\//.test(u)).length;
-    r.mp4 = pedidos.filter((u) => /latte-movil\.mp4/.test(u)).length;
+    // Peticiones a cada MP4 del hook (con 0 gestos de scroll el vídeo solo se precarga; Safari/Chromium pueden partirlo).
+    r.mp4Escritorio = pedidos.filter((u) => /latte-escritorio\.mp4/.test(u)).length;
+    r.mp4Movil = pedidos.filter((u) => /latte-movil\.mp4/.test(u)).length;
     if (!fuentes) delete r.fuentes;
     res.push(r);
     await ctx.close();

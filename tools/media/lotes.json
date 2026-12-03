@@ -5,7 +5,16 @@
     "hero_video": "Slow steady dolly-in from the entrance toward the back wall arches. The camera only moves forward. Keep every wall illustration, lettering, sign, plant and piece of furniture exactly as in the first frame. No people appear. No text changes. No morphing.",
     "latte_k1k2": "Same clear plastic cup with the same round NY Workcafe sticker and green straw stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; ice cubes and a few coffee beans drift slowly. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker.",
     "latte_k2k3": "Same clear plastic cup with the same round NY Workcafe sticker and green straw stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; the swirl settles into the cup in layers; ice cubes and a few coffee beans drift slowly. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker.",
-    "latte_k3k4": "Same clear plastic cup with the same round NY Workcafe sticker and green straw, already filled with a finished, settled layered iced latte that stays completely unchanged and still for the whole clip. No pouring, no stream, no liquid falling from above at any point; the liquid does not move or darken. Only this happens: two smaller identical cups slide in smoothly from the sides and the large cup moves smoothly to its final position, all three aligned in a row. Cream studio background, soft light, steady lighting. No new objects, no text changes, no morphing of the cups, stickers or straws."
+    "latte_k3k4": "Same clear plastic cup with the same round NY Workcafe sticker and green straw, already filled with a finished, settled layered iced latte that stays completely unchanged and still for the whole clip. No pouring, no stream, no liquid falling from above at any point; the liquid does not move or darken. Only this happens: two smaller identical cups slide in smoothly from the sides and the large cup moves smoothly to its final position, all three aligned in a row. Cream studio background, soft light, steady lighting. No new objects, no text changes, no morphing of the cups, stickers or straws.",
+    "latte2_k1k2": "Same clear plastic cup with the same round NY Workcafe sticker stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; ice cubes and a few coffee beans drift slowly. There is no straw in any cup. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker.",
+    "latte2_k2k3": "Same clear plastic cup with the same round NY Workcafe sticker stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; the swirl settles into the cup in layers; ice cubes and a few coffee beans drift slowly. There is no straw in any cup. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker.",
+    "latte2_k3k4": "Same clear plastic cup with the same round NY Workcafe sticker, already filled with a finished, settled layered iced latte that stays completely unchanged and still for the whole clip. No pouring, no stream, no liquid falling from above at any point; the liquid does not move or darken. Only this happens: two smaller identical cups slide in smoothly from the sides and the large cup moves smoothly to its final position, all three aligned in a row. Cream studio background, soft light, steady lighting. There is no straw in any cup. No new objects, no text changes, no morphing of the cups or stickers.",
+    "latte2_k4k5": "The three identical clear cups with the round NY Workcafe sticker stay perfectly still and aligned. A green straw drops gently from above into each cup, one after another, small to large. No liquid pours, no new objects, no text changes, no morphing.",
+    "latte3_k0k1": "The camera moves smoothly down and closer, following the two thin parallel espresso streams from the machine's double spout into the clear cup with ice and the round NY Workcafe sticker, until the machine leaves the frame at the top. The machine, cup and sticker do not change shape. Two thin parallel espresso streams fall from the double spout; never merge them into one stream. Ice cubes are irregular, slightly melted with tiny air bubbles; they stay in place, realistic, not cartoon. No straw, no new objects, no text changes, no morphing.",
+    "latte3_k1k2": "Same clear plastic cup with the same round NY Workcafe sticker stays perfectly still in the centre. Two thin parallel espresso streams fall from the double spout above, never merged into one; coffee and milk swirl smoothly around and inside the cup; a few coffee beans drift slowly. There is no straw in any cup. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker. Ice cubes are irregular, slightly melted with tiny air bubbles; they stay in place, realistic, not cartoon.",
+    "latte3_k2k3": "Same clear plastic cup with the same round NY Workcafe sticker stays perfectly still in the centre. Espresso falls from above out of frame; coffee and milk swirl smoothly around and inside the cup; the swirl settles into the cup in layers; a few coffee beans drift slowly. There is no straw in any cup. Cream studio background, soft light. No new objects, no text changes, no morphing of the cup or sticker. Ice cubes are irregular, slightly melted with tiny air bubbles; they stay in place, realistic, not cartoon.",
+    "latte3_k3k4": "Same clear plastic cup with the same round NY Workcafe sticker, already filled with a finished, settled layered iced latte that stays completely unchanged and still for the whole clip. No pouring, no stream, no liquid falling from above at any point; the liquid does not move or darken. Only this happens: two smaller identical cups slide in smoothly from the sides and the large cup moves smoothly to its final position, all three aligned in a row. Cream studio background, soft light, steady lighting. There is no straw in any cup. No new objects, no text changes, no morphing of the cups or stickers. Ice cubes are irregular, slightly melted with tiny air bubbles; they stay in place, realistic, not cartoon.",
+    "latte3_k4k5": "The three identical clear cups with the round NY Workcafe sticker stay perfectly still and aligned. A green straw slides down INTO each cup, through the ice into the latte, one after another, small to large, ending near-vertical inside the cup (not resting on the rim, not outside the cup). No liquid pours, no new objects, no text changes, no morphing. Ice cubes are irregular, slightly melted with tiny air bubbles; they stay in place, realistic, not cartoon."
   },
   "lotes": {
     "1": [
@@ -353,6 +362,106 @@
           "aspect": "16:9",
           "duracion": 5,
           "prompt_ref": "latte_k3k4"
+        }
+      ]
+    },
+    "9": {
+      "tope_usd": 4.0,
+      "items": [
+        {
+          "fuente": "tools/media/crudo/latte2/k1.png",
+          "ultimo": "tools/media/crudo/latte2/k2.png",
+          "nombre": "latte2-k1-k2",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte2_k1k2"
+        },
+        {
+          "fuente": "tools/media/crudo/latte2/k2.png",
+          "ultimo": "tools/media/crudo/latte2/k3.png",
+          "nombre": "latte2-k2-k3",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte2_k2k3"
+        },
+        {
+          "fuente": "tools/media/crudo/latte2/k3.png",
+          "ultimo": "tools/media/crudo/latte2/k4.png",
+          "nombre": "latte2-k3-k4",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte2_k3k4"
+        },
+        {
+          "fuente": "tools/media/crudo/latte2/k4.png",
+          "ultimo": "tools/media/crudo/latte2/k5.png",
+          "nombre": "latte2-k4-k5",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte2_k4k5"
+        },
+        {
+          "fuente": "tools/media/crudo/latte2/k0-ancho.png",
+          "ultimo": "tools/media/crudo/latte2/k1.png",
+          "nombre": "latte2-k0-k1",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt": "The camera moves smoothly down and closer, following the espresso stream from the machine's portafilter spouts into the clear cup with ice and the round NY Workcafe sticker, until the machine leaves the frame at the top. The machine, cup and sticker do not change shape. No straw, no new objects, no text changes, no morphing."
+        }
+      ]
+    },
+    "10": {
+      "tope_usd": 3.0,
+      "items": [
+        {
+          "fuente": "tools/media/crudo/latte3/k0-ancho.png",
+          "ultimo": "tools/media/crudo/latte3/k1.png",
+          "nombre": "latte3-k0-k1",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte3_k0k1"
+        },
+        {
+          "fuente": "tools/media/crudo/latte3/k1.png",
+          "ultimo": "tools/media/crudo/latte3/k2.png",
+          "nombre": "latte3-k1-k2",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte3_k1k2"
+        },
+        {
+          "fuente": "tools/media/crudo/latte3/k2.png",
+          "ultimo": "tools/media/crudo/latte3/k3.png",
+          "nombre": "latte3-k2-k3",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte3_k2k3"
+        },
+        {
+          "fuente": "tools/media/crudo/latte3/k3.png",
+          "ultimo": "tools/media/crudo/latte3/k4.png",
+          "nombre": "latte3-k3-k4",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte3_k3k4"
+        },
+        {
+          "fuente": "tools/media/crudo/latte3/k4.png",
+          "ultimo": "tools/media/crudo/latte3/k5.png",
+          "nombre": "latte3-k4-k5",
+          "modelo": "kling-3.0",
+          "aspect": "16:9",
+          "duracion": 5,
+          "prompt_ref": "latte3_k4k5"
         }
       ]
     }

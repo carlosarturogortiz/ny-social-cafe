@@ -24,7 +24,7 @@ Fecha: 2026-12-02 · Página: `ny-workcafe/index.html` (sección `hook`) · Camb
 - **Disparo**: al cargar se ve K1 (vaso con hielo, sin pitillo) con el h1. El primer intento de
   scroll (rueda, toque/arrastre, flechas/espacio/AvPág) **no mueve la página**: arranca la
   animación. La sección queda fija mientras dura.
-- **Duración**: ~6 s en total (los clips se aceleran; antes eran 20 s). Los textos cambian solos:
+- **Duración**: ~7,1 s en total (los clips se aceleran; antes eran 20 s). Los textos cambian solos:
   01 (h1) → 02 ("Café y leche, sin prisa.") → 03 (Latte Frío, precios P/M/G y CTA).
 - **Final**: los tres vasos alineados reciben su pitillo; aparecen precios y CTA; la página se
   libera y el siguiente scroll baja normal. La sección queda mostrando el estado final.
@@ -35,7 +35,7 @@ Fecha: 2026-12-02 · Página: `ny-workcafe/index.html` (sección `hook`) · Camb
 - **Reduced motion**: no hay reproducción automática ni bloqueo; se ve el estado final (tres vasos
   con pitillo, precios y CTA) y los tres textos, como hoy.
 - **Sin JS / si el vídeo falla**: estado final estático, sin bloqueo.
-- **Accesibilidad**: el bloqueo nunca dura más que la animación (~6 s), se puede saltar con
+- **Accesibilidad**: el bloqueo nunca dura más que la animación (7,1 s, más un tope duro de 1 s), se puede saltar con
   teclado, el foco no queda atrapado, y el resumen para lectores de pantalla se mantiene.
 
 ## Producción
@@ -47,7 +47,7 @@ Fecha: 2026-12-02 · Página: `ny-workcafe/index.html` (sección `hook`) · Camb
   tope de US$ 15). Máximo 3 intentos por clip.
 - **Puntos de control del dueño**: imágenes K1–K5 antes de gastar; clips antes de publicar.
 - **Exportación**: MP4 16:9 (escritorio) y 8:7 (móvil), ambos ≤ 2,5 MB, h264, faststart, sin
-  audio, a ~6 s; pósters de K1 (inicio) y K5 (final). Se borran del sitio `assets/img/latte-seq/`
+  audio, a ~7,1 s; pósters de K1 (inicio) y K5 (final). Se borran del sitio `assets/img/latte-seq/`
   y los fotogramas que ya no se usan (quedan en git).
 
 ## No cambia

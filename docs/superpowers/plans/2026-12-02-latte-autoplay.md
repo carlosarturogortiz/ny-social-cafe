@@ -68,3 +68,20 @@
 - [ ] **Step 1:** `npx playwright test`, `--project webkit`, `python3 -m unittest tools/media/test_realzar.py` → PASS.
 - [ ] **Step 2:** Revisión con `web-design-guidelines` y las referencias de `design-taste-frontend` sobre el hook; corrige lo que salga.
 - [ ] **Step 3:** Capturas para el dueño en `scratchpad/latte2-entrega/`. Commit "docs(latte): verificación del autoplay".
+
+---
+
+## Ampliación: la máquina de espresso al inicio (spec `2026-12-03-latte-maquina-design.md`)
+
+La Tarea 4 (verificación final) se ejecuta después de estas tres.
+
+### Task M1: K0 con la máquina real en Blender
+- [ ] Modelar en `tools/blender/latte.py` una Nuova Simonelli Appia Life 2 grupos negra (referencias oficiales de la web del fabricante; solo como guía de forma y proporción): cuerpo negro, paneles y bandeja de acero, botoneras, manómetros, dos portafiltros con boquillas, vaporizadores. Sin logos ni texto de marca.
+- [ ] `pose_k(0)`: plano más abierto; el vaso de NY Workcafe con hielo (sin pitillo) bajo un grupo; espresso cayendo de las boquillas al vaso; misma luz y fondo crema; encuadre pensado para que un movimiento de cámara hacia abajo/acercándose llegue a K1.
+- [ ] Render `tools/media/crudo/latte2/k0.png` (1920×1080) y hoja `scratchpad/latte2/k0.jpg` junto a K1. **PUNTO DE CONTROL** del dueño. Tras aprobación: export `ny-workcafe/assets/img/latte/k0-{960,1600,1920}.webp` y commit.
+
+### Task M2: clip K0→K1
+- [ ] Ítem nuevo en el lote 9 (o lote 10 con `tope_usd: 1.5`): kling-3.0, 16:9, 5 s, pro, sin audio, `fuente` k0, `ultimo` k1; prompt literal: "The camera moves smoothly down and closer, following the espresso stream from the machine's portafilter spouts into the clear cup with ice and the round NY Workcafe sticker, until the machine leaves the frame at the top. The machine, cup and sticker do not change shape. No straw, no new objects, no text changes, no morphing." `--estimate`; máximo 3 intentos; franja cada 0,5 s. **PUNTO DE CONTROL** del dueño. Commit lotes/gasto.
+
+### Task M3: integrar el tramo nuevo
+- [ ] Re-exportar `latte-escritorio.mp4` y `latte-movil.mp4` con el clip K0→K1 al inicio (≈ 1 s acelerado; total ≈ 7 s), pósters de inicio = K0 por formato; marcas de tiempo 02/03 y `duracion` actualizadas en `index.html`; preloads con K0; tests de presupuesto y de flujo actualizados; LCP/CLS medidos. Commit.

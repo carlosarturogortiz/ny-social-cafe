@@ -169,3 +169,55 @@ Pruebas nuevas (`tests/latte.spec.js`, `tests/motion.spec.js`):
 - `motion.spec` (tablet táctil): comprueba específicamente el vídeo móvil (`data-src`, visible, `has-video`), no "vídeo o póster".
 
 Capturas del hook táctil apaisado: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte-fix/`.
+
+## 8. El latte se reproduce solo (2026-12-02, rama `latte-autoplay`)
+
+Cambio: la secuencia de 241 fotogramas con scrub se sustituye por un vídeo de 6,03 s (30 fps) que arranca con el primer gesto de scroll (`latte-autoplay.js`, estados `inicio | reproduciendo | final`). `latte-escritorio.mp4` 1600×900, 1 935 647 bytes; `latte-movil.mp4` 1024×896 (8:7, recorte animado), 774 471 bytes; pósters K1/K5 por formato. Se borran `latte-sequence.js`, `assets/img/latte-seq/`, `k*-v-*` y K2-K4.
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,63 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,68 s | 0 | `k1-1600.webp` |
+
+Cada formato pide solo su MP4 (móvil: `latte-movil.mp4`; escritorio: `latte-escritorio.mp4`). Pruebas: `tests/latte.spec.js` reescrito (disparo, inercia, vídeo lento, teclado, hash o posición restaurada, pestaña oculta, reduced motion, sin JS, 404, táctil). Capturas: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte2-web/`.
+
+### 8b. Tramo de la máquina al inicio (2026-12-03, tarea M3)
+
+Se antepone el clip K0→K1 (máquina de espresso → vaso, 1,1 s acelerado) a los dos vídeos: 214 fotogramas, 7,13 s, `marcas` [2,5; 4,3], `duracion` 7,1. `latte-escritorio.mp4` 2,08 MB (crf 19), `latte-movil.mp4` 1,68 MB (crf 18; recorte 8:7 de 1500 px sobre la máquina que se cierra a 1234 px al llegar al vaso). El póster de inicio pasa a K0 (móvil: primer fotograma del vídeo, `latte-movil-poster.webp`).
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,70 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,99 s | 0 | `k0-1600.webp` |
+
+K0 pesa más que K1 (escritorio +0,3 s). Hallazgo: con el vídeo móvil más pesado, Chrome pasó a contar el `<video>` (invisible, precargado) como LCP a los 4,5 s porque `--media-h` (`min(88vw, 42svh)`) daba una altura fraccionaria y el vídeo medía 73 px² más que el póster (que se ajusta al píxel); `.hook__media` ahora usa `round(down, var(--media-h), 1px)` (con `@supports`) y el LCP vuelve al póster.
+
+### 8c. Verificación final del autoplay (2026-12-03, tarea 4)
+
+Pruebas: `npx playwright test` 522 pasan (108 omitidas por proyecto), `--project webkit` 190 pasan (20 omitidas), `python3 -m unittest tools/media/test_realzar.py` 29 OK. Tras el único cambio de CSS se repitió `tests/latte.spec.js` en ambos: 58 y 35 pasan.
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,69 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,97 s | 0 | `k0-1600.webp` |
+
+Revisión con `web-design-guidelines` y `design-taste-frontend` sobre el hook y `latte-autoplay.js`. Corregido: el indicador 01 02 03 pasaba ~0,5 s sobre la base oscura de la máquina; ahora lleva un halo crema (`text-shadow`) para seguir legible. Sin hallazgos en foco (`:focus-visible` global, sin `outline: none`), transiciones (propiedades listadas, ninguna `transition: all`), `prefers-reduced-motion` (estado final estático, sin vídeo), imágenes (width/height, LCP con `fetchpriority="high"` y K5 diferida), ni teclado (Esc, Espacio, flechas, Tab no queda atrapado).
+
+Excepciones justificadas (la tabla de excepciones del spec prevalece):
+- Autoplay de más de 5 s con otro contenido: el vídeo dura 7,1 s, pero va con el botón "Saltar animación" (primer elemento del hook al tabular), Esc, y un segundo gesto lo salta; con reduced motion no corre.
+- El gesto de scroll secuestrado (rueda, dedo, teclas) para arrancar: solo en el primer scroll con la página arriba, con tope duro de duración + 1 s; los gestos de arrastre tienen alternativa de teclado y botón.
+- `<video>` con `aria-hidden` y sin subtítulos: es decorativo y mudo; el nombre y los precios los lleva el resumen `sr-only`.
+- `overscroll-behavior: none` y `touch-action: none` solo mientras dura el bloqueo (`html.latte-bloqueo`).
+
+Capturas: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte2-entrega/` (1440.webm, 390.webm, capturas fijas y reduced-motion.png).
+
+### 8d. Lote 10: clips y keyframes latte3 (2026-12-03)
+
+Sustituidos `latte-escritorio.mp4` (2 133 318 B), `latte-movil.mp4` (1 680 654 B), ambos h264, faststart, sin audio, 214 fotogramas / 7,13 s (mismo calendario y aceleraciones), `latte-movil-poster.webp`, `latte-movil-final.webp` y `k0-*`/`k5-*.webp` (calidad 82). Los `k1-*.webp` no se referencian y no se tocaron. Con el nuevo clip la leche entra a ~1,8 s y los tres vasos quedan alineados a ~4,9 s, así que `marcas` pasa de [2.5, 4.3] a [2.0, 4.8] (`duracion` 7.1 igual) y los umbrales de `tests/latte.spec.js` se ajustan.
+
+Pruebas: `npx playwright test` 522 pasan (108 omitidas), `--project webkit` 190 pasan (20 omitidas), `unittest` 29 OK.
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,69 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,93 s | 0 | `k0-1600.webp` |

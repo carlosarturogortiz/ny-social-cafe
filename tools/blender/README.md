@@ -1,14 +1,16 @@
-# Latte Frío — escena de Blender (K1–K4)
+# Latte Frío — escena de Blender (K0–K5)
 
 `latte.py` arma desde cero la escena del Latte Frío en el vaso real de NY Workcafe y renderiza
 los fotogramas clave de la historia de la home:
 
 | K | Pose |
 |---|------|
-| 1 | Vaso G con hielo; chorro de espresso que entra desde arriba (fuera de cuadro) |
+| 0 | Plano abierto: máquina Nuova Simonelli Appia Life 2 grupos (negra, modelada a mano, sin logos); el vaso G con hielo en la bandeja bajo el grupo izquierdo y dos hilos de espresso cayendo de las boquillas. La máquina vive en su colección `maquina` (con `luces_k0`), oculta en K1–K5 |
+| 1 | Vaso G con hielo; **dos** hilos de espresso paralelos (misma separación y material que las boquillas de K0) que entran desde arriba (fuera de cuadro) |
 | 2 | Cinta doble café/leche que gira alrededor del vaso y entra en él; hielo y granos flotando |
 | 3 | Latte terminado en capas (leche, latte, espresso, espuma fina), hielo asomando |
-| 4 | P, M y G alineados (el mismo vaso a 0,78 / 0,885 / 1,0 de escala) |
+| 4 | P, M y G alineados (el mismo vaso a 0,78 / 0,885 / 1,0 de escala), sin pitillo |
+| 5 | Igual que K4 con un pitillo verde **dentro** de cada vaso (casi vertical, ligera inclinación; el tramo bajo el latte va algo desplazado/aumentado como por refracción). Solo aparece al final |
 
 Probado con Blender 5.3 (Cycles en GPU Metal). El sticker sale de
 `ny-workcafe/assets/img/logo.png`; el script genera el troquel en
@@ -21,20 +23,31 @@ Un render por proceso (varios seguidos en la misma sesión tumban Blender 5.3 co
 ```sh
 cd "Sitio web Ny Workcafe"
 B=/Applications/Blender.app/Contents/MacOS/Blender
-for n in 1 2 3 4; do
+for n in 0 1 2 3 4 5; do
   $B -b --python tools/blender/latte.py -- --construir --k $n
-  $B -b --python tools/blender/latte.py -- --construir --k $n --solo-vertical
+  [ $n != 0 ] && $B -b --python tools/blender/latte.py -- --construir --k $n --solo-vertical   # K0 no tiene vertical
 done
 $B -b --python tools/blender/latte.py -- --construir --guardar   # guarda latte.blend (pose K1)
 ```
 
+K0 sale como `k0-ancho.png` (en `latte3/`) (el plano abierto elegido). Exportar a la web (ffmpeg local no trae
+libwebp, por eso `png2webp.cjs`), desde la raíz del repo:
+
+```sh
+for w in 960 1600 1920; do
+  ffmpeg -y -i tools/media/crudo/latte3/k0-ancho.png -vf scale=$w:-1 /tmp/k0-$w.png
+  node tools/media/png2webp.cjs /tmp/k0-$w.png ny-workcafe/assets/img/latte/k0-$w.webp 82
+done
+```
+
 - `--construir` borra la escena y la arma (idempotente). `--guardar` guarda
   `tools/media/crudo/latte/latte.blend` (carpeta ignorada por git).
-- `--k 1 2 3 4` renderiza `tools/media/crudo/latte/k1.png … k4.png` (1920×1080);
-  `--vertical` añade `k1-v.png … k4-v.png` (1080×1920, cámara propia, no un recorte).
+- `--k 1 2 3 4 5` renderiza `tools/media/crudo/latte3/k1.png … k5.png` (1920×1080; sin `--prueba`; `--salida CARPETA` cambia la carpeta; `latte2/` es la versión anterior y no se toca);
+  `--vertical` añade `k1-v.png … k5-v.png` (1080×1920, cámara propia, no un recorte).
 - `--solo-vertical` renderiza solo la vertical. **Un render por proceso**: en Blender 5.3 +
   Metal el tercer render seguido en la misma sesión tumbó Blender (`MetalDevice::const_copy_to`),
   así que lo seguro es un `Blender -b ... --k N` por fotograma (y otro con `--solo-vertical`).
+- `--k 0` renderiza K0 **abierto** (`k0-ancho.png`, el elegido por el dueño: se lee toda la máquina); `--k 0 --cerrado` da el plano cerrado (`k0-cerrado.png`). K0 no tiene versión vertical: `--vertical`/`--solo-vertical` lo omiten (con aviso).
 - `--prueba PCT SPP CARPETA` para pruebas rápidas (p. ej. `--prueba 50 64 /tmp/latte`).
 
 ## Desde el Blender abierto (MCP / consola de Python)
@@ -44,7 +57,8 @@ P = "/ruta/a/Sitio web Ny Workcafe/tools/blender/latte.py"
 ns = {"__file__": P, "__name__": "latte"}
 exec(compile(open(P).read(), P, "exec"), ns)
 ns["construir_escena"]()
-ns["pose_k"](2)
+ns["pose_k"](2)            # K1-K4 sin pitillo, K5 con pitillo
+# ns["pose_k"](n, pitillo=True/False) fuerza el pitillo en cualquier pose
 ns["renderizar"](2, False, "/tmp/k2.png")
 ```
 
@@ -61,6 +75,20 @@ se cae la sesión abierta.
   `producto`; la cenital ilumina todo y da la sombra de contacto.
 - PET y hielo dejan pasar los rayos de sombra (`sombra_suave`) y las cáusticas están activas;
   sin eso el latte se ve gris detrás del vaso.
-- Cámara y luz iguales en K1–K3; K4 hace un dolly hacia atrás para que quepan los tres vasos.
+- Pitillo: `pose_k(n, pitillo=None)` lo muestra solo en K5 (por defecto); K1–K4 lo ocultan.
+- Cámara y luz iguales en K1–K3; K4 y K5 hacen un dolly hacia atrás para que quepan los tres vasos.
 - Constantes al inicio del archivo: medidas del vaso, `ESCALAS`, `POS_K4`, `CREMA`, `LUZ`,
   `NIVEL_LLENO`, `VETA`.
+
+## Hielo realista, dos chorros y pitillos dentro (latte3)
+
+- Hielo: `_forma_hielo()` parte de un cubo, le corta esquinas con planos al azar, redondea y ondula
+  (derretido); el material `hielo` (IOR 1,31) lleva escarcha en parches (rugosidad con ruido), relieve
+  fino y, dentro, nubes de aire y planos de fractura (volumen dispersor); cada cubo lleva burbujas de
+  aire (`hielo_burbuja`, IOR relativo 0,76). Mismo empaquetado que antes.
+- El latte (`latte_capas`) deja pasar `LATTE_TRANSPARENCIA` de los rayos de cámara: se entrevé el hielo
+  sumergido y el pitillo.
+- Pitillo: constantes `PIT_*` (base, boca, refracción bajo el nivel del latte). El hielo deja libre su corredor.
+- Dos chorros: `SEP_BOQUILLA` (K0 y K1 comparten `punto_chorro(doble=True)`).
+- Render: lanzar cada fotograma en su propio proceso y en primer plano; el material del hielo con volumen
+  compila lento en Metal la primera vez (varios minutos por fotograma si el equipo está cargado).
