@@ -129,7 +129,7 @@ Clave = el `data-product` **exacto** de la página (no se repite entre las 5 pá
 - `liquido`: en vasos opacos, paradas de color de abajo (`pos` 0) a arriba (1); con el extra `traslucido`, un solo
   color = el que se ve tras ~8 cm de líquido. En tazas, `liquido[0]` = color del borde y `liquido[-1]` = centro de la superficie.
 - `extras` (`clave` o `clave:valor`): `traslucido`, `transparencia:0-1` (cuánto se entrevé del fondo/hielo en líquidos opacos), `turbio:N` (dispersión), `largo:M` (metros de líquido para el color), `espeso`, `sin_hielo`,
-  `chantilly`, `xl`, `pitillo`, `hierbabuena`, `arte:` (`tulipan`, `corazon`, `mancha`, `crema`, `canela`, `te`, `ninguno`),
+  `chantilly`, `xl` (vaso alto de 24 oz de cerámica, sin plato ni asa, con chantilly), `pitillo`, `hierbabuena`, `arte:` (`tulipan`, `corazon`, `mancha`, `crema`, `canela`, `cacao`, `te`, `ninguno`), `nivel:M` (altura del café en la taza, en metros; sustituye al de la taza), `domo:M` (cúpula de espuma sobre el borde, p. ej. Cappuccino `0.007`; también pone la superficie en modo espuma),
   `espuma:#hex`. Los colores salen solo de lo que dice el texto de la carta; no se inventan ingredientes.
 
 Notas: render final 128 muestras (adaptativo + OIDN). El fondo crema `#ecdfcc` de la carta se refracta en el vidrio
@@ -139,6 +139,7 @@ un velo de alfa <3,5 % para que no quede un rectángulo tenue. Las tazas llevan 
 
 ## Bebidas de la carta (44) -> WebP
 
+- Fondo de las salidas del estudio: se aplana a #ecdfcc (plano ajustado al borde + fundido radial en píxeles de fondo) para que no se vean bordes de tarjeta.
 - Render: un proceso por bebida: `Blender -b --python tools/blender/bebidas.py -- --producto "<data-product o slug>"` (salida en `tools/media/crudo/bebidas/<slug>.png`, 1200x1500 con alfa; 44 renders ~38 min en total con 128 spp).
 - Las imágenes de la vitrina son **opacas sobre crema #ecdfcc**, 4:5, 480 y 800 px, q82: `tools/media/carta-export.sh <carpeta-png> ny-workcafe/assets/img/carta` compone sobre #ecdfcc y exporta ambos anchos con `png2webp.cjs`.
 - Bebidas frías (frio/soda/jugo/saludable): Blender puro. Calientes y licuado: pasada "re-fotografiar" del estudio (lote 11 de `tools/media/lotes.json`, `tope_usd` 1.5, fuente = render compuesto sobre #ecdfcc en `crudo/bebidas-fuente/`). Salida del estudio 1856x2304: se escala a 1500 de alto y se recorta a 1200x1500 antes de exportar. Se descartan las salidas que inventan arte/crema, cambian la taza o el logo.

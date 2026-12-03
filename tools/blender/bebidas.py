@@ -290,6 +290,8 @@ def vaso_pet(col, M, hielo=True):
 # --- taza de cerámica -------------------------------------------------------------------------
 TAZAS = {
     "caliente": dict(h=0.062, r_top=0.0455, r_pie=0.027, g=0.0033, nivel=0.0535, asa=True, plato=0.0825, sticker=0.034),
+    # Bebida XL 24 oz: vaso alto de cerámica sin plato ni asa, con el sticker NY y chantilly encima
+    "xl": dict(h=0.125, r_top=0.0445, r_pie=0.031, g=0.0035, nivel=0.108, asa=False, plato=None, sticker=0.046, curva=0.9),
     "espresso": dict(h=0.037, r_top=0.0255, r_pie=0.0200, g=0.0026, nivel=0.0315, asa=True, plato=0.0555, sticker=0.018, curva=1.6),
 }
 
@@ -390,9 +392,10 @@ def taza(kind, prod, col, M, escala=1.0, yaw=-24.0):
     cer = mat_ceramica()
     raiz = objeto("taza_raiz", None, col)
     raiz.scale = (escala,) * 3
-    plato = objeto("plato", L.torno("plato", perfil_plato(p["plato"]), segs=160, tapa=False), col, raiz)
-    plato.data.materials.append(cer)
-    z_pozo = 0.0050
+    if p["plato"]:
+        plato = objeto("plato", L.torno("plato", perfil_plato(p["plato"]), segs=160, tapa=False), col, raiz)
+        plato.data.materials.append(cer)
+    z_pozo = 0.0050 if p["plato"] else 0.0
     cup = objeto("taza", L.torno("taza", perfil_taza(p), segs=128, tapa=False), col, raiz)
     cup.data.materials.append(cer)
     cup.location.z = z_pozo
@@ -422,11 +425,11 @@ def taza(kind, prod, col, M, escala=1.0, yaw=-24.0):
     techo = z_pozo + max(p["h"], nz + domo)
     if extra(prod, "chantilly"):
         mc = mat_espuma("chantilly", "#fbf6ee", rough=0.26, sss=0.6)
-        ch = chantilly("chantilly", r_in * 0.93, 0.0, 0.040 if kind == "caliente" else 0.03, col, mc, p=raiz)
+        ch = chantilly("chantilly", r_in * (0.66 if kind == "xl" else 0.93), 0.0, {"caliente": 0.040, "xl": 0.052}.get(kind, 0.03), col, mc, p=raiz)
         ch.parent = cup
         ch.location = (0, 0, nz - 0.001)
         ch.rotation_euler.z = -math.radians(yaw)
-        techo = z_pozo + nz + 0.040
+        techo = z_pozo + nz + {"caliente": 0.040, "xl": 0.052}.get(kind, 0.03)
     return raiz, techo * escala
 
 
@@ -753,11 +756,10 @@ def _liquido_liso(nombre, nivel, mat, col, raiz):
 
 
 def escena_taza(prod, col, M):
-    kind = "espresso" if prod["base"] == "espresso" else "caliente"
-    esc = 1.18 if extra(prod, "xl") else 1.0
-    raiz, techo = taza(kind, prod, col, M, escala=esc)
+    kind = "espresso" if prod["base"] == "espresso" else "xl" if extra(prod, "xl") else "caliente"
+    raiz, techo = taza(kind, prod, col, M)
     p = TAZAS[kind]
-    return techo, 2 * p["plato"] * esc
+    return techo, 2 * (p["plato"] or p["r_top"] * 1.1)
 
 
 def limpiar_sombra(ruta, umbral=0.035):
@@ -784,7 +786,10 @@ def render(nombre, prod, destino, pct=100, spp=None, guardar=False):
     pose = coleccion("POSE", colprod)
     if base in ("caliente", "espresso"):
         techo, ancho = escena_taza(prod, pose, M)
-        d = encuadrar_producto(0.0, techo, ancho * 1.04, 34.0, llenado=0.70, llenado_x=0.94, mira_dz=0.010)
+        if extra(prod, "xl"):   # vaso alto: cámara más baja, llena el alto
+            d = encuadrar_producto(0.0, techo, ancho * 1.04, 14.0, llenado=0.80, llenado_x=0.94, mira_dz=0.014)
+        else:
+            d = encuadrar_producto(0.0, techo, ancho * 1.04, 34.0, llenado=0.70, llenado_x=0.94, mira_dz=0.010)
     else:
         techo, ancho = escena_pet(prod, pose, M)
         pit = extra(prod, "pitillo", True)
