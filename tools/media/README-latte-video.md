@@ -1,14 +1,14 @@
 # Vídeo del hook (latte): cómo reconstruirlo
 
-Los MP4 de la home salen de 5 clips aprobados de Kling 3.0 (lote 9 en `lotes.json`; los originales están en
-`tools/media/crudo/lote-9/`, y los clips recortados a 121 fotogramas, `clip0.mp4`…`clip4.mp4`, en `tools/media/crudo/latte2-clips/`;
+Los MP4 de la home salen de 5 clips aprobados de Kling 3.0 (lote 10 en `lotes.json`, keyframes latte3; los originales están en
+`tools/media/crudo/lote-10/`, y los clips a 121 fotogramas, `clip0.mp4`…`clip4.mp4`, en `tools/media/crudo/latte3-clips/`;
 `crudo/` no se versiona).
 
 ```bash
-tools/media/latte-video.sh                          # clips por defecto -> ny-workcafe/assets/video/
+tools/media/latte-video.sh                          # clips por defecto (latte3-clips) -> ny-workcafe/assets/video/
 tools/media/latte-video.sh <clips> <carpeta>        # p. ej. una carpeta temporal para comparar
-SIN_POSTER=1 tools/media/latte-video.sh <clips> <carpeta>   # sin regenerar latte-movil-poster.webp
+SIN_POSTER=1 tools/media/latte-video.sh <clips> <carpeta>   # sin regenerar latte-movil-poster.webp ni latte-movil-final.webp
 ```
 
 Requiere `ffmpeg` (libx264) y `python3`; el póster usa `png2webp.cjs` (Playwright). Calendario, aceleraciones y recorte 8:7:
-cabecera de `latte-video.sh` y `latte-video-movil.py`. Si cambia la duración, actualizar `marcas`/`duracion` en `index.html`.
+cabecera de `latte-video.sh` y `latte-video-movil.py`. El script también deja `latte-movil-poster.webp` (primer fotograma móvil) y `latte-movil-final.webp` (último). Los `k0-*.webp`/`k5-*.webp` salen de `crudo/latte3/k0-ancho.png` y `k5.png` con `node tools/media/png2webp.cjs <png 960|1600|1920 de ancho> <salida> 82`. Si cambia la duración, actualizar `marcas`/`duracion` en `index.html`.

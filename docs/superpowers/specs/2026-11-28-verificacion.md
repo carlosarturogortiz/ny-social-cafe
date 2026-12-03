@@ -210,3 +210,14 @@ Excepciones justificadas (la tabla de excepciones del spec prevalece):
 - `overscroll-behavior: none` y `touch-action: none` solo mientras dura el bloqueo (`html.latte-bloqueo`).
 
 Capturas: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte2-entrega/` (1440.webm, 390.webm, capturas fijas y reduced-motion.png).
+
+### 8d. Lote 10: clips y keyframes latte3 (2026-12-03)
+
+Sustituidos `latte-escritorio.mp4` (2 133 318 B), `latte-movil.mp4` (1 680 654 B), ambos h264, faststart, sin audio, 214 fotogramas / 7,13 s (mismo calendario y aceleraciones), `latte-movil-poster.webp`, `latte-movil-final.webp` y `k0-*`/`k5-*.webp` (calidad 82). Los `k1-*.webp` no se referencian y no se tocaron. Con el nuevo clip la leche entra a ~1,8 s y los tres vasos quedan alineados a ~4,9 s, así que `marcas` pasa de [2.5, 4.3] a [2.0, 4.8] (`duracion` 7.1 igual) y los umbrales de `tests/latte.spec.js` se ajustan.
+
+Pruebas: `npx playwright test` 522 pasan (108 omitidas), `--project webkit` 190 pasan (20 omitidas), `unittest` 29 OK.
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,69 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,93 s | 0 | `k0-1600.webp` |

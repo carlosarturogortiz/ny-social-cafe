@@ -153,14 +153,14 @@ test.describe('el primer gesto arranca el vídeo', () => {
     const v = () => page.evaluate(() => ({ t: document.querySelector('.latte-video').currentTime, paso: document.querySelector('.hook').dataset.paso }));
     await expect.poll(async () => (await v()).paso, { timeout: 5000 }).toBe('2');
     let m = await v();
-    expect(m.t).toBeGreaterThanOrEqual(2.4);
-    expect(m.t).toBeLessThan(4.3);
+    expect(m.t).toBeGreaterThanOrEqual(1.9);
+    expect(m.t).toBeLessThan(4.8);
     expect(await inertPasos(page)).toEqual([true, false, true]);
     await expect(page.locator('li[data-paso="2"] h2')).toBeVisible();
     await expect(page.locator('li[data-paso="1"]')).not.toHaveAttribute('data-activo', '');
     await expect.poll(async () => (await v()).paso, { timeout: 6000 }).toBe('3');
     m = await v();
-    expect(m.t).toBeGreaterThanOrEqual(4.2);
+    expect(m.t).toBeGreaterThanOrEqual(4.7);
     expect(await inertPasos(page)).toEqual([true, true, false]);
     await expect(page.locator('li[data-paso="3"] h2')).toBeVisible();
     // Mientras suena, precios y CTA todavía esperan al final.
@@ -938,7 +938,7 @@ test('paso 3 sobre el vídeo: debajo del texto solo hay fondo, del 3.º al últi
   await rueda(page);
   await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
   const sels = ['li[data-paso="3"] h2', 'li[data-paso="3"] .lede'];
-  const m = (await muestrear(page, [4.35, 4.6, 4.9, 5.2, 5.6, 6.0, 6.4, 6.8, 7.1], sels)).filter((x) => x.visible);
+  const m = (await muestrear(page, [4.85, 5.0, 5.2, 5.4, 5.6, 6.0, 6.4, 6.8, 7.1], sels)).filter((x) => x.visible);
   expect(m.length).toBeGreaterThanOrEqual(12);
   expect(m.filter((x) => x.producto > 0.002).map((x) => `${x.sel} @${x.t}: ${x.producto.toFixed(4)}`)).toEqual([]);
   expect(m.filter((x) => x.contraste < 4.5).map((x) => `${x.sel} @${x.t}: ${x.contraste.toFixed(2)}`)).toEqual([]);
