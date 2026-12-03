@@ -1,4 +1,4 @@
-"""Latte Frío NY Workcafe — escena de Blender y fotogramas clave K1–K4.
+"""Latte Frío NY Workcafe — escena de Blender y fotogramas clave K0–K5 (K0 = la máquina de espresso).
 
 Uso (dentro de Blender, p. ej. con execute_blender_code o la consola de Python):
 
@@ -34,6 +34,7 @@ CREMA = "#f4e5d3"
 ESPRESSO_ABS, ESPRESSO_DENS = (0.5, 0.2, 0.06, 1.0), 700.0
 VETA = 0.09
 NIVEL_LLENO = 0.109   # latte terminado (el hielo de arriba asoma)
+K0_MIRA_X = 0.165      # centro horizontal del plano K0 (centro de la máquina)
 LUZ = {"principal": 7.0, "relleno": 2.6, "tira": 1.6, "cenital": 0.25}
 
 
@@ -677,6 +678,296 @@ def perfil_cinta(nombre, ancho, grosor, col):
     return o
 
 
+# --- máquina de espresso (K0) -----------------------------------------------------------------
+# Nuova Simonelli Appia Life, 2 grupos, negra. Proporciones de las fichas oficiales/de tienda
+# (≈ 784 ancho × 545 fondo × 498 alto mm). Sin logos ni textos. Coordenadas locales: x a lo
+# ancho (centro de la máquina), y hacia atrás (el frente mira a -y), z = 0 en la rejilla de la
+# bandeja (donde apoya el vaso). El eje de cada grupo está en y = 0.
+MAQ_ANCHO, MAQ_GRUPO_X = 0.392, 0.185        # semiancho y separación del eje de cada grupo
+MAQ_FRENTE = 0.045                           # plano frontal del cuerpo
+MAQ_Z_SUELO = -0.11                          # el piso queda 11 cm bajo la rejilla en K0
+MAQ_Z_BOQUILLA = 0.153                       # punta de las boquillas del portafiltro
+
+
+def materiales_maquina():
+    M = {}
+
+    def met(nombre, color, rough, metal=1.0, **kw):
+        m, nt, b = material(nombre)
+        ajustar(b, color=color, rough=rough, **kw)
+        b.inputs["Metallic"].default_value = metal
+        return m, nt, b
+
+    m, nt, b = material("maq_negro")                 # carrocería negra satinada
+    ajustar(b, color=(0.010, 0.010, 0.011, 1), rough=0.40, spec=0.22, coat=0.15, coat_rough=0.10)
+    M["negro"] = m
+    m, nt, b = material("maq_vidrio_negro")          # carátulas de botonera
+    ajustar(b, color=(0.004, 0.004, 0.005, 1), rough=0.06, coat=1.0, coat_rough=0.03)
+    M["vidrio"] = m
+    m, nt, b = material("maq_goma")                  # mangos, perillas, botones
+    ajustar(b, color=(0.02, 0.02, 0.022, 1), rough=0.45, spec=0.4)
+    M["goma"] = m
+    m, nt, b = met("maq_acero", (0.64, 0.645, 0.65, 1), 0.34)   # acero cepillado
+    ruido = nt.nodes.new("ShaderNodeTexNoise")
+    ruido.inputs["Scale"].default_value = 900.0
+    ruido.inputs["Detail"].default_value = 2.0
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0, 0.04, 1.0)   # estiras el ruido: vetas horizontales
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], ruido.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.0002
+    nt.links.new(ruido.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    M["acero"] = m
+    m, nt, b = met("maq_cromo", (0.88, 0.88, 0.89, 1), 0.07)    # cromo pulido
+    M["cromo"] = m
+    m, nt, b = met("maq_reja", (0.30, 0.30, 0.31, 1), 0.38)     # barras de la rejilla
+    M["reja"] = m
+    m, nt, b = material("maq_fondo_bandeja")
+    ajustar(b, color=(0.015, 0.015, 0.016, 1), rough=0.6)
+    M["bandeja"] = m
+    m, nt, b = material("maq_esfera")                # esfera de manómetro
+    ajustar(b, color=(0.82, 0.82, 0.80, 1), rough=0.35)
+    M["esfera"] = m
+    m, nt, b = material("maq_led")                   # puntos luminosos de la botonera
+    ajustar(b, color=(0.7, 0.85, 1.0, 1), rough=0.3)
+    b.inputs["Emission Color"].default_value = (0.65, 0.82, 1.0, 1)
+    b.inputs["Emission Strength"].default_value = 6.0
+    M["led"] = m
+    m, nt, b = material("maq_aguja")
+    ajustar(b, color=(0.01, 0.01, 0.01, 1), rough=0.5)
+    M["aguja"] = m
+    return M
+
+
+def _caja(nombre, dim, centro, mat, col, padre, bisel=0.004, seg=3):
+    """Caja con aristas biseladas (normales endurecidas: caras planas limpias)."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= dim[0]
+        v.co.y *= dim[1]
+        v.co.z *= dim[2]
+    for f in bm.faces:
+        f.smooth = True
+    me = bpy.data.meshes.new(nombre)
+    bm.to_mesh(me)
+    bm.free()
+    o = objeto(nombre, me, col, padre)
+    o.location = centro
+    me.materials.append(mat)
+    if bisel > 0:
+        b = o.modifiers.new("bisel", "BEVEL")
+        b.width = min(bisel, min(dim) * 0.45)
+        b.segments = seg
+        b.harden_normals = True
+    return o
+
+
+def _torno_obj(nombre, perfil, mat, col, padre, loc=(0, 0, 0), rot=(0, 0, 0), segs=64):
+    o = objeto(nombre, torno(nombre, perfil, segs=segs), col, padre)
+    o.data.materials.append(mat)
+    o.location, o.rotation_euler = loc, rot
+    return o
+
+
+def _tubo(nombre, pts, radio_, mat, col, padre):
+    o = curva(nombre, pts, [1.0] * len(pts), col, mat, profundidad=radio_)
+    o.parent = padre
+    return o
+
+
+def hacer_grupo(lado, M, col, raiz):
+    """Cabezal de grupo + portafiltro (mango negro, cesta cromada, boquilla doble)."""
+    s = -1 if lado == "izq" else 1
+    gx = s * MAQ_GRUPO_X
+    eje = objeto("grupo_" + lado, None, col, raiz)
+    eje.location = (gx, 0.0, 0.0)
+    # cabezal: brida de acero, junta negra y ducha
+    _torno_obj("cabezal_" + lado, [(0.0, 0.262), (0.040, 0.262), (0.0445, 0.2575), (0.0445, 0.226),
+                                   (0.0405, 0.2185), (0.0405, 0.2145), (0.0, 0.2145)],
+               M["acero"], col, eje, segs=96)
+    _torno_obj("junta_" + lado, [(0.0, 0.2145), (0.0385, 0.2145), (0.0385, 0.2075), (0.0, 0.2075)],
+               M["goma"], col, eje, segs=96)
+    _torno_obj("collar_" + lado, [(0.0, 0.265), (0.0475, 0.265), (0.0475, 0.255), (0.0, 0.255)],
+               M["cromo"], col, eje, segs=96)
+    # portafiltro (gira alrededor del eje: mango hacia delante, abierto hacia afuera)
+    pf = objeto("portafiltro_" + lado, None, col, eje)
+    pf.rotation_euler = (0, 0, math.radians(-s * 24))
+    _torno_obj("cesta_" + lado, [(0.0, 0.1705), (0.0215, 0.1705), (0.0345, 0.1775), (0.0372, 0.1845),
+                                 (0.0372, 0.2015), (0.0392, 0.2035), (0.0392, 0.2075), (0.0, 0.2075)],
+               M["cromo"], col, pf, segs=96)
+    _torno_obj("anillo_" + lado, [(0.0372, 0.1925), (0.0382, 0.1925), (0.0382, 0.1985), (0.0372, 0.1985)],
+               M["negro"], col, pf, segs=96)
+    # boquilla doble: dos picos que bajan del fondo de la cesta
+    for i, sx in enumerate((-1, 1)):
+        _torno_obj(f"pico_{lado}_{i}", [(0.0, MAQ_Z_BOQUILLA), (0.0030, MAQ_Z_BOQUILLA), (0.0046, MAQ_Z_BOQUILLA + 0.003),
+                                        (0.0060, 0.1715), (0.0, 0.1715)],
+                   M["cromo"], col, pf, loc=(sx * 0.0105, 0.0, 0.0), segs=24)
+    # mango: cuello cromado + empuñadura negra, ligeramente inclinada hacia arriba
+    h = objeto("mango_" + lado, None, col, pf)
+    h.location = (0.0, -0.036, 0.1905)
+    h.rotation_euler = (math.radians(90 - 4), 0, 0)      # +z local -> -y (frente)
+    _torno_obj("cuello_" + lado, [(0.0, 0.0), (0.0105, 0.0), (0.0095, 0.050), (0.0, 0.050)],
+               M["cromo"], col, h, segs=32)
+    _torno_obj("empunadura_" + lado, [(0.0, 0.046), (0.0100, 0.046), (0.0150, 0.056), (0.0158, 0.090),
+                                      (0.0148, 0.150), (0.0120, 0.172), (0.0070, 0.180), (0.0, 0.182)],
+               M["goma"], col, h, segs=48)
+    return eje
+
+
+def hacer_botonera(x, M, col, raiz, nombre):
+    """Botonera sobre un grupo: marco de acero, carátula negra, 6 botones y LEDs."""
+    zc, yf = 0.300, MAQ_FRENTE
+    _caja("marco_" + nombre, (0.132, 0.006, 0.060), (x, yf - 0.002, zc), M["acero"], col, raiz, bisel=0.003)
+    _caja("caratula_" + nombre, (0.122, 0.006, 0.050), (x, yf - 0.0045, zc), M["vidrio"], col, raiz, bisel=0.002)
+    for fila in range(2):
+        for k in range(3):
+            bx = x + (k - 1) * 0.034
+            bz = zc - 0.0105 + fila * 0.021
+            _torno_obj(f"boton_{nombre}_{fila}{k}", [(0.0, 0.0), (0.0105, 0.0), (0.0105, 0.0022), (0.0090, 0.0032),
+                                                     (0.0, 0.0032)],
+                       M["goma"], col, raiz, loc=(bx, yf - 0.0075, bz), rot=(math.radians(90), 0, 0), segs=32)
+            _torno_obj(f"led_{nombre}_{fila}{k}", [(0.0, 0.0), (0.0016, 0.0), (0.0016, 0.0008), (0.0, 0.0008)],
+                       M["led"], col, raiz, loc=(bx, yf - 0.0108, bz + 0.0145), rot=(math.radians(90), 0, 0), segs=12)
+
+
+def hacer_manometro(x, z, M, col, raiz, nombre):
+    yf = MAQ_FRENTE
+    rot = (math.radians(90), 0, 0)
+    _torno_obj("manometro_aro_" + nombre, [(0.0262, 0.0), (0.0262, 0.0062), (0.0236, 0.0075), (0.0212, 0.0062),
+                                           (0.0212, 0.0030), (0.0262, 0.0)],
+               M["cromo"], col, raiz, loc=(x, yf - 0.002, z), rot=rot, segs=64)
+    _torno_obj("manometro_esfera_" + nombre, [(0.0, 0.0015), (0.0216, 0.0015), (0.0216, 0.0025), (0.0, 0.0025)],
+               M["esfera"], col, raiz, loc=(x, yf - 0.002, z), rot=rot, segs=64)
+    ag = _caja("manometro_aguja_" + nombre, (0.0016, 0.0008, 0.017), (x + 0.004, yf - 0.0055, z + 0.005),
+               M["aguja"], col, raiz, bisel=0)
+    ag.rotation_euler = (0, math.radians(35 if x < 0 else -20), 0)
+
+
+def hacer_vaporizador(lado, M, col, raiz):
+    s = -1 if lado == "izq" else 1
+    x = s * 0.318
+    yf = MAQ_FRENTE
+    # perilla de vapor
+    _torno_obj("perilla_" + lado, [(0.0, 0.0), (0.0185, 0.0), (0.0185, 0.004), (0.0160, 0.018), (0.0135, 0.026),
+                                   (0.0, 0.026)],
+               M["goma"], col, raiz, loc=(x, yf - 0.012, 0.243), rot=(math.radians(90), 0, 0), segs=48)
+    _torno_obj("rosca_" + lado, [(0.0, 0.0), (0.0225, 0.0), (0.0225, 0.0045), (0.0, 0.0045)],
+               M["cromo"], col, raiz, loc=(x, yf - 0.0, 0.243), rot=(math.radians(90), 0, 0), segs=48)
+    # lanza: tubo cromado con empuñadura aislante y punta doblada hacia el frente
+    pts = [(x, yf - 0.002, 0.196), (x, yf - 0.014, 0.192), (x + s * 0.004, yf - 0.030, 0.150),
+           (x + s * 0.010, yf - 0.060, 0.092), (x + s * 0.014, yf - 0.082, 0.052), (x + s * 0.015, yf - 0.092, 0.032)]
+    _tubo("lanza_" + lado, pts, 0.0048, M["cromo"], col, raiz)
+    pts2 = [(x, yf - 0.020, 0.178), (x + s * 0.004, yf - 0.030, 0.150), (x + s * 0.008, yf - 0.052, 0.110)]
+    _tubo("lanza_manga_" + lado, pts2, 0.0085, M["goma"], col, raiz)
+    _torno_obj("lanza_rosca_" + lado, [(0.0, 0.0), (0.0075, 0.0), (0.0075, 0.006), (0.0, 0.006)],
+               M["cromo"], col, raiz, loc=(x, yf - 0.0, 0.196), rot=(math.radians(90), 0, 0), segs=24)
+
+
+def hacer_maquina(col):
+    """Construye la máquina (oculta): raíz 'maquina' con todo colgando de ella."""
+    M = materiales_maquina()
+    raiz = objeto("maquina", None, col)
+    raiz.empty_display_size = 0.1
+    yf, A = MAQ_FRENTE, MAQ_ANCHO
+    prof = 0.50
+    # cuerpo negro, paneles laterales de acero y zócalo
+    _caja("cuerpo", (2 * A - 0.012, prof - yf, 0.400), (0, (yf + prof) / 2, 0.14), M["negro"], col, raiz, bisel=0.016, seg=5)
+    for s in (-1, 1):
+        _caja(f"panel_lateral_{s}", (0.006, prof - yf - 0.004, 0.388), (s * (A - 0.003), (yf + prof) / 2 + 0.002, 0.134),
+              M["acero"], col, raiz, bisel=0.003)
+    _caja("zocalo", (2 * A - 0.06, 0.62, 0.050), (0, 0.17, -0.085), M["negro"], col, raiz, bisel=0.006)
+    for sx in (-1, 1):
+        for sy in (-0.10, 0.44):
+            _torno_obj(f"pie_{sx}_{sy}", [(0.0, MAQ_Z_SUELO), (0.020, MAQ_Z_SUELO), (0.020, MAQ_Z_SUELO + 0.012),
+                                          (0.0, MAQ_Z_SUELO + 0.012)], M["goma"], col, raiz, loc=(sx * 0.31, sy, 0))
+    # franja de acero bajo los grupos y panel central de manómetros
+    _caja("franja_acero", (2 * A - 0.02, 0.004, 0.010), (0, yf - 0.002, 0.168), M["acero"], col, raiz, bisel=0.002)
+    _caja("panel_central", (0.150, 0.005, 0.120), (0, yf - 0.0025, 0.262), M["acero"], col, raiz, bisel=0.004)
+    hacer_manometro(-0.035, 0.282, M, col, raiz, "a")
+    hacer_manometro(0.035, 0.282, M, col, raiz, "b")
+    for nombre, x in (("izq", -MAQ_GRUPO_X), ("der", MAQ_GRUPO_X)):
+        hacer_botonera(x, M, col, raiz, nombre)
+    for lado in ("izq", "der"):
+        hacer_grupo(lado, M, col, raiz)
+        hacer_vaporizador(lado, M, col, raiz)
+    # agua caliente al centro
+    _torno_obj("agua_base", [(0.0, 0.0), (0.012, 0.0), (0.012, 0.006), (0.0, 0.006)], M["cromo"], col, raiz,
+               loc=(0.0, yf, 0.205), rot=(math.radians(90), 0, 0), segs=32)
+    _tubo("agua_caliente", [(0.0, yf - 0.004, 0.205), (0.0, yf - 0.020, 0.205), (0.0, yf - 0.036, 0.192),
+                            (0.0, yf - 0.040, 0.170), (0.0, yf - 0.040, 0.152)], 0.0052, M["cromo"], col, raiz)
+    # tope: placa negra y baranda de acero del calientatazas
+    _caja("tope", (2 * A - 0.02, prof - yf - 0.02, 0.006), (0, (yf + prof) / 2, 0.343), M["negro"], col, raiz, bisel=0.002)
+    zb = 0.343 + 0.003
+    esq = [(-A + 0.03, yf + 0.05), (A - 0.03, yf + 0.05), (A - 0.03, prof - 0.04), (-A + 0.03, prof - 0.04)]
+    for i, (px, py) in enumerate(esq):
+        _torno_obj(f"poste_{i}", [(0.0, zb), (0.0045, zb), (0.0045, zb + 0.030), (0.0, zb + 0.030)],
+                   M["cromo"], col, raiz, loc=(px, py, 0), segs=16)
+    z_r = zb + 0.030
+    cerrado = esq + [esq[0]]
+    _tubo("baranda", [(px, py, z_r) for px, py in cerrado], 0.0042, M["cromo"], col, raiz)
+    for j, py in enumerate(((yf + prof) / 2 - 0.02, (yf + prof) / 2 + 0.07)):
+        _tubo(f"baranda_{j}", [(-A + 0.03, py, z_r), (A - 0.03, py, z_r)], 0.0035, M["cromo"], col, raiz)
+    # bandeja de goteo: casco de acero, fondo oscuro y rejilla de barras
+    yb0 = -0.175
+    _caja("bandeja_casco", (2 * A - 0.012, yf - yb0 + 0.01, 0.050), (0, (yf + yb0) / 2 + 0.005, -0.036), M["acero"], col, raiz, bisel=0.004)
+    _caja("bandeja_fondo", (2 * A - 0.05, yf - yb0 - 0.02, 0.002), (0, (yf + yb0) / 2, -0.0105), M["bandeja"], col, raiz, bisel=0)
+    for nombre, dim, c in (("bandeja_borde_f", (2 * A - 0.012, 0.010, 0.014), (0, yb0 + 0.005, -0.005)),
+                           ("bandeja_borde_l", (0.010, yf - yb0, 0.014), (-A + 0.011, (yf + yb0) / 2, -0.005)),
+                           ("bandeja_borde_r", (0.010, yf - yb0, 0.014), (A - 0.011, (yf + yb0) / 2, -0.005))):
+        _caja(nombre, dim, c, M["acero"], col, raiz, bisel=0.002)
+    bm = bmesh.new()
+    paso, ancho = 0.0105, 0.0062
+    n = int((2 * A - 0.05) / paso)
+    for i in range(n):
+        x = -A + 0.025 + i * paso + paso / 2
+        y0, y1 = yb0 + 0.012, yf - 0.002
+        z0, z1 = -0.0075, 0.0
+        vs = [bm.verts.new((x + sx * ancho / 2, y, z)) for y in (y0, y1) for z in (z0, z1) for sx in (-1, 1)]
+        for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+            bm.faces.new([vs[k] for k in q])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("rejilla")
+    bm.to_mesh(me)
+    bm.free()
+    rej = objeto("rejilla", me, col, raiz)
+    me.materials.append(M["reja"])
+    return raiz
+
+
+def luces_k0(col, maq):
+    """Cajas de luz solo para la máquina (enlazadas a su colección): dan degradados a la
+    carrocería negra y brillo al acero sin tocar la luz del vaso."""
+    def area(nombre, pos, mira, w, h, energia, color=(1.0, 0.98, 0.95)):
+        l = bpy.data.lights.new(nombre, "AREA")
+        enum(l, "shape", "RECTANGLE")
+        l.size, l.size_y = w, h
+        l.energy = energia
+        l.color = color
+        o = objeto(nombre, l, col)
+        o.location = pos
+        o.rotation_euler = (Vector(mira) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+        o.light_linking.receiver_collection = maq
+        return o
+    area("k0_caja_frontal", (-0.35, -1.4, 0.85), (0.18, 0.0, 0.15), 1.6, 0.9, 40.0)
+    area("k0_caja_derecha", (1.2, -0.9, 0.35), (0.18, 0.0, 0.15), 0.35, 1.1, 25.0)
+    area("k0_filo_superior", (0.18, 0.3, 1.0), (0.18, 0.0, 0.2), 1.3, 0.35, 20.0)
+
+
+def _ztope_en(x, y):
+    """Altura donde el chorro toca el primer cubo de hielo (o el fondo) en (x, y) del vaso G."""
+    z = 0.016
+    for c in bpy.data.collections["hielo_G"].objects:
+        loc = c.matrix_local.inverted() @ Vector((x, y, c.location.z))
+        if abs(loc.x) < 0.0125 and abs(loc.y) < 0.0125:
+            z = max(z, c.location.z + 0.0115)
+    return z
+
+
 # --- escena -----------------------------------------------------------------------------------
 def limpiar():
     for o in list(bpy.data.objects):
@@ -729,6 +1020,16 @@ def camara(col):
 def encuadrar(n, vertical=False):
     o = bpy.data.objects["camara"]
     c = o.data
+    if n == 0:
+        # K0: plano abierto con la máquina; la cámara baja y se acerca hasta el encuadre de K1
+        dist, alto_mira, lens = 1.50, 0.158, 50
+        mira = Vector((K0_MIRA_X, 0, alto_mira))
+        elev = math.radians(9.0)
+        o.location = mira + Vector((0, -math.cos(elev), math.sin(elev))) * dist
+        o.rotation_euler = (mira - o.location).to_track_quat("-Z", "Y").to_euler()
+        c.lens = lens
+        c.dof.focus_distance = (Vector((0, 0, 0.12)) - o.location).length
+        return
     if vertical:
         dist, alto_mira, lens = (0.86, 0.118, 70) if n < 4 else (1.45, 0.10, 70)
     else:
@@ -796,6 +1097,8 @@ def construir_escena():
     for clave in ("G", "M", "P"):
         hacer_vaso(clave, vasos, M)
     coleccion("POSE", prod)
+    hacer_maquina(coleccion("maquina", raiz))
+    luces_k0(coleccion("luces_k0", raiz), bpy.data.collections["maquina"])
     pose_k(1)
     return "ok"
 
@@ -897,6 +1200,32 @@ def cinta_doble(col, M, N=560):
         objeto(nombre, me, col)
 
 
+def _modo_maquina(si):
+    """La máquina, sus luces y el piso bajo la bandeja solo existen en K0."""
+    for nombre in ("maquina", "luces_k0"):
+        c = bpy.data.collections[nombre]
+        c.hide_render = c.hide_viewport = not si
+    bpy.data.objects["fondo"].location.z = MAQ_Z_SUELO if si else 0.0
+
+
+def _chorros_k0(col, M):
+    """Dos hilos de espresso que bajan de las boquillas del portafiltro izquierdo al hielo."""
+    maq = bpy.data.objects["maquina"]
+    pf = bpy.data.objects["portafiltro_izq"]
+    bpy.context.view_layer.update()
+    for i, sx in enumerate((-1, 1)):
+        p = pf.matrix_world @ Vector((sx * 0.0105, 0.0, 0.0))
+        zfin = _ztope_en(p.x, p.y)
+        pts, rad = [], []
+        N = 40
+        for k in range(N + 1):
+            t = k / N
+            pts.append((p.x + 0.0006 * math.sin(t * 6 + i) * (1 - t), p.y + 0.0005 * math.cos(t * 5 + i) * (1 - t),
+                        MAQ_Z_BOQUILLA + 0.0005 + (zfin - MAQ_Z_BOQUILLA) * t))
+            rad.append(1.0 - 0.35 * t ** 0.7)
+        curva(f"chorro_k0_{i}", pts, rad, col, M["espresso"], profundidad=0.0030)
+
+
 def _mostrar_pitillos(si):
     for clave in ("G", "M", "P"):
         o = bpy.data.objects["pitillo_" + clave]
@@ -914,6 +1243,7 @@ def pose_k(n, pitillo=None):
          "leche": M["leche"], "cinta_cafe": M["cinta_cafe"]}
     col = _limpiar_pose()
     encuadrar(n)
+    _modo_maquina(n == 0)
     k4 = n >= 4
     for clave in ("M", "P"):
         _mostrar_vaso(clave, k4, POS_K4[clave])
@@ -925,7 +1255,12 @@ def pose_k(n, pitillo=None):
     piso = [((-0.085, -0.055, 0.0), (0.0, 0.0, 0.6)), ((-0.062, -0.085, 0.0), (math.pi, 0, 2.1)),
             ((0.078, -0.07, 0.0), (0.0, 0.0, -0.9)), ((0.098, -0.035, 0.0), (math.pi, 0, 0.3))]
 
-    if n == 1:
+    if n == 0:
+        liquido("cafe_fondo", 0.014, M["espresso"], col, G, "G")
+        (x0, y0), _ = punto_chorro()
+        bpy.data.objects["maquina"].location = (x0 + MAQ_GRUPO_X, y0, 0.0)
+        _chorros_k0(col, M)
+    elif n == 1:
         liquido("cafe_fondo", 0.014, M["espresso"], col, G, "G")
         # chorro de espresso que entra desde arriba, fuera de cuadro
         (x0, y0), zfin = punto_chorro()

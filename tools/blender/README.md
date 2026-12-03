@@ -1,10 +1,11 @@
-# Latte Frío — escena de Blender (K1–K5)
+# Latte Frío — escena de Blender (K0–K5)
 
 `latte.py` arma desde cero la escena del Latte Frío en el vaso real de NY Workcafe y renderiza
 los fotogramas clave de la historia de la home:
 
 | K | Pose |
 |---|------|
+| 0 | Plano abierto: máquina Nuova Simonelli Appia Life 2 grupos (negra, modelada a mano, sin logos); el vaso G con hielo en la bandeja bajo el grupo izquierdo y dos hilos de espresso cayendo de las boquillas. La máquina vive en su colección `maquina` (con `luces_k0`), oculta en K1–K5 |
 | 1 | Vaso G con hielo; chorro de espresso que entra desde arriba (fuera de cuadro) |
 | 2 | Cinta doble café/leche que gira alrededor del vaso y entra en él; hielo y granos flotando |
 | 3 | Latte terminado en capas (leche, latte, espresso, espuma fina), hielo asomando |
@@ -22,7 +23,7 @@ Un render por proceso (varios seguidos en la misma sesión tumban Blender 5.3 co
 ```sh
 cd "Sitio web Ny Workcafe"
 B=/Applications/Blender.app/Contents/MacOS/Blender
-for n in 1 2 3 4 5; do
+for n in 0 1 2 3 4 5; do
   $B -b --python tools/blender/latte.py -- --construir --k $n
   $B -b --python tools/blender/latte.py -- --construir --k $n --solo-vertical
 done
