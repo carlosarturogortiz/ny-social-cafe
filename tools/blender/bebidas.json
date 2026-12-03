@@ -30,7 +30,7 @@
    },
    {
     "pos": 1,
-    "color": "#b78650"
+    "color": "#c58f55"
    }
   ],
   "extras": [
@@ -98,15 +98,17 @@
   "liquido": [
    {
     "pos": 0,
-    "color": "#7a4a28"
+    "color": "#8a5a34"
    },
    {
     "pos": 1,
-    "color": "#a06a3c"
+    "color": "#c39764"
    }
   ],
   "extras": [
-   "arte:tulipan"
+   "arte:tulipan",
+   "domo:0.007",
+   "nivel:0.0585"
   ]
  },
  "Mocaccino": {
@@ -116,16 +118,15 @@
   "liquido": [
    {
     "pos": 0,
-    "color": "#4a2616"
+    "color": "#2c160c"
    },
    {
     "pos": 1,
-    "color": "#6a3a22"
+    "color": "#4a2a18"
    }
   ],
   "extras": [
-   "arte:corazon",
-   "espuma:#e8d6bd"
+   "arte:cacao"
   ]
  },
  "Latte": {
@@ -139,11 +140,13 @@
    },
    {
     "pos": 1,
-    "color": "#b8824f"
+    "color": "#c9a070"
    }
   ],
   "extras": [
-   "arte:corazon"
+   "arte:corazon",
+   "domo:0.0025",
+   "nivel:0.0555"
   ]
  },
  "Macchiato": {
@@ -171,15 +174,15 @@
   "liquido": [
    {
     "pos": 0,
-    "color": "#3b2014"
+    "color": "#2a150b"
    },
    {
     "pos": 1,
-    "color": "#563322"
+    "color": "#432414"
    }
   ],
   "extras": [
-   "arte:ninguno"
+   "arte:cacao"
   ]
  },
  "Milo Caliente": {
@@ -432,12 +435,12 @@
   "liquido": [
    {
     "pos": 0,
-    "color": "#3b1a08"
+    "color": "#b0601e"
    }
   ],
   "extras": [
    "traslucido",
-   "largo:0.05"
+   "largo:0.03"
   ]
  },
  "Macchiato Frío": {
@@ -475,11 +478,11 @@
   "liquido": [
    {
     "pos": 0,
-    "color": "#b28462"
+    "color": "#a77a58"
    },
    {
     "pos": 1,
-    "color": "#c19775"
+    "color": "#b98f6c"
    }
   ],
   "extras": [
@@ -603,12 +606,13 @@
   "liquido": [
    {
     "pos": 0,
-    "color": "#8a3d12"
+    "color": "#cf8a34"
    }
   ],
   "extras": [
    "traslucido",
-   "largo:0.06"
+   "largo:0.05",
+   "turbio:4"
   ]
  },
  "Anti-inflamatorio": {
