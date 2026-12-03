@@ -15,6 +15,9 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
+       así el escenario de la vitrina nace con su tamaño y no mueve nada (CLS). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -25,26 +28,27 @@
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
-    <!-- HERO DE CATEGORÍA -->
-    <section class="cat-hero" aria-labelledby="cat-title">
-      <div class="cat-hero__body" data-reveal-group>
+  <main id="main-content" class="linea--calientes">
+    <!-- LETRERO DE ESTACIÓN -->
+    <header class="estacion" aria-labelledby="cat-title">
+      <div class="container estacion__fila" data-reveal-group>
         <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>La carta</a>
-        <h1 id="cat-title" data-reveal>Bebidas calientes</h1>
-        <p class="lede" data-reveal>Espresso, lattes, chocolate, chai y matcha. Elige el tamaño, agrégalo al pedido y envíalo por WhatsApp.</p>
-        <p class="meta" data-reveal>Cappuccino, latte, chocolate y Milo también en 24 oz.</p>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">C</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="cat-title">Bebidas calientes</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Espresso, lattes, chocolate, chai y matcha. Elige el tamaño, agrégalo al pedido y envíalo por WhatsApp.</p>
+          <p class="meta">Cappuccino, latte, chocolate y Milo también en 24 oz.</p>
+        </div>
       </div>
-      <figure class="cat-hero__media">
-        <img width="1920" height="2572" fetchpriority="high" decoding="async"
-             src="assets/img/v2/bebida-caliente-1280.webp"
-             srcset="assets/img/v2/bebida-caliente-640.webp 640w, assets/img/v2/bebida-caliente-960.webp 960w, assets/img/v2/bebida-caliente-1280.webp 1280w, assets/img/v2/bebida-caliente-1920.webp 1920w"
-             sizes="(min-width: 48rem) 50vw, 100vw"
-             alt="Vaso de café caliente con un mezclador de madera sobre una mesa de madera">
-      </figure>
-    </section>
+    </header>
 
     <!-- CARTA -->
-    <section class="carta section--lienzo" aria-label="Productos">
+    <section class="carta carta--vitrina section--lienzo" aria-label="Productos">
       <div class="container carta__layout">
         <div class="carta__aside">
           <div class="filtros" data-filter-group role="group" aria-label="Filtrar por categoría">
@@ -57,17 +61,29 @@
           <ul class="meta leyenda" role="list" aria-label="Tamaños"><li>P: pequeño</li><li>M: mediano</li></ul>
         </div>
 
+        <div class="vitrina">
+          <!-- Escenario: la primera fila ya está en el HTML (es el LCP); vitrina.js lo adopta. Sin movimiento o sin JS no se muestra
+               (con movimiento reducido o sin JS el <source> cambia la imagen por un GIF vacío: no se pide dos veces, la fila trae la suya). -->
+          <div class="vitrina__escenario" aria-hidden="true" data-producto="Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)" data-talla="">
+            <div class="vitrina__pieza">
+              <picture>
+                <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+                <img class="vitrina__img" width="800" height="1000" fetchpriority="high" decoding="async" alt=""
+                     src="assets/img/carta/bebida-xl-24oz-800.webp"
+                     srcset="assets/img/carta/bebida-xl-24oz-480.webp 480w, assets/img/carta/bebida-xl-24oz-800.webp 800w"
+                     sizes="(min-width: 64rem) 40vw, 62vw">
+              </picture>
+            </div>
+            <p class="vitrina__rotulo"><span class="linea-bullet">C</span><span class="vitrina__nombre">Bebida XL 24oz (Cappuccino/Latte/Choco/Milo)</span><span class="vitrina__talla"></span></p>
+          </div>
         <div class="carta__lista">
           <section class="menu-group" id="promo-xl" data-category="xl" aria-labelledby="promo-xl-title">
             <div class="menu-group__head">
               <h2 id="promo-xl-title">En 24 oz</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="854"
-                     src="assets/img/v2/extra-ta-640.webp"
-                     srcset="assets/img/v2/extra-ta-640.webp 640w, assets/img/v2/extra-ta-1280.webp 1280w, assets/img/v2/extra-ta-1920.webp 1920w"
-                     sizes="7rem" alt="Vaso de 24 oz frente al letrero NY">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/bebida-xl-24oz" data-img-alt="Vaso alto de cerámica blanca con el logo de NY Workcafe y crema chantilly encima">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/bebida-xl-24oz-480.webp" srcset="assets/img/carta/bebida-xl-24oz-480.webp 480w, assets/img/carta/bebida-xl-24oz-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso alto de cerámica blanca con el logo de NY Workcafe y crema chantilly encima">
                 <div>
                   <h3 class="menu-row__name">Bebida de 24 oz</h3>
                   <p class="menu-row__desc">Cappuccino, latte, chocolate o Milo, con crema chantilly.</p>
@@ -85,7 +101,8 @@
               <h2 id="cafes-title">Cafés y espresso</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/espresso" data-img-alt="Taza pequeña blanca sobre plato con espresso y crema, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/espresso-480.webp" srcset="assets/img/carta/espresso-480.webp 480w, assets/img/carta/espresso-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza pequeña blanca sobre plato con espresso y crema, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Espresso</h3>
                   <p class="menu-row__desc">Café puro 100 % arábica, 30 ml</p>
@@ -95,7 +112,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/americano" data-img-alt="Taza blanca sobre plato con café negro y crema, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/americano-480.webp" srcset="assets/img/carta/americano-480.webp 480w, assets/img/carta/americano-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con café negro y crema, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Americano</h3>
                   <p class="menu-row__desc">Espresso con agua caliente</p>
@@ -105,7 +123,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/cafe-con-leche" data-img-alt="Taza blanca sobre plato con café con leche, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/cafe-con-leche-480.webp" srcset="assets/img/carta/cafe-con-leche-480.webp 480w, assets/img/carta/cafe-con-leche-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con café con leche, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Café con Leche</h3>
                   <p class="menu-row__desc">El clásico colombiano de desayuno</p>
@@ -115,7 +134,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/campesino" data-img-alt="Taza blanca sobre plato con una bebida caliente de color café rojizo, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/campesino-480.webp" srcset="assets/img/carta/campesino-480.webp 480w, assets/img/carta/campesino-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con una bebida caliente de color café rojizo, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Campesino</h3>
                   <p class="menu-row__desc">Con panela, canela y clavos</p>
@@ -125,7 +145,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/cappuccino" data-img-alt="Taza blanca sobre plato con café y espuma con dibujo de tulipán, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/cappuccino-480.webp" srcset="assets/img/carta/cappuccino-480.webp 480w, assets/img/carta/cappuccino-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con café y espuma con dibujo de tulipán, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Cappuccino</h3>
                   <p class="menu-row__desc">Espresso con espuma densa y equilibrada</p>
@@ -135,7 +156,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/mocaccino" data-img-alt="Taza blanca sobre plato con café oscuro y cacao por encima, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/mocaccino-480.webp" srcset="assets/img/carta/mocaccino-480.webp 480w, assets/img/carta/mocaccino-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con café oscuro y cacao por encima, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Mocaccino</h3>
                   <p class="menu-row__desc">Espresso con chocolate</p>
@@ -145,7 +167,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/latte" data-img-alt="Taza blanca sobre plato con café con leche y espuma con dibujo de corazón, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/latte-480.webp" srcset="assets/img/carta/latte-480.webp 480w, assets/img/carta/latte-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con café con leche y espuma con dibujo de corazón, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Latte</h3>
                   <p class="menu-row__desc">Espresso con leche vaporizada sedosa</p>
@@ -155,7 +178,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/macchiato" data-img-alt="Taza pequeña blanca sobre plato con espresso manchado con espuma, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/macchiato-480.webp" srcset="assets/img/carta/macchiato-480.webp 480w, assets/img/carta/macchiato-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza pequeña blanca sobre plato con espresso manchado con espuma, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Macchiato</h3>
                   <p class="menu-row__desc">Espresso manchado con espuma de leche</p>
@@ -173,7 +197,8 @@
               <h2 id="chocolates-title">Chocolates y malteadas</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/chocolate" data-img-alt="Taza blanca sobre plato con chocolate caliente oscuro, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/chocolate-480.webp" srcset="assets/img/carta/chocolate-480.webp 480w, assets/img/carta/chocolate-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con chocolate caliente oscuro, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Chocolate</h3>
                   <p class="menu-row__desc">Cacao artesanal colombiano</p>
@@ -183,7 +208,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/milo-caliente" data-img-alt="Taza blanca sobre plato con una bebida caliente de color marrón, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/milo-caliente-480.webp" srcset="assets/img/carta/milo-caliente-480.webp 480w, assets/img/carta/milo-caliente-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con una bebida caliente de color marrón, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Milo Caliente</h3>
                   <p class="menu-row__desc">El favorito de siempre</p>
@@ -201,7 +227,8 @@
               <h2 id="especialidades-title">Especialidades</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/aromatica" data-img-alt="Taza blanca sobre plato con una infusión de color dorado, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/aromatica-480.webp" srcset="assets/img/carta/aromatica-480.webp 480w, assets/img/carta/aromatica-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con una infusión de color dorado, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Aromática</h3>
                   <p class="menu-row__desc">Infusión caliente natural</p>
@@ -211,7 +238,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/chai-latte" data-img-alt="Taza blanca sobre plato con una bebida de color café claro y canela por encima, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/chai-latte-480.webp" srcset="assets/img/carta/chai-latte-480.webp 480w, assets/img/carta/chai-latte-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con una bebida de color café claro y canela por encima, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Chai Latte</h3>
                   <p class="menu-row__desc">Té negro con canela y cardamomo</p>
@@ -221,7 +249,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/matcha-latte" data-img-alt="Taza blanca sobre plato con una bebida verde y espuma clara en forma de corazón, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/matcha-latte-480.webp" srcset="assets/img/carta/matcha-latte-480.webp 480w, assets/img/carta/matcha-latte-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con una bebida verde y espuma clara en forma de corazón, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Matcha Latte</h3>
                   <p class="menu-row__desc">Té verde ceremonial japonés Uji</p>
@@ -231,7 +260,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/infusiones-con-fruta" data-img-alt="Taza blanca sobre plato con una infusión de color rojo, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/infusiones-con-fruta-480.webp" srcset="assets/img/carta/infusiones-con-fruta-480.webp 480w, assets/img/carta/infusiones-con-fruta-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con una infusión de color rojo, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Infusiones con Fruta</h3>
                   <p class="menu-row__desc">Mix de frutos rojos y cítricos</p>
@@ -241,7 +271,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/infusion-con-te" data-img-alt="Taza blanca sobre plato con una infusión de color ámbar, con el logo de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/infusion-con-te-480.webp" srcset="assets/img/carta/infusion-con-te-480.webp 480w, assets/img/carta/infusion-con-te-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Taza blanca sobre plato con una infusión de color ámbar, con el logo de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Infusión con Té</h3>
                   <p class="menu-row__desc">Selección de tés</p>
@@ -253,6 +284,7 @@
               </li>
             </ul>
           </section>
+        </div>
         </div>
       </div>
     </section>
@@ -282,5 +314,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/vitrina.js"></script>
 </body>
 </html>

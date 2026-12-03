@@ -5,7 +5,8 @@
      .carta__lista                          la lista; se envuelve en .vitrina si no lo está
      .vitrina > .vitrina__escenario[aria-hidden="true"][data-producto][data-talla] > .vitrina__pieza > img.vitrina__img
                                             + p.vitrina__rotulo (la primera fila ya va en el HTML: es el LCP; se adopta)
-     li.menu-row[data-img="assets/img/carta/<slug>"][data-img-alt]
+     li.menu-row[data-img="assets/img/carta/<slug>"][data-img-alt]  (opcionales: data-rotulo = nombre en el escenario,
+                                            data-encuadre = factor sobre el encuadre, p. ej. 0.8 para un vaso muy alto)
                                             el motor añade "-480.webp" / "-800.webp"; sin data-img, tarjeta de estación
      li.menu-row > img.menu-row__img[loading=lazy]   la imagen propia de la fila (movimiento reducido y sin JS)
    Con movimiento (html[data-motion] != reduced):
@@ -111,6 +112,7 @@
       return marcada ? marcada.dataset.size : null;
     };
     const nombreDe = (fila) => {
+      if (fila.dataset.rotulo) return fila.dataset.rotulo; // cuando el título de la fila no basta fuera de su grupo ("En leche")
       const h = fila.querySelector('.menu-row__name');
       return h ? h.textContent.trim() : '';
     };
@@ -160,7 +162,8 @@
       const vieja = actual;
       if (vieja === nueva) return;
       actual = nueva;
-      pieza.append(nueva); // al final del DOM: la pieza actual es siempre la última
+      // La tarjeta de estación va en el escenario (no en la pieza): no hereda el encuadre ni la escala de la talla.
+      (nueva.classList.contains('vitrina__tarjeta') ? escenario : pieza).append(nueva); // la imagen actual es siempre la última de la pieza
       entrar(nueva, dir);
       if (vieja) salir(vieja, dir);
     }
@@ -178,6 +181,7 @@
       const talla = tallaDe(fila);
       const sinImagen = !fila.dataset.img;
       pieza.style.setProperty('--escala', String(sinImagen ? 1 : ESCALA[talla] || 1));
+      pieza.style.setProperty('--ajuste', fila.dataset.encuadre || '1'); // encuadre propio de una pieza (el vaso alto de 24 oz)
       escenario.dataset.talla = talla || '';
       tallaEl.textContent = talla ? `Talla ${talla}` : '';
       if (fila === activa) {
@@ -268,8 +272,10 @@
     }
 
     // Filtros: cambia el conjunto de filas visibles (main.js oculta grupos): se redibuja y manda la primera visible.
+    // Se comprueba al hacer clic en un filtro (main.js ya habrá aplicado el suyo: se registró antes) y también cuando
+    // cambia el tamaño de la lista; así vale aunque el filtro cambie un grupo por otro de la misma altura.
     let firma = visibles().map((f) => filas.indexOf(f)).join();
-    const observador = new ResizeObserver(() => {
+    function revisarFiltro() {
       const nueva = visibles().map((f) => filas.indexOf(f)).join();
       if (nueva !== firma) {
         firma = nueva;
@@ -278,8 +284,9 @@
         if (v.length) activar(v[0]);
       }
       dibujar();
-    });
-    observador.observe(lista);
+    }
+    new ResizeObserver(revisarFiltro).observe(lista);
+    document.querySelectorAll('[data-filter-btn]').forEach((b) => b.addEventListener('click', revisarFiltro));
 
     // Qué filas están en pantalla (para no medir las demás en cada desplazamiento).
     const io = new IntersectionObserver(pedir, { threshold: [0, 0.5, 1] });

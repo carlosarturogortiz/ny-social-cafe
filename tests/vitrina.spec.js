@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 // Vitrina de Bebidas frías (la página piloto): escenario fijo con el producto de la fila activa,
 // línea de metro con una estación por fila visible y letrero de estación en la cabecera.
@@ -114,6 +116,18 @@ test.describe('vitrina', () => {
     await expect(tarjeta).toContainText('Cappuccino Frío');
     await expect(tarjeta).toContainText('$8.500');
     await expect(tarjeta.locator('.linea-bullet')).toHaveText('F');
+    // La tarjeta no hereda el encuadre de la pieza: cabe en el escenario con margen a la derecha y no está dentro de la pieza.
+    expect(await tarjeta.evaluate((t) => !!t.closest('.vitrina__pieza'))).toBe(false);
+    const geo = await page.evaluate(() => {
+      const e = document.querySelector('.vitrina__escenario').getBoundingClientRect();
+      const t = document.querySelector('.vitrina__tarjeta').getBoundingClientRect();
+      return { derecha: e.right - t.right, izquierda: t.left - e.left, arriba: t.top - e.top, abajo: e.bottom - t.bottom, ancho: t.width / e.width };
+    });
+    expect(geo.derecha).toBeGreaterThanOrEqual(12);
+    expect(geo.izquierda).toBeGreaterThanOrEqual(0);
+    expect(geo.arriba).toBeGreaterThanOrEqual(0);
+    expect(geo.abajo).toBeGreaterThanOrEqual(0);
+    expect(geo.ancho).toBeLessThanOrEqual(0.8);
     await centrar(page, 5);
     await expect(escenario(page)).toHaveAttribute('data-producto', nombres[5]);
     await expect(tarjeta).toHaveCount(0);
@@ -234,4 +248,106 @@ test.describe('movimiento reducido', () => {
     await expect(filas.nth(13).locator('img.menu-row__img')).toBeVisible();
     await expect.poll(() => filas.nth(13).locator('img.menu-row__img').evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
   });
+});
+
+// ── Las 5 cartas de bebidas ─────────────────────────────────────────────────────────────────────
+const bebidas = JSON.parse(readFileSync(new URL('../tools/blender/bebidas.json', import.meta.url), 'utf8'));
+const decodificar = (t) => t.replace(/&amp;/g, '&');
+const RAIZ = fileURLToPath(new URL('../ny-workcafe/', import.meta.url));
+const CARTAS = [
+  { archivo: 'bebidas-frias.html', letra: 'F', clase: 'linea--frias', filas: 14 },
+  { archivo: 'bebidas-calientes.html', letra: 'C', clase: 'linea--calientes', filas: 16 },
+  { archivo: 'bebidas-saludables.html', letra: 'S', clase: 'linea--saludables', filas: 5 },
+  { archivo: 'jugos-naturales.html', letra: 'J', clase: 'linea--jugos', filas: 6 },
+  { archivo: 'sodas-saborizadas.html', letra: 'Z', clase: 'linea--sodas', filas: 3 },
+];
+
+for (const c of CARTAS) {
+  test.describe(`bebidas: ${c.archivo}`, () => {
+    test('letrero de estación, escenario con la primera fila y cada fila con su data-img (que existe en disco)', async ({ page }) => {
+      const pedidos = [];
+      page.on('response', (r) => { if (r.status() >= 400) pedidos.push(r.url()); });
+      await page.goto(`/${c.archivo}`);
+      await expect(page.locator('main')).toHaveClass(new RegExp(c.clase));
+      await expect(page.locator('header.estacion .estacion__linea')).toHaveText(c.letra);
+      await expect(page.locator('.cat-hero')).toHaveCount(0);
+      const datos = await page.$$eval('.menu-row', (fs) => fs.map((f) => ({ producto: f.querySelector('.add').dataset.product, img: f.dataset.img, alt: f.dataset.imgAlt, propia: f.querySelector('img.menu-row__img') && f.querySelector('img.menu-row__img').getAttribute('src') })));
+      expect(datos.length).toBe(c.filas);
+      for (const d of datos) {
+        const info = bebidas[decodificar(d.producto)];
+        expect(info, `${d.producto} no está en bebidas.json`).toBeTruthy();
+        expect(d.img, d.producto).toBe(`assets/img/carta/${info.slug}`);
+        for (const w of [480, 800]) expect(existsSync(`${RAIZ}${d.img}-${w}.webp`), `${d.img}-${w}.webp`).toBe(true);
+        expect(d.alt.length, d.producto).toBeGreaterThan(20);
+        expect(d.propia, d.producto).toBe(`${d.img}-480.webp`);
+      }
+      const esc = page.locator('.vitrina__escenario');
+      await expect(esc).toHaveAttribute('aria-hidden', 'true');
+      await expect(esc).toHaveAttribute('data-producto', datos[0].producto.replace(/&amp;/g, '&'));
+      await expect(page.locator('.vitrina__escenario img[fetchpriority="high"]')).toHaveCount(1);
+      await expect(page.locator('.vitrina__escenario .vitrina__img').last()).toHaveAttribute('src', new RegExp(`${datos[0].img}-800\\.webp$`));
+      await expect(page.locator('.vitrina__rotulo .linea-bullet')).toHaveText(c.letra);
+      expect(await esc.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(236, 223, 204)');
+      expect(pedidos).toEqual([]);
+    });
+
+    test('la última fila se pone en escena al llegar a ella y la estación de cada fila visible existe', async ({ page }) => {
+      await page.goto(`/${c.archivo}`);
+      const n = c.filas - 1;
+      if (n >= 2) {
+        await centrar(page, n);
+        const ultimo = await page.locator('.menu-row').nth(n).locator('.add').getAttribute('data-product');
+        await expect(page.locator('.vitrina__escenario')).toHaveAttribute('data-producto', decodificar(ultimo));
+      }
+      expect(await page.locator('.vitrina__estacion:visible').count()).toBe(c.filas);
+    });
+
+    test('sin movimiento: sin escenario y sin pedir su imagen; cada fila con la suya', async ({ browser }) => {
+      const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+      const page = await ctx.newPage();
+      const pedidos = [];
+      page.on('request', (r) => pedidos.push(r.url()));
+      await page.goto(`/${c.archivo}`);
+      await page.waitForLoadState('networkidle');
+      await expect(page.locator('.vitrina__escenario')).toHaveCount(0);
+      const primera = await page.locator('.menu-row').first().getAttribute('data-img');
+      expect(pedidos.filter((u) => u.includes(`${primera}-800.webp`)), 'la imagen del escenario no debe pedirse').toEqual([]);
+      await expect(page.locator('.menu-row').first().locator('img.menu-row__img')).toBeVisible();
+      await ctx.close();
+    });
+
+    test('sin JavaScript: el escenario no se ve ni se pide su imagen', async ({ browser }) => {
+      const ctx = await browser.newContext({ javaScriptEnabled: false });
+      const page = await ctx.newPage();
+      const pedidos = [];
+      page.on('request', (r) => pedidos.push(r.url()));
+      await page.goto(`/${c.archivo}`);
+      await page.waitForLoadState('networkidle');
+      const primera = await page.locator('.menu-row').first().getAttribute('data-img');
+      expect(pedidos.filter((u) => u.includes(`${primera}-800.webp`))).toEqual([]);
+      await expect(page.locator('.vitrina__escenario')).toBeHidden();
+      await expect(page.locator('.menu-row').first().locator('img.menu-row__img')).toBeVisible();
+      await ctx.close();
+    });
+  });
+}
+
+test('filtrar cambia entre grupos de la misma altura: el escenario pasa al primer producto del grupo (Jugos)', async ({ page }) => {
+  await page.goto('/jugos-naturales.html');
+  const esc = page.locator('.vitrina__escenario');
+  const filtros = page.locator('[data-filter-group]');
+  await filtros.getByRole('button', { name: 'Mora' }).click();
+  await expect(esc).toHaveAttribute('data-producto', 'Jugo Mora en Leche');
+  await expect(page.locator('.vitrina__escenario .vitrina__img').last()).toHaveAttribute('src', /jugo-mora-en-leche-/);
+  expect(await page.locator('.vitrina__estacion:visible').count()).toBe(2);
+  // Mora y Guanábana ocupan la misma altura: el observador de tamaño no se entera, el clic sí.
+  await filtros.getByRole('button', { name: 'Guanábana' }).click();
+  await expect(esc).toHaveAttribute('data-producto', 'Jugo Guanábana en Leche');
+  await filtros.getByRole('button', { name: 'Maracuyá' }).click();
+  await expect(esc).toHaveAttribute('data-producto', 'Jugo Maracuyá en Leche');
+  await filtros.getByRole('button', { name: 'Todas' }).click();
+  await expect(esc).toHaveAttribute('data-producto', 'Jugo Maracuyá en Leche');
+  expect(await page.locator('.vitrina__estacion:visible').count()).toBe(6);
+  // El rótulo dice la fruta (la fila solo dice "En leche").
+  await expect(page.locator('.vitrina__rotulo .vitrina__nombre')).toHaveText('Maracuyá en leche');
 });

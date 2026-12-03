@@ -15,6 +15,9 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
+       así el escenario de la vitrina nace con su tamaño y no mueve nada (CLS). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -25,18 +28,26 @@
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
-    <!-- HERO DE CATEGORÍA -->
-    <section class="cat-hero cat-hero--texto" aria-labelledby="cat-title">
-      <div class="cat-hero__body" data-reveal-group>
+  <main id="main-content" class="linea--jugos">
+    <!-- LETRERO DE ESTACIÓN -->
+    <header class="estacion" aria-labelledby="cat-title">
+      <div class="container estacion__fila" data-reveal-group>
         <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>La carta</a>
-        <h1 id="cat-title" data-reveal>Jugos naturales</h1>
-        <p class="lede" data-reveal>Preparados al momento con frutas frescas. Elige tu sabor y cómo lo prefieres.</p>
-        <p class="meta" data-reveal>Sin azúcar añadida ni conservantes. Puedes pedirlo con azúcar, sin azúcar o con panela, al gusto.</p>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">J</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="cat-title">Jugos naturales</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Preparados al momento con frutas frescas. Elige tu sabor y cómo lo prefieres.</p>
+          <p class="meta">Sin azúcar añadida ni conservantes. Puedes pedirlo con azúcar, sin azúcar o con panela, al gusto.</p>
+        </div>
       </div>
-    </section>
+    </header>
     <!-- CARTA -->
-    <section class="carta section--lienzo" aria-label="Productos">
+    <section class="carta carta--vitrina section--lienzo" aria-label="Productos">
       <div class="container carta__layout">
         <div class="carta__aside">
           <div class="filtros" data-filter-group role="group" aria-label="Filtrar por categoría">
@@ -48,6 +59,21 @@
           <ul class="meta leyenda" role="list" aria-label="Tamaños"><li>P: pequeño</li><li>M: mediano</li><li>G: grande</li></ul>
         </div>
 
+        <div class="vitrina">
+          <!-- Escenario: la primera fila ya está en el HTML (es el LCP); vitrina.js lo adopta. Sin movimiento o sin JS no se muestra
+               (con movimiento reducido o sin JS el <source> cambia la imagen por un GIF vacío: no se pide dos veces, la fila trae la suya). -->
+          <div class="vitrina__escenario" aria-hidden="true" data-producto="Jugo Maracuyá en Leche" data-talla="">
+            <div class="vitrina__pieza">
+              <picture>
+                <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+                <img class="vitrina__img" width="800" height="1000" fetchpriority="high" decoding="async" alt=""
+                     src="assets/img/carta/jugo-maracuya-en-leche-800.webp"
+                     srcset="assets/img/carta/jugo-maracuya-en-leche-480.webp 480w, assets/img/carta/jugo-maracuya-en-leche-800.webp 800w"
+                     sizes="(min-width: 64rem) 40vw, 62vw">
+              </picture>
+            </div>
+            <p class="vitrina__rotulo"><span class="linea-bullet">J</span><span class="vitrina__nombre">Maracuyá en leche</span><span class="vitrina__talla"></span></p>
+          </div>
         <div class="carta__lista">
           <section class="menu-group" id="maracuya" data-category="maracuya" aria-labelledby="maracuya-title">
             <div class="menu-group__head">
@@ -55,7 +81,8 @@
               <p class="meta">Tropical, ácido y aromático.</p>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-rotulo="Maracuyá en leche" data-img="assets/img/carta/jugo-maracuya-en-leche" data-img-alt="Vaso transparente con un jugo cremoso de color amarillo, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/jugo-maracuya-en-leche-480.webp" srcset="assets/img/carta/jugo-maracuya-en-leche-480.webp 480w, assets/img/carta/jugo-maracuya-en-leche-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con un jugo cremoso de color amarillo, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">En leche</h3>
                   <p class="menu-row__desc">Cremoso y nutritivo</p>
@@ -65,7 +92,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-rotulo="Maracuyá en agua" data-img="assets/img/carta/jugo-maracuya-en-agua" data-img-alt="Vaso transparente con un jugo naranja intenso, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/jugo-maracuya-en-agua-480.webp" srcset="assets/img/carta/jugo-maracuya-en-agua-480.webp 480w, assets/img/carta/jugo-maracuya-en-agua-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con un jugo naranja intenso, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">En agua</h3>
                   <p class="menu-row__desc">Ligero y refrescante</p>
@@ -83,7 +111,8 @@
               <p class="meta">Dulce con un toque ácido. Rica en antioxidantes y vitamina C.</p>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-rotulo="Mora en leche" data-img="assets/img/carta/jugo-mora-en-leche" data-img-alt="Vaso transparente con un jugo cremoso de color rosa morado, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/jugo-mora-en-leche-480.webp" srcset="assets/img/carta/jugo-mora-en-leche-480.webp 480w, assets/img/carta/jugo-mora-en-leche-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con un jugo cremoso de color rosa morado, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">En leche</h3>
                   <p class="menu-row__desc">Cremoso y nutritivo</p>
@@ -93,7 +122,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-rotulo="Mora en agua" data-img="assets/img/carta/jugo-mora-en-agua" data-img-alt="Vaso transparente con un jugo de color morado oscuro, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/jugo-mora-en-agua-480.webp" srcset="assets/img/carta/jugo-mora-en-agua-480.webp 480w, assets/img/carta/jugo-mora-en-agua-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con un jugo de color morado oscuro, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">En agua</h3>
                   <p class="menu-row__desc">Ligero y refrescante</p>
@@ -111,7 +141,8 @@
               <p class="meta">Exótica y cremosa. Alta en vitamina C y fibra.</p>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-rotulo="Guanábana en leche" data-img="assets/img/carta/jugo-guanabana-en-leche" data-img-alt="Vaso transparente con un jugo cremoso de color blanco crema, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/jugo-guanabana-en-leche-480.webp" srcset="assets/img/carta/jugo-guanabana-en-leche-480.webp 480w, assets/img/carta/jugo-guanabana-en-leche-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con un jugo cremoso de color blanco crema, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">En leche</h3>
                   <p class="menu-row__desc">Cremoso y nutritivo</p>
@@ -121,7 +152,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-rotulo="Guanábana en agua" data-img="assets/img/carta/jugo-guanabana-en-agua" data-img-alt="Vaso transparente con un jugo de color blanco crema, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/jugo-guanabana-en-agua-480.webp" srcset="assets/img/carta/jugo-guanabana-en-agua-480.webp 480w, assets/img/carta/jugo-guanabana-en-agua-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con un jugo de color blanco crema, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">En agua</h3>
                   <p class="menu-row__desc">Ligero y refrescante</p>
@@ -133,6 +165,7 @@
               </li>
             </ul>
           </section>
+        </div>
         </div>
       </div>
     </section>
@@ -160,5 +193,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/vitrina.js"></script>
 </body>
 </html>
