@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 
 // Home: la historia del Latte Frío en la sección hook (NYWLatte, latte-autoplay.js).
-// Un vídeo de ~6 s que arranca solo con el primer gesto de scroll: estados inicio → reproduciendo → final
+// Un vídeo de ~7 s que arranca solo con el primer gesto de scroll: estados inicio → reproduciendo → final
 // (section.dataset.estado). Escritorio y webkit usan latte-escritorio.mp4; móvil y tablets, latte-movil.mp4.
 
 const catalogo = JSON.parse(readFileSync(new URL('./fixtures/catalogo.json', import.meta.url), 'utf8'));
@@ -12,7 +12,7 @@ const latte = Object.fromEntries(catalogo['bebidas-frias.html']
   .map(([n, p]) => [n.match(/\(([PMG])\)/)[1], p]));
 
 const ESCRITORIO = ['escritorio', 'webkit'];
-const DURACION = 6;                 // la de index.html
+const DURACION = 7.1;                 // la de index.html
 const hook = (page) => page.locator('main > section.hook[data-section="hook"]');
 const estado = (page) => page.evaluate(() => document.querySelector('.hook').dataset.estado);
 const listo = (page) => page.evaluate(() => NYWMotion.ready);
@@ -55,7 +55,7 @@ test('tres pasos en orden con el h1 en el 01', async ({ page }) => {
   await expect(page.locator('#hook-title')).toHaveText('Café estilo Nueva York en el centro de Manizales');
   await expect(page.locator('#hook-title em')).toHaveText('Nueva York');
   for (const n of ['2', '3']) await expect(hook(page).locator(`li[data-paso="${n}"] h2`)).toHaveCount(1);
-  // El medio: póster K1, vídeo y K5 dentro de .hook__media; ya no hay lienzo ni secuencia.
+  // El medio: póster K0, vídeo y K5 dentro de .hook__media; ya no hay lienzo ni secuencia.
   for (const sel of ['picture.latte-poster', 'video.latte-video', 'picture.latte-final']) {
     await expect(hook(page).locator(`.hook__stage > .hook__media > ${sel}`)).toHaveCount(1);
   }
@@ -88,12 +88,17 @@ test('presupuesto: MP4 ≤ 2,5 MB, pósters y sin restos de la secuencia', async
     expect(statSync(new URL('assets/video/' + f, SITIO)).size, f).toBeLessThanOrEqual(2500000);
   }
   for (const f of ['latte-movil-poster.webp', 'latte-movil-final.webp']) expect(existsSync(new URL('assets/video/' + f, SITIO)), f).toBe(true);
-  for (const n of [960, 1600, 1920]) for (const k of [1, 5]) expect(existsSync(new URL(`assets/img/latte/k${k}-${n}.webp`, SITIO))).toBe(true);
+  for (const n of [960, 1600, 1920]) for (const k of [0, 5]) expect(existsSync(new URL(`assets/img/latte/k${k}-${n}.webp`, SITIO))).toBe(true);
   // Fuera: la secuencia, su script y las imágenes verticales (todavía con pitillo en todos los fotogramas).
   expect(existsSync(new URL('assets/img/latte-seq/', SITIO))).toBe(false);
   expect(existsSync(new URL('assets/js/latte-sequence.js', SITIO))).toBe(false);
   expect(existsSync(new URL('assets/img/latte/k1-v-720.webp', SITIO))).toBe(false);
   const html = readFileSync(new URL('index.html', SITIO), 'utf8');
+  // El póster de inicio (y su preload, el LCP) es K0 en escritorio y el primer fotograma del vídeo móvil en 8:7; K1 ya no se pide.
+  expect(html).toMatch(/imagesrcset="assets\/img\/latte\/k0-960\.webp 960w/);
+  expect(html).toMatch(/<img src="assets\/img\/latte\/k0-1600\.webp"/);
+  expect(html).toMatch(/<link rel="preload" as="image" href="assets\/video\/latte-movil-poster\.webp"/);
+  expect(html).not.toMatch(/latte\/k1-/);
   expect(html).toMatch(/data-src-escritorio="assets\/video\/latte-escritorio\.mp4"/);
   expect(html).toMatch(/data-src-movil="assets\/video\/latte-movil\.mp4"/);
   expect(html).toMatch(/<script src="assets\/js\/latte-autoplay\.js">/);
@@ -105,12 +110,12 @@ test('presupuesto: MP4 ≤ 2,5 MB, pósters y sin restos de la secuencia', async
 test.describe('el primer gesto arranca el vídeo', () => {
   test.beforeEach(({}, info) => { test.skip(!ESCRITORIO.includes(info.project.name), 'escritorio y Safari; móvil y tablet táctil más abajo'); });
 
-  test('inicio: K1 con el h1, sin bloqueo ni botón, y el vídeo ya pedido', async ({ page }) => {
+  test('inicio: K0 (la máquina) con el h1, sin bloqueo ni botón, y el vídeo ya pedido', async ({ page }) => {
     await contarPlay(page);
     await enInicio(page);
     await listo(page);
     await expect(page.locator('.latte-poster img')).toBeVisible();
-    await expect.poll(() => page.locator('.latte-poster img').evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte\/k1-\d+\.webp$/);
+    await expect.poll(() => page.locator('.latte-poster img').evaluate((i) => i.complete && i.currentSrc)).toMatch(/latte\/k0-\d+\.webp$/);
     await expect(page.locator('#hook-title')).toBeVisible();
     await expect(page.locator('li[data-paso="1"]')).toHaveAttribute('data-activo', '');
     expect(await inertPasos(page)).toEqual([false, true, true]);
@@ -148,14 +153,14 @@ test.describe('el primer gesto arranca el vídeo', () => {
     const v = () => page.evaluate(() => ({ t: document.querySelector('.latte-video').currentTime, paso: document.querySelector('.hook').dataset.paso }));
     await expect.poll(async () => (await v()).paso, { timeout: 5000 }).toBe('2');
     let m = await v();
-    expect(m.t).toBeGreaterThanOrEqual(1.3);
-    expect(m.t).toBeLessThan(3.2);
+    expect(m.t).toBeGreaterThanOrEqual(2.4);
+    expect(m.t).toBeLessThan(4.3);
     expect(await inertPasos(page)).toEqual([true, false, true]);
     await expect(page.locator('li[data-paso="2"] h2')).toBeVisible();
     await expect(page.locator('li[data-paso="1"]')).not.toHaveAttribute('data-activo', '');
     await expect.poll(async () => (await v()).paso, { timeout: 6000 }).toBe('3');
     m = await v();
-    expect(m.t).toBeGreaterThanOrEqual(3.1);
+    expect(m.t).toBeGreaterThanOrEqual(4.2);
     expect(await inertPasos(page)).toEqual([true, true, false]);
     await expect(page.locator('li[data-paso="3"] h2')).toBeVisible();
     // Mientras suena, precios y CTA todavía esperan al final.
@@ -296,7 +301,7 @@ test.describe('revisión: inercia, vídeo lento, teclado, hash o posición resta
     await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
     const t0 = Date.now(); // desde que pasa a reproduciendo
     expect(await bloqueada(page)).toBe(true);
-    // Mientras llega: el póster K1 a la vista y el vídeo sin pintar.
+    // Mientras llega: el póster K0 a la vista y el vídeo sin pintar.
     await page.waitForTimeout(600);
     expect(await page.locator('.latte-video').evaluate((v) => ({ op: +getComputedStyle(v).opacity, t: v.currentTime }))).toEqual({ op: 0, t: 0 });
     await expect(page.locator('.latte-poster img')).toBeVisible();
@@ -503,7 +508,7 @@ async function flujoTactil(page, info) {
   expect(await bloqueada(page)).toBe(true);
   await expect(page.getByRole('button', { name: 'Saltar animación' })).toBeVisible();
   await expect.poll(() => page.locator('.latte-video').evaluate((v) => !v.paused && v.currentTime > 0.05), { timeout: 5000 }).toBe(true);
-  // Sin bucle y sin botón de pausa (la reproducción dura ≤ 6 s y la inicia la persona).
+  // Sin bucle y sin botón de pausa (la reproducción dura ≤ 7,1 s y la inicia la persona).
   expect(await page.locator('.latte-video').evaluate((v) => v.loop)).toBe(false);
   await expect(page.locator('.latte-pausa')).toHaveCount(0);
   // Un dedo que sigue arrastrando (el mismo gesto) no salta; otro gesto, sí.
@@ -844,7 +849,7 @@ async function muestrear(page, tiempos, selectores) {
   await page.addStyleTag({ content: '.hook *, .hook *::before, .hook *::after { transition: none !important; animation: none !important; }' });
   const colores = await page.evaluate((sels) => Object.fromEntries(sels.map((s) => [s, getComputedStyle(document.querySelector(s)).color])), selectores);
   const fondo = await page.locator('.hook__stage').evaluate((e) => getComputedStyle(e).backgroundColor);
-  await page.addStyleTag({ content: '.hook .paso__texto * { color: transparent !important; }' });
+  await page.addStyleTag({ content: '.hook .paso__texto *, .hook .hook__wa, .hook .hook__wa * { color: transparent !important; }' });
   const salida = [];
   for (const t of tiempos) {
     await page.evaluate(async (t) => {
@@ -917,8 +922,8 @@ for (const [ancho, alto] of [[1024, 768], [1440, 900]]) {
     await expect.poll(() => page.locator('.latte-video').evaluate((v) => v.readyState >= 3), { timeout: 8000 }).toBe(true);
     await rueda(page);
     await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
-    const sels = ['#hook-title', 'li[data-paso="1"] .lede', 'li[data-paso="2"] h2', 'li[data-paso="2"] .lede'];
-    const m = await muestrear(page, [0.05, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8, 3.1], sels);
+    const sels = ['#hook-title', 'li[data-paso="1"] .lede', 'li[data-paso="1"] .hook__wa', 'li[data-paso="2"] h2', 'li[data-paso="2"] .lede'];
+    const m = await muestrear(page, [0.05, 0.6, 1.2, 1.8, 2.4, 2.7, 3.1, 3.5, 3.9, 4.2], sels);
     const medidos = m.filter((x) => x.visible);
     expect(medidos.length).toBeGreaterThanOrEqual(12); // el paso 1 en 4 instantes y el 2 en 5, con sus dos textos
     const malos = medidos.filter((x) => x.contraste < 4.5).map((x) => `${x.sel} @${x.t}: ${x.contraste.toFixed(2)}`);
@@ -933,7 +938,7 @@ test('paso 3 sobre el vídeo: debajo del texto solo hay fondo, del 3.º al últi
   await rueda(page);
   await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
   const sels = ['li[data-paso="3"] h2', 'li[data-paso="3"] .lede'];
-  const m = (await muestrear(page, [3.25, 3.5, 3.8, 4.1, 4.5, 4.9, 5.3, 5.7, 6.0], sels)).filter((x) => x.visible);
+  const m = (await muestrear(page, [4.35, 4.6, 4.9, 5.2, 5.6, 6.0, 6.4, 6.8, 7.1], sels)).filter((x) => x.visible);
   expect(m.length).toBeGreaterThanOrEqual(12);
   expect(m.filter((x) => x.producto > 0.002).map((x) => `${x.sel} @${x.t}: ${x.producto.toFixed(4)}`)).toEqual([]);
   expect(m.filter((x) => x.contraste < 4.5).map((x) => `${x.sel} @${x.t}: ${x.contraste.toFixed(2)}`)).toEqual([]);

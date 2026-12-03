@@ -180,3 +180,14 @@ Cambio: la secuencia de 241 fotogramas con scrub se sustituye por un vídeo de 6
 | Escritorio 1440×900 | 1,68 s | 0 | `k1-1600.webp` |
 
 Cada formato pide solo su MP4 (móvil: `latte-movil.mp4`; escritorio: `latte-escritorio.mp4`). Pruebas: `tests/latte.spec.js` reescrito (disparo, inercia, vídeo lento, teclado, hash o posición restaurada, pestaña oculta, reduced motion, sin JS, 404, táctil). Capturas: `/private/tmp/claude-501/-Users-dawood-Downloads-Dise-ador/b270ed4e-c8ba-4f02-85c3-308e3f637f6d/scratchpad/latte2-web/`.
+
+### 8b. Tramo de la máquina al inicio (2026-12-03, tarea M3)
+
+Se antepone el clip K0→K1 (máquina de espresso → vaso, 1,1 s acelerado) a los dos vídeos: 214 fotogramas, 7,13 s, `marcas` [2,5; 4,3], `duracion` 7,1. `latte-escritorio.mp4` 2,08 MB (crf 19), `latte-movil.mp4` 1,68 MB (crf 18; recorte 8:7 de 1500 px sobre la máquina que se cierra a 1234 px al llegar al vaso). El póster de inicio pasa a K0 (móvil: primer fotograma del vídeo, `latte-movil-poster.webp`).
+
+| Medición (`node tools/medicion/lcp.mjs`, perfil estricto, 3 cargas) | LCP mediana | CLS máx. | Elemento LCP |
+|---|---|---|---|
+| Móvil (iPhone 13, 390×844) | 1,70 s | 0 | `latte-movil-poster.webp` |
+| Escritorio 1440×900 | 1,99 s | 0 | `k0-1600.webp` |
+
+K0 pesa más que K1 (escritorio +0,3 s). Hallazgo: con el vídeo móvil más pesado, Chrome pasó a contar el `<video>` (invisible, precargado) como LCP a los 4,5 s porque `--media-h` (`min(88vw, 42svh)`) daba una altura fraccionaria y el vídeo medía 73 px² más que el póster (que se ajusta al píxel); `.hook__media` ahora usa `round(down, var(--media-h), 1px)` (con `@supports`) y el LCP vuelve al póster.

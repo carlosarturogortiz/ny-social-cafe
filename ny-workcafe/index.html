@@ -29,9 +29,9 @@
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 
-  <!-- LCP: el póster del hook (K1; con reduced motion, K5), uno por formato (igual que las <source> de .latte-poster):
+  <!-- LCP: el póster del hook (K0, la máquina; con reduced motion, K5), uno por formato (igual que las <source> de .latte-poster):
        el 16:9 en pantalla apaisada con ratón y el 8:7 en móvil, tablets táctiles y pantallas en vertical. -->
-  <link rel="preload" as="image" imagesrcset="assets/img/latte/k1-960.webp 960w, assets/img/latte/k1-1600.webp 1600w, assets/img/latte/k1-1920.webp 1920w" imagesizes="100vw" media="(prefers-reduced-motion: no-preference) and (min-width: 48rem) and (min-aspect-ratio: 1/1) and (not ((hover: none) and (pointer: coarse)))" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="assets/img/latte/k0-960.webp 960w, assets/img/latte/k0-1600.webp 1600w, assets/img/latte/k0-1920.webp 1920w" imagesizes="100vw" media="(prefers-reduced-motion: no-preference) and (min-width: 48rem) and (min-aspect-ratio: 1/1) and (not ((hover: none) and (pointer: coarse)))" fetchpriority="high">
   <link rel="preload" as="image" href="assets/video/latte-movil-poster.webp" media="(prefers-reduced-motion: no-preference) and (max-width: 47.99rem), (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 999/1000), (prefers-reduced-motion: no-preference) and ((hover: none) and (pointer: coarse))" fetchpriority="high">
   <link rel="preload" as="image" imagesrcset="assets/img/latte/k5-960.webp 960w, assets/img/latte/k5-1600.webp 1600w, assets/img/latte/k5-1920.webp 1920w" imagesizes="100vw" media="(prefers-reduced-motion: reduce) and (min-width: 48rem) and (min-aspect-ratio: 1/1) and (not ((hover: none) and (pointer: coarse)))" fetchpriority="high">
   <link rel="preload" as="image" href="assets/video/latte-movil-final.webp" media="(prefers-reduced-motion: reduce) and (max-width: 47.99rem), (prefers-reduced-motion: reduce) and (max-aspect-ratio: 999/1000), (prefers-reduced-motion: reduce) and ((hover: none) and (pointer: coarse))" fetchpriority="high">
@@ -46,7 +46,7 @@
     /* 1 · Hook: la historia del Latte Frío, sobre el mismo crema de los renders (--c-latte).
        Maqueta estática (sin JS o con reduced motion): el final de la historia, es decir K5 (tres vasos con su
        pitillo) arriba y los tres pasos apilados debajo, con precios y CTA. Con movimiento (html[data-motion]
-       lo fija el <head> antes del primer pintado) la historia es un vídeo de ~6 s que arranca con el primer
+       lo fija el <head> antes del primer pintado) la historia es un vídeo de ~7 s que arranca con el primer
        gesto de scroll (latte-autoplay.js): en pantallas apaisadas con ratón el texto va sobre el vídeo, uno
        por paso; en móvil, tablets y pantallas en vertical, el vídeo 8:7 arriba y un solo paso debajo. */
     .hook { background: var(--c-latte); color: var(--c-tinta); }
@@ -58,6 +58,8 @@
     }
     .hook__media { position: absolute; inset: 0 0 auto; height: var(--media-h); overflow: hidden; }
     .hook__media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+    /* Alto entero: el vídeo precargado (invisible) no debe medir una fracción de píxel más que el póster, o Chrome lo cuenta como LCP. */
+    @supports (height: round(down, 1.5px, 1px)) { .hook__media { height: round(down, var(--media-h), 1px); } }
     .latte-poster img, .latte-final img, .latte-video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
     .latte-poster, .latte-video, .latte-ctl, .latte-indicador { display: none; }
     .latte-ctl[hidden] { display: none !important; }
@@ -124,7 +126,7 @@
     }
 
     /* ---- Con movimiento (data-motion = full | mobile): la historia en vídeo. ---- */
-    /* Capas del medio, de abajo arriba: póster K1, vídeo (visible al sonar, .hay-video) y K5 (al final). */
+    /* Capas del medio, de abajo arriba: póster K0, vídeo (visible al sonar, .hay-video) y K5 (al final). */
     :root[data-motion]:not([data-motion="reduced"]) .latte-poster { display: block; }
     :root[data-motion]:not([data-motion="reduced"]) .latte-video { display: block; opacity: 0; }
     :root[data-motion]:not([data-motion="reduced"]) .hook.hay-video .latte-video { opacity: 1; }
@@ -235,6 +237,18 @@
       :root[data-motion]:not([data-motion="reduced"]) .paso__texto { position: relative; isolation: isolate; }
       :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="1"] .paso__texto::before,
       :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="2"] .paso__texto::before {
+        content: '';
+        position: absolute;
+        inset: -0.5rem -1rem;
+        z-index: -1;
+        border-radius: 2rem;
+        background: rgb(236 223 204 / 0.96);
+        box-shadow: 0 0 2rem 1.25rem rgb(236 223 204 / 0.96);
+        pointer-events: none;
+      }
+      /* El paso 1 arranca sobre la máquina (base oscura bajo el texto): sus CTA llevan el mismo velo. */
+      :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="1"] > .acciones { position: relative; isolation: isolate; }
+      :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="1"] > .acciones::before {
         content: '';
         position: absolute;
         inset: -0.5rem -1rem;
@@ -468,8 +482,8 @@
 
   <main id="main-content">
 
-    <!-- 1 · HOOK: la historia del Latte Frío, un vídeo de ~6 s que arranca solo con el primer gesto de scroll
-         (latte-autoplay.js). Antes de eso se ve K1 con el h1; al terminar, K5 (tres vasos con su pitillo), los
+    <!-- 1 · HOOK: la historia del Latte Frío, un vídeo de ~7 s que arranca solo con el primer gesto de scroll
+         (latte-autoplay.js). Antes de eso se ve K0 (la máquina) con el h1; al terminar, K5 (tres vasos con su pitillo), los
          precios y los CTA. Sin JS o con reduced motion: K5 y los tres pasos apilados. -->
     <section class="hook" data-section="hook" aria-labelledby="hook-title">
       <div class="hook__stage">
@@ -478,7 +492,7 @@
           <svg class="icon" aria-hidden="true"><use href="#arrow-right"></use></svg><span>Saltar animación</span>
         </button>
         <div class="hook__media">
-          <!-- Inicio (K1, sin pitillo): el LCP. Con reduced motion esta misma imagen es K5. -->
+          <!-- Inicio (K0, la máquina): el LCP. Con reduced motion esta misma imagen es K5. -->
           <picture class="latte-poster">
             <source media="(prefers-reduced-motion: reduce) and (max-width: 47.99rem), (prefers-reduced-motion: reduce) and (max-aspect-ratio: 999/1000), (prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse)"
                     srcset="assets/video/latte-movil-final.webp" width="1024" height="896">
@@ -486,10 +500,10 @@
                     srcset="assets/img/latte/k5-960.webp 960w, assets/img/latte/k5-1600.webp 1600w, assets/img/latte/k5-1920.webp 1920w" sizes="100vw" width="1920" height="1080">
             <source media="(max-width: 47.99rem), (max-aspect-ratio: 999/1000), (hover: none) and (pointer: coarse)"
                     srcset="assets/video/latte-movil-poster.webp" width="1024" height="896">
-            <img src="assets/img/latte/k1-1600.webp"
-                 srcset="assets/img/latte/k1-960.webp 960w, assets/img/latte/k1-1600.webp 1600w, assets/img/latte/k1-1920.webp 1920w"
+            <img src="assets/img/latte/k0-1600.webp"
+                 srcset="assets/img/latte/k0-960.webp 960w, assets/img/latte/k0-1600.webp 1600w, assets/img/latte/k0-1920.webp 1920w"
                  sizes="100vw" width="1920" height="1080" fetchpriority="high"
-                 alt="Vaso de NY Workcafe con hielo y café">
+                 alt="Máquina de espresso sirviendo café en un vaso de NY Workcafe con hielo">
           </picture>
           <video class="latte-video" muted playsinline preload="none" aria-hidden="true"
                  data-src-escritorio="assets/video/latte-escritorio.mp4" data-src-movil="assets/video/latte-movil.mp4"></video>
@@ -831,13 +845,13 @@
   <script src="assets/js/motion.js"></script>
   <script src="assets/js/latte-autoplay.js"></script>
   <script>
-    // La historia del latte: ~6 s de vídeo; el paso 02 entra a 1,4 s y el 03 a 3,2 s (video.currentTime).
+    // La historia del latte: ~7,1 s de vídeo (máquina y chorro 0-2,5 s; clip K0→K1 1,1 s); el paso 02 entra a 2,5 s y el 03 a 4,3 s (video.currentTime).
     NYWLatte.init({
       section: document.querySelector('[data-section="hook"]'),
       video: document.querySelector('.latte-video'),
       steps: document.querySelectorAll('.latte-pasos > li'),
-      marcas: [1.4, 3.2],
-      duracion: 6,
+      marcas: [2.5, 4.3],
+      duracion: 7.1,
     });
   </script>
 </body>
