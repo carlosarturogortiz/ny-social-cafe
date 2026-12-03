@@ -246,18 +246,10 @@
         box-shadow: 0 0 2rem 1.25rem rgb(236 223 204 / 0.96);
         pointer-events: none;
       }
-      /* El paso 1 arranca sobre la máquina (base oscura bajo el texto): sus CTA llevan el mismo velo. */
-      :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="1"] > .acciones { position: relative; isolation: isolate; }
-      :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="1"] > .acciones::before {
-        content: '';
-        position: absolute;
-        inset: -0.5rem -1rem;
-        z-index: -1;
-        border-radius: 2rem;
-        background: rgb(236 223 204 / 0.96);
-        box-shadow: 0 0 2rem 1.25rem rgb(236 223 204 / 0.96);
-        pointer-events: none;
-      }
+      /* El paso 1 arranca sobre la máquina (base oscura bajo el texto): su velo baja hasta cubrir también los CTA
+         (un solo velo continuo; la fila de botones mide ~3 rem, o ~5,4 rem si pasa a dos filas). */
+      :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="1"] .paso__texto::before { bottom: calc(-1 * var(--s-6) - 3.25rem); }
+      @media (max-width: 89.99rem) { :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="1"] .paso__texto::before { bottom: calc(-1 * var(--s-6) - 5.75rem); } } /* los botones pasan a dos filas */
       /* Los CTA del cierre, uno bajo el otro: así quedan a la izquierda del pitillo del vaso P y sobre su borde. */
       :root[data-motion]:not([data-motion="reduced"]) .paso[data-paso="3"] > .acciones {
         flex-direction: column;
