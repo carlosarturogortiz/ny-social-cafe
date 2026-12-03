@@ -35,7 +35,7 @@ libwebp, por eso `png2webp.cjs`), desde la raíz del repo:
 
 ```sh
 for w in 960 1600 1920; do
-  ffmpeg -y -i tools/media/crudo/latte2/k0-ancho.png -vf scale=$w:-1 /tmp/k0-$w.png
+  ffmpeg -y -i tools/media/crudo/latte3/k0-ancho.png -vf scale=$w:-1 /tmp/k0-$w.png
   node tools/media/png2webp.cjs /tmp/k0-$w.png ny-workcafe/assets/img/latte/k0-$w.webp 82
 done
 ```

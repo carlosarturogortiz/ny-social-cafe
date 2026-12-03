@@ -1,4 +1,4 @@
-/* NY Workcafe: la historia del Latte Frío en la sección hook de la home, como un vídeo corto (~6 s) que se
+/* NY Workcafe: la historia del Latte Frío en la sección hook de la home, como un vídeo corto (7,1 s) que se
    reproduce solo con el primer gesto de scroll.
    NYWLatte.init({ section, video, steps, marcas: [t02, t03], duracion })
    NYWLatte.saltar()       → al final de inmediato
@@ -6,7 +6,7 @@
    NYWLatte.ANCHO          → la media query de la maqueta ancha (la misma del <style> y de los <picture> de la home)
    NYWLatte.estado()       → { estado, t } (diagnóstico)
    section.dataset.estado:
-     inicio         K1 (el vaso con hielo, sin pitillo) y el h1 (paso 01). Escucha el primer gesto de scroll
+     inicio         K0 (la máquina de espresso) y el h1 (paso 01). Escucha el primer gesto de scroll
                     (rueda hacia abajo, arrastre hacia arriba con el dedo, ↓ / AvPág / Espacio / Fin) con la
                     página arriba del todo: no la mueve y arranca el vídeo.
      reproduciendo  La página queda bloqueada (html.latte-bloqueo: overflow hidden, y Lenis parado), nunca más
@@ -47,8 +47,8 @@
     const pasos = [...(opts.steps || section.querySelectorAll('.latte-pasos > li'))];
     S = {
       section, video, pasos,
-      marcas: opts.marcas || [1.4, 3.2],
-      duracion: opts.duracion || 6,
+      marcas: opts.marcas || [2.0, 4.8],
+      duracion: opts.duracion || 7.1,
       ctl: section.querySelector('.latte-ctl'),
       estado: null,
       sinVideo: false,
@@ -126,6 +126,9 @@
 
   function activarPaso(n) {
     if (S.paso === n) return;
+    // Si el foco está en un paso que va a quedar inert, el navegador lo suelta al body: se pasa antes.
+    const foco = document.activeElement;
+    const pierde = !!foco && S.pasos.some((li, i) => i + 1 !== n && li.contains(foco));
     S.paso = n;
     S.section.dataset.paso = String(n);
     S.pasos.forEach((li, i) => {
@@ -133,6 +136,10 @@
       li.toggleAttribute('data-activo', on);
       li.inert = !on;
     });
+    if (pierde) {
+      const destino = (S.ctl && !S.ctl.hidden && S.ctl) || S.pasos[n - 1].querySelector('a[href], button');
+      if (destino) destino.focus({ preventScroll: true });
+    }
   }
 
   function iniciar() {
@@ -148,15 +155,14 @@
     clearTimeout(S.timer);
     // Tope duro: pase lo que pase con el vídeo, la página se libera pasado duracion + 1 s.
     S.timer = setTimeout(() => { if (S.estado === 'reproduciendo') final(); }, (S.duracion + 1) * 1000);
-    const jugar = () => {
-      if (S.estado !== 'reproduciendo') return;
-      try { v.currentTime = 0; } catch (e) { /* aún sin metadatos: ya está en 0 */ }
-      const p = v.play();
-      if (p && p.catch) p.catch(() => { if (S.estado === 'reproduciendo') final(); });
-      tick();
-    };
-    if (v.readyState >= 3) jugar();
-    else v.addEventListener('canplay', jugar, { once: true }); // mientras tanto, el póster
+    // play() va ya, dentro del gesto del usuario: iOS Safari y el ahorro de datos de Android no cargan el
+    // vídeo hasta que se llama a play() (y nunca disparan canplay antes), y fuera del gesto lo rechazan.
+    // Mientras llega, el póster; los pasos empiezan a seguir el reloj cuando suena (playing).
+    try { v.currentTime = 0; } catch (e) { /* aún sin metadatos: ya está en 0 */ }
+    v.addEventListener('loadedmetadata', () => { if (S.estado === 'reproduciendo' && v.paused && v.currentTime > 0) { try { v.currentTime = 0; } catch (e) { /* nada */ } } }, { once: true });
+    v.addEventListener('playing', tick, { once: true });
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { if (S.estado === 'reproduciendo') final(); });
   }
 
   // Los pasos siguen a video.currentTime (mejor que timeupdate, que solo avisa cada ~250 ms).
@@ -172,9 +178,9 @@
     if (S.estado === 'final') return;
     clearTimeout(S.timer);
     cancelAnimationFrame(S.raf);
-    S.video.pause(); // el vídeo se queda a la vista bajo K5: el fundido a K5 no deja ver K1 por debajo
+    S.video.pause(); // el vídeo se queda a la vista bajo K5: el fundido a K5 no deja ver K0 por debajo
+    ponerEstado('final'); // antes que el paso: el foco puede pasar al botón "Ver de nuevo"
     activarPaso(3);
-    ponerEstado('final');
     desarmar();
     liberar();
   }
@@ -183,8 +189,8 @@
   function directo() {
     clearTimeout(S.timer);
     cancelAnimationFrame(S.raf);
-    activarPaso(3);
     ponerEstado('final');
+    activarPaso(3);
     desarmar();
   }
 

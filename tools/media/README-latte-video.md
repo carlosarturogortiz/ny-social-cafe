@@ -3,6 +3,7 @@
 Los MP4 de la home salen de 5 clips aprobados de Kling 3.0 (lote 10 en `lotes.json`, keyframes latte3; los originales están en
 `tools/media/crudo/lote-10/`, y los clips a 121 fotogramas, `clip0.mp4`…`clip4.mp4`, en `tools/media/crudo/latte3-clips/`;
 `crudo/` no se versiona).
+Los `clipN.mp4` son copias byte a byte (mismo md5; sin recodificar ni recortar: ya venían a 121 fotogramas, h264, 1920×1080, 24 fps) de los originales de `lote-10/`, renombradas por orden de generación (hora del nombre): 104459 → `clip0` (máquina → K0→K1), 105025 → `clip1`, 105521 → `clip2`, 105858 → `clip3`, 110253 → `clip4`. Para rehacerlos: `cp` de cada original, en ese orden, a `crudo/latte3-clips/clipN.mp4`.
 
 ```bash
 tools/media/latte-video.sh                          # clips por defecto (latte3-clips) -> ny-workcafe/assets/video/

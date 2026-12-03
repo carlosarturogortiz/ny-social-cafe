@@ -312,6 +312,48 @@ test.describe('revisión: inercia, vídeo lento, teclado, hash o posición resta
     expect(await bloqueada(page)).toBe(false);
   });
 
+  test('iOS / ahorro de datos: el vídeo solo carga tras play(), que se llama dentro del gesto, sin esperar canplay', async ({ page }) => {
+    // El MP4 no se entrega hasta que la página llama a play() (como Safari iOS con el vídeo sin cargar).
+    let soltar; const llamado = new Promise((r) => { soltar = r; });
+    await page.exposeFunction('__playLlamado', () => soltar());
+    await page.addInitScript(() => {
+      const orig = HTMLMediaElement.prototype.play;
+      window.__playInfo = null;
+      HTMLMediaElement.prototype.play = function () {
+        if (!window.__playInfo) window.__playInfo = { ready: this.readyState, gesto: !!window.__enGesto };
+        window.__playLlamado();
+        return orig.apply(this, arguments);
+      };
+      for (const ev of ['wheel']) addEventListener(ev, () => { window.__enGesto = true; queueMicrotask(() => {}); setTimeout(() => { window.__enGesto = false; }, 0); }, true);
+    });
+    await page.route('**/latte-escritorio.mp4', async (route) => { await llamado; await route.continue().catch(() => {}); });
+    await page.goto('/index.html');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'inicio');
+    await page.evaluate(() => document.readyState === 'complete' || new Promise((r) => addEventListener('load', r)));
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    // play() llamado ya con el vídeo sin datos (readyState < 3) y dentro del manejador del gesto.
+    await expect.poll(() => page.evaluate(() => window.__playInfo), { timeout: 1500 }).not.toBeNull();
+    const info = await page.evaluate(() => window.__playInfo);
+    expect(info.ready).toBeLessThan(3);
+    expect(info.gesto).toBe(true);
+    // Y entonces sí carga y suena desde el principio, sin agotar el tope.
+    await expect.poll(() => page.locator('.latte-video').evaluate((v) => !v.paused && v.currentTime > 0.3), { timeout: 5000 }).toBe(true);
+    expect(await estado(page)).toBe('reproduciendo');
+    await expect(hook(page)).toHaveAttribute('data-estado', 'final', { timeout: (DURACION + 3) * 1000 });
+  });
+
+  test('el foco de teclado no cae al body cuando el paso 1 pasa a inert', async ({ page }) => {
+    await enInicio(page);
+    await page.evaluate(() => NYWMotion.ready);
+    await page.locator('li[data-paso="1"] a.btn').focus();
+    await rueda(page);
+    await expect(hook(page)).toHaveAttribute('data-estado', 'reproduciendo');
+    await page.waitForFunction(() => document.querySelector('.latte-video').currentTime > 2.3 || document.querySelector('.hook').dataset.estado === 'final', null, { timeout: 8000 });
+    const foco = await page.evaluate(() => ({ body: document.activeElement === document.body, inerte: !!document.activeElement.closest('[inert]') }));
+    expect(foco).toEqual({ body: false, inerte: false });
+  });
+
   test('vídeo que no llega nunca: a los duración + 1 s pasa a final y libera', async ({ page }) => {
     await page.route('**/latte-escritorio.mp4', async (route) => { await new Promise((r) => setTimeout(r, 15000)); await route.abort().catch(() => {}); });
     await page.goto('/index.html');
