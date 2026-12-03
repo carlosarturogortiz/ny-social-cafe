@@ -1,0 +1,199 @@
+{
+  "Almojabana": {
+    "slug": "almojabana",
+    "fuente": "ny-workcafe/assets/img/v2/Almojabana-1920.webp",
+    "estado": "estudio"
+  },
+  "Chicharrón": {
+    "slug": "chicharron",
+    "fuente": "ny-workcafe/assets/img/v2/Chicharron-1920.webp",
+    "estado": "estudio"
+  },
+  "Combo AM - Cappuccino + Croissant": {
+    "slug": "combo-am",
+    "fuente": "ny-workcafe/assets/img/v2/combo am-1920.webp",
+    "estado": "estudio"
+  },
+  "Combo PM - Bebida Fría + HotDog x4": {
+    "slug": "combo-pm",
+    "fuente": "ny-workcafe/assets/img/v2/combo pm-1920.webp",
+    "estado": "estudio"
+  },
+  "Croissant Jamón y Queso": {
+    "slug": "croissant-jamon-queso",
+    "fuente": "ny-workcafe/assets/img/v2/croissant-1920.webp",
+    "estado": "estudio",
+    "nota": "foto de croissant con queso gratinado: confirmar con el dueno que es el de jamon y queso"
+  },
+  "Dedos de Queso": {
+    "slug": "dedos-de-queso",
+    "fuente": "ny-workcafe/assets/img/v2/dedo de queso-1920.webp",
+    "estado": "estudio"
+  },
+  "MiniHotDogs x4": {
+    "slug": "minihotdogs-x4",
+    "fuente": "ny-workcafe/assets/img/v2/Mini Hotdog x4-1920.webp",
+    "estado": "estudio"
+  },
+  "MiniHotDogs x8": {
+    "slug": "minihotdogs-x8",
+    "fuente": "ny-workcafe/assets/img/v2/Mini Hotdog x8-1920.webp",
+    "estado": "estudio"
+  },
+  "Pan Holandés": {
+    "slug": "pan-holandes",
+    "fuente": "ny-workcafe/assets/img/v2/Pan Holandes-1920.webp",
+    "estado": "estudio"
+  },
+  "Parfait": {
+    "slug": "parfait",
+    "fuente": "ny-workcafe/assets/img/v2/parfait-1920.webp",
+    "estado": "estudio"
+  },
+  "Pastel de Pollo": {
+    "slug": "pastel-de-pollo",
+    "fuente": "ny-workcafe/assets/img/v2/Pastel de pollo-1920.webp",
+    "estado": "estudio"
+  },
+  "Tostadas con Guacamole y Huevo": {
+    "slug": "tostadas-guacamole-huevo",
+    "fuente": "ny-workcafe/assets/img/v2/tostadas-1920.webp",
+    "estado": "estudio"
+  },
+  "Wrap de Frutas": {
+    "slug": "wrap-de-frutas",
+    "fuente": "ny-workcafe/assets/img/v2/wrap-frutas-1920.webp",
+    "estado": "estudio"
+  },
+  "Wrap de Pollo": {
+    "slug": "wrap-de-pollo",
+    "fuente": "ny-workcafe/assets/img/v2/wrap-pollo-1920.webp",
+    "estado": "estudio"
+  },
+  "Brunch Completo": {
+    "slug": "brunch-completo",
+    "fuente": "ny-workcafe/assets/img/v2/brunch-completo-1920.webp",
+    "estado": "pendiente-foto",
+    "nota": "estudio rechazado: logo del vaso deformado (2 intentos); usar foto nueva del dueno"
+  },
+  "Croissant de Chocolate": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Dedo Queso y Bocadillo": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "MiniHotDogs x2": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Panzeroti Hawaiano": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "la foto existente es panzeroti de pollo, otro producto"
+  },
+  "Pastel Hawaiano": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Rollo de Queso": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Tartaleta de Melocotón": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Sandwich Hawaiano": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Sandwich Jamón y Queso": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Galleta Mantequilla Maní": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Galleta RedVelvet": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Galleta de Chocolate": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Postre Maracuyá": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Postre Mora": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Torta Almojabana": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Torta Amapola": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Torta RedVelvet": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Torta Zanahoria": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Torta de Chocolate": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  },
+  "Torta de Milo": {
+    "slug": null,
+    "fuente": null,
+    "estado": "pendiente-foto",
+    "nota": "sin foto"
+  }
+}

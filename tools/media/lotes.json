@@ -588,6 +588,128 @@
           "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep it a blended iced coffee with piped whipped cream; no chocolate drizzle."
         }
       ]
-    }
+    },
+    "12": [
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Almojabana-1920.webp",
+        "nombre": "Almojabana",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Chicharron-1920.webp",
+        "nombre": "Chicharron",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/combo am-1920.webp",
+        "nombre": "combo am",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/combo pm-1920.webp",
+        "nombre": "combo pm",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/croissant-1920.webp",
+        "nombre": "croissant",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/dedo de queso-1920.webp",
+        "nombre": "dedo de queso",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Mini Hotdog x4-1920.webp",
+        "nombre": "Mini Hotdog x4",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Mini Hotdog x8-1920.webp",
+        "nombre": "Mini Hotdog x8",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Pan Holandes-1920.webp",
+        "nombre": "Pan Holandes",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/parfait-1920.webp",
+        "nombre": "parfait",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food. IMPORTANT: keep the round NY WORKCAFE logo printed on the cup, large and readable exactly as in the reference, and keep the same layers in the same order (yogurt, granola, fruit) without changing them.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 2 intentos"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Pastel de pollo-1920.webp",
+        "nombre": "Pastel de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/tostadas-1920.webp",
+        "nombre": "tostadas",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/wrap-frutas-1920.webp",
+        "nombre": "wrap-frutas",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food. Keep the same square white paper plate and the same black and white checkered paper, with a short soft contact shadow directly under the plate only.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 2 intentos"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/wrap-pollo-1920.webp",
+        "nombre": "wrap-pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/brunch-completo-1920.webp",
+        "nombre": "brunch-completo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food. IMPORTANT: keep the round NY WORKCAFE logo printed on the paper cup and on the plastic cup exactly as in the reference, and keep every item identical.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); RECHAZADO (logo del vaso deformado) -> pendiente foto"
+      }
+    ]
   }
 }
