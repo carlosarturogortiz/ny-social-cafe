@@ -1,5 +1,5 @@
 {
-  "total_usd": 8.46,
+  "total_usd": 10.71,
   "items": [
     {
       "nombre": "croissant",
@@ -413,6 +413,41 @@
       "lote": 9,
       "estimado_usd": 0.45,
       "archivo": "tools/media/crudo/lote-9/kling-3.0-the-camera-moves-smoothly-down-and-close-20261202-222640-7d8a32.mp4"
+    },
+    {
+      "nombre": "latte3-k0-k1",
+      "modelo": "kling-3.0",
+      "lote": 10,
+      "estimado_usd": 0.45,
+      "archivo": "tools/media/crudo/lote-10/kling-3.0-the-camera-moves-smoothly-down-and-close-20261203-104459-20c273.mp4"
+    },
+    {
+      "nombre": "latte3-k1-k2",
+      "modelo": "kling-3.0",
+      "lote": 10,
+      "estimado_usd": 0.45,
+      "archivo": "tools/media/crudo/lote-10/kling-3.0-same-clear-plastic-cup-with-the-same-rou-20261203-105025-c2119f.mp4"
+    },
+    {
+      "nombre": "latte3-k2-k3",
+      "modelo": "kling-3.0",
+      "lote": 10,
+      "estimado_usd": 0.45,
+      "archivo": "tools/media/crudo/lote-10/kling-3.0-same-clear-plastic-cup-with-the-same-rou-20261203-105521-1e7b67.mp4"
+    },
+    {
+      "nombre": "latte3-k3-k4",
+      "modelo": "kling-3.0",
+      "lote": 10,
+      "estimado_usd": 0.45,
+      "archivo": "tools/media/crudo/lote-10/kling-3.0-same-clear-plastic-cup-with-the-same-rou-20261203-105858-5b097c.mp4"
+    },
+    {
+      "nombre": "latte3-k4-k5",
+      "modelo": "kling-3.0",
+      "lote": 10,
+      "estimado_usd": 0.45,
+      "archivo": "tools/media/crudo/lote-10/kling-3.0-the-three-identical-clear-cups-with-the-20261203-110253-9da1d8.mp4"
     }
   ]
 }
