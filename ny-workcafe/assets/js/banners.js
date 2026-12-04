@@ -14,7 +14,7 @@
    Fotograma = tramo del banner que está bajo el centro del escenario, con una pausa corta cuando su texto queda
    centrado: el 01 arranca quieto en el fotograma 0 (el LCP) y el 04 termina quieto en el último.
    Carga: el fotograma 0 es la imagen LCP del HTML; tras `load` se piden el 0 y los fijos y luego los fotogramas
-   en una ventana de ±24 alrededor del actual (el más cercano primero); los de fuera se sueltan (el caché HTTP
+   en una ventana de ±24 fotogramas de referencia (proporcional en m) alrededor del actual (el más cercano primero); los de fuera se sueltan (el caché HTTP
    guarda los bytes): así solo hay ~55 imágenes retenidas y decodificadas, no 216 (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
    hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
    banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
@@ -24,6 +24,7 @@
 
   const ANCHO = '(min-width: 48rem) and (min-aspect-ratio: 1/1)'; // la misma query de los <picture> del HTML
   const POOL = 6; // peticiones de fotogramas a la vez
+  // En fotogramas de referencia (d); empezar() los pasa a la secuencia activa (m puede tener menos fotogramas).
   const VENTANA = 24; // fotogramas retenidos a cada lado del objetivo (más el 0 y los fijos): acota la memoria decodificada
   const SUELTA = VENTANA + 8; // se sueltan los de más allá (histéresis: sin idas y vueltas al borde)
   const PAUSA = [0.4, 0.6]; // tramo del banner (0-1) en el que el texto está centrado: el fotograma casi no se mueve
@@ -165,6 +166,8 @@
     S.fallos = new Array(S.n).fill(0);
     S.imgs = new Array(S.n).fill(null); // las imágenes en vuelo (para cancelarlas)
     S.max = 0;
+    S.ventana = Math.max(4, aSeq(VENTANA));
+    S.suelta = Math.max(S.ventana + 2, aSeq(SUELTA));
     S.prot = new Set([0, S.n - 1, ...Object.values(S.M.fijos).map(aSeq)]);
     S.vuelo = 0;
     S.dibujado = -1;
@@ -198,7 +201,7 @@
     img.onload = () => {
       if (gen !== S.gen) return;
       S.vuelo--; S.imgs[i] = null;
-      if (!S.prot.has(i) && Math.abs(i - S.objetivo) > SUELTA) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde: ya no hace falta
+      if (!S.prot.has(i) && Math.abs(i - S.objetivo) > S.suelta) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde: ya no hace falta
       else { S.est[i] = 2; S.frames[i] = img; S.max = Math.max(S.max, retenidos()); }
       pedir(); bombear();
     };
@@ -224,7 +227,7 @@
   function recortar() {
     let libre = false;
     for (let i = 0; i < S.n; i++) {
-      if (S.prot.has(i) || Math.abs(i - S.objetivo) <= SUELTA) continue;
+      if (S.prot.has(i) || Math.abs(i - S.objetivo) <= S.suelta) continue;
       if (S.est[i] === 2) {
         const img = S.frames[i];
         S.frames[i] = null;
@@ -256,8 +259,8 @@
     for (let i = 0; i < S.n; i++) {
       if (S.est[i] !== 0) continue;
       const d = Math.abs(i - S.objetivo);
-      if (!S.prot.has(i) && d > VENTANA) continue;
-      const clave = S.prot.has(i) && d > VENTANA ? 1000 + i : d; // dentro de la ventana, el más cercano; los fijos de fuera, después
+      if (!S.prot.has(i) && d > S.ventana) continue;
+      const clave = S.prot.has(i) && d > S.ventana ? 1000 + i : d; // dentro de la ventana, el más cercano; los fijos de fuera, después
       if (clave < md) { md = clave; mejor = i; }
     }
     return mejor;
@@ -302,7 +305,7 @@
     return {
       modo: S.modo, seq: S.seq, manifest: S.url, n: S.n,
       frame: frame(), objetivo: S.objetivo, dibujado: S.dibujado,
-      cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max, limite: 2 * SUELTA + 1 + S.prot.size, enVuelo: S.vuelo,
+      cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max, limite: 2 * S.suelta + 1 + S.prot.size, enVuelo: S.vuelo,
       manifestListo: !!S.M,
     };
   }
