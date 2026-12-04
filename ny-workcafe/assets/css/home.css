@@ -127,7 +127,7 @@
 }
 
 /* Vertical (móvil, tablet en vertical): fotograma 2:3 a pantalla completa, el texto en el tercio inferior sobre un velo crema. */
-@media (max-width: 47.99rem), (max-aspect-ratio: 999/1000) {
+@media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) { /* el complemento exacto de la query ancha: sin franja en ningún tamaño ni proporción */
   .banners__lcp { object-position: 50% 50%; }
   :root[data-motion]:not([data-motion="reduced"]) .banner { align-items: flex-end; padding: 0; }
   :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: 100%; padding: var(--s-9) var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */

@@ -37,6 +37,24 @@ const irA = (page, k, u = 0.5) => page.evaluate(([k, u]) => {
 
 const irArriba = (page) => page.evaluate(() => (window.NYWMotion && NYWMotion.lenis ? NYWMotion.lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0)));
 
+// Exactamente una secuencia aplica en cualquier tamaño: las queries del HTML/CSS son complementos exactos y banners.js elige igual.
+test('una sola secuencia por tamaño y proporción (sin franja entre d y m), igual en HTML, CSS y JS', async ({ page }) => {
+  await abrir(page);
+  const medidas = [[767, 1000], [768, 767], [768, 768], [768, 769], [800, 800], [1000, 1000.5], [1000, 999.5], [1000, 999], [1000, 1001], [1280, 720], [390, 844], [767.9, 400], [1440, 1439.9]];
+  for (const [w, h] of medidas) {
+    await page.setViewportSize({ width: Math.round(w), height: Math.round(h) });
+    const r = await page.evaluate(() => {
+      const ancho = matchMedia('(min-width: 48rem) and (min-aspect-ratio: 1/1)').matches;
+      const compl = matchMedia('not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)').matches;
+      const src = [...document.querySelectorAll('.banner__fijo source[srcset*="/m/"]')].map((s) => matchMedia(s.media).matches);
+      return { ancho, compl, src };
+    });
+    expect(r.ancho !== r.compl, `${w}x${h}`).toBe(true);
+    for (const m of r.src) expect(m === r.compl, `${w}x${h} source`).toBe(true);
+    await expect.poll(async () => (await estado(page)).seq, { message: `${w}x${h} JS` }).toBe(r.compl ? 'm' : 'd');
+  }
+});
+
 // Los píxeles del canvas: ¿hay algo pintado (alfa > 0) en una malla de puntos?
 const lienzoPintado = (page) => page.evaluate(() => {
   const c = document.querySelector('.banners__lienzo');
@@ -171,13 +189,14 @@ test('un fling de arriba a abajo y de vuelta termina en el fotograma correcto, s
     for (let i = 0; i <= 24; i++) { ir((fin * i) / 24); await paso(); }
     for (let i = 24; i >= 0; i--) { ir((fin * i) / 24); await paso(); }
   });
-  await expect.poll(async () => (await estado(page)).cargados, { timeout: 8000 }).toBeGreaterThan(0);
-  // La memoria queda acotada: nunca se retienen los 216 fotogramas (ventana de ±24 + el 0 y los fijos, con histéresis).
+  // La ventana se llena (nada en vuelo y al menos un cuarto del límite retenido: la ventana es proporcional en cada secuencia).
+  await expect.poll(async () => { const s = await estado(page); return s.enVuelo === 0 && s.retenidos >= (s.limite - 1) / 4; }, { timeout: 12000 }).toBe(true);
+  // La memoria queda acotada al límite calculado de la secuencia activa (2 * suelta + 1 + protegidos), nunca todos los fotogramas.
   const mem = await estado(page);
   expect(mem.n).toBeGreaterThan(100);
   expect(mem.cargados).toBeGreaterThan(0);
   expect(mem.maxRetenidos).toBeGreaterThan(0);
-  expect(mem.limite).toBeLessThan(mem.n); // 2 * 32 + 1 + los protegidos (0, último y fijos)
+  expect(mem.limite).toBeLessThan(mem.n * 0.7);
   expect(mem.maxRetenidos).toBeLessThanOrEqual(mem.limite);
   expect(mem.retenidos).toBeLessThanOrEqual(mem.limite);
   expect(await page.evaluate(() => scrollY)).toBe(0);

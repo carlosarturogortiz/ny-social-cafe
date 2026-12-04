@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  const ANCHO = '(min-width: 48rem) and (min-aspect-ratio: 1/1)'; // la misma query de los <picture> del HTML
+  const ANCHO = '(min-width: 48rem) and (min-aspect-ratio: 1/1)'; // la misma query de los <picture>/preloads del HTML; todo lo demás (m) es su complemento exacto (`not all and ...`)
   const POOL = 6; // peticiones de fotogramas a la vez
   // En fotogramas de referencia (d); empezar() los pasa a la secuencia activa (m puede tener menos fotogramas).
   const VENTANA = 24; // fotogramas retenidos a cada lado del objetivo (más el 0 y los fijos): acota la memoria decodificada
