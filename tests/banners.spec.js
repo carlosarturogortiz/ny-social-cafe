@@ -169,6 +169,11 @@ test('un fling de arriba a abajo y de vuelta termina en el fotograma correcto, s
     for (let i = 0; i <= 24; i++) { ir((fin * i) / 24); await paso(); }
     for (let i = 24; i >= 0; i--) { ir((fin * i) / 24); await paso(); }
   });
+  // La memoria queda acotada: nunca se retienen los 216 fotogramas (ventana de ±24 + el 0 y los fijos, con histéresis).
+  const mem = await estado(page);
+  expect(mem.n).toBeGreaterThan(100);
+  expect(mem.maxRetenidos).toBeLessThanOrEqual(70);
+  expect(mem.retenidos).toBeLessThanOrEqual(70);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await expect.poll(async () => { const s = await estado(page); return [s.frame, s.dibujado]; }, { timeout: 8000 }).toEqual([0, 0]);
   // Y hacia abajo otra vez: queda en el banner 3.
