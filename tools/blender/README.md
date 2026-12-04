@@ -154,8 +154,8 @@ de café y leche, pitillo, sticker NY, ciclorama crema y el grupo de la Nuova Si
 | Tramo (`TRAMOS`) | Fotogramas | Animación |
 |---|---|---|
 | 01 · El ritual | 0–53 | Solo el grupo + portafiltro (maneral) entrando por arriba; dos hilos de espresso que se tuercen un poco al caer; 4 cubos caen al vaso sobre 10 que ya estaban y 5 cruzan en primer plano, desenfocados, girando tras chocar con deflectores invisibles fuera de cuadro (todo cuerpos rígidos) |
-| 02 · Café y leche | 54–107 | El portafiltro sale por arriba y el hilo se corta y cae; una cinta gruesa de café y leche marmoleados baja enroscada, con gotas que se desprenden; 4 cubos orbitan (cinemáticos) |
-| 03 · El espacio | 108–161 | La espiral entra al vaso y salpica; el vaso se llena de latte (de café oscuro a capas: leche abajo, café arriba); los 4 cubos se sueltan a un lado y caen con física al piso, rebotan y quedan junto al vaso |
+| 02 · Café y leche | 54–107 | El portafiltro sale por arriba y el hilo se corta y cae; una cuerda redonda y viscosa de café y leche marmoleados baja enroscada, con hilos secundarios y gotas que se desprenden; 4 cubos orbitan (cinemáticos) |
+| 03 · El espacio | 108–161 | La cuerda cae al vaso como un chorro y abre una corona (lámina con dedos y gotas que se desprenden) sobre el hielo; el vaso se llena de latte (de café oscuro a capas: leche abajo, café arriba); los 4 cubos se sueltan a un lado y caen con física al piso, rebotan y quedan junto al vaso |
 | 04 · Latte Frío | 162–215 | La cámara se abre; M y P (0,885 / 0,78) entran deslizando; cae un pitillo verde dentro de P, M y G, rebota y se asienta |
 
 ```sh
@@ -185,3 +185,10 @@ $B -b --python tools/blender/banners.py -- --animatic                   # 640x36
 - Tiempos en el M3: ~20–35 s por fotograma final 1280×720 (160 spp), ~5–8 s por fotograma del animatic (+ ~10 s de
   arranque del proceso). El primer render tras cambiar materiales compila kernels de Metal (4–7 min).
 - Sin volúmenes con ruido (en Metal hacían inviables los fotogramas); el líquido son mallas animadas, no simulación.
+- Desenfoque de movimiento del líquido: cada malla de líquido (hilos, cuerda, ramales, corona, gotas) tiene topología fija
+  y dos claves de forma (t−0,25 y t+0,25) animadas en subfotogramas (`malla_mb`), así Cycles desenfoca la deformación.
+- Hielo (`retocar_hielo`): escarcha en aristas por curvatura (pointiness), los planos de fractura de latte.py con un
+  material plateado fino (de canto salían como rayas negras) y un núcleo de ~46 burbujas finas por cubo; velo interior
+  2,0/m. Techo y banderas negros fuera de cuadro dan el contraste de refracción. 13 cubos pre-asentados + 4 que caen:
+  en los vasos terminados varios cubos asoman sobre el latte (`NIVEL_LLENO` 11,2 cm) y tocan la pared.
+- Color: café marrón profundo (paletas `PAL_*`, espresso 1.100/m de absorción), luz principal cálida neutra.
