@@ -710,6 +710,13 @@
         "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food. IMPORTANT: keep the round NY WORKCAFE logo printed on the paper cup and on the plastic cup exactly as in the reference, and keep every item identical.",
         "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); RECHAZADO (logo del vaso deformado) -> pendiente foto"
       }
+    ],
+    "13": [
+      {
+        "nombre": "banners-prueba-tramo1",
+        "fuente": "tools/media/crudo/banners/animatic",
+        "nota": "via Atelier, prueba (kling-3.0 pro, primer y ultimo fotograma de Blender, 0.505 USD reales)"
+      }
     ]
   }
 }
