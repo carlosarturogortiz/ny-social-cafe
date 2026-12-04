@@ -510,3 +510,27 @@ test('tablet (820 px): en el letrero de estación el título (h1) termina antes 
     expect(g.ancho, archivo).toBeLessThanOrEqual(820);
   }
 });
+
+// ── Sin salto al cargar: lo que pinta el HTML estático es lo que deja el motor ──────────────────
+for (const pagina of ['bebidas-calientes', 'bebidas-frias', 'bebidas-saludables', 'jugos-naturales', 'sodas-saborizadas', 'brunch', 'reposteria', 'panaderia']) {
+  test(`${pagina}: la pieza y el rótulo de talla del primer pintado no cambian al arrancar el motor`, async ({ page }) => {
+    const medir = () => page.evaluate(() => ({
+      transform: getComputedStyle(document.querySelector('.vitrina__pieza')).transform,
+      talla: document.querySelector('.vitrina__talla').textContent,
+    }));
+    await page.route('**/assets/js/vitrina.js', (r) => r.abort());
+    await page.goto(`/${pagina}.html`);
+    await page.waitForTimeout(700); // que termine cualquier transición
+    const estatico = await medir();
+    await page.unroute('**/assets/js/vitrina.js');
+    await page.goto(`/${pagina}.html`);
+    await expect(escenario(page)).toHaveAttribute('data-talla', /^[PMG]?$/);
+    // Sin esperar: la transición de 0,55 s no puede haber cambiado nada si el valor no cambia.
+    const antes = await medir();
+    await page.waitForTimeout(900);
+    const despues = await medir();
+    expect(antes.transform, 'transform en el primer instante').toBe(estatico.transform);
+    expect(despues.transform, 'transform tras iniciar').toBe(estatico.transform);
+    expect(despues.talla, 'rótulo de talla').toBe(estatico.talla);
+  });
+}

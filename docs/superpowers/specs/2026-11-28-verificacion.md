@@ -226,18 +226,18 @@ Pruebas: `npx playwright test` 522 pasan (108 omitidas), `--project webkit` 190 
 
 Spec `2026-12-03-carta-vitrina-design.md`, plan `docs/superpowers/plans/2026-12-03-carta-vitrina.md`. Cubre las 8 cartas (vitrina + línea de metro + letrero de estación), Brunch privados, Nosotros, Blog y los 7 artículos.
 
-Pruebas: `npm test` 755 pasan (112 omitidas por proyecto), `--project webkit` 269 pasan (20 omitidas), `python3 -m unittest tools/media/test_realzar.py` 29 OK.
+Pruebas: `npm test` 809 pasan (112 omitidas por proyecto), `--project webkit` 287 pasan (20 omitidas), `python3 -m unittest tools/media/test_realzar.py` 29 OK.
 
 Medición (`node tools/medicion/lcp.mjs`, perfil estricto, mediana de 3 cargas; CLS = máximo):
 
 | Página | LCP móvil | CLS móvil | LCP escritorio | CLS escritorio | Elemento LCP (móvil / escritorio) |
 |---|---|---|---|---|---|
-| Home (sin cambios) | 1,68 s | 0 | 1,94 s | 0 | `latte-movil-poster.webp` / `k0-1600.webp` |
+| Home (sin cambios) | 1,65 s | 0 | 1,95 s | 0 | `latte-movil-poster.webp` / `k0-1600.webp` |
 | Bebidas frías | 1,41 s | 0 | 1,40 s | 0,006 | `shaken-espresso-800.webp` |
 | Bebidas calientes | 1,40 s | 0 | 1,43 s | 0,009 | `bebida-xl-24oz-800.webp` |
 | Bebidas saludables | 1,34 s | 0 | 1,45 s | 0,006 | `anti-inflamatorio-800.webp` |
-| Jugos naturales | 1,42 s | 0 | 1,35 s | 0,004 | `jugo-maracuya-en-leche-800.webp` |
-| Sodas saborizadas | 1,41 s | 0 | 1,36 s | 0,023 | `soda-frutos-verdes-800.webp` |
+| Jugos naturales | 1,34 s | 0 | 1,32 s | 0,004 | `jugo-maracuya-en-leche-800.webp` |
+| Sodas saborizadas | 1,32 s | 0 | 1,42 s | 0,023 | `soda-frutos-verdes-800.webp` |
 | Panadería | 1,40 s | 0 | 1,38 s | 0 | texto (tarjeta de estación / h1) |
 | Repostería | 1,41 s | 0 | 1,38 s | 0 | texto (tarjeta de estación / h1) |
 | Brunch | 1,36 s | 0 | 1,40 s | 0 | texto (tarjeta / h1) |
@@ -258,3 +258,5 @@ Desviaciones aceptadas:
 - **Lote 11 del estudio** (re-fotografiar bebidas calientes y licuados) se generó con `genmedia` antes de la instrucción del dueño de usar Atelier; la regla desde ahora es la de CLAUDE.md (Atelier, nunca `genmedia.py` directo).
 - **Efectos ligados al scroll** (zoom lento, línea que se dibuja) solo donde existe `animation-timeline`; sin soporte quedan estáticos, y con `prefers-reduced-motion` no corren.
 - Aceptados de las revisiones por tarea: tiempos de la animación de giro, `prefers-reduced-motion` de la línea de lectura leído solo al cargar, adopción del escenario solo para la primera fila y el marcado de intentos en `gasto.json`.
+
+Ronda final de arreglos (2026-12-03): la primera fila con tallas (Saludables, Jugos, Sodas) ya trae en el HTML `data-talla="P"`, la escala de P (`--escala: 0.78` en `carta.css`) y el rótulo "Talla P", así que el vaso ya pintado no se encoge al arrancar `vitrina.js` (probado en las 8 páginas); el CLS de Sodas (0,023, solo escritorio) no venía del rótulo sino de `main.js` al montar los selectores de talla (`carta__lista` sube 11 px a los 80 ms) y queda como estaba. Líneas de Jugos (`#c77a26`) y Panadería (`#b4832e`) oscurecidas a 3:1 sobre el lienzo (WCAG 1.4.11; la letra sigue en AA) y comprobadas en `contraste.spec.js`. CSS muerto de `.cat-hero` fuera de `styles.css`.

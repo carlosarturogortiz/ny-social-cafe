@@ -73,3 +73,30 @@ for (const [texto, fondo, brief] of PARES) {
     expect(Math.abs(r - brief), `razón del brief: ${brief}`).toBeLessThan(0.02);
   });
 }
+
+// Las 8 líneas de metro (metro.css): el color de la línea y del punto es un gráfico, así que debe llegar a 3:1 sobre el
+// lienzo (WCAG 1.4.11), y la letra del círculo (blanca, o tinta si la línea lo pide) a 4,5:1 sobre el color de la línea.
+const METRO = new URL('../ny-workcafe/assets/css/metro.css', import.meta.url);
+const lineas = [...readFileSync(METRO, 'utf8').matchAll(/\.linea--(\w+)\s*\{([^}]*)\}/g)]
+  .filter(([, , cuerpo]) => /--metro:\s*#[0-9a-f]{6}/i.test(cuerpo))
+  .map(([, nombre, cuerpo]) => ({
+    nombre,
+    color: cuerpo.match(/--metro:\s*(#[0-9a-f]{6})/i)[1],
+    tinta: /--metro-letra:\s*var\(--c-tinta\)/.test(cuerpo),
+  }));
+const razon = (a, b) => {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+
+test('metro.css define las 8 líneas', () => {
+  expect(lineas.length).toBe(8);
+});
+for (const nombre of ['frias', 'calientes', 'saludables', 'jugos', 'sodas', 'panaderia', 'reposteria', 'brunch']) {
+  test(`línea ${nombre}: color sobre el lienzo >= 3:1 (gráfico) y letra del círculo >= 4,5:1`, () => {
+    const l = lineas.find((x) => x.nombre === nombre);
+    expect(l, 'la línea existe').toBeTruthy();
+    expect(razon(l.color, hex('--c-lienzo'))).toBeGreaterThanOrEqual(3);
+    expect(razon(l.tinta ? hex('--c-tinta') : '#ffffff', l.color)).toBeGreaterThanOrEqual(4.5);
+  });
+}
