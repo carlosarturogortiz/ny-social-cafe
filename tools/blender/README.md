@@ -30,13 +30,15 @@ done
 $B -b --python tools/blender/latte.py -- --construir --guardar   # guarda latte.blend (pose K1)
 ```
 
-K0 sale como `k0-ancho.png` (en `latte3/`) (el plano abierto elegido). Exportar a la web (ffmpeg local no trae
-libwebp, por eso `png2webp.cjs`), desde la raíz del repo:
+K0 sale como `k0-ancho.png` (en `latte3/`) (el plano abierto elegido). Histórico: con este render salían los posters
+`k0-*.webp` del antiguo gancho de la home (retirado; ya no existe `ny-workcafe/assets/img/latte/`; la home usa ahora la
+secuencia de `tools/blender/banners.py`). Si hiciera falta exportar un fotograma suelto (ffmpeg local no trae
+libwebp, por eso `png2webp.cjs`), desde la raíz del repo y con una carpeta de salida propia:
 
 ```sh
 for w in 960 1600 1920; do
   ffmpeg -y -i tools/media/crudo/latte3/k0-ancho.png -vf scale=$w:-1 /tmp/k0-$w.png
-  node tools/media/png2webp.cjs /tmp/k0-$w.png ny-workcafe/assets/img/latte/k0-$w.webp 82
+  node tools/media/png2webp.cjs /tmp/k0-$w.png /tmp/k0-$w.webp 82
 done
 ```
 

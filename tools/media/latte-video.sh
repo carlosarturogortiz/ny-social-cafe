@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# RETIRADO (2026-12-03): el gancho en vídeo de la home ya no existe (la home usa la secuencia de banners.py). Solo histórico.
 # Reconstruye latte-escritorio.mp4 (1600x900, crf 19) y latte-movil.mp4 (1024x896, crf 18) a partir de los clips aprobados.
 # Uso: tools/media/latte-video.sh [carpeta-de-clips] [carpeta-de-salida]
 #   clips  (por defecto tools/media/crudo/latte3-clips/): clip0.mp4 ... clip4.mp4 (24 fps, 121 fotogramas, 1920x1080)

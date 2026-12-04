@@ -365,7 +365,7 @@ a:hover .arrow, button:hover .arrow, a:focus-visible .arrow, button:focus-visibl
   transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), color var(--d-2) var(--ease);
 }
 .site-header.is-scrolled { background: var(--c-carbon-2); border-bottom-color: var(--c-linea-oscura); }
-/* Variante clara: mientras el hook crema de la home está debajo (index.html y latte-autoplay.js).
+/* Variante clara: mientras los banners crema de la home están debajo (index.html y banners.js).
    Mismo fondo que la sección, texto tinta (13:1), logo en su café original y foco en tinta. */
 .site-header.is-claro {
   background: var(--c-latte);

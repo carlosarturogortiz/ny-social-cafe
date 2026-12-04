@@ -90,7 +90,7 @@ test('si GSAP no carga, todo se ve', async ({ page }) => {
     await page.waitForTimeout(300);
   });
   await expect(page.locator('html')).not.toHaveClass(/js-motion/);
-  // La entrada CSS del hook (no depende de GSAP) termina sola.
+  // La entrada CSS del banner 01 (no depende de GSAP) termina sola.
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'));
   const els = await page.locator('[data-reveal]').all();
   expect(els.length).toBeGreaterThanOrEqual(1);

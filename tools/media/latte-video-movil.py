@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# RETIRADO (2026-12-03): el gancho en vídeo de la home ya no existe (la home usa la secuencia de banners.py). Solo histórico.
 """Fotogramas 8:7 (1024x896) del vídeo móvil a partir de los 1920x1080 de latte-video.sh.
 Uso: latte-video-movil.py <carpeta con 001.png...> <carpeta de salida>
 Recorte animado (centrado, alto completo): 1500 px de ancho al inicio (la máquina), se cierra a 1234 px
