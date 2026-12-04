@@ -143,3 +143,45 @@ un velo de alfa <3,5 % para que no quede un rectángulo tenue. Las tazas llevan 
 - Render: un proceso por bebida: `Blender -b --python tools/blender/bebidas.py -- --producto "<data-product o slug>"` (salida en `tools/media/crudo/bebidas/<slug>.png`, 1200x1500 con alfa; 128 spp; unos 50 s por render, ~38 min los 44 seguidos).
 - Las imágenes de la vitrina son **opacas sobre crema #ecdfcc**, 4:5, 480 y 800 px, q82: `tools/media/carta-export.sh <carpeta-png> ny-workcafe/assets/img/carta` compone sobre #ecdfcc y exporta ambos anchos con `png2webp.cjs`.
 - Bebidas frías (frio/soda/jugo/saludable): Blender puro. Calientes y licuado: pasada "re-fotografiar" del estudio (lote 11 de `tools/media/lotes.json`, `tope_usd` 1.5, fuente = render compuesto sobre #ecdfcc en `crudo/bebidas-fuente/`). Salida del estudio 1856x2304: se escala a 1500 de alto y se recorta a 1200x1500 antes de exportar. Se descartan las salidas que inventan arte/crema, cambian la taza o el logo.
+
+# Banners de la home (`banners.py`)
+
+Animación continua guiada por el scroll detrás de los 4 banners de la home: **216 fotogramas** (24 fps, cámara lenta
+x4) en dos encuadres, `d` (16:9, 1280×720, el vaso a la derecha: el texto va a la izquierda) y `m` (2:3, 720×1080, el
+vaso en los dos tercios de arriba: el texto va abajo). Importa `latte.py` sin tocarlo (hielo latte3, espresso, cintas
+de café y leche, pitillo, sticker NY, ciclorama crema y el grupo de la Nuova Simonelli con sus materiales).
+
+| Tramo (`TRAMOS`) | Fotogramas | Animación |
+|---|---|---|
+| 01 · El ritual | 0–53 | Solo el grupo + portafiltro (maneral) entrando por arriba; dos hilos de espresso que se tuercen un poco al caer; 4 cubos caen al vaso sobre 10 que ya estaban y 5 cruzan en primer plano, desenfocados, girando tras chocar con deflectores invisibles fuera de cuadro (todo cuerpos rígidos) |
+| 02 · Café y leche | 54–107 | El portafiltro sale por arriba y el hilo se corta y cae; una cinta gruesa de café y leche marmoleados baja enroscada, con gotas que se desprenden; 4 cubos orbitan (cinemáticos) |
+| 03 · El espacio | 108–161 | La espiral entra al vaso y salpica; el vaso se llena de latte (de café oscuro a capas: leche abajo, café arriba); los 4 cubos se sueltan a un lado y caen con física al piso, rebotan y quedan junto al vaso |
+| 04 · Latte Frío | 162–215 | La cámara se abre; M y P (0,885 / 0,78) entran deslizando; cae un pitillo verde dentro de P, M y G, rebota y se asienta |
+
+```sh
+cd "Sitio web Ny Workcafe"
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --python tools/blender/banners.py -- --construir                  # arma la escena, hornea el hielo, guarda el .blend
+$B -b --python tools/blender/banners.py -- --frame 0 --encuadre d       # un fotograma final -> crudo/banners/d/f-000.png
+$B -b --python tools/blender/banners.py -- --rango 0 215 --encuadre m   # lanza un proceso por fotograma (reanuda)
+$B -b --python tools/blender/banners.py -- --animatic                   # 640x360, 20 spp, escritorio -> crudo/banners/animatic/
+```
+
+- `--construir` hornea la física **una vez** y guarda `tools/media/crudo/banners/cache/banners.blend` (carpeta ignorada
+  por git; la caché de cuerpos rígidos va dentro del .blend). Cada render abre ese .blend; lo que cambia por fotograma
+  (cámara, chorros, nivel y color del latte, espiral, gotas de la salpicadura, pitillos, M/P) lo arma `poner(f, enc)`.
+- `--rango`/`--animatic` saltan los PNG que ya existen (`--forzar` los repite) y anotan tiempos en `tiempos.log`.
+- Otras flags: `--calidad final|animatic`, `--prueba PCT SPP`, `--salida CARPETA`.
+- Física: escala de tiempo 0,25, 40 subpasos, márgenes de colisión de 0,2–0,4 mm (los 4 cm por defecto de Bullet
+  dejan el hielo flotando), el vaso es colisionador de malla pasivo. Los 6 cubos del fondo se pre-asientan antes del
+  horneado; M y P copian el hielo asentado de G. El eje del pitillo se elige entre ese hielo (`elegir_pitillo`).
+- Vaso: highball de vidrio grueso (IOR 1,52, fondo macizo de 15 mm, borde redondeado), película de vaho en parches,
+  ~1.800 gotas de condensación (agua IOR 1,333; menos sobre el logo) y el sticker NY de `latte.py`.
+- Luz: principal cálida, tiras de contraluz y un rim alto para los filos del vidrio y el brillo de las gotas; banderas negras
+  fuera de cuadro dibujan el filo oscuro del vidrio; *light linking* al producto. Sombra de contacto: oclusión ambiental
+  que oscurece la emisión del ciclorama bajo los vasos. Desenfoque de movimiento (obturador 0,5) y profundidad de campo f/4.
+- Cada cubo con física es un casco convexo de 48 vértices (oculto) del que cuelga el cubo visible: con la malla completa
+  el horneado pasaba de 40 min; así tarda ~35 s.
+- Tiempos en el M3: ~20–35 s por fotograma final 1280×720 (160 spp), ~5–8 s por fotograma del animatic (+ ~10 s de
+  arranque del proceso). El primer render tras cambiar materiales compila kernels de Metal (4–7 min).
+- Sin volúmenes con ruido (en Metal hacían inviables los fotogramas); el líquido son mallas animadas, no simulación.
