@@ -20,31 +20,45 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/metro.css">
+  <link rel="stylesheet" href="assets/css/interiores.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 </head>
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
+  <main id="main-content" class="linea--brunch">
 
-    <!-- HERO -->
-    <section class="cat-hero" aria-labelledby="bp-title">
-      <div class="cat-hero__body" data-reveal-group>
-        <h1 id="bp-title" data-reveal>Brunch y eventos privados</h1>
-        <p class="lede" data-reveal>Cumpleaños, reuniones de trabajo, talleres y lanzamientos en un espacio privado del café, para grupos de 8 a 25 personas.</p>
-        <div class="acciones" data-reveal>
-          <a class="btn btn--primary" href="#paquetes">Ver los paquetes <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
-          <a class="link-u cat-hero__wa" href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+brunch+privados" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Escribir por WhatsApp</a>
+    <!-- LETRERO DE ESTACIÓN: línea B -->
+    <header class="estacion estacion--foto" aria-labelledby="bp-title">
+      <div class="container estacion__fila" data-reveal-group>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">B</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="bp-title">Brunch y eventos privados</h1>
+          </div>
         </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Cumpleaños, reuniones de trabajo, talleres y lanzamientos en un espacio privado del café, para grupos de 8 a 25 personas.</p>
+          <div class="acciones">
+            <a class="btn btn--primary" href="#paquetes">Ver los paquetes <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <a class="link-u cat-hero__wa" href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+brunch+privados" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Escribir por WhatsApp</a>
+          </div>
+        </div>
+        <figure class="estacion__media" data-reveal>
+          <!-- LCP móvil: la fuente de 640 px es deliberada (presupuesto del LCP; ver la verificación, sección carta vitrina). -->
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-640.webp 640w" sizes="calc(100vw - 2rem)">
+            <img fetchpriority="high" decoding="async" width="1920" height="2560"
+                 src="assets/img/v2/cafe4-1280.webp"
+                 srcset="assets/img/v2/cafe4-640.webp 640w, assets/img/v2/cafe4-1280.webp 1280w, assets/img/v2/cafe4-1920.webp 1920w"
+                 sizes="(min-width: 64rem) 26rem, (min-width: 48rem) 22rem, 100vw"
+                 alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
+          </picture>
+        </figure>
       </div>
-      <figure class="cat-hero__media">
-        <img fetchpriority="high" decoding="async" width="1920" height="2560"
-             src="assets/img/v2/cafe4-1280.webp"
-             srcset="assets/img/v2/cafe4-640.webp 640w, assets/img/v2/cafe4-1280.webp 1280w, assets/img/v2/cafe4-1920.webp 1920w"
-             sizes="(min-width: 48rem) 50vw, 100vw"
-             alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
-      </figure>
-    </section>
+    </header>
 
     <!-- TIPOS DE EVENTO -->
     <section class="section section--lienzo" aria-labelledby="tipos-title">
@@ -55,7 +69,7 @@
             <p data-reveal>El espacio se adapta a cada ocasión, desde una reunión pequeña hasta una celebración de empresa.</p>
           </div>
           <div data-reveal>
-            <dl class="filas">
+            <dl class="filas ruta">
               <div><dt>Cumpleaños</dt><dd>Un brunch privado con tu gente para celebrar tu día.</dd></div>
               <div><dt>Reuniones de negocio</dt><dd>Con WiFi, proyector y lo necesario para una reunión de trabajo.</dd></div>
               <div><dt>Talleres y workshops</dt><dd>Para clases, talleres creativos, formaciones y experiencias de aprendizaje.</dd></div>
@@ -89,7 +103,7 @@
               <li>Parqueadero cercano</li>
             </ul>
           </div>
-          <figure class="split__media arco" data-reveal>
+          <figure class="split__media arco zoom-lento" data-reveal>
             <img loading="lazy" decoding="async" width="1280" height="1706"
                  src="assets/img/v2/cafe6-1280.webp"
                  srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
@@ -114,6 +128,7 @@
                  srcset="assets/img/v2/Pan%20Holandes-640.webp 640w, assets/img/v2/Pan%20Holandes-1280.webp 1280w, assets/img/v2/Pan%20Holandes-1920.webp 1920w"
                  sizes="(min-width: 48rem) 30vw, 100vw"
                  alt="Pan holandés trenzado sobre una tabla de madera">
+            <span class="insignia paquete__n" aria-hidden="true">1</span>
             <h3>Paquete Básico</h3>
             <p class="paquete__desc">Espacio privado, snack y bebida para compartir en grupo.</p>
             <ul>
@@ -132,6 +147,7 @@
                  srcset="assets/img/v2/tostadas-640.webp 640w, assets/img/v2/tostadas-1280.webp 1280w, assets/img/v2/tostadas-1920.webp 1920w"
                  sizes="(min-width: 48rem) 30vw, 100vw"
                  alt="Tostadas con guacamole y huevo sobre papel de cuadros">
+            <span class="insignia paquete__n" aria-hidden="true">2</span>
             <h3>Paquete Medio</h3>
             <p class="paquete__desc">Bebida mediana, parfait y tostadas a tu elección.</p>
             <ul>
@@ -150,6 +166,7 @@
                  srcset="assets/img/v2/wrap-pollo-640.webp 640w, assets/img/v2/wrap-pollo-1280.webp 1280w, assets/img/v2/wrap-pollo-1920.webp 1920w"
                  sizes="(min-width: 48rem) 30vw, 100vw"
                  alt="Wrap de pollo sobre papel de cuadros">
+            <span class="insignia paquete__n" aria-hidden="true">3</span>
             <h3>Paquete Full</h3>
             <p class="paquete__desc">Con mimosa de bienvenida y wrap de pollo.</p>
             <ul>
@@ -180,7 +197,7 @@
         </div>
         <!-- Collage en espejo y con otras fotos que el de Nosotros: el salón listo para un evento primero. -->
         <div class="collage galeria galeria--espejo" data-reveal-group>
-          <figure class="galeria__a" data-reveal>
+          <figure class="galeria__a zoom-lento" data-reveal>
             <img loading="lazy" decoding="async" width="1280" height="858"
                  src="assets/img/v2/hero-bg-1280.webp"
                  srcset="assets/img/v2/hero-bg-640.webp 640w, assets/img/v2/hero-bg-1280.webp 1280w, assets/img/v2/hero-bg-1920.webp 1920w"
@@ -212,7 +229,7 @@
           <h2 id="pasos-title" data-reveal>Cómo funciona</h2>
           <p class="lede" data-reveal>Reservar tu evento toma cuatro pasos.</p>
         </div>
-        <ol class="pasos" data-reveal-group>
+        <ol class="pasos pasos--linea" data-reveal-group>
           <li data-reveal><h3>Contáctanos</h3><p>Escríbenos por WhatsApp o llena el formulario con los detalles de tu evento.</p></li>
           <li data-reveal><h3>Cotizamos</h3><p>Te enviamos una propuesta según tu grupo, fecha y necesidades en menos de 24 horas.</p></li>
           <li data-reveal><h3>Confirmamos</h3><p>Con un anticipo del 20 % confirmamos la reserva y coordinamos los detalles contigo.</p></li>

@@ -21,6 +21,8 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/metro.css">
+  <link rel="stylesheet" href="assets/css/interiores.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
   <script type="application/ld+json">
 {
@@ -51,26 +53,36 @@
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
+  <main id="main-content" class="linea--bienestar">
     <article aria-labelledby="art-title">
 
-      <!-- HERO -->
-      <header class="cat-hero cat-hero--articulo">
-        <div class="cat-hero__body" data-reveal-group>
+      <!-- LETRERO DE ESTACIÓN: la línea de la categoría -->
+      <header class="estacion estacion--foto estacion--articulo">
+        <div class="container estacion__fila" data-reveal-group>
           <a class="cat-hero__volver link-u" href="blog.html" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>El blog</a>
-          <p class="meta" data-reveal>Bienestar</p>
-          <h1 id="art-title" data-reveal>Los 5 beneficios del matcha que tal vez no conocías</h1>
-          <p class="lede" data-reveal>El matcha tiene cafeína, menos que el café, L-teanina y antioxidantes. Esto es lo que dicen la evidencia y los estudios, y lo que todavía no se sabe.</p>
-          <p class="meta" data-reveal><time datetime="2026-11-29">Noviembre 2026</time> · 3 min de lectura · Por NY Workcafe</p>
-        </div>
-        <figure class="cat-hero__media">
-          <img fetchpriority="high" decoding="async" width="1920" height="2572"
+          <div class="estacion__rotulo" data-reveal>
+            <span class="estacion__linea" aria-hidden="true">S</span>
+            <div>
+              <p class="estacion__ciudad">Bienestar</p>
+              <h1 id="art-title">Los 5 beneficios del matcha que tal vez no conocías</h1>
+            </div>
+          </div>
+          <div class="estacion__texto" data-reveal>
+            <p class="lede">El matcha tiene cafeína, menos que el café, L-teanina y antioxidantes. Esto es lo que dicen la evidencia y los estudios, y lo que todavía no se sabe.</p>
+            <p class="meta"><time datetime="2026-11-29">Noviembre 2026</time> · 3 min de lectura · Por NY Workcafe</p>
+          </div>
+          <figure class="estacion__media">
+            <img fetchpriority="high" decoding="async" width="1920" height="2572"
                src="assets/img/v2/bebidas-saludables-1280.webp"
                srcset="assets/img/v2/bebidas-saludables-640.webp 640w, assets/img/v2/bebidas-saludables-960.webp 960w, assets/img/v2/bebidas-saludables-1280.webp 1280w, assets/img/v2/bebidas-saludables-1920.webp 1920w"
-               sizes="(min-width: 48rem) 50vw, 100vw"
+               sizes="(min-width: 64rem) 26rem, (min-width: 48rem) 22rem, 100vw"
                alt="Bebida saludable en vaso sobre una mesa">
-        </figure>
+          </figure>
+        </div>
       </header>
+
+      <!-- LÍNEA DE LECTURA: la rellena assets/js/lectura.js (una estación por h2) -->
+      <div class="lectura" data-lectura></div>
 
       <!-- TEXTO -->
       <div class="section section--lienzo">
@@ -135,5 +147,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/lectura.js"></script>
 </body>
 </html>

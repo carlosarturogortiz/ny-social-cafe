@@ -15,40 +15,69 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
+       así el escenario de la vitrina nace con su tamaño y no mueve nada (CLS). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/metro.css">
+  <link rel="stylesheet" href="assets/css/carta.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 </head>
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
-    <!-- HERO DE CATEGORÍA -->
-    <section class="cat-hero cat-hero--texto" aria-labelledby="cat-title">
-      <div class="cat-hero__body" data-reveal-group>
+  <main id="main-content" class="linea--sodas">
+    <!-- LETRERO DE ESTACIÓN -->
+    <header class="estacion" aria-labelledby="cat-title">
+      <div class="container estacion__fila" data-reveal-group>
         <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>La carta</a>
-        <h1 id="cat-title" data-reveal>Sodas saborizadas</h1>
-        <p class="lede" data-reveal>Tres sabores en tres tamaños, con jarabes artesanales y agua mineral burbujeante.</p>
-        <p class="meta" data-reveal>Pequeño 12 oz, mediano 16 oz, grande 20 oz. Todas se preparan al momento.</p>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">Z</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="cat-title">Sodas saborizadas</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Tres sabores en tres tamaños, con jarabes artesanales y agua mineral burbujeante.</p>
+          <p class="meta">Pequeño 12 oz, mediano 16 oz, grande 20 oz. Todas se preparan al momento.</p>
+        </div>
       </div>
-    </section>
+    </header>
     <!-- CARTA -->
-    <section class="carta section--lienzo" aria-label="Productos">
+    <section class="carta carta--vitrina section--lienzo" aria-label="Productos">
       <div class="container carta__layout">
         <div class="carta__aside">
           <ul class="meta leyenda" role="list" aria-label="Tamaños"><li>P: pequeño, 12 oz</li><li>M: mediano, 16 oz</li><li>G: grande, 20 oz</li></ul>
         </div>
 
+        <div class="vitrina">
+          <!-- Escenario: la primera fila ya está en el HTML (es el LCP); vitrina.js lo adopta. Sin movimiento o sin JS no se muestra
+               (con movimiento reducido o sin JS el <source> cambia la imagen por un GIF vacío: no se pide dos veces, la fila trae la suya). -->
+          <div class="vitrina__escenario" aria-hidden="true" data-producto="Soda Frutos Verdes" data-talla="P">
+            <div class="vitrina__pieza">
+              <picture>
+                <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+                <img class="vitrina__img" width="800" height="1000" fetchpriority="high" decoding="async" alt=""
+                     src="assets/img/carta/soda-frutos-verdes-800.webp"
+                     srcset="assets/img/carta/soda-frutos-verdes-480.webp 480w, assets/img/carta/soda-frutos-verdes-800.webp 800w"
+                     sizes="(min-width: 64rem) 40vw, 62vw">
+              </picture>
+            </div>
+            <p class="vitrina__rotulo"><span class="linea-bullet">Z</span><span class="vitrina__nombre">Soda Frutos Verdes</span><span class="vitrina__talla">Talla P</span></p>
+          </div>
         <div class="carta__lista">
           <section class="menu-group" id="sodas" data-category="sodas" aria-labelledby="sodas-title">
             <div class="menu-group__head">
               <h2 id="sodas-title">Elige tu soda</h2>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/soda-frutos-verdes" data-img-alt="Vaso transparente con soda verde, hielo y hojas de hierbabuena, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/soda-frutos-verdes-480.webp" srcset="assets/img/carta/soda-frutos-verdes-480.webp 480w, assets/img/carta/soda-frutos-verdes-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con soda verde, hielo y hojas de hierbabuena, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Frutos Verdes</h3>
                   <p class="menu-row__desc">Frescura cítrica con notas de kiwi, manzana verde y hierbabuena.</p>
@@ -58,7 +87,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/soda-maracuya" data-img-alt="Vaso transparente con soda amarilla y burbujas, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/soda-maracuya-480.webp" srcset="assets/img/carta/soda-maracuya-480.webp 480w, assets/img/carta/soda-maracuya-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con soda amarilla y burbujas, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Maracuyá</h3>
                   <p class="menu-row__desc">Dulce y ácida, con el aroma de la maracuyá, burbujeante.</p>
@@ -68,7 +98,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/soda-fresa" data-img-alt="Vaso transparente con soda roja, hielo y burbujas, con pitillo verde y el sticker de NY Workcafe">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/soda-fresa-480.webp" srcset="assets/img/carta/soda-fresa-480.webp 480w, assets/img/carta/soda-fresa-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso transparente con soda roja, hielo y burbujas, con pitillo verde y el sticker de NY Workcafe">
                 <div>
                   <h3 class="menu-row__name">Fresa</h3>
                   <p class="menu-row__desc">Fresas frescas convertidas en jarabe artesanal con agua mineral efervescente.</p>
@@ -80,6 +111,7 @@
               </li>
             </ul>
           </section>
+        </div>
         </div>
       </div>
     </section>
@@ -107,5 +139,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/vitrina.js"></script>
 </body>
 </html>

@@ -24,16 +24,14 @@ test('el sitio ofrece 148 pares producto-precio en las 8 cartas', async ({ page 
   expect(total).toBe(148);
 });
 
-test('Jugos y Sodas usan hero tipográfico', async ({ page }) => {
-  for (const archivo of ['jugos-naturales.html', 'sodas-saborizadas.html']) {
+test('las 8 cartas abren con un letrero de estación (línea, título, Manizales) y ya no con la foto de categoría', async ({ page }) => {
+  for (const archivo of CARTAS) {
     await page.goto(`/${archivo}`);
-    await expect(page.locator('.cat-hero'), archivo).toHaveClass(/cat-hero--texto/);
-    await expect(page.locator('.cat-hero img'), archivo).toHaveCount(0);
-  }
-  // Las demás cartas con foto de categoría sí llevan imagen en el hero.
-  for (const archivo of CARTAS.filter((a) => !/jugos|sodas/.test(a))) {
-    await page.goto(`/${archivo}`);
-    await expect(page.locator('.cat-hero img'), archivo).toHaveCount(1);
+    await expect(page.locator('header.estacion'), archivo).toHaveCount(1);
+    await expect(page.locator('header.estacion .estacion__linea'), archivo).toHaveCount(1);
+    await expect(page.locator('header.estacion h1'), archivo).toHaveCount(1);
+    await expect(page.locator('.cat-hero'), archivo).toHaveCount(0);
+    await expect(page.locator('.carta--vitrina'), archivo).toHaveCount(1);
   }
 });
 
@@ -309,12 +307,12 @@ test('la leyenda de tallas no parte ninguna talla en dos líneas', async ({ page
   }
 });
 
-test('hero tipográfico en dos columnas en pantallas anchas', async ({ page }, info) => {
+test('el letrero de estación pone el texto a la derecha del título en pantallas anchas', async ({ page }, info) => {
   test.skip(info.project.name === 'movil', 'en móvil el texto va en una columna');
   for (const archivo of ['jugos-naturales.html', 'sodas-saborizadas.html']) {
     await page.goto(`/${archivo}`);
-    const h1 = await page.locator('.cat-hero h1').boundingBox();
-    const lede = await page.locator('.cat-hero .lede').boundingBox();
+    const h1 = await page.locator('.estacion h1').boundingBox();
+    const lede = await page.locator('.estacion .lede').boundingBox();
     expect(lede.x, archivo).toBeGreaterThan(h1.x + h1.width);
   }
 });

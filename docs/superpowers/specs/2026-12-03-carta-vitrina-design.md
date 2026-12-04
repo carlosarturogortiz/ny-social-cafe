@@ -124,7 +124,10 @@ líneas de color. En los artículos: barra de progreso de lectura como una líne
   ≤ 667 px el escenario sea una franja. Lenis sigue como hoy (desactivado en táctil).
 - **Filtros ("transbordos")**: siguen siendo un grupo de botones; al filtrar, la línea se redibuja solo con las
   estaciones visibles y el escenario muestra el primer producto visible.
-- **Fotos de comida**: si el recorte del fondo se ve mal (platos, manos, utensilios), se usa la foto real sin recortar
+- **Fotos de comida sobre crema**: en vez de recortar el fondo, todas las fotos de comida (las existentes y las que envía
+  el dueño) se re-fotografían en el estudio sobre un fondo crema liso igual al del escenario (≈ US$ 0,06 c/u, ≈ US$ 2,10
+  para ~35 productos, dentro del tope). Así no hay bordes de recorte.
+- **Fotos de comida (respaldo)**: si el recorte del fondo se ve mal (platos, manos, utensilios), se usa la foto real sin recortar
   dentro de un marco redondeado con la misma sombra.
 - **Comida sin foto (decisión del dueño)**: el dueño envía fotos con el celular de los ~19 productos que faltan
   (las 11 de repostería, sándwiches Jamón y Queso y Hawaiano, Dedo Queso y Bocadillo, MiniHotDogs x2, Pastel

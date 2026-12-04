@@ -229,16 +229,21 @@ test('Nosotros: sin tres bandas oscuras seguidas al final (el CTA final es claro
   await expect(page.locator('main > section').last()).toHaveClass(/cta-final--claro/);
 });
 
-test('Brunch privados no repite la foto del hero de Brunch ni una foto dentro de la página', async ({ page }) => {
+test('Brunch privados no repite la foto del hero de Nosotros ni una foto dentro de la página', async ({ page }) => {
   const fotos = async (archivo) => {
     await page.goto(`/${archivo}`);
     return page.$$eval('main img', (is) => is.map((i) => i.getAttribute('src').replace(/-\d+\.webp$/, '')));
   };
-  const heroDe = async (archivo) => { await page.goto(`/${archivo}`); return page.locator('.cat-hero img').getAttribute('src'); };
   const base = (u) => u.replace(/-\d+\.webp$/, '');
-  const heroBp = base(await heroDe('brunch-privados.html'));
-  expect(heroBp).not.toBe(base(await heroDe('brunch.html')));
-  expect(heroBp).not.toBe(base(await heroDe('nosotros.html')));
+  // Brunch privados abre con el letrero de estación y su foto (cafe4); Nosotros, con el letrero y la primera parada.
+  await page.goto('/brunch-privados.html');
+  await expect(page.locator('.cat-hero')).toHaveCount(0);
+  const heroBp = base(await page.locator('header.estacion .estacion__media img').getAttribute('src'));
+  await page.goto('/brunch.html');
+  await expect(page.locator('.cat-hero')).toHaveCount(0);
+  await page.goto('/nosotros.html');
+  const primeraNos = base(await page.locator('main img').first().getAttribute('src'));
+  expect(heroBp).not.toBe(primeraNos);
   // El collage del local tampoco repite el de Nosotros (mismas fotos en el mismo orden).
   const collage = async (archivo) => { await page.goto(`/${archivo}`); return page.$$eval('.galeria img', (is) => is.map((i) => i.getAttribute('src').replace(/-\d+\.webp$/, ''))); };
   const [cBp, cNos] = [await collage('brunch-privados.html'), await collage('nosotros.html')];
@@ -267,5 +272,35 @@ test('cada srcset lista todas las variantes que existen y ningún sizes es redun
       const ultimo = partes.at(-1);
       expect(partes.slice(0, -1).some((x) => x.endsWith(` ${ultimo}`)), `${p}: sizes="${sizes}"`).toBe(false);
     }
+    // <source srcset>: cada ancho listado existe en disco (con descriptor w) y lleva sizes; puede ser un subconjunto
+    // si es una elección deliberada para móvil (la imagen del LCP; ver docs/superpowers/specs/2026-11-28-verificacion.md, carta vitrina).
+    const fuentes = await page.$$eval('source[srcset][media]', (ss) => ss.map((x) => ({ srcset: x.getAttribute('srcset'), sizes: x.getAttribute('sizes') ?? '' })));
+    for (const { srcset, sizes } of fuentes) {
+      if (!/assets\/img\/v2\//.test(srcset)) continue;
+      expect(sizes, `${p}: <source> sin sizes`).not.toBe('');
+      for (const item of srcset.split(',').map((x) => x.trim())) {
+        const m = item.match(/assets\/img\/v2\/(.+?)-(\d+)\.webp (\d+)w$/);
+        expect(m, `${p}: "${item}" sin descriptor w`).toBeTruthy();
+        expect(m[2], item).toBe(m[3]);
+        expect(v2, item).toContain(`${decodeURIComponent(m[1])}-${m[2]}.webp`);
+      }
+    }
   }
+});
+
+// El CSS de la carta vitrina y de los interiores va en hojas propias: la home y las demás páginas no pagan esos bytes
+// (styles.css bloquea el render; con 77 KB la home subió ~0,5 s de LCP).
+test('CSS por página: styles.css no crece y la home no carga metro/carta/interiores', () => {
+  const css = (n) => readFileSync(new URL(`../ny-workcafe/assets/css/${n}`, import.meta.url), 'utf8');
+  const html = (n) => readFileSync(new URL(`../ny-workcafe/${n}`, import.meta.url), 'utf8');
+  expect(Buffer.byteLength(css('styles.css'))).toBeLessThanOrEqual(48 * 1024); // main: 45,7 KB
+  const hojas = (h) => [...h.matchAll(/<link rel="stylesheet" href="assets\/css\/([\w.-]+)"/g)].map((m) => m[1]);
+  const MENUS = ['bebidas-frias', 'bebidas-calientes', 'bebidas-saludables', 'jugos-naturales', 'sodas-saborizadas', 'panaderia', 'reposteria', 'brunch'];
+  const INTERIORES = ['brunch-privados', 'nosotros', 'blog', ...ARTICULOS.map((a) => a.archivo.replace('.html', ''))];
+  for (const n of MENUS) expect(hojas(html(`${n}.html`)), n).toEqual(expect.arrayContaining(['styles.css', 'metro.css', 'carta.css']));
+  for (const n of INTERIORES) expect(hojas(html(`${n}.html`)), n).toEqual(expect.arrayContaining(['styles.css', 'metro.css', 'interiores.css']));
+  for (const n of MENUS) expect(hojas(html(`${n}.html`)), n).not.toContain('interiores.css');
+  for (const n of INTERIORES) expect(hojas(html(`${n}.html`)), n).not.toContain('carta.css');
+  const home = hojas(html('index.html'));
+  for (const f of ['metro.css', 'carta.css', 'interiores.css']) expect(home, f).not.toContain(f);
 });

@@ -221,3 +221,42 @@ Pruebas: `npx playwright test` 522 pasan (108 omitidas), `--project webkit` 190 
 |---|---|---|---|
 | Móvil (iPhone 13, 390×844) | 1,69 s | 0 | `latte-movil-poster.webp` |
 | Escritorio 1440×900 | 1,93 s | 0 | `k0-1600.webp` |
+
+## 9. Carta vitrina (2026-12-03, rama `carta-vitrina`)
+
+Spec `2026-12-03-carta-vitrina-design.md`, plan `docs/superpowers/plans/2026-12-03-carta-vitrina.md`. Cubre las 8 cartas (vitrina + línea de metro + letrero de estación), Brunch privados, Nosotros, Blog y los 7 artículos.
+
+Pruebas: `npm test` 809 pasan (112 omitidas por proyecto), `--project webkit` 287 pasan (20 omitidas), `python3 -m unittest tools/media/test_realzar.py` 29 OK.
+
+Medición (`node tools/medicion/lcp.mjs`, perfil estricto, mediana de 3 cargas; CLS = máximo):
+
+| Página | LCP móvil | CLS móvil | LCP escritorio | CLS escritorio | Elemento LCP (móvil / escritorio) |
+|---|---|---|---|---|---|
+| Home (sin cambios) | 1,65 s | 0 | 1,95 s | 0 | `latte-movil-poster.webp` / `k0-1600.webp` |
+| Bebidas frías | 1,41 s | 0 | 1,40 s | 0,006 | `shaken-espresso-800.webp` |
+| Bebidas calientes | 1,40 s | 0 | 1,43 s | 0,009 | `bebida-xl-24oz-800.webp` |
+| Bebidas saludables | 1,34 s | 0 | 1,45 s | 0,006 | `anti-inflamatorio-800.webp` |
+| Jugos naturales | 1,34 s | 0 | 1,32 s | 0,004 | `jugo-maracuya-en-leche-800.webp` |
+| Sodas saborizadas | 1,32 s | 0 | 1,42 s | 0,023 | `soda-frutos-verdes-800.webp` |
+| Panadería | 1,40 s | 0 | 1,38 s | 0 | texto (tarjeta de estación / h1) |
+| Repostería | 1,41 s | 0 | 1,38 s | 0 | texto (tarjeta de estación / h1) |
+| Brunch | 1,36 s | 0 | 1,40 s | 0 | texto (tarjeta / h1) |
+| Brunch privados | 2,08 s | 0 | 2,37 s | 0 | `cafe4-640.webp` |
+| Nosotros | 1,84 s | 0 | 1,91 s | 0 | `cafe2-640.webp` |
+| Blog | 1,58 s | 0 | 1,39 s | 0 | `bebida-caliente-1280.webp` / `-640.webp` |
+| Artículo (cold brew) | 1,92 s | 0 | 1,49 s | 0,016 | `bebidas-frias-1280.webp` / `-640.webp` |
+
+Todas dentro del presupuesto (LCP <= 2,5 s, CLS <= 0,1); la peor es Brunch privados en escritorio (2,37 s). La Home, que no se toca, vuelve a 1,68 / 1,94 s (en `main`: 1,69 / 1,94 s).
+
+Corrección de rumbo: una primera medición dio la Home en 2,22 / 2,34 s y se atribuyó, mal, a deriva de la máquina. La causa real: `assets/css/styles.css` bloquea el render en todas las páginas y esta rama lo había hecho crecer de 45,7 KB a 77,6 KB con el CSS de la vitrina y los interiores, que la Home pagaba sin usarlo. Solución: ese CSS sale a hojas propias, cargadas solo donde se usa: `metro.css` (2,9 KB: letrero de estación y colores de línea) y `carta.css` (13 KB) en las 8 cartas, o `metro.css` e `interiores.css` (16 KB) en Brunch privados, Nosotros, Blog y los 7 artículos. `styles.css` queda en 45,7 KB y la Home no carga ninguna. Una prueba (`contenido.spec.js`) limita `styles.css` a 48 KB, comprueba qué hojas carga cada familia de páginas y que la Home no carga ninguna de las nuevas. Las cartas bajan de ~1,6 a ~1,4 s; Brunch privados y Nosotros no mejoran porque su LCP es la foto, no el CSS. Pruebas tras la corrección: `npm test` 758 pasan, `--project webkit` 270 pasan.
+
+Revisión con `web-design-guidelines` sobre las páginas tocadas, `vitrina.js` y `lectura.js`: sin `transition: all`, sin `outline: none` sin sustituto (`:focus:not(:focus-visible)` y el foco programático del h2 de un artículo), imágenes con `width`/`height`/`alt`, `scroll-margin-top` en h2 y filas (cuentan la barra de lectura y el escenario fijo), `theme-color`, `touch-action: manipulation`, formulario con `autocomplete`/`type`/etiquetas. Corregido al cerrar: la barra `.lectura` se veía como franja vacía sin JS o con menos de 2 h2 (ahora solo se muestra con la clase `is-lista` que pone `lectura.js`, con prueba); `.zoom-lento img` (cubre la `<picture>` de la primera foto de Nosotros); textos alternativos de las 14 filas con foto de estudio reescritos para describir solo lo que muestran las fotos nuevas; CSS muerto `.pasos--linea li:last-child::before`; comentarios del LCP de 640 px en Brunch privados y Nosotros. Parfait revisado en escenario a 1440 y 390: sin recortes, no lleva `data-encuadre`.
+
+Desviaciones aceptadas:
+- **Fuente de 640 px en el LCP móvil** (Brunch privados, Nosotros): `<source media="(max-width: 47.99rem)">` sirve `-640.webp` aunque en pantallas de 390 px a DPR 3 pediría más; es una decisión de presupuesto de LCP (2,0 s y 1,8 s), no un descuido. Por eso el test de `srcset` de `contenido.spec.js` la admite.
+- **21 filas de comida sin foto** esperan fotos del dueño y muestran la tarjeta de estación (solo `data-img`, `data-img-alt` y el `<img>` más los webp cuando lleguen).
+- **Lote 11 del estudio** (re-fotografiar bebidas calientes y licuados) se generó con `genmedia` antes de la instrucción del dueño de usar Atelier; la regla desde ahora es la de CLAUDE.md (Atelier, nunca `genmedia.py` directo).
+- **Efectos ligados al scroll** (zoom lento, línea que se dibuja) solo donde existe `animation-timeline`; sin soporte quedan estáticos, y con `prefers-reduced-motion` no corren.
+- Aceptados de las revisiones por tarea: tiempos de la animación de giro, `prefers-reduced-motion` de la línea de lectura leído solo al cargar, adopción del escenario solo para la primera fila y el marcado de intentos en `gasto.json`.
+
+Ronda final de arreglos (2026-12-03): la primera fila con tallas (Saludables, Jugos, Sodas) ya trae en el HTML `data-talla="P"`, la escala de P (`--escala: 0.78` en `carta.css`) y el rótulo "Talla P", así que el vaso ya pintado no se encoge al arrancar `vitrina.js` (probado en las 8 páginas); el CLS de Sodas (0,023, solo escritorio) no venía del rótulo sino de `main.js` al montar los selectores de talla (`carta__lista` sube 11 px a los 80 ms) y queda como estaba. Líneas de Jugos (`#c77a26`) y Panadería (`#b4832e`) oscurecidas a 3:1 sobre el lienzo (WCAG 1.4.11; la letra sigue en AA) y comprobadas en `contraste.spec.js`. CSS muerto de `.cat-hero` fuera de `styles.css`.

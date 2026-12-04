@@ -15,35 +15,41 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
+       así el escenario de la vitrina nace con su tamaño y no mueve nada (CLS). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/metro.css">
+  <link rel="stylesheet" href="assets/css/carta.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 </head>
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content">
-    <!-- HERO DE CATEGORÍA -->
-    <section class="cat-hero" aria-labelledby="cat-title">
-      <div class="cat-hero__body" data-reveal-group>
+  <main id="main-content" class="linea--panaderia">
+    <!-- LETRERO DE ESTACIÓN -->
+    <header class="estacion" aria-labelledby="cat-title">
+      <div class="container estacion__fila" data-reveal-group>
         <a class="cat-hero__volver link-u" href="index.html#carta" data-reveal><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg>La carta</a>
-        <h1 id="cat-title" data-reveal>Panadería</h1>
-        <p class="lede" data-reveal>Horneada cada mañana. Elige lo que quieras, agrégalo al pedido y envíalo por WhatsApp.</p>
-        <p class="meta" data-reveal>Frescos del día, de 7:30 am hasta agotar existencias.</p>
+        <div class="estacion__rotulo" data-reveal>
+          <span class="estacion__linea" aria-hidden="true">P</span>
+          <div>
+            <p class="estacion__ciudad">Manizales</p>
+            <h1 id="cat-title">Panadería</h1>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Horneada cada mañana. Elige lo que quieras, agrégalo al pedido y envíalo por WhatsApp.</p>
+          <p class="meta">Frescos del día, de 7:30 am hasta agotar existencias.</p>
+        </div>
       </div>
-      <figure class="cat-hero__media">
-        <img width="1920" height="1444" fetchpriority="high" decoding="async"
-             src="assets/img/v2/panaderia-hero-1280.webp"
-             srcset="assets/img/v2/panaderia-hero-640.webp 640w, assets/img/v2/panaderia-hero-960.webp 960w, assets/img/v2/panaderia-hero-1280.webp 1280w, assets/img/v2/panaderia-hero-1920.webp 1920w"
-             sizes="(min-width: 48rem) 50vw, 100vw"
-             alt="Vitrina de la panadería con panes y pasteles">
-      </figure>
-    </section>
+    </header>
     <!-- CARTA -->
-    <section class="carta section--lienzo" aria-label="Productos">
+    <section class="carta carta--vitrina section--lienzo" aria-label="Productos">
       <div class="container carta__layout">
         <div class="carta__aside">
           <div class="filtros" data-filter-group role="group" aria-label="Filtrar por categoría">
@@ -53,6 +59,14 @@
           </div>
         </div>
 
+        <div class="vitrina">
+          <!-- Escenario: la primera fila no tiene foto todavía: su tarjeta de estación ya está en el HTML (vitrina.js la adopta).
+               Sin movimiento o sin JS el escenario no se muestra. -->
+          <div class="vitrina__escenario" aria-hidden="true" data-producto="Dedo Queso y Bocadillo" data-talla="">
+            <div class="vitrina__pieza"></div>
+            <div class="vitrina__tarjeta"><span class="linea-bullet">P</span><span class="vitrina__kicker">Nuestro menú de panadería</span><span class="vitrina__nombre">Dedo Queso y Bocadillo</span><span class="vitrina__precio">$5.000</span></div>
+            <p class="vitrina__rotulo"><span class="linea-bullet">P</span><span class="vitrina__nombre">Dedo Queso y Bocadillo</span><span class="vitrina__talla"></span></p>
+          </div>
         <div class="carta__lista">
           <section class="menu-group" id="panes" data-category="panes" aria-labelledby="panes-title">
             <div class="menu-group__head">
@@ -68,11 +82,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="858"
-                     src="assets/img/v2/dedo%20de%20queso-640.webp"
-                     srcset="assets/img/v2/dedo%20de%20queso-640.webp 640w, assets/img/v2/dedo%20de%20queso-1280.webp 1280w, assets/img/v2/dedo%20de%20queso-1920.webp 1920w"
-                     sizes="7rem" alt="Dedo de queso sobre una bandeja de madera">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/dedos-de-queso" data-img-alt="Dedo de queso dorado de hojaldre sobre fondo crema">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/dedos-de-queso-480.webp" srcset="assets/img/carta/dedos-de-queso-480.webp 480w, assets/img/carta/dedos-de-queso-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Dedo de queso dorado de hojaldre sobre fondo crema">
                 <div>
                   <h3 class="menu-row__name">Dedos de Queso</h3>
                 </div>
@@ -81,11 +92,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="794"
-                     src="assets/img/v2/croissant-640.webp"
-                     srcset="assets/img/v2/croissant-640.webp 640w, assets/img/v2/croissant-1280.webp 1280w, assets/img/v2/croissant-1920.webp 1920w"
-                     sizes="7rem" alt="Croissant sobre una bandeja de madera">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/croissant-jamon-queso" data-img-alt="Croissant dorado con ajonjolí sobre una bandeja de madera oscura">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/croissant-jamon-queso-480.webp" srcset="assets/img/carta/croissant-jamon-queso-480.webp 480w, assets/img/carta/croissant-jamon-queso-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Croissant dorado con ajonjolí sobre una bandeja de madera oscura">
                 <div>
                   <h3 class="menu-row__name">Croissant Jamón y Queso</h3>
                 </div>
@@ -94,11 +102,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="858"
-                     src="assets/img/v2/Pastel%20de%20pollo-640.webp"
-                     srcset="assets/img/v2/Pastel%20de%20pollo-640.webp 640w, assets/img/v2/Pastel%20de%20pollo-1280.webp 1280w, assets/img/v2/Pastel%20de%20pollo-1920.webp 1920w"
-                     sizes="7rem" alt="Pastel de pollo triangular sobre una bandeja de madera">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/pastel-de-pollo" data-img-alt="Pastel de hojaldre triangular sobre una bandeja de madera oscura">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/pastel-de-pollo-480.webp" srcset="assets/img/carta/pastel-de-pollo-480.webp 480w, assets/img/carta/pastel-de-pollo-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Pastel de hojaldre triangular sobre una bandeja de madera oscura">
                 <div>
                   <h3 class="menu-row__name">Pastel de Pollo</h3>
                 </div>
@@ -116,11 +121,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="858"
-                     src="assets/img/v2/Mini%20Hotdog%20x4-640.webp"
-                     srcset="assets/img/v2/Mini%20Hotdog%20x4-640.webp 640w, assets/img/v2/Mini%20Hotdog%20x4-1280.webp 1280w, assets/img/v2/Mini%20Hotdog%20x4-1920.webp 1920w"
-                     sizes="7rem" alt="Mini hotdogs en un vaso con el logo de NY Workcafe">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/minihotdogs-x4" data-img-alt="Mini hotdogs en hojaldre asomando de un vaso blanco con el logo de NY Workcafe y papel de cuadros rojos">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/minihotdogs-x4-480.webp" srcset="assets/img/carta/minihotdogs-x4-480.webp 480w, assets/img/carta/minihotdogs-x4-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Mini hotdogs en hojaldre asomando de un vaso blanco con el logo de NY Workcafe y papel de cuadros rojos">
                 <div>
                   <h3 class="menu-row__name">MiniHotDogs x4</h3>
                 </div>
@@ -129,11 +131,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="794"
-                     src="assets/img/v2/Mini%20Hotdog%20x8-640.webp"
-                     srcset="assets/img/v2/Mini%20Hotdog%20x8-640.webp 640w, assets/img/v2/Mini%20Hotdog%20x8-1280.webp 1280w, assets/img/v2/Mini%20Hotdog%20x8-1920.webp 1920w"
-                     sizes="7rem" alt="Mini hotdogs en un vaso con el logo de NY Workcafe">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/minihotdogs-x8" data-img-alt="Mini hotdogs en hojaldre asomando de un vaso blanco con el logo de NY Workcafe y papel de cuadros rojos">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/minihotdogs-x8-480.webp" srcset="assets/img/carta/minihotdogs-x8-480.webp 480w, assets/img/carta/minihotdogs-x8-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Mini hotdogs en hojaldre asomando de un vaso blanco con el logo de NY Workcafe y papel de cuadros rojos">
                 <div>
                   <h3 class="menu-row__name">MiniHotDogs x8</h3>
                 </div>
@@ -142,11 +141,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/Chicharron-640.webp"
-                     srcset="assets/img/v2/Chicharron-640.webp 640w, assets/img/v2/Chicharron-1280.webp 1280w, assets/img/v2/Chicharron-1920.webp 1920w"
-                     sizes="7rem" alt="Chicharrón de hojaldre con queso sobre una bandeja de madera">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/chicharron" data-img-alt="Hojaldre dorado alargado sobre una bandeja de madera oscura">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/chicharron-480.webp" srcset="assets/img/carta/chicharron-480.webp 480w, assets/img/carta/chicharron-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Hojaldre dorado alargado sobre una bandeja de madera oscura">
                 <div>
                   <h3 class="menu-row__name">Chicharrón</h3>
                 </div>
@@ -164,11 +160,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="858"
-                     src="assets/img/v2/Pan%20Holandes-640.webp"
-                     srcset="assets/img/v2/Pan%20Holandes-640.webp 640w, assets/img/v2/Pan%20Holandes-1280.webp 1280w, assets/img/v2/Pan%20Holandes-1920.webp 1920w"
-                     sizes="7rem" alt="Pan holandés trenzado sobre una bandeja de madera">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/pan-holandes" data-img-alt="Pan trenzado y dorado sobre fondo crema">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/pan-holandes-480.webp" srcset="assets/img/carta/pan-holandes-480.webp 480w, assets/img/carta/pan-holandes-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Pan trenzado y dorado sobre fondo crema">
                 <div>
                   <h3 class="menu-row__name">Pan Holandés</h3>
                 </div>
@@ -177,11 +170,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/Almojabana-640.webp"
-                     srcset="assets/img/v2/Almojabana-640.webp 640w, assets/img/v2/Almojabana-1280.webp 1280w, assets/img/v2/Almojabana-1920.webp 1920w"
-                     sizes="7rem" alt="Almojabana sobre una bandeja de madera">
+              <li class="menu-row menu-row--foto" data-img="assets/img/carta/almojabana" data-img-alt="Almojábana redonda y dorada sobre fondo crema">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/almojabana-480.webp" srcset="assets/img/carta/almojabana-480.webp 480w, assets/img/carta/almojabana-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Almojábana redonda y dorada sobre fondo crema">
                 <div>
                   <h3 class="menu-row__name">Almojabana</h3>
                 </div>
@@ -234,11 +224,8 @@
               <p class="meta">Tu favorito con una bebida</p>
             </div>
             <ul class="menu-list" role="list">
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/combo%20am-640.webp"
-                     srcset="assets/img/v2/combo%20am-640.webp 640w, assets/img/v2/combo%20am-1280.webp 1280w, assets/img/v2/combo%20am-1920.webp 1920w"
-                     sizes="7rem" alt="Cappuccino en vaso con el logo de NY Workcafe junto a un croissant">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/combo-am" data-img-alt="Vaso blanco con el logo de NY Workcafe y espuma de café junto a un croissant sobre una bandeja de madera oscura">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/combo-am-480.webp" srcset="assets/img/carta/combo-am-480.webp 480w, assets/img/carta/combo-am-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Vaso blanco con el logo de NY Workcafe y espuma de café junto a un croissant sobre una bandeja de madera oscura">
                 <div>
                   <h3 class="menu-row__name">Combo AM</h3>
                   <p class="menu-row__desc">1 Cappuccino + 1 Croissant regular.</p>
@@ -248,11 +235,8 @@
                   <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
                 </div>
               </li>
-              <li class="menu-row menu-row--foto">
-                <img class="menu-row__img" loading="lazy" decoding="async" width="640" height="640"
-                     src="assets/img/v2/combo%20pm-640.webp"
-                     srcset="assets/img/v2/combo%20pm-640.webp 640w, assets/img/v2/combo%20pm-1280.webp 1280w, assets/img/v2/combo%20pm-1920.webp 1920w"
-                     sizes="7rem" alt="Mini hotdogs en vaso junto a una bebida fría de maracuyá con hielo">
+              <li class="menu-row menu-row--foto" data-encuadre="0.8" data-img="assets/img/carta/combo-pm" data-img-alt="Mini hotdogs en vaso junto a una bebida fría de maracuyá con hielo">
+                <img class="menu-row__img" width="480" height="600" loading="lazy" decoding="async" src="assets/img/carta/combo-pm-480.webp" srcset="assets/img/carta/combo-pm-480.webp 480w, assets/img/carta/combo-pm-800.webp 800w" sizes="(min-width: 48rem) 7rem, 5.5rem" alt="Mini hotdogs en vaso junto a una bebida fría de maracuyá con hielo">
                 <div>
                   <h3 class="menu-row__name">Combo PM</h3>
                   <p class="menu-row__desc">1 Bebida fría de 16 oz + 1 Mini Hotdog x4. No aplica Matcha ni Chai.</p>
@@ -264,6 +248,7 @@
               </li>
             </ul>
           </section>
+        </div>
         </div>
       </div>
     </section>
@@ -291,5 +276,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
+  <script src="assets/js/vitrina.js"></script>
 </body>
 </html>

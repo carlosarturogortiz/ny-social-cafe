@@ -464,6 +464,252 @@
           "prompt_ref": "latte3_k4k5"
         }
       ]
-    }
+    },
+    "11": {
+      "tope_usd": 1.5,
+      "items": [
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/bebida-xl-24oz.png",
+          "nombre": "bebida-xl-24oz",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep the piped whipped cream on top."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/espresso.png",
+          "nombre": "espresso",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Small demitasse with tiger-striped crema; nothing else."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/americano.png",
+          "nombre": "americano",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Black coffee with thin hazel crema; no milk art."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/cafe-con-leche.png",
+          "nombre": "cafe-con-leche",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Plain milk coffee surface, no latte art unless already present."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/campesino.png",
+          "nombre": "campesino",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Plain hot drink, no latte art, no cinnamon sticks or props. IMPORTANT: do NOT add latte art, foam, crema, whipped cream, drizzle or any topping that is not in the source; keep the liquid surface smooth and plain with the same colour as the source, only with natural photographic gloss and a little steam-free sheen. Keep the saucer the same warm off-white and the same shape."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/cappuccino.png",
+          "nombre": "cappuccino",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep the surface exactly as in the source."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/mocaccino.png",
+          "nombre": "mocaccino",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep only the faint cocoa dusting that is in the source. IMPORTANT: do NOT add latte art, foam, crema, whipped cream, drizzle or any topping that is not in the source; keep the liquid surface smooth and plain with the same colour as the source, only with natural photographic gloss and a little steam-free sheen. Keep the saucer the same warm off-white and the same shape."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/latte.png",
+          "nombre": "latte",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep the surface exactly as in the source."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/macchiato.png",
+          "nombre": "macchiato",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep the surface exactly as in the source."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/chocolate.png",
+          "nombre": "chocolate",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep only the faint cocoa dusting that is in the source. IMPORTANT: do NOT add latte art, foam, crema, whipped cream, drizzle or any topping that is not in the source; keep the liquid surface smooth and plain with the same colour as the source, only with natural photographic gloss and a little steam-free sheen. Keep the saucer the same warm off-white and the same shape."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/milo-caliente.png",
+          "nombre": "milo-caliente",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Plain hot chocolate-malt drink, no marshmallows, no extra toppings. IMPORTANT: do NOT add latte art, foam, crema, whipped cream, drizzle or any topping that is not in the source; keep the liquid surface smooth and plain with the same colour as the source, only with natural photographic gloss and a little steam-free sheen. Keep the saucer the same warm off-white and the same shape."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/aromatica.png",
+          "nombre": "aromatica",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Plain hot infusion, no tea bag, no props. IMPORTANT: do NOT add latte art, foam, crema, whipped cream, drizzle or any topping that is not in the source; keep the liquid surface smooth and plain with the same colour as the source, only with natural photographic gloss and a little steam-free sheen. Keep the saucer the same warm off-white and the same shape."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/chai-latte.png",
+          "nombre": "chai-latte",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep the surface exactly as in the source."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/matcha-latte.png",
+          "nombre": "matcha-latte",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep the surface exactly as in the source."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/infusiones-con-fruta.png",
+          "nombre": "infusiones-con-fruta",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Plain hot infusion, no fruit pieces added, no props. IMPORTANT: do NOT add latte art, foam, crema, whipped cream, drizzle or any topping that is not in the source; keep the liquid surface smooth and plain with the same colour as the source, only with natural photographic gloss and a little steam-free sheen. Keep the saucer the same warm off-white and the same shape."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/infusion-con-te.png",
+          "nombre": "infusion-con-te",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Plain hot infusion, no tea bag, no props. IMPORTANT: do NOT add latte art, foam, crema, whipped cream, drizzle or any topping that is not in the source; keep the liquid surface smooth and plain with the same colour as the source, only with natural photographic gloss and a little steam-free sheen. Keep the saucer the same warm off-white and the same shape."
+        },
+        {
+          "fuente": "tools/media/crudo/bebidas-fuente/frappe-de-cafe.png",
+          "nombre": "frappe-de-cafe",
+          "modelo": "nano-banana-2",
+          "aspect": "4:5",
+          "prompt": "Re-photograph this exact product as a premium studio beverage photo: keep the exact cup/glass shape, the NY WORKCAFÉ sticker/logo, the camera angle, framing and the plain seamless cream background (#ecdfcc) and soft shadow; make the milk foam, latte art (natural free-pour rosetta/heart, organic edges, micro-foam), espresso crema (tiger-striped hazel) and whipped cream (piped, soft, real texture) look photographic. No text, no props, no hands, no extra objects. Keep it a blended iced coffee with piped whipped cream; no chocolate drizzle."
+        }
+      ]
+    },
+    "12": [
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Almojabana-1920.webp",
+        "nombre": "Almojabana",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Chicharron-1920.webp",
+        "nombre": "Chicharron",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/combo am-1920.webp",
+        "nombre": "combo am",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/combo pm-1920.webp",
+        "nombre": "combo pm",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/croissant-1920.webp",
+        "nombre": "croissant",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/dedo de queso-1920.webp",
+        "nombre": "dedo de queso",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Mini Hotdog x4-1920.webp",
+        "nombre": "Mini Hotdog x4",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Mini Hotdog x8-1920.webp",
+        "nombre": "Mini Hotdog x8",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Pan Holandes-1920.webp",
+        "nombre": "Pan Holandes",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/parfait-1920.webp",
+        "nombre": "parfait",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food. IMPORTANT: keep the round NY WORKCAFE logo printed on the cup, large and readable exactly as in the reference, and keep the same layers in the same order (yogurt, granola, fruit) without changing them.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 2 intentos"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/Pastel de pollo-1920.webp",
+        "nombre": "Pastel de pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/tostadas-1920.webp",
+        "nombre": "tostadas",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/wrap-frutas-1920.webp",
+        "nombre": "wrap-frutas",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food. Keep the same square white paper plate and the same black and white checkered paper, with a short soft contact shadow directly under the plate only.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 2 intentos"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/wrap-pollo-1920.webp",
+        "nombre": "wrap-pollo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); 1 intento"
+      },
+      {
+        "fuente": "ny-workcafe/assets/img/v2/brunch-completo-1920.webp",
+        "nombre": "brunch-completo",
+        "modelo": "nano-banana-2",
+        "aspect": "4:5",
+        "prompt": "Re-photograph this exact food product as a premium studio product photo: keep exactly the same food — shape, size, toppings, colours, plate or wrapper if it is part of the product — on a plain seamless cream background (#ecdfcc) with a soft natural shadow, centred, 3/4 view, soft daylight. No text, no props, no hands, no people, nothing added or removed from the food. IMPORTANT: keep the round NY WORKCAFE logo printed on the paper cup and on the plastic cup exactly as in the reference, and keep every item identical.",
+        "nota": "via Atelier (proyecto ny-workcafe, 1K, 0.04 USD c/u); RECHAZADO (logo del vaso deformado) -> pendiente foto"
+      }
+    ]
   }
 }

@@ -1,0 +1,48 @@
+/* Letrero de estación y colores de línea: compartido por las 8 cartas, Brunch privados, Nosotros, Blog y artículos (no se carga en la home). Va después de styles.css. */
+
+/* Las 8 líneas (letra, color): frías F, calientes C, saludables S, jugos J, sodas Z, panadería P, repostería R, brunch B. */
+.linea--frias { --metro: #2f7a3d; }
+.linea--calientes { --metro: #8a4b2a; }
+.linea--saludables { --metro: #468030; }
+.linea--jugos { --metro: #c77a26; --metro-letra: var(--c-tinta); }
+.linea--sodas { --metro: #c23b4a; }
+.linea--panaderia { --metro: #b4832e; --metro-letra: var(--c-tinta); }
+.linea--reposteria { --metro: #a23b6b; }
+.linea--brunch { --metro: #3a5f8f; }
+
+/* Letrero de estación: franja oscura compacta con la línea, el nombre de la página y "Manizales". */
+.estacion { position: relative; background: var(--c-carbon); color: var(--c-crema); }
+.estacion::after { content: ''; position: absolute; inset: auto 0 0; height: 0.375rem; background: var(--metro); }
+.estacion__fila { display: grid; gap: var(--s-3) var(--s-8); padding-block: var(--s-4) var(--s-6); }
+.estacion__rotulo { display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
+.estacion__rotulo > div > * + * { margin-top: var(--s-1); }
+.estacion__linea, .linea-bullet {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--metro);
+  color: var(--metro-letra, #fff);
+  font-family: var(--f-text);
+  font-weight: 700;
+  line-height: 1;
+}
+.estacion__linea { width: clamp(3.25rem, 2.4rem + 3.4vw, 4.75rem); aspect-ratio: 1; font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem); }
+.estacion__ciudad { font-size: var(--t-1); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--texto-suave); }
+.estacion h1 { font-size: var(--t-6); line-height: 0.95; }
+.estacion__texto > * + * { margin-top: var(--s-3); }
+.estacion .lede { max-width: 36ch; color: rgb(244 229 211 / 0.86); }
+@media (min-width: 48rem) {
+  .estacion__fila { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-rows: auto auto; align-items: end; padding-block: var(--s-4) var(--s-6); }
+  .estacion__fila > .cat-hero__volver { grid-column: 1 / -1; justify-self: start; }
+  .estacion h1 { font-size: var(--t-7); }
+}
+/* Tablet: la columna del título necesita sitio para el círculo y la palabra más larga ("saborizadas"). */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .estacion__fila { grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); column-gap: var(--s-6); }
+}
+
+/* El header se inyecta por script: hasta entonces se reserva su alto, para que el letrero no baje de golpe (CLS). */
+body:has(.carta--vitrina, .estacion) #header-placeholder:empty { display: block; height: calc(var(--header-h) + 1px); background: var(--c-carbon); }
+.estacion .lede { font-size: var(--t-2); }
+@media (min-width: 48rem) { .estacion .lede { font-size: var(--t-3); } }

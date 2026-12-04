@@ -144,7 +144,7 @@ test('cada "Leer" de blog.html lleva a un artículo que existe', async ({ page, 
   })));
   for (const { href, meta } of tarjetas) {
     await page.goto(`/${href}`);
-    const enArticulo = await page.locator('.cat-hero__body .meta').last().innerText();
+    const enArticulo = await page.locator('.estacion__texto .meta').last().innerText();
     expect(enArticulo.replace(/\s+/g, ' '), href).toContain(meta.replace(/\s+/g, ' '));
   }
 });

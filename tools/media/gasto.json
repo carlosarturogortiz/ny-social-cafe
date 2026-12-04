@@ -1,5 +1,5 @@
 {
-  "total_usd": 10.71,
+  "total_usd": 12.87,
   "items": [
     {
       "nombre": "croissant",
@@ -448,6 +448,300 @@
       "lote": 10,
       "estimado_usd": 0.45,
       "archivo": "tools/media/crudo/lote-10/kling-3.0-the-three-identical-clear-cups-with-the-20261203-110253-9da1d8.mp4"
+    },
+    {
+      "nombre": "bebida-xl-24oz",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-134850-b042f0.png"
+    },
+    {
+      "nombre": "espresso",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-134951-58d103.png"
+    },
+    {
+      "nombre": "americano",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135106-546b46.png"
+    },
+    {
+      "nombre": "cafe-con-leche",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135205-e3782c.png"
+    },
+    {
+      "nombre": "campesino",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135305-0cb511.png"
+    },
+    {
+      "nombre": "cappuccino",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135402-206405.png"
+    },
+    {
+      "nombre": "mocaccino",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135524-a7669d.png"
+    },
+    {
+      "nombre": "latte",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135615-41d30b.png"
+    },
+    {
+      "nombre": "macchiato",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135705-5697ff.png"
+    },
+    {
+      "nombre": "chocolate",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135754-c25331.png"
+    },
+    {
+      "nombre": "milo-caliente",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135843-a6ecf0.png"
+    },
+    {
+      "nombre": "aromatica",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135928-4b2471.png"
+    },
+    {
+      "nombre": "chai-latte",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-135959-8612f2.png"
+    },
+    {
+      "nombre": "matcha-latte",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140029-30a3fe.png"
+    },
+    {
+      "nombre": "infusiones-con-fruta",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140056-e8b108.png"
+    },
+    {
+      "nombre": "infusion-con-te",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140131-fe607f.png"
+    },
+    {
+      "nombre": "frappe-de-cafe",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140204-22b635.png"
+    },
+    {
+      "nombre": "campesino",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140407-c4c29d.png"
+    },
+    {
+      "nombre": "mocaccino",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140444-4e7c2b.png"
+    },
+    {
+      "nombre": "chocolate",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140514-fe8a29.png"
+    },
+    {
+      "nombre": "milo-caliente",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140540-0cf2da.png"
+    },
+    {
+      "nombre": "aromatica",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140609-1d3d90.png"
+    },
+    {
+      "nombre": "infusiones-con-fruta",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140637-496da0.png"
+    },
+    {
+      "nombre": "infusion-con-te",
+      "modelo": "nano-banana-2",
+      "lote": 11,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/lote-11/nano-banana-2-re-photograph-this-exact-product-as-a-pr-20261203-140701-cf9219.png"
+    },
+    {
+      "nombre": "Almojabana",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/877ade7d5ec84dbfb5fa38ee62e49871-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "Chicharron",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/a35bc7172f4a48b3b88c83e02a95d0aa-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "combo am",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/edf0fd8016844c599be36b670292108e-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "combo pm",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/0489079576bf44aaabd339d2667c24a2-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "croissant",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/8e6b336439074c4fb3a7cd1636367a35-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "dedo de queso",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/efbf2f9908d2467e879d4ce331a959c3-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "Mini Hotdog x4",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/6846b4f9c422446d83a03158076f8980-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "Mini Hotdog x8",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/eaddac2b1bbe481580fe3fd2695a4996-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "Pan Holandes",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/b5ceb12467b3441fbb212431aafdd693-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "parfait",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/37b0d9f881bc46389305c0150195f165-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "Pastel de pollo",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/5f306bb9a8ec4d9986b7be5cd0d5f5cb-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "tostadas",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/c56667f72456406db3524dd35d53029b-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "wrap-frutas",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/15f56468fdb9426595718c316732ed21-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "wrap-pollo",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/ad7b11b14b9447bf8ec134c411c3a194-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "brunch-completo",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/c09fe7023082429d8f7be38b8ab3b0e7-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "wrap-frutas",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/e1fcff7b7630407d9f793886f9925e0c-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "parfait",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/6c0f3a28d69d48e0b75bac6b3325e981-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "brunch-completo",
+      "modelo": "nano-banana-2",
+      "lote": 12,
+      "estimado_usd": 0.04,
+      "archivo": "tools/media/crudo/lote-12/5d49ed385d6e479b9d1e010f0b9b90a0-re-photograph-this-exact-food-product-as.png"
     }
   ]
 }
