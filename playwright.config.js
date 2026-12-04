@@ -24,7 +24,7 @@ export default defineConfig({
   ],
   // Fuera de CI se reutiliza un servidor ya abierto (p. ej. la vista previa de .claude/launch.json en :8080).
   webServer: [
-    { command: 'npx http-server ny-workcafe -p 8080 -c-1 -s', url: NUEVO, reuseExistingServer: !process.env.CI },
-    { command: 'npx http-server ny-workcafe-respaldo-2026-11-28 -p 8081 -c-1 -s', url: VIEJO, reuseExistingServer: !process.env.CI },
+    { command: `npx http-server ny-workcafe -p ${new URL(NUEVO).port} -c-1 -s`, url: NUEVO, reuseExistingServer: !process.env.CI },
+    { command: `npx http-server ny-workcafe-respaldo-2026-11-28 -p ${new URL(VIEJO).port} -c-1 -s`, url: VIEJO, reuseExistingServer: !process.env.CI },
   ],
 });

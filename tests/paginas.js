@@ -1,6 +1,8 @@
 // Orígenes de los dos servidores; playwright.config.js los importa de aquí (una sola definición).
-export const NUEVO = 'http://127.0.0.1:8080';
-export const VIEJO = 'http://127.0.0.1:8081';
+// Por defecto :8080 (sitio nuevo) y :8081 (respaldo). Para probar otra copia del repo (p. ej. un worktree) mientras
+// la vista previa ocupa esos puertos: NYW_NUEVO=http://127.0.0.1:8095 NYW_VIEJO=http://127.0.0.1:8096 npx playwright test
+export const NUEVO = process.env.NYW_NUEVO || 'http://127.0.0.1:8080';
+export const VIEJO = process.env.NYW_VIEJO || 'http://127.0.0.1:8081';
 
 export const PAGINAS = [
   'index.html',

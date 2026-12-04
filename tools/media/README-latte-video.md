@@ -1,3 +1,5 @@
+> **RETIRADO (2026-12-03).** El vídeo del gancho de la home (MP4, `latte-autoplay.js`, pósters k0/k5) ya no existe en el sitio: la home usa la secuencia de fotogramas `ny-workcafe/assets/img/banners/` (`tools/blender/banners.py` + `tools/media/banners-export.sh`, ver `tools/blender/README.md` y CLAUDE.md). Este documento y `latte-video.sh` / `latte-video-movil.py` se conservan solo como historia del proceso; no los uses para la home.
+
 # Vídeo del hook (latte): cómo reconstruirlo
 
 Los MP4 de la home salen de 5 clips aprobados de Kling 3.0 (lote 10 en `lotes.json`, keyframes latte3; los originales están en

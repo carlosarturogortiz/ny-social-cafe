@@ -32,11 +32,10 @@ async function run(nombre, opciones) {
       }).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(url, { waitUntil: 'load' });
-    await page.waitForTimeout(6000); // tras el load: que el CLS incluya la carga del vídeo del hook (sin gesto de scroll: se queda en inicio)
+    await page.waitForTimeout(6000); // tras el load: que el CLS incluya la carga progresiva de los fotogramas de los banners (sin scroll: la secuencia se queda en el fotograma 0)
     const r = await page.evaluate(() => ({ lcp: Math.round(window.__lcp), el: window.__el.split('/').pop(), cls: +window.__cls.toFixed(3), fuentes: window.__src }));
-    // Peticiones a cada MP4 del hook (con 0 gestos de scroll el vídeo solo se precarga; Safari/Chromium pueden partirlo).
-    r.mp4Escritorio = pedidos.filter((u) => /latte-escritorio\.mp4/.test(u)).length;
-    r.mp4Movil = pedidos.filter((u) => /latte-movil\.mp4/.test(u)).length;
+    // Fotogramas de la secuencia de los banners pedidos tras el load (sin scroll: los fijos y la ventana alrededor del fotograma 0).
+    r.fotogramas = pedidos.filter((u) => /\/banners[^/]*\/[dm]\/f-\d+\.webp/.test(u)).length;
     if (!fuentes) delete r.fuentes;
     res.push(r);
     await ctx.close();

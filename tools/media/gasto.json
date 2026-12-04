@@ -1,5 +1,5 @@
 {
-  "total_usd": 12.87,
+  "total_usd": 13.38,
   "items": [
     {
       "nombre": "croissant",
@@ -742,6 +742,13 @@
       "lote": 12,
       "estimado_usd": 0.04,
       "archivo": "tools/media/crudo/lote-12/5d49ed385d6e479b9d1e010f0b9b90a0-re-photograph-this-exact-food-product-as.png"
+    },
+    {
+      "nombre": "banners-prueba-tramo1",
+      "modelo": "kling-3.0 pro 5s",
+      "lote": 13,
+      "estimado_usd": 0.51,
+      "archivo": "tools/media/crudo/lote-13/banners-prueba-tramo1.mp4"
     }
   ]
 }
