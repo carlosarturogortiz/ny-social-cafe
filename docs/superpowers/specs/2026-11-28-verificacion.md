@@ -269,7 +269,7 @@ Spec `docs/superpowers/specs/2026-12-03-home-banners-scroll-design.md`, plan `do
 
 | Comando | Resultado |
 |---|---|
-| `NYW_NUEVO=http://127.0.0.1:8095 NYW_VIEJO=http://127.0.0.1:8096 npx playwright test` (escritorio, móvil, tablet) | 802 pasan, 35 omitidas |
+| `NYW_NUEVO=http://127.0.0.1:8095 NYW_VIEJO=http://127.0.0.1:8096 npx playwright test` (escritorio, móvil, tablet) | 802 pasan, 35 omitidas (tras la revisión final y sus arreglos: 814 pasan, 35 omitidas) |
 | `... npx playwright test --project webkit` | 267 pasan, 12 omitidas |
 | `python3 -m unittest tools/media/test_realzar.py` | 29 OK |
 
@@ -284,7 +284,9 @@ Presupuestos (probados sobre los archivos reales): d <= 4 MB, m <= 2,5 MB, prime
 
 ### 10c. Revisión (estilo `web-design-guidelines`) de la home
 
-Sin `transition: all`, sin `outline: none`; `lang="es"`; un solo `h1` (banner 01) y `h2` en el resto, orden correcto; el escenario es `aria-hidden` y cada fijo lleva `alt` descriptivo; el texto de cada banner supera AA (4,5:1) medido contra el píxel más oscuro del fondo (prueba en `banners.spec.js`); el foco no queda bajo el header sticky (`scroll-padding-top`); reduced motion y sin JS muestran los cuatro fijos y no piden la secuencia. Sin hallazgos que corregir.
+Sin `transition: all`, sin `outline: none`; `lang="es"`; un solo `h1` (banner 01) y `h2` en el resto, orden correcto; el escenario es `aria-hidden` y cada fijo lleva `alt` descriptivo; el texto de cada banner supera AA (4,5:1) medido contra el píxel más oscuro del fondo (prueba en `banners.spec.js`); el foco no queda bajo el header sticky (`scroll-padding-top`); reduced motion y sin JS muestran los cuatro fijos y no piden la secuencia.
+
+**La revisión por tarea no vio un fallo que sí había; lo encontró la revisión final de toda la rama.** C1 (crítico, corregido): el escenario sticky llevaba `margin-bottom: -var(--esc-h)`, así que su caja de margen medía 0 y seguía pegado una pantalla completa más allá del banner 04, tapando la sección siguiente (la intro): con GSAP dibujaba el título sobre los vasos sin contraste AA, y sin GSAP lo ocultaba por completo. Arreglo: el margen negativo pasa al primer banner (`.banners__escenario + .banner { margin-top: calc(-1 * var(--esc-h)) }`), el escenario se suelta justo cuando su borde inferior llega al final del banner 04 (el fotograma ya está en el último) y la altura del flujo no cambia. Verificado en Chromium y WebKit a 1440x900 y 390x844, con y sin GSAP. I1 (importante, hecho): dos pruebas nuevas en `banners.spec.js` (con y sin GSAP, los tres proyectos y WebKit) miden que el escenario no se solapa con la intro y que su título está a la vista y recibe el hit-test (`elementFromPoint`); fallan con el CSS antiguo y pasan con el arreglo.
 
 ### 10d. Hallazgos diferidos de las revisiones por tarea
 
@@ -294,6 +296,8 @@ Sin `transition: all`, sin `outline: none`; `lang="es"`; un solo `h1` (banner 01
 4. `scripting` en los preloads: **aceptado**. Safari < 17 no conoce la característica, la query es falsa y no hace preload; la imagen LCP sigue en el HTML y la descubre el escáner. Solo cuesta algo de LCP en esos Safari; quitarla haría que reduced motion / sin JS descargara un fotograma que no usa.
 5. Reduced motion leído una vez al iniciar: **aceptado**. Es la misma regla que `motion.js`, la línea de lectura y las demás páginas (`data-motion` se fija antes del primer pintado); cambiar la preferencia con la página abierta se aplica al recargar.
 6. Prueba de memoria: **ajustada**. Espera a que la ventana esté llena (sin peticiones en vuelo y retenidos >= un cuarto del límite) y comprueba `maxRetenidos` y `retenidos` <= `estado().limite` (calculado por secuencia: 2·suelta + 1 + protegidos) y `limite` < 70 % de n.
+
+7. Menores de la revisión final. **Arreglados**: M1 (antes de `load` solo se pide un fotograma si hay menos de 2 en vuelo; prueba nueva), M2 (`cambiarSeq()` cancela las peticiones en vuelo de la secuencia anterior; prueba nueva, solo Chromium porque WebKit no emite `requestfailed` al abortar una petición retenida), M5 (comentarios y README con las cifras reales), M6 (`theme-color` de la home `#f1e2d0`), M8 (código muerto de la prueba AA). **Diferidos**: M3 (un fotograma que falla dos veces no se reintenta en la visita: se dibuja el vecino, nunca queda en blanco), M4 (decodificación en el hilo principal al primer dibujo: sin medir en móviles de gama media; opción `decode()`/`createImageBitmap` si aparece tirón), M7 (móvil apaisado muy bajo, 844x390: funciona; el escenario mínimo de 32rem es una decisión de diseño que se acepta).
 
 ### 10e. Dictámenes y desviaciones aceptadas
 
