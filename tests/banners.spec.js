@@ -512,7 +512,6 @@ test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo
     })), SEL);
     const estilo = await page.addStyleTag({ content: '.banner *, .banner *::after { color: transparent !important; text-decoration-color: transparent !important; } .banner svg { visibility: hidden !important; } .banner .link-u::after { display: none !important; } .banner .btn-add, .banner .size-picker__opt, .banner .btn { border-color: transparent !important; background: transparent !important; } .banner__datos li::before { display: none !important; }' });
     for (const it of items) {
-      if (it.s === '.add__price' && false) continue;
       const png = (await banner.locator(it.s).nth(it.i).screenshot({ animations: 'disabled' })).toString('base64');
       const min = await page.evaluate(async (b64) => {
         const img = new Image();
@@ -540,3 +539,45 @@ test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo
   const [fg, bg] = await page.locator('.banner .btn--primary').first().evaluate((e) => { const s = getComputedStyle(e); return [s.color, s.backgroundColor].map((c) => c.match(/\d+/g).slice(0, 3).map(Number)); });
   expect((L(fg) + 0.05) / (L(bg) + 0.05)).toBeGreaterThanOrEqual(4.5);
 });
+
+/* ---------- El límite tras el banner 04: el escenario sticky no invade la sección siguiente ---------- */
+
+// Con la intro a la vista justo tras .banners, el escenario ya no se solapa con la intro y su título se ve y recibe el hit-test.
+for (const conGsap of [true, false]) {
+  test(`el escenario termina con el banner 04 y no tapa la intro (${conGsap ? 'con' : 'sin'} GSAP)`, async ({ page }) => {
+    if (!conGsap) await page.route('**/vendor/gsap.min.js', (r) => r.abort());
+    await page.goto('/index.html');
+    await listo(page);
+    await expect.poll(async () => (await estado(page)).manifestListo).toBe(true);
+    if (!conGsap) await expect(page.locator('html')).not.toHaveClass(/js-motion/);
+    await expect(page.locator('.banners__escenario')).toBeVisible();
+    for (const frac of [0.75, 0.45]) { // el título de la intro abajo y a mitad de pantalla (el final de .banners queda justo encima)
+      await page.evaluate((f) => {
+        const y = document.getElementById('intro-title').getBoundingClientRect().top + scrollY - innerHeight * f;
+        if (window.NYWMotion && NYWMotion.lenis) NYWMotion.lenis.scrollTo(y, { immediate: true, force: true });
+        else window.scrollTo(0, y);
+      }, frac);
+      await page.waitForTimeout(150);
+      const r = await page.evaluate(() => {
+        const sec = document.querySelector('.banners').getBoundingClientRect();
+        const esc = document.querySelector('.banners__escenario').getBoundingClientRect();
+        const intro = document.querySelector('.intro').getBoundingClientRect();
+        const h = document.getElementById('intro-title');
+        const hr = h.getBoundingClientRect();
+        const top = document.elementFromPoint(hr.left + hr.width / 2, hr.top + hr.height / 2);
+        return {
+          escBottom: esc.bottom, secBottom: sec.bottom, introTop: intro.top,
+          tituloEnVista: hr.top >= 0 && hr.bottom <= innerHeight,
+          opacidad: getComputedStyle(h).opacity,
+          libre: !!top && (top === h || h.contains(top)),
+          tapa: top ? top.className.toString() : null,
+        };
+      });
+      expect(r.escBottom, `frac ${frac}: el escenario no pasa del final de .banners`).toBeLessThanOrEqual(r.secBottom + 1);
+      expect(r.escBottom, `frac ${frac}: el escenario no se solapa con la intro`).toBeLessThanOrEqual(r.introTop + 1);
+      expect(r.tituloEnVista, `frac ${frac}: el título de la intro está a la vista`).toBe(true);
+      expect(r.libre, `frac ${frac}: nada tapa el título (tapa: ${r.tapa})`).toBe(true);
+      if (!conGsap) expect(r.opacidad).toBe('1');
+    }
+  });
+}
