@@ -15,7 +15,7 @@
    centrado: el 01 arranca quieto en el fotograma 0 (el LCP) y el 04 termina quieto en el último.
    Carga: el fotograma 0 es la imagen LCP del HTML; tras `load` se piden el 0 y los fijos y luego los fotogramas
    en una ventana de ±24 fotogramas de referencia (proporcional en m) alrededor del actual (el más cercano primero); los de fuera se sueltan (el caché HTTP
-   guarda los bytes): así solo hay ~55 imágenes retenidas y decodificadas, no 216 (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
+   guarda los bytes): así solo hay unas 70 imágenes retenidas y decodificadas en d (unas 40 en m), no 216 (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
    hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
    banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
    También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él. */
@@ -181,6 +181,10 @@
   function cambiarSeq(seq) {
     if (S.modo !== 'animado' || seq === S.seq) return;
     S.seq = seq;
+    for (let i = 0; i < S.imgs.length; i++) { // las peticiones en vuelo de la secuencia anterior no siguen ocupando conexiones
+      const img = S.imgs[i];
+      if (img) { img.onload = img.onerror = null; img.removeAttribute('src'); }
+    }
     S.gen++; // las respuestas de la secuencia anterior se ignoran
     S.n = 0;
     if (S.ctx) S.ctx.clearRect(0, 0, S.canvas.width, S.canvas.height); // se ve la imagen LCP (la del nuevo encuadre) hasta que llegue el fotograma
@@ -250,7 +254,7 @@
   function asegurar() {
     if (S.est[S.objetivo] === 0 && (S.cargaLista || S.objetivo !== 0)) {
       if (S.cargaLista) bombear();
-      else pedirImg(S.objetivo);
+      else if (S.vuelo < 2) pedirImg(S.objetivo); // sin pasar por el POOL, pero sin amontonar peticiones mientras la página sigue cargando
     }
   }
 

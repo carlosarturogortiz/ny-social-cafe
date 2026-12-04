@@ -34,7 +34,7 @@ async function run(nombre, opciones) {
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForTimeout(6000); // tras el load: que el CLS incluya la carga progresiva de los fotogramas de los banners (sin scroll: la secuencia se queda en el fotograma 0)
     const r = await page.evaluate(() => ({ lcp: Math.round(window.__lcp), el: window.__el.split('/').pop(), cls: +window.__cls.toFixed(3), fuentes: window.__src }));
-    // Fotogramas de la secuencia de los banners pedidos tras el load (sin scroll se cargan todos, de a uno de cada 4 y luego el resto).
+    // Fotogramas de la secuencia de los banners pedidos tras el load (sin scroll: los fijos y la ventana alrededor del fotograma 0).
     r.fotogramas = pedidos.filter((u) => /\/banners[^/]*\/[dm]\/f-\d+\.webp/.test(u)).length;
     if (!fuentes) delete r.fuentes;
     res.push(r);

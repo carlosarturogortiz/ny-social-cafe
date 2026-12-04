@@ -581,3 +581,49 @@ for (const conGsap of [true, false]) {
     }
   });
 }
+
+/* ---------- Peticiones de fotogramas: antes de load y al cambiar de secuencia ---------- */
+
+const esFotograma = (u) => /\/banners[^/]*\/[dm]\/f-\d+\.webp/.test(u) && !/\/f-000\.webp/.test(u);
+
+test('antes de load no se amontonan peticiones de fotogramas al hacer scroll', async ({ page }) => {
+  const soltar = [];
+  const frames = [];
+  page.on('request', (r) => { if (esFotograma(r.url())) frames.push(r.url()); });
+  // Una imagen de la página que no llega mantiene `load` pendiente; los fotogramas tampoco llegan (quedan en vuelo).
+  await page.route(/\/assets\/img\/(?!banners)[^?]*\.(webp|jpg|png)$/, (r) => { soltar.push(r); });
+  await page.route((u) => esFotograma(u.href), (r) => { soltar.push(r); });
+  await page.goto('/index.html', { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.NYWBanners && NYWBanners.estado().manifestListo);
+  expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+  let maxVuelo = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.evaluate((i) => window.scrollTo(0, i * 150), i);
+    await page.waitForTimeout(25);
+    maxVuelo = Math.max(maxVuelo, (await estado(page)).enVuelo);
+  }
+  expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+  expect(maxVuelo).toBeGreaterThan(0);
+  expect(maxVuelo, 'peticiones de fotogramas en vuelo antes de load').toBeLessThanOrEqual(2);
+  expect(frames.length).toBeGreaterThan(0);
+  for (const r of soltar) await r.abort().catch(() => {});
+});
+
+test('al cambiar de secuencia se cancelan las peticiones en vuelo de la anterior', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'WebKit no emite requestfailed al abortar una petición retenida por route');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const soltar = [];
+  const pedidas = [], falladas = [];
+  await page.route((u) => esFotograma(u.href), (r) => { soltar.push(r); });
+  page.on('request', (r) => { if (esFotograma(r.url()) && r.url().includes('/d/')) pedidas.push(r.url()); });
+  page.on('requestfailed', (r) => { if (esFotograma(r.url()) && r.url().includes('/d/')) falladas.push(r.url()); });
+  await abrir(page);
+  await irA(page, 2);
+  await expect.poll(async () => (await estado(page)).enVuelo).toBeGreaterThan(0);
+  const antes = pedidas.length;
+  expect(antes).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 480, height: 900 });
+  await expect.poll(async () => (await estado(page)).seq).toBe('m');
+  await expect.poll(() => falladas.length, { message: 'las de d se abortan al pasar a m' }).toBeGreaterThanOrEqual(antes - 1);
+  for (const r of soltar) await r.abort().catch(() => {});
+});

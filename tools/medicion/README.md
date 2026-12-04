@@ -15,6 +15,6 @@ Perfil (Chromium de Playwright + CDP), una carga por contexto nuevo:
 - CPU: ralentización 4x.
 - Móvil: dispositivo `iPhone 13` con viewport 390x844 y DPR 3. Escritorio: 1440x900.
 - Cada carga espera 6 s tras el evento `load`, para que el CLS incluya la carga progresiva de los fotogramas de los banners.
-- Se informa la mediana del LCP y el CLS máximo de las cargas, el elemento LCP y cuántos fotogramas de la secuencia de los banners pidió la página (`fotogramas`; sin scroll se cargan todos tras el `load`).
+- Se informa la mediana del LCP y el CLS máximo de las cargas, el elemento LCP y cuántos fotogramas de la secuencia de los banners pidió la página (`fotogramas`; sin scroll solo se cargan los fijos y la ventana alrededor del fotograma 0 tras el `load`).
 
 El servidor `http-server` sirve sin gzip (`-g` lo activa para la variante "gzip" de la verificación). El resultado varía unas décimas de segundo entre ejecuciones.
