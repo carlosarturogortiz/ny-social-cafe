@@ -127,7 +127,7 @@ test('móvil: sin smooth scroll nativo', async ({ page }, info) => {
 
 test.describe('tablet táctil', () => {
   test.use({ hasTouch: true });
-  test('pantalla táctil sin hover: modo mobile (vídeo 8:7, sin Lenis ni imágenes 16:9)', async ({ page }, info) => {
+  test('pantalla táctil sin hover: modo mobile (secuencia 2:3, sin Lenis ni fotogramas 16:9)', async ({ page }, info) => {
     test.skip(info.project.name !== 'tablet', 'la tablet táctil se emula sobre el proyecto tablet (820 px)');
     const pedidos = [];
     page.on('request', (r) => pedidos.push(r.url()));
@@ -136,15 +136,11 @@ test.describe('tablet táctil', () => {
     await listo(page);
     expect(await motion(page)).toBe('mobile');
     expect(await page.evaluate(() => NYWMotion.lenis)).toBeNull();
-    await expect(page.locator('canvas')).toHaveCount(0);
-    // El hook lleva los dos vídeos como data-src (el de escritorio y el móvil); en una tablet táctil se carga el móvil.
-    await expect(page.locator('video.latte-video')).toHaveAttribute('data-src-movil', /latte-movil\.mp4$/);
-    await expect.poll(() => page.locator('video.latte-video').evaluate((v) => v.currentSrc)).toMatch(/latte-movil\.mp4$/);
-    // Sin el 16:9: ni el vídeo de escritorio ni imágenes 16:9 pedidas por la página (los <link rel=preload> se
-    // excluyen: el emulador evalúa su media con la pantalla del descriptor, no con el viewport).
-    expect(pedidos.filter((u) => u.includes('latte-escritorio.mp4'))).toEqual([]);
-    expect(await page.evaluate(() => performance.getEntriesByType('resource')
-      .filter((e) => /latte\/k\d-(960|1600|1920)\.webp/.test(e.name) && e.initiatorType !== 'link').length)).toBe(0);
+    // 820 x 1180 es vertical: la secuencia es la 2:3 y no se pide ningún fotograma 16:9 (los <link rel=preload>
+    // se excluyen: el emulador evalúa su media con la pantalla del descriptor, no con el viewport).
+    await expect.poll(() => page.evaluate(() => NYWBanners.estado().cargados)).toBeGreaterThan(10);
+    expect(await page.evaluate(() => NYWBanners.estado().seq)).toBe('m');
+    expect(pedidos.filter((u) => /\/banners[^/]*\/d\/f-\d+\.webp/.test(u))).toEqual([]);
     expect(pedidos.filter((u) => u.includes('lenis.min.js'))).toEqual([]);
   });
 });

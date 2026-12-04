@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-// Home: la historia en 7 secciones. La sección hook (el Latte Frío) se prueba en latte.spec.js.
+// Home: la historia en 7 secciones. La sección de banners (la animación del Latte Frío con el scroll) se prueba en banners.spec.js.
 
 test('secciones en el orden de la historia', async ({ page }) => {
   await page.goto('/index.html');
   expect(await page.$$eval('main > section[data-section]', (s) => s.map((x) => x.dataset.section)))
-    .toEqual(['hook', 'introduce', 'offer', 'ritual', 'space', 'private', 'invite']);
+    .toEqual(['banners', 'introduce', 'offer', 'ritual', 'space', 'private', 'invite']);
 });
 
 test('sin contadores ni cifras sin respaldo', async ({ page }) => {
@@ -18,21 +18,20 @@ test('sin contadores ni cifras sin respaldo', async ({ page }) => {
 test('CTA alcanzable con teclado', async ({ page, browserName }) => {
   await page.goto('/index.html');
   // El header tiene 7 paradas en escritorio (saltar al contenido, logo, Carta, 3 enlaces, carrito):
-  // el CTA del paso 01 del hook es la 8.ª. Margen de una: 9 como mucho, y todo lo anterior debe ser del header.
+  // el CTA del banner 01 es la 8.ª. Margen de una: 9 como mucho, y todo lo anterior debe ser del header.
   let encontrado = false;
   const antes = [];
   for (let i = 0; i < 9 && !encontrado; i++) {
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     const r = await page.evaluate(() => ({
-      cta: (document.activeElement?.textContent || '').trim() === 'Ver la carta' && !!document.activeElement.closest('li[data-paso="1"]'),
-      // "Saltar animación" (solo visible mientras suena) va antes de los pasos: también sería una parada legítima.
-      header: document.activeElement?.closest('#site-header') !== null || document.activeElement?.matches('.latte-ctl'),
+      cta: (document.activeElement?.textContent || '').trim() === 'Ver la carta' && !!document.activeElement.closest('.banner[data-banner="1"]'),
+      header: document.activeElement?.closest('#site-header') !== null,
     }));
     encontrado = r.cta;
     if (!r.cta) antes.push(r.header);
   }
   expect(encontrado).toBe(true);
-  expect(antes.every(Boolean), 'antes del CTA solo hay paradas del header (y el botón de la animación)').toBe(true);
+  expect(antes.every(Boolean), 'antes del CTA solo hay paradas del header').toBe(true);
   await expect(page.locator(':focus')).toBeInViewport();
 });
 
@@ -48,9 +47,10 @@ test('mapa estático enlazado a Google Maps', async ({ page }) => {
   await expect(page.locator('a .mapa__credito')).toHaveCount(0);
 });
 
-test('"centro de Manizales" solo en el h1 del hook', async ({ page }) => {
+test('"centro de Manizales" solo en el h1 del banner 01', async ({ page }) => {
   await page.goto('/index.html');
-  const titulos = await page.locator('main :is(h1, h2, h3)').allInnerTexts();
+  // textContent: los títulos de los banners van en mayúsculas por CSS (innerText las devolvería así).
+  const titulos = await page.locator('main :is(h1, h2, h3)').evaluateAll((l) => l.map((e) => e.textContent));
   const conCentro = titulos.filter((t) => /centro de Manizales/i.test(t.replace(/\s+/g, ' ')));
   expect(conCentro).toEqual([expect.stringMatching(/^Café estilo Nueva York en el centro de Manizales$/)]);
 });

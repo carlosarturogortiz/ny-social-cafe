@@ -15,7 +15,10 @@ test('las 12 páginas cargan sin errores de consola ni de red', async ({ page })
       const url = m.location().url;
       if (m.type() === 'error' && (!url || propio(url))) problemas.push(`console.error: ${m.text()}`);
     };
-    const alFallo = (r) => propio(r.url()) && problemas.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ''}`);
+    // El emulador móvil de Playwright (Desktop Chrome + isMobile) deja que el escáner de precarga pida el fotograma 16:9 de
+    // la home antes de aplicar el viewport y luego lo cancela: no es un fallo (un iPhone real o emulado pide solo el 2:3).
+    const abortadoPorEmulador = (r) => /\/banners[^/]*\/d\/f-\d+\.webp$/.test(r.url()) && r.failure()?.errorText === 'net::ERR_ABORTED';
+    const alFallo = (r) => propio(r.url()) && !abortadoPorEmulador(r) && problemas.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ''}`);
     const alResponder = (r) => propio(r.url()) && r.status() >= 400 && problemas.push(`HTTP ${r.status()}: ${r.url()}`);
     page.on('pageerror', alError);
     page.on('console', alConsola);

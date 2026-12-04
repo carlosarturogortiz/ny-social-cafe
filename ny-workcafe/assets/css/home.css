@@ -1,0 +1,142 @@
+/* NY Workcafe: los banners de la home (index.html), con la animación del Latte Frío que avanza con el scroll.
+   Solo la home carga este archivo. Paleta crema cálida con alcance de página: --c-latte (el crema del fondo de los
+   fotogramas y del header claro) se afina aquí y no cambia en las demás páginas. AA medido en tests/banners.spec.js.
+   Con movimiento (html[data-motion] = full | mobile, fijado en el <head> antes del primer pintado): el escenario
+   (sticky, aria-hidden) ocupa una pantalla y cada .banner pasa por encima con su texto. Sin JS o con reduced motion
+   no hay escenario: cada banner lleva su fotograma fijo. */
+
+:root { --c-latte: #f1e2d0; }
+
+.banners {
+  --bn-fondo: #f1e2d0; /* el fondo de los fotogramas (muestreado en el render) */
+  --bn-tinta: #2b1a12;
+  --bn-suave: #5b4538;
+  --bn-boton: #3b2418;
+  --bn-boton-hover: #2b1a12;
+  --bn-boton-texto: #fbf3e6;
+  --esc-h: max(32rem, calc(100svh - var(--header-h)));
+  /* Los componentes compartidos (.btn, .add, .link-u, el foco) leen estas variables. */
+  --btn-bg: var(--bn-boton);
+  --btn-fg: var(--bn-boton-texto);
+  --btn-bg-hover: var(--bn-boton-hover);
+  --foco: var(--bn-tinta);
+  --texto-suave: var(--bn-suave);
+  --subrayado: var(--bn-tinta);
+  position: relative;
+  background: var(--bn-fondo);
+  color: var(--bn-tinta);
+}
+
+/* ---- Maqueta estática (sin JS o con reduced motion): texto y fotograma fijo, apilados ---- */
+.banners__escenario { display: none; }
+.banner {
+  display: grid;
+  gap: var(--s-6);
+  align-items: center;
+  max-width: calc(80rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--s-8) var(--gutter);
+}
+.banner + .banner { border-top: 1px solid var(--c-linea); }
+.banner__fijo { display: block; }
+.banner__fijo img { width: 100%; height: auto; border-radius: var(--r-2); background: var(--bn-fondo); }
+
+.banner__kicker {
+  margin-bottom: var(--s-4);
+  font-size: var(--t-1);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bn-suave);
+}
+.banner h1, .banner h2 {
+  font-size: clamp(2.125rem, 1.4rem + 3.2vw, 4.5rem);
+  line-height: 0.96;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--bn-tinta);
+}
+.banner h1 em { font-style: italic; }
+.banner__texto > * + * { margin-top: var(--s-4); }
+.banner__texto > .acciones, .banner__texto > .add { margin-top: var(--s-5); }
+.banner .lede { max-width: 32ch; color: var(--bn-tinta); }
+.banner__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; }
+.banner__wa .icon { font-size: 1.25em; }
+.banner__datos { list-style: none; display: grid; gap: var(--s-2); max-width: 32ch; font-size: var(--t-3); line-height: 1.4; }
+.banner__datos li::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: var(--s-3); border-radius: 50%; background: var(--bn-boton); }
+/* Los controles de la carta sobre el crema de la home. */
+.banner .add { max-width: 26rem; }
+.banner .btn-add { border-color: var(--bn-boton); color: var(--bn-tinta); }
+.banner .btn-add:hover, .banner .btn-add.is-added { background: var(--bn-boton); border-color: var(--bn-boton); color: var(--bn-boton-texto); }
+.banner .size-picker__opt { border-color: #7a6455; color: var(--bn-suave); }
+.banner .size-picker__opt:hover { border-color: var(--bn-tinta); color: var(--bn-tinta); }
+.banner .size-picker__opt[aria-checked="true"] { border-color: var(--bn-tinta); background: #fbf3e6; color: var(--bn-tinta); }
+
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  .banner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); padding-block: var(--s-9); }
+}
+
+/* Entrada del banner 01 en CSS: empieza con el primer pintado y solo sube (sin esperar a ningún script). */
+@media (prefers-reduced-motion: no-preference) {
+  .banner__entra { animation: fade-up var(--d-3) var(--ease) both; }
+  .banner__texto > .banner__entra:nth-child(2) { animation-delay: var(--stagger); }
+  .banner__texto > .banner__entra:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+  .banner__texto > .banner__entra:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+}
+
+/* ---- Con movimiento: el escenario sticky tras los banners ---- */
+:root[data-motion]:not([data-motion="reduced"]) .banners__escenario {
+  display: block;
+  position: sticky;
+  top: var(--header-h);
+  z-index: 0;
+  height: var(--esc-h);
+  margin-bottom: calc(-1 * var(--esc-h));
+  overflow: hidden;
+  background: var(--bn-fondo);
+}
+.banners__escenario picture, .banners__lcp, .banners__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.banners__lcp { object-fit: cover; object-position: 70% 40%; } /* el fotograma 16:9: el vaso queda a la derecha */
+:root[data-motion]:not([data-motion="reduced"]) .banner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-height: var(--esc-h);
+  max-width: none;
+  padding: 0 max(var(--gutter), 50% - 40rem);
+  border: 0;
+}
+:root[data-motion]:not([data-motion="reduced"]) .banner__fijo { display: none; }
+
+/* Texto a la izquierda; el velo crema solo importa donde pasan hielo o chorro. */
+:root[data-motion]:not([data-motion="reduced"]) .banner__texto {
+  position: relative;
+  isolation: isolate;
+  width: min(30rem, 38vw);
+}
+:root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {
+  content: '';
+  position: absolute;
+  inset: -1rem -1.5rem;
+  z-index: -1;
+  border-radius: 2rem;
+  background: rgb(241 226 208 / 0.9);
+  box-shadow: 0 0 3rem 2rem rgb(241 226 208 / 0.9);
+  pointer-events: none;
+}
+
+/* Vertical (móvil, tablet en vertical): fotograma 2:3 a pantalla completa, el texto en el tercio inferior sobre un velo crema. */
+@media (max-width: 47.99rem), (max-aspect-ratio: 999/1000) {
+  .banners__lcp { object-position: 50% 50%; }
+  :root[data-motion]:not([data-motion="reduced"]) .banner { align-items: flex-end; padding: 0; }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: 100%; padding: var(--s-9) var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {
+    inset: 0;
+    border-radius: 0;
+    background: linear-gradient(to bottom, rgb(241 226 208 / 0) 0, rgb(241 226 208 / 0.97) 4.5rem) /* el degradado cabe en el relleno superior: el texto va sobre el velo ya opaco */;
+    box-shadow: none;
+  }
+  .banner h1, .banner h2 { font-size: clamp(2rem, 8.4vw, 3rem); }
+  .banner .lede { max-width: none; }
+}

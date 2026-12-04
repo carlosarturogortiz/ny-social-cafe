@@ -1,0 +1,267 @@
+/* NY Workcafe: la animación de la home (un Latte Frío que se prepara) avanza con el scroll tras cuatro banners.
+   Una secuencia de fotogramas WebP se dibuja en un <canvas> sticky (aria-hidden) y el fotograma sale de la
+   posición real del scroll, leída en rAF: sin bloqueo del scroll y con o sin Lenis.
+
+   NYWBanners.init({ seccion, canvas, manifest })
+     seccion   section.banners (contiene .banners__escenario > picture > img.banners__lcp + canvas, y los .banner)
+     canvas    el <canvas> del escenario
+     manifest  URL del manifest.json: { d: {n,w,h,bytes}, m: {...}, tramos: {1:[a,b]…}, fijos: {1:f…} }.
+               Los fotogramas están junto al manifest: <carpeta>/d/f-000.webp y <carpeta>/m/f-000.webp
+               (d = 16:9 en pantalla apaisada; m = 2:3 en vertical).
+   NYWBanners.frame()   fotograma objetivo (en unidades de los tramos) para el scroll de ahora mismo
+   NYWBanners.estado()  { modo, seq, manifest, n, frame, objetivo, dibujado, cargados, ... } (diagnóstico)
+
+   Fotograma = tramo del banner que está bajo el centro del escenario, con una pausa corta cuando su texto queda
+   centrado: el 01 arranca quieto en el fotograma 0 (el LCP) y el 04 termina quieto en el último.
+   Carga: el fotograma 0 es la imagen LCP del HTML; tras `load`, primero uno de cada 4 y luego el resto, siempre el
+   más cercano al fotograma actual. Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
+   hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
+   banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
+   También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él. */
+(function () {
+  'use strict';
+
+  const ANCHO = '(min-width: 48rem) and (min-aspect-ratio: 1/1)'; // la misma query de los <picture> del HTML
+  const POOL = 6; // peticiones de fotogramas a la vez
+  const PAUSA = [0.4, 0.6]; // tramo del banner (0-1) en el que el texto está centrado: el fotograma casi no se mueve
+  const PAUSA_P = [0.47, 0.53];
+
+  const S = {
+    seccion: null, canvas: null, ctx: null, escenario: null, lcp: null, header: null,
+    url: '', base: '', M: null, modo: 'inicio',
+    seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
+    objetivo: 0, dibujado: -1, pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
+  };
+
+  const NYWBanners = { init, frame, estado };
+  window.NYWBanners = NYWBanners;
+
+  const pad3 = (i) => String(i).padStart(3, '0');
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  function init(o) {
+    S.seccion = o.seccion;
+    S.canvas = o.canvas;
+    S.escenario = S.seccion.querySelector('.banners__escenario');
+    S.lcp = S.seccion.querySelector('.banners__lcp');
+    S.header = document.getElementById('site-header');
+    S.url = new URL(o.manifest, document.baseURI).href;
+    S.base = S.url.slice(0, S.url.lastIndexOf('/') + 1);
+    const reducido = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    medir();
+    addEventListener('scroll', pedir, { passive: true });
+    addEventListener('resize', () => { medir(); pedir(); });
+    if (window.ResizeObserver) new ResizeObserver(() => { medir(); pedir(); }).observe(S.seccion);
+    S.ctx = !reducido && S.canvas ? S.canvas.getContext('2d') : null;
+    if (reducido || !S.ctx) { S.modo = 'fijos'; tick(); return; }
+    S.modo = 'animado';
+
+    const mq = matchMedia(ANCHO);
+    S.seq = mq.matches ? 'd' : 'm';
+    mq.addEventListener('change', (e) => { cambiarSeq(e.matches ? 'd' : 'm'); });
+    fetch(S.url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('manifest ' + r.status)))).then((M) => {
+      S.M = M;
+      empezar();
+    }).catch(() => { S.modo = 'sin-manifest'; });
+    tick();
+  }
+
+  /* ---- Geometría (en coordenadas del documento) ---- */
+  function medir() {
+    const sy = window.scrollY;
+    const bs = [...S.seccion.querySelectorAll('.banner')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return { top: r.top + sy, h: r.height };
+    });
+    const sr = S.seccion.getBoundingClientRect();
+    const est = S.escenario ? getComputedStyle(S.escenario) : null;
+    S.geo = {
+      banners: bs,
+      fin: sr.bottom + sy,
+      top: est ? parseFloat(est.top) || 0 : 0, // el `top` del sticky: el alto del header
+      alto: S.escenario ? S.escenario.clientHeight : 0,
+      hh: S.header ? S.header.offsetHeight : 0,
+    };
+    if (S.modo === 'animado' || S.modo === 'sin-manifest') ajustarLienzo();
+  }
+
+  function ajustarLienzo() {
+    if (!S.canvas || !S.escenario) return;
+    const k = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(S.escenario.clientWidth * k);
+    const h = Math.round(S.escenario.clientHeight * k);
+    const p = (getComputedStyle(S.lcp).objectPosition || '50% 50%').split(' ').map((v) => parseFloat(v) / 100);
+    S.pos = [Number.isFinite(p[0]) ? p[0] : 0.5, Number.isFinite(p[1]) ? p[1] : 0.5];
+    if (w && h && (w !== S.cw || h !== S.ch)) {
+      S.cw = S.canvas.width = w;
+      S.ch = S.canvas.height = h; // cambiar el tamaño borra el lienzo
+      S.dibujado = -1;
+    }
+  }
+
+  /* ---- Fotograma según el scroll ---- */
+  // Progreso (0-1) dentro del tramo de cada banner a partir de u (0-1: dónde está el centro del escenario en él).
+  function progreso(k, u) {
+    if (k === 0) return u <= PAUSA[1] ? 0 : (u - PAUSA[1]) / (1 - PAUSA[1]); // el 01 arranca en el fotograma 0
+    if (k === 3) return u >= PAUSA[0] ? 1 : u / PAUSA[0]; // el 04 termina en el último
+    if (u <= PAUSA[0]) return (u / PAUSA[0]) * PAUSA_P[0];
+    if (u <= PAUSA[1]) return PAUSA_P[0] + ((u - PAUSA[0]) / (PAUSA[1] - PAUSA[0])) * (PAUSA_P[1] - PAUSA_P[0]);
+    return PAUSA_P[1] + ((u - PAUSA[1]) / (1 - PAUSA[1])) * (1 - PAUSA_P[1]);
+  }
+
+  function calcular() {
+    const G = S.geo;
+    const tramos = S.M && S.M.tramos;
+    if (!tramos || !G.banners.length) return 0;
+    const pos = window.scrollY + G.top + G.alto / 2; // el centro del escenario
+    let k = G.banners.length - 1;
+    for (let i = 0; i < G.banners.length; i++) {
+      if (pos < G.banners[i].top + G.banners[i].h) { k = i; break; }
+    }
+    const b = G.banners[k];
+    const u = clamp((pos - b.top) / b.h, 0, 1);
+    const [a, z] = tramos[String(k + 1)];
+    return Math.round(a + progreso(k, u) * (z - a));
+  }
+
+  function frame() {
+    return S.M ? calcular() : 0;
+  }
+
+  // El fotograma de la secuencia activa que corresponde a un fotograma "de referencia" (los tramos son de d).
+  function aSeq(f) {
+    const ref = S.M ? S.M.d.n : S.n;
+    return ref > 1 && S.n !== ref ? Math.round((f * (S.n - 1)) / (ref - 1)) : f;
+  }
+
+  /* ---- rAF ---- */
+  function pedir() {
+    if (!S.raf) S.raf = requestAnimationFrame(tick);
+  }
+
+  function tick() {
+    S.raf = 0;
+    const G = S.geo;
+    if (S.header) {
+      const claro = window.scrollY + G.hh < G.fin; // los banners (crema) siguen bajo el header
+      if (S.header.classList.contains('is-claro') !== claro) S.header.classList.toggle('is-claro', claro);
+    }
+    if (!S.n) return;
+    S.objetivo = clamp(aSeq(calcular()), 0, S.n - 1);
+    asegurar();
+    dibujar();
+  }
+
+  /* ---- Carga ---- */
+  function empezar() {
+    S.n = S.M[S.seq].n;
+    S.frames = new Array(S.n);
+    S.est = new Array(S.n).fill(0); // 0 sin pedir, 1 en vuelo, 2 cargado, 3 falló
+    S.vuelo = 0;
+    S.dibujado = -1;
+    const gen = S.gen;
+    if (document.readyState === 'complete') S.cargaLista = true;
+    else addEventListener('load', () => { if (gen === S.gen) { S.cargaLista = true; bombear(); } }, { once: true });
+    medir();
+    tick();
+  }
+
+  function cambiarSeq(seq) {
+    if (S.modo !== 'animado' || seq === S.seq) return;
+    S.seq = seq;
+    S.gen++; // las respuestas de la secuencia anterior se ignoran
+    S.n = 0;
+    if (S.ctx) S.ctx.clearRect(0, 0, S.canvas.width, S.canvas.height); // se ve la imagen LCP (la del nuevo encuadre) hasta que llegue el fotograma
+    S.cw = S.ch = 0;
+    if (S.M) empezar();
+    medir();
+    pedir();
+  }
+
+  function url(i) { return S.base + S.seq + '/f-' + pad3(i) + '.webp'; }
+
+  function pedirImg(i) {
+    const gen = S.gen;
+    const img = new Image();
+    S.est[i] = 1;
+    S.vuelo++;
+    img.onload = () => {
+      if (gen !== S.gen) return;
+      S.vuelo--; S.est[i] = 2; S.frames[i] = img;
+      pedir(); bombear();
+    };
+    img.onerror = () => {
+      if (gen !== S.gen) return;
+      S.vuelo--; S.est[i] = 3;
+      bombear();
+    };
+    img.decoding = 'async';
+    img.src = url(i);
+  }
+
+  // Antes de `load` solo el fotograma que hace falta (si no es el 0: una carga a mitad de página, con #hash o
+  // scroll restaurado); después, el que hace falta primero y el resto por cercanía.
+  function asegurar() {
+    if (S.est[S.objetivo] === 0 && (S.cargaLista || S.objetivo !== 0)) {
+      if (S.cargaLista) bombear();
+      else pedirImg(S.objetivo);
+    }
+  }
+
+  function siguiente() {
+    for (const pasada of [1, 2]) {
+      let mejor = -1, md = Infinity;
+      for (let i = 0; i < S.n; i++) {
+        if (S.est[i] !== 0) continue;
+        if (pasada === 1 && !(i % 4 === 0 || i === S.n - 1)) continue;
+        const d = Math.abs(i - S.objetivo);
+        if (d < md) { md = d; mejor = i; }
+      }
+      if (mejor >= 0) return mejor;
+    }
+    return -1;
+  }
+
+  function bombear() {
+    if (!S.cargaLista) return;
+    while (S.vuelo < POOL) {
+      // El fotograma exacto, si falta, va primero.
+      const i = S.est[S.objetivo] === 0 ? S.objetivo : siguiente();
+      if (i < 0) break;
+      pedirImg(i);
+    }
+  }
+
+  /* ---- Dibujo ---- */
+  function masCercano(f) {
+    if (S.est[f] === 2) return f;
+    for (let d = 1; d < S.n; d++) {
+      if (f - d >= 0 && S.est[f - d] === 2) return f - d;
+      if (f + d < S.n && S.est[f + d] === 2) return f + d;
+    }
+    return -1;
+  }
+
+  function dibujar() {
+    if (!S.ctx) return;
+    ajustarLienzo();
+    const i = masCercano(S.objetivo);
+    if (i < 0 || i === S.dibujado) return;
+    const img = S.frames[i];
+    const cw = S.canvas.width, ch = S.canvas.height;
+    const esc = Math.max(cw / img.naturalWidth, ch / img.naturalHeight); // cover, igual que el object-fit de la imagen LCP
+    const w = img.naturalWidth * esc, h = img.naturalHeight * esc;
+    S.ctx.drawImage(img, (cw - w) * S.pos[0], (ch - h) * S.pos[1], w, h);
+    S.dibujado = i;
+  }
+
+  function estado() {
+    return {
+      modo: S.modo, seq: S.seq, manifest: S.url, n: S.n,
+      frame: frame(), objetivo: S.objetivo, dibujado: S.dibujado,
+      cargados: S.est.filter((v) => v === 2).length, enVuelo: S.vuelo,
+      manifestListo: !!S.M,
+    };
+  }
+})();
