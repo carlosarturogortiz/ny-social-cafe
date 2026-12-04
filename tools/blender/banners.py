@@ -1909,6 +1909,9 @@ def rango(a, b, enc, calidad, salida, extra, forzar=False):
             if r.returncode == 0 and os.path.exists(ruta):
                 break
             print(f"f {f}: falló (intento {intento + 1})\n" + r.stdout[-1500:])
+        else:
+            sys.exit(f"ERROR: el fotograma {f} [{enc}] falló en 3 intentos (código {r.returncode}); "
+                     f"se detiene el rango {a}-{b}. Revisa el caché (¿sin hornear?) y repite sin --forzar.")
         for ln in r.stdout.splitlines():
             if ln.startswith("RENDER"):
                 print(ln, flush=True)
