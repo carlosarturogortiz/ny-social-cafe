@@ -67,6 +67,8 @@
 
 /* El encuadre propio de la primera fila ya va en el HTML (el motor lo mantiene después con --ajuste): sin salto al cargar. */
 .vitrina__pieza[data-encuadre="0.8"] { --ajuste: 0.8; }
+/* La primera fila con tallas arranca en P: la escala de P ya va en el HTML (el motor la mantiene en línea con el mismo valor). */
+.vitrina__escenario[data-talla="P"] .vitrina__pieza { --escala: 0.78; }
 
 /* Imagen propia de cada fila: solo con movimiento reducido o sin JS (con escenario, la fila no la muestra). */
 :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row__img { display: none; }
@@ -156,9 +158,9 @@
 /* Móvil y tablet: el escenario es una franja fija bajo el header (imagen a la izquierda, rótulo a la derecha). */
 @media (max-width: 63.99rem) {
   :root[data-motion]:not([data-motion="reduced"]) { --esc-h: clamp(13rem, 38svh, 24rem); }
-  :root[data-motion]:not([data-motion="reduced"]):has(.carta--vitrina) { scroll-padding-top: calc(var(--header-h) + var(--esc-h) + var(--s-4)); }
+  :root[data-motion]:not([data-motion="reduced"]):has(.carta--vitrina) { scroll-padding-top: calc(var(--header-h) + 1px + var(--esc-h) + var(--s-4)); }
   :root[data-motion]:not([data-motion="reduced"]) .vitrina__escenario {
-    top: var(--header-h);
+    top: calc(var(--header-h) + 1px); /* el header mide su altura + 1 px de borde */
     height: var(--esc-h);
     margin-inline: calc(var(--gutter) * -1);
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -173,7 +175,7 @@
   :root[data-motion]:not([data-motion="reduced"]) .vitrina__tarjeta .vitrina__nombre { font-size: var(--t-4); }
   /* La franja es baja: la descripción larga se recorta (la fila de la lista la trae entera). */
   :root[data-motion]:not([data-motion="reduced"]) .vitrina__tarjeta .vitrina__desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row { scroll-margin-top: calc(var(--header-h) + var(--esc-h) + var(--s-4)); }
+  :root[data-motion]:not([data-motion="reduced"]) .carta--vitrina .menu-row { scroll-margin-top: calc(var(--header-h) + 1px + var(--esc-h) + var(--s-4)); }
 }
 
 /* Móviles bajos: el vaso se encuadra más justo para que el pitillo no se corte. */

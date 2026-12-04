@@ -126,7 +126,7 @@ body {
 }
 
 .site-header, .mobile-nav, .site-footer, .float-group, .cart-toast, .cart-drawer,
-.section--carbon, .section--cafe, .cta-final, .visual-break, .card-cat, .cat-hero, .estacion {
+.section--carbon, .section--cafe, .cta-final, .visual-break, .card-cat, .estacion {
   --foco: var(--c-oro);
   --texto-suave: rgb(244 229 211 / 0.72);
   --linea: var(--c-linea-oscura);
@@ -752,18 +752,11 @@ html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(
 }
 
 
-/* 12. Carta: hero de categoría, filtros, filas de producto y control "Agregar"
+/* 12. Carta: filtros, filas de producto y control "Agregar"
    Marcado y contrato en .superpowers/sdd/2026-11-28-rediseno-inmersivo/task-8-report.md.
    Lista con líneas finas, no tarjetas; la fila se ve completa con o sin foto. */
 
-/* Hero de categoría: texto sobre la pared y la foto a sangre a la derecha (arriba en móvil).
-   Sin foto, .cat-hero--texto deja solo el texto (Jugos y Sodas). */
-.cat-hero { display: grid; background: var(--c-carbon); color: var(--c-crema); }
-.cat-hero__media { order: -1; aspect-ratio: 16 / 10; overflow: hidden; background: var(--c-carbon-2); }
-.cat-hero__media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
-.cat-hero__body { padding: var(--s-6) var(--gutter) var(--s-7); }
-.cat-hero__body > * + * { margin-top: var(--s-4); }
-.cat-hero__body > .meta { margin-top: var(--s-5); }
+/* Enlace "volver" del letrero de estación (.estacion, metro.css) y de los interiores. */
 .cat-hero__volver {
   display: inline-flex;
   align-items: center;
@@ -775,36 +768,6 @@ html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(
   --subrayado: var(--c-oro);
 }
 .cat-hero__volver:hover { color: var(--c-crema); }
-.cat-hero h1 { max-width: 14ch; font-size: var(--t-6); }
-.cat-hero .lede { max-width: 40ch; color: rgb(244 229 211 / 0.86); }
-
-@media (min-width: 48rem) {
-  .cat-hero {
-    grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, 40rem) minmax(0, 40rem) minmax(var(--gutter), 1fr);
-    min-height: clamp(24rem, 34vw, 30rem);
-  }
-  .cat-hero__body { grid-column: 2; grid-row: 1; align-self: end; padding: var(--s-8) var(--s-7) var(--s-7) 0; }
-  .cat-hero__media { position: relative; grid-column: 3 / -1; grid-row: 1; order: 0; aspect-ratio: auto; }
-  /* La foto llena la columna sin dictar la altura del hero. */
-  .cat-hero__media img { position: absolute; inset: 0; }
-  /* Hero solo tipográfico (Jugos y Sodas): el titular grande a la izquierda y, a la derecha, la
-     entradilla y la nota alineadas con su base, tras una línea fina; sin foto que inventar. */
-  .cat-hero--texto { min-height: 0; }
-  .cat-hero--texto .cat-hero__body {
-    grid-column: 2 / 4;
-    padding-top: var(--s-9);
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    column-gap: var(--s-8);
-    align-content: end;
-  }
-  .cat-hero--texto .cat-hero__volver { grid-column: 1; grid-row: 1; justify-self: start; }
-  .cat-hero--texto h1 { grid-column: 1; grid-row: 2 / 4; align-self: end; max-width: none; font-size: var(--t-7); line-height: 0.95; }
-  .cat-hero--texto .cat-hero__body > .lede,
-  .cat-hero--texto .cat-hero__body > .meta { grid-column: 2; padding-left: var(--s-6); border-left: 1px solid var(--linea-fuerte); }
-  .cat-hero--texto .cat-hero__body > .lede { grid-row: 2; align-self: end; margin-top: 0; padding-top: var(--s-2); }
-  .cat-hero--texto .cat-hero__body > .meta { grid-row: 3; margin-top: 0; padding-top: var(--s-4); padding-bottom: var(--s-2); }
-}
 
 /* Cuerpo de la carta: filtros arriba; en pantallas anchas, en una columna fija a la izquierda. */
 .carta { padding-block: var(--s-8) var(--s-9); }
@@ -960,7 +923,7 @@ html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(
 
 
 /* 13. Páginas narrativas: Brunch privados, Nosotros y Blog ================
-   Abren con .cat-hero (sección 12) y siguen con split, collage y CTA final. */
+   Abren con el letrero de estación (.estacion, metro.css) y siguen con split, collage y CTA final. */
 
 /* Foto vertical con el arco del local: una o dos veces por página. */
 .arco { border-radius: var(--r-3) var(--r-3) var(--r-2) var(--r-2) !important; }
@@ -968,8 +931,7 @@ html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(
 .split--reverse .split__media.arco { justify-self: start; }
 .split:not(.split--reverse) .split__media.arco { justify-self: end; }
 
-/* El hero de estas páginas lleva acciones; con foto o sin ella. */
-.cat-hero .acciones { margin-top: var(--s-6); }
+/* Botón de WhatsApp del letrero de Brunch privados. */
 .cat-hero__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; --subrayado: var(--c-oro); }
 
 /* En las páginas narrativas el título de un 25/75 se queda arriba, a la altura de la primera fila. */
@@ -1164,8 +1126,7 @@ html.js-motion [data-reveal]:not(.is-shown) { opacity: 0; transform: translateY(
 /* Blog: el enlace "Leer" de cada tarjeta. */
 .post .cta-link, .split__body .cta-link { margin-top: var(--s-4); }
 
-/* Artículo del blog: hero de categoría con título más largo y cuerpo de lectura en una columna. */
-.cat-hero--articulo h1 { max-width: 18ch; font-size: var(--t-5); }
+/* Artículo del blog: cuerpo de lectura en una columna. */
 .articulo { max-width: 68ch; margin-inline: auto; }
 .articulo > * + * { margin-top: var(--s-5); }
 .articulo h2 { margin-top: var(--s-8); font-size: var(--t-4); }

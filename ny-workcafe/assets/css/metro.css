@@ -4,9 +4,9 @@
 .linea--frias { --metro: #2f7a3d; }
 .linea--calientes { --metro: #8a4b2a; }
 .linea--saludables { --metro: #468030; }
-.linea--jugos { --metro: #e0892b; --metro-letra: var(--c-tinta); }
+.linea--jugos { --metro: #c77a26; --metro-letra: var(--c-tinta); }
 .linea--sodas { --metro: #c23b4a; }
-.linea--panaderia { --metro: #b8862f; --metro-letra: var(--c-tinta); }
+.linea--panaderia { --metro: #b4832e; --metro-letra: var(--c-tinta); }
 .linea--reposteria { --metro: #a23b6b; }
 .linea--brunch { --metro: #3a5f8f; }
 
