@@ -2,11 +2,12 @@
 
 Historia (fotogramas 0-215 a 24 fps, cámara lenta x4):
   01 El ritual      0-53    solo el grupo + portafiltro (maneral) entrando por arriba; dos hilos de espresso caen al
-                            vaso de vidrio; ocho cubos de hielo caen (cuerpos rígidos), chocan, rebotan y se asientan.
+                            vaso de vidrio; 3 cubos caen al café (sobre 3 que ya estaban) y 5 cruzan en primer plano, desenfocados
+                            (cuerpos rígidos: chocan, rebotan y se asientan).
   02 Café y leche   54-107  el portafiltro sale por arriba; café y leche bajan enroscados en espiral; cuatro cubos
                             orbitan alrededor (cinemáticos).
-  03 El espacio     108-161 la espiral entra en el vaso y salpica; el vaso se llena de latte en capas; los cubos que
-                            orbitaban se sueltan y caen al vaso (vuelven a ser cuerpos rígidos).
+  03 El espacio     108-161 la cuerda cae al vaso y salpica; el vaso se llena de latte en capas; los cubos que
+                            orbitaban se sueltan y caen con física al piso, junto al vaso G.
   04 Latte Frío     162-215 la cámara se abre; M y P entran deslizando; cae un pitillo verde dentro de cada vaso.
 
 Uso (un render por proceso: Metal tumba Blender 5.3 en el tercero de una misma sesión):
@@ -716,9 +717,6 @@ def malla_pitillo():
 # --- hielo con física -----------------------------------------------------------------------------------
 CAEN = [(0.004, -0.020, 0.172), (-0.006, 0.022, 0.190), (0.010, -0.020, 0.222)]
 FONDO = [(0.008, 0.006, 0.06), (-0.008, -0.006, 0.10), (0.0, 0.004, 0.14)]
-# cubos lanzados desde los lados: caen fuera de cuadro sobre una rampa invisible y entran girando al vaso
-# (x, y, z0, inclinación de la rampa en grados)
-RAMPA = []     # probado: con el portafiltro en cuadro las trayectorias no caben sin cruzarlo
 FRENTE = [(0.030, -0.33, 0.52, 0.45, 0.6, 0.3), (-0.045, -0.40, 0.60, 0.47, 0.5, 0.4),
           (0.085, -0.30, 0.70, 0.49, 0.4, -0.6), (-0.005, -0.46, 0.80, 0.51, 0.6, -0.3),
           (0.050, -0.52, 0.92, 0.53, 0.5, 0.5)]
@@ -879,23 +877,6 @@ def montar_fisica(colhielo, colnucleo, M, vidrio):
         o.location = p
         o.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
         _rb(o, "ACTIVE", "CONVEX_HULL")
-    # 2a) lanzados por rampas invisibles a los lados (fuera de cuadro)
-    for i, (x, y, z0, ang) in enumerate(RAMPA):
-        bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=(0.075, 0.05, 0.006), verts=bm.verts)
-        me = bpy.data.meshes.new(f"rampa_{i}")
-        bm.to_mesh(me)
-        bm.free()
-        d = objeto(f"rampa_{i}", me, bpy.data.collections["fisica"])
-        d.location = (x * 0.9, y, z0 - 0.06)
-        d.rotation_euler = (0.0, math.radians(ang), 0.0)
-        d.hide_render = True
-        _rb(d, "PASSIVE", "BOX", margen=0.0003, friccion=0.05, rebote=0.1)
-        o = hacer_hielo_rb(colhielo, colnucleo, M, f"hielo_rampa_{i}", 850 + i)
-        o.location = (x, y, z0)
-        o.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
-        _rb(o, "ACTIVE", "CONVEX_HULL", friccion=0.05)
     # 2b) primer plano: deflector invisible + cubo que cae sobre él y sale girando
     colfr = bpy.data.collections["hielo_frente"]
     for i, (x, y, z0, zd, tx, ty) in enumerate(FRENTE):
@@ -950,12 +931,9 @@ def _fcurves(o):
 def hornear():
     sc = bpy.context.scene
     t = time.time()
-    try:
-        bpy.ops.ptcache.bake_all(bake=True)
-    except Exception as e:
-        print("bake_all:", e)
-        for f in range(SF(0), SF(N_FOTOGRAMAS)):
-            sc.frame_set(f)
+    bpy.ops.ptcache.bake_all(bake=True)   # si falla, que falle: una caché sin hornear simula distinto por fotograma
+    rw = sc.rigidbody_world
+    assert rw is not None and rw.point_cache.is_baked, "la caché de cuerpos rígidos no quedó horneada"
     print(f"HORNEADO: {time.time() - t:.1f} s")
     sc.frame_set(SF(0))
 
@@ -1899,7 +1877,12 @@ def render_fotograma(f, enc, calidad, salida, pct=None, spp=None):
 
 def _abrir():
     if os.path.abspath(bpy.data.filepath or "") != os.path.abspath(BLEND):
+        if not os.path.exists(BLEND):
+            sys.exit(f"falta {BLEND}: ejecuta primero --construir")
         bpy.ops.wm.open_mainfile(filepath=BLEND)
+    rw = bpy.context.scene.rigidbody_world
+    if rw is None or not rw.point_cache.is_baked:
+        sys.exit("la caché de cuerpos rígidos del .blend no está horneada: ejecuta --construir")
 
 
 def _arg(args, clave, n=1, defecto=None):
@@ -1912,6 +1895,8 @@ def _arg(args, clave, n=1, defecto=None):
 def rango(a, b, enc, calidad, salida, extra, forzar=False):
     """Un proceso de Blender por fotograma (Metal se cae en el tercer render de una sesión)."""
     t = time.time()
+    if not os.path.exists(BLEND):
+        sys.exit(f"falta {BLEND}: ejecuta primero --construir")
     for f in range(a, b + 1):
         ruta = os.path.join(salida, f"f-{f:03d}.png")
         if os.path.exists(ruta) and not forzar:
@@ -1954,6 +1939,5 @@ if __name__ == "__main__" and "--" in sys.argv:
         rango(a, b, enc, calidad, salida, extra, "--forzar" in args)
     elif "--frame" in args:
         _abrir()
-        L.activar_gpu()
         salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, enc)))
         render_fotograma(int(_arg(args, "--frame")), enc, calidad, salida, pct, spp)

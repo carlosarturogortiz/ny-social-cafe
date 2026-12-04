@@ -164,7 +164,7 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 $B -b --python tools/blender/banners.py -- --construir                  # arma la escena, hornea el hielo, guarda el .blend
 $B -b --python tools/blender/banners.py -- --frame 0 --encuadre d       # un fotograma final -> crudo/banners/d/f-000.png
 $B -b --python tools/blender/banners.py -- --rango 0 215 --encuadre m   # lanza un proceso por fotograma (reanuda)
-$B -b --python tools/blender/banners.py -- --animatic                   # 640x360, 20 spp, escritorio -> crudo/banners/animatic/
+$B -b --python tools/blender/banners.py -- --animatic                   # (solo escritorio) 640x360, 20 spp, escritorio -> crudo/banners/animatic/
 ```
 
 - `--construir` hornea la física **una vez** y guarda `tools/media/crudo/banners/cache/banners.blend` (carpeta ignorada
