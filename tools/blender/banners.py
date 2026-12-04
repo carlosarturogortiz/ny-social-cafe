@@ -49,12 +49,14 @@ def SF(f):
 H = 0.150                     # alto
 R0, R1 = 0.0330, 0.0392       # radio exterior abajo / en el borde
 PARED = 0.0031                # grosor de la pared
-BASE = 0.015                  # fondo macizo
+BASE = 0.022                  # fondo macizo (grueso: refracta el fondo)
 FILETE = 0.003
 ESCALAS = {"G": 1.0, "M": 0.885, "P": 0.78}
 POS_X = {"G": 0.0, "M": -0.0955, "P": -0.182}      # P, M, G de izquierda a derecha
-HIELO_LADO = 0.0245
-NIVEL_LLENO = 0.112
+HIELO_LADO = 0.028
+NIVEL_LLENO = 0.120
+FLOTA = 0.030                 # al llenarse el vaso el hielo sube (flota) y asoma sobre el latte
+F_FLOTA = (150, 176)
 LOGO_Z, LOGO_ANCHO = 0.079, 0.054
 
 # --- grupo + portafiltro -------------------------------------------------------------------------------
@@ -214,14 +216,64 @@ def materiales_banners(M):
     ajustar(b, color=lin("#b39478"), rough=0.04, ior=1.36, coat=0.5, coat_rough=0.02, sss=0.15,
             sss_escala=0.0015, sss_radio=(1.0, 0.85, 0.7), spec=0.6)
     M["gota_latte"] = m
+    M["caustica_clara"] = mat_caustica("caustica_clara", (1.0, 0.97, 0.9, 1), (1.0, 0.93, 0.8, 1), 0.10)
+    M["caustica_ambar"] = mat_caustica("caustica_ambar", (1.0, 0.72, 0.42, 1), (1.0, 0.82, 0.6, 1), 0.08)
+    # corona: lámina fina de latte con el borde translúcido (UV.y = altura relativa)
+    m, nt, b = material("corona")
+    ajustar(b, color=lin("#9a7656"), rough=0.03, ior=1.36, coat=0.5, coat_rough=0.02, sss=0.12, sss_escala=0.0012,
+            sss_radio=(1.0, 0.8, 0.6), trans=0.08, spec=0.6)
+    uvn = nt.nodes.new("ShaderNodeUVMap")
+    sp = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(uvn.outputs["UV"], sp.inputs[0])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.5, 1.0
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.0, 0.35
+    nt.links.new(sp.outputs["Y"], mr.inputs["Value"])
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    nt.links.new(mr.outputs["Result"], mx.inputs["Fac"])
+    nt.links.new(b.outputs[0], mx.inputs[1])
+    nt.links.new(tr.outputs[0], mx.inputs[2])
+    _shadow_mix(m, mx.outputs[0], 0.5)
+    M["corona"] = m
+    # pitillo con anillos por UV (la malla está en coordenadas de mundo)
+    m = M["pitillo"].copy()
+    m.name = "pitillo_uv"
+    nt = m.node_tree
+    tc = next(n for n in nt.nodes if n.type == "TEX_COORD")
+    sp = next(n for n in nt.nodes if n.bl_idname == "ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["UV"], sp.inputs[0])
+    lk = next(l for l in nt.links if l.from_socket == sp.outputs["Z"])
+    dest = lk.to_socket
+    nt.links.remove(lk)
+    nt.links.new(sp.outputs["Y"], dest)
+    M["pitillo_uv"] = m
+    # fondo: degradado suave de luz (el vidrio grueso refracta algo más que un crema plano)
+    ntf = M["fondo"].node_tree
+    bf = nodo(M["fondo"], "BSDF_PRINCIPLED")
+    lkf = next(l for l in ntf.links if l.to_socket == bf.inputs["Emission Strength"])
+    tcf = ntf.nodes.new("ShaderNodeTexCoord")
+    dv = ntf.nodes.new("ShaderNodeVectorMath")
+    dv.operation = "DISTANCE"
+    dv.inputs[1].default_value = (0.05, 0.75, 0.30)
+    ntf.links.new(tcf.outputs["Object"], dv.inputs[0])
+    gr = ntf.nodes.new("ShaderNodeMapRange")
+    gr.inputs["From Min"].default_value, gr.inputs["From Max"].default_value = 0.3, 1.5
+    gr.inputs["To Min"].default_value, gr.inputs["To Max"].default_value = 1.10, 0.86
+    ntf.links.new(dv.outputs["Value"], gr.inputs["Value"])
+    mulf = ntf.nodes.new("ShaderNodeMath")
+    mulf.operation = "MULTIPLY"
+    ntf.links.new(lkf.from_socket, mulf.inputs[0])
+    ntf.links.new(gr.outputs["Result"], mulf.inputs[1])
+    ntf.links.new(mulf.outputs[0], bf.inputs["Emission Strength"])
     M["latte_g"] = mat_latte("latte_g")
     M["latte_final"] = mat_latte("latte_final")
     paleta(M["latte_final"], 1.0, NIVEL_LLENO)
     return M
 
 
-PAL_FINAL = ["#efe6d8", "#efe6d8", "#d9c4a8", "#a98361", "#7a4f31", "#4a2614", "#6a3d22"]
-POS_FINAL = [0.0, 0.26, 0.40, 0.54, 0.70, 0.86, 1.0]
+PAL_FINAL = ["#eee5d6", "#e6d8c4", "#cdb294", "#a8835f", "#7d5233", "#55301a", "#5e361e"]
+POS_FINAL = [0.0, 0.24, 0.42, 0.58, 0.72, 0.88, 1.0]
 PAL_INICIO = ["#2a1408", "#33190b", "#40200f", "#55301a", "#6e4428", "#5e3920", "#4a2a16"]
 POS_INICIO = [0.0, 0.18, 0.34, 0.52, 0.70, 0.86, 1.0]
 
@@ -265,7 +317,8 @@ def mat_marmol():
     val = op("SINE", op("ADD", ang, fase))
     mr = nt.nodes.new("ShaderNodeMapRange")
     enum(mr, "interpolation_type", "SMOOTHSTEP")
-    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = -0.25, 0.25
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = -0.75, 0.75
+    val = op("ADD", val, op("MULTIPLY", op("SUBTRACT", ruido(op("MULTIPLY", V, 60.0), op("MULTIPLY", U, 9.0), 1.0, 8.0), 0.5), 0.9))
     nt.links.new(val, mr.inputs["Value"])
     n2 = ruido(op("MULTIPLY", op("COSINE", ang), 2.0), op("ADD", op("MULTIPLY", op("SINE", ang), 2.0), op("MULTIPLY", V, 15.0)), 1.0, 6.0)
     mr2 = nt.nodes.new("ShaderNodeMapRange")
@@ -356,7 +409,7 @@ def paleta(m, p, nivel):
         a, b_ = lin(PAL_INICIO[i]), lin(PAL_FINAL[i])
         e.color = tuple(a[j] + (b_[j] - a[j]) * k for j in range(3)) + (1.0,)
         e.position = POS_INICIO[i] + (POS_FINAL[i] - POS_INICIO[i]) * k
-    v = 0.06 + 0.10 * math.sin(math.pi * min(1.0, p))      # más vetas mientras se mezcla
+    v = 0.06 + 0.06 * suave(p) + 0.08 * math.sin(math.pi * min(1.0, p))   # el café se desangra en la leche
     nt.nodes["vetas"].inputs["To Min"].default_value = -v
     nt.nodes["vetas"].inputs["To Max"].default_value = v
 
@@ -496,6 +549,31 @@ def malla_gotas(semilla=21):
             x, y, w = v.co
             zz = w * el * (1.08 if w < 0 else 0.92) if el > 1.0 else w
             v.co = c + t1 * (x * r) + t2 * (zz * r) + n_ * (y * r * 0.52)
+    # regueros: una gota grande que baja dejando una estela fina de agua (lentes cada vez menores hacia arriba)
+    rnd2 = random.Random(semilla + 3)
+    for _ in range(7):
+        phi = rnd2.uniform(-math.pi, math.pi)
+        if abs(phi + math.pi / 2) * R1 < LOGO_ANCHO * 0.6:
+            phi += 1.2
+        z0 = rnd2.uniform(0.02, 0.07)
+        largo = rnd2.uniform(0.025, 0.06)
+        n_ = 26
+        for q in range(n_):
+            u = q / (n_ - 1)
+            z = z0 + largo * u
+            r = 0.0024 * (1 - u) ** 0.5 if q == 0 else 0.00085 * (1 - 0.6 * u) + 0.0002
+            ph = phi + 0.0015 * math.sin(u * 9) / r_out(z)
+            n_v = Vector((math.cos(ph), math.sin(ph), -pend)).normalized()
+            t1 = Vector((-math.sin(ph), math.cos(ph), 0.0))
+            t2 = n_v.cross(t1).normalized()
+            if t2.z < 0:
+                t2 = -t2
+            c = Vector((r_out(z) * math.cos(ph), r_out(z) * math.sin(ph), z)) - n_v * (0.12 * r)
+            el = 1.5 if q == 0 else 1.8
+            res = bmesh.ops.create_icosphere(bm, subdivisions=2 if q == 0 else 1, radius=1.0)
+            for v in res["verts"]:
+                x, y, w = v.co
+                v.co = c + t1 * (x * r) + t2 * (w * r * el) + n_v * (y * r * (0.5 if q == 0 else 0.3))
     for f in bm.faces:
         f.smooth = True
     me = bpy.data.meshes.new("gotas")
@@ -503,6 +581,91 @@ def malla_gotas(semilla=21):
     bm.free()
     print(f"gotas: {len(puestas)}")
     return me
+
+
+def malla_caustica():
+    """Plano en el piso detrás del vaso (lejos de la luz principal) donde se dibuja la luz concentrada por el vidrio."""
+    bm = bmesh.new()
+    bm.loops.layers.uv.new("UVMap")
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5, calc_uvs=True)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 0.075, v.co.y * 0.105, 0.0))
+    me = bpy.data.meshes.new("caustica")
+    bm.to_mesh(me)
+    bm.free()
+    ang = math.atan2(1.0, 1.15)            # dirección opuesta a la luz principal (-1,15, -1)
+    me.transform(Matrix.Translation((0.030 * math.cos(ang), 0.030 * math.sin(ang), 0.0003)) @
+                 Matrix.Rotation(ang - math.pi / 2, 4, "Z") @ Matrix.Translation((0, 0.022, 0)))
+    return me
+
+
+def mat_caustica(nombre, centro_col, borde_col, fuerza):
+    """Elipse de luz con un filo brillante y franjas de color (dispersión del vidrio grueso) y moteado interior."""
+    m = bpy.data.materials.new(nombre)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(n)
+    out = nodo(m, "OUTPUT_MATERIAL")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (2.0, 2.0, 1.0)
+    nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+
+    def op(tipo, a, b_=None):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = tipo
+        for i, v in enumerate((a, b_)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs[0]
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    sub = nt.nodes.new("ShaderNodeVectorMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = (1.0, 1.0, 0.0)
+    nt.links.new(mp.outputs["Vector"], sub.inputs[0])
+    nt.links.new(sub.outputs[0], sep.inputs[0])
+    dist = op("SQRT", op("ADD", op("POWER", sep.outputs["X"], 2.0), op("POWER", sep.outputs["Y"], 2.0)))
+    ru = nt.nodes.new("ShaderNodeTexNoise")
+    ru.inputs["Scale"].default_value = 2.5
+    ru.inputs["Detail"].default_value = 3.0
+    nt.links.new(sub.outputs[0], ru.inputs["Vector"])
+    d2 = op("ADD", dist, op("MULTIPLY", op("SUBTRACT", ru.outputs["Fac"], 0.5), 0.35))
+
+    def anillo(r0, w):
+        return op("EXPONENT", op("MULTIPLY", op("POWER", op("DIVIDE", op("SUBTRACT", d2, r0), w), 2.0), -1.0))
+    filo_az = anillo(0.80, 0.05)
+    filo_na = anillo(0.88, 0.06)
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.85, 0.55
+    nt.links.new(d2, mr.inputs["Value"])
+    moteado = op("MULTIPLY", mr.outputs["Result"], op("MULTIPLY", ru.outputs["Fac"], 0.55))
+
+    def emis(col, fuerza_in):
+        e = nt.nodes.new("ShaderNodeEmission")
+        e.inputs["Color"].default_value = col
+        nt.links.new(fuerza_in, e.inputs["Strength"])
+        return e.outputs[0]
+    e1 = emis((0.75, 0.85, 1.0, 1), op("MULTIPLY", filo_az, fuerza * 0.6))
+    e2 = emis(borde_col, op("MULTIPLY", filo_na, fuerza))
+    e3 = emis(centro_col, op("MULTIPLY", moteado, fuerza * 0.7))
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    a1 = nt.nodes.new("ShaderNodeAddShader")
+    a2 = nt.nodes.new("ShaderNodeAddShader")
+    a3 = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(tr.outputs[0], a1.inputs[0])
+    nt.links.new(e1, a1.inputs[1])
+    nt.links.new(a1.outputs[0], a2.inputs[0])
+    nt.links.new(e2, a2.inputs[1])
+    nt.links.new(a2.outputs[0], a3.inputs[0])
+    nt.links.new(e3, a3.inputs[1])
+    nt.links.new(a3.outputs[0], out.inputs["Surface"])
+    return m
 
 
 def hacer_vaso(clave, col, M, mallas, colrb=None):
@@ -518,6 +681,11 @@ def hacer_vaso(clave, col, M, mallas, colrb=None):
     objeto("vaho_" + clave, mallas["vaho"], col, raiz)
     objeto("gotas_" + clave, mallas["gotas"], col, raiz)
     objeto("logo_" + clave, mallas["logo"], col, raiz)
+    c = objeto("caustica_" + clave, mallas["caustica"], col, raiz)
+    c.data = mallas["caustica"].copy() if clave == "G" else mallas["caustica"]
+    c.visible_shadow = False
+    c.visible_diffuse = False
+    c.visible_glossy = False
     return raiz
 
 
@@ -546,13 +714,11 @@ def malla_pitillo():
 
 
 # --- hielo con física -----------------------------------------------------------------------------------
-CAEN = [(0.004, -0.021, 0.174), (-0.006, 0.021, 0.180), (-0.010, -0.021, 0.212), (0.012, 0.021, 0.216)]
-FONDO = [(0.010, 0.008, 0.045), (-0.011, -0.009, 0.050), (0.009, -0.012, 0.085), (-0.010, 0.011, 0.088),
-         (0.0, 0.0, 0.125), (0.004, -0.004, 0.160), (-0.005, 0.005, 0.200), (0.012, 0.010, 0.240),
-         (-0.010, -0.010, 0.280), (0.0, 0.012, 0.320), (0.008, -0.006, 0.360), (-0.006, 0.008, 0.400),
-         (0.003, 0.0, 0.440)]
-# cubos en primer plano (entre la cámara y el vaso, desenfocados): caen desde fuera de cuadro, golpean un
-# deflector invisible (fuera de cuadro) y cruzan girando -> profundidad.  (x, y, z0, z_deflector, inclinación x, y)
+CAEN = [(0.004, -0.020, 0.172), (-0.006, 0.022, 0.190), (0.010, -0.020, 0.222)]
+FONDO = [(0.008, 0.006, 0.06), (-0.008, -0.006, 0.10), (0.0, 0.004, 0.14)]
+# cubos lanzados desde los lados: caen fuera de cuadro sobre una rampa invisible y entran girando al vaso
+# (x, y, z0, inclinación de la rampa en grados)
+RAMPA = []     # probado: con el portafiltro en cuadro las trayectorias no caben sin cruzarlo
 FRENTE = [(0.030, -0.33, 0.52, 0.45, 0.6, 0.3), (-0.045, -0.40, 0.60, 0.47, 0.5, 0.4),
           (0.085, -0.30, 0.70, 0.49, 0.4, -0.6), (-0.005, -0.46, 0.80, 0.51, 0.6, -0.3),
           (0.050, -0.52, 0.92, 0.53, 0.5, 0.5)]
@@ -713,6 +879,23 @@ def montar_fisica(colhielo, colnucleo, M, vidrio):
         o.location = p
         o.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
         _rb(o, "ACTIVE", "CONVEX_HULL")
+    # 2a) lanzados por rampas invisibles a los lados (fuera de cuadro)
+    for i, (x, y, z0, ang) in enumerate(RAMPA):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=(0.075, 0.05, 0.006), verts=bm.verts)
+        me = bpy.data.meshes.new(f"rampa_{i}")
+        bm.to_mesh(me)
+        bm.free()
+        d = objeto(f"rampa_{i}", me, bpy.data.collections["fisica"])
+        d.location = (x * 0.9, y, z0 - 0.06)
+        d.rotation_euler = (0.0, math.radians(ang), 0.0)
+        d.hide_render = True
+        _rb(d, "PASSIVE", "BOX", margen=0.0003, friccion=0.05, rebote=0.1)
+        o = hacer_hielo_rb(colhielo, colnucleo, M, f"hielo_rampa_{i}", 850 + i)
+        o.location = (x, y, z0)
+        o.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
+        _rb(o, "ACTIVE", "CONVEX_HULL", friccion=0.05)
     # 2b) primer plano: deflector invisible + cubo que cae sobre él y sale girando
     colfr = bpy.data.collections["hielo_frente"]
     for i, (x, y, z0, zd, tx, ty) in enumerate(FRENTE):
@@ -835,12 +1018,12 @@ def luces(col, producto):
 # (fotograma, x, z de mira, distancia, elevación°)
 CAM = {
     "d": dict(lente=85, shift=(-0.14, 0.0), f=4.0, res=(1280, 720), claves=[
-        (0, 0.0, 0.137, 1.22, 4.0), (40, 0.0, 0.137, 1.20, 4.0), (72, 0.0, 0.258, 1.76, 6.0),
-        (104, 0.0, 0.255, 1.72, 6.0), (126, 0.0, 0.112, 0.98, 6.0), (160, 0.0, 0.108, 0.94, 6.0),
+        (0, 0.0, 0.137, 1.22, 4.0), (40, 0.0, 0.137, 1.20, 4.0), (72, 0.0, 0.158, 1.40, 5.0),
+        (104, 0.0, 0.160, 1.40, 5.0), (126, 0.0, 0.112, 0.98, 6.0), (160, 0.0, 0.108, 0.94, 6.0),
         (168, 0.0, 0.108, 0.94, 6.0), (196, -0.100, 0.112, 1.07, 6.5), (215, -0.100, 0.112, 1.05, 6.5)]),
     "m": dict(lente=85, shift=(0.0, -0.12), f=4.0, res=(720, 1080), claves=[
-        (0, 0.0, 0.118, 1.02, 4.0), (40, 0.0, 0.118, 1.00, 4.0), (72, 0.0, 0.261, 1.20, 6.0),
-        (104, 0.0, 0.258, 1.18, 6.0), (126, 0.0, 0.096, 0.83, 6.0), (160, 0.0, 0.094, 0.80, 6.0),
+        (0, 0.0, 0.118, 1.02, 4.0), (40, 0.0, 0.118, 1.00, 4.0), (72, 0.0, 0.130, 0.95, 5.0),
+        (104, 0.0, 0.132, 0.95, 5.0), (126, 0.0, 0.096, 0.83, 6.0), (160, 0.0, 0.094, 0.80, 6.0),
         (168, 0.0, 0.094, 0.80, 6.0), (196, -0.087, 0.066, 1.06, 6.5), (215, -0.087, 0.066, 1.04, 6.5)]),
 }
 
@@ -907,7 +1090,9 @@ def construir():
     camara(est)
     vasos = coleccion("vasos", prod)
     nucleo = coleccion("nucleo", prod)            # burbujas del hielo y piso de física
-    mallas = {"vidrio": malla_vaso(), "vaho": malla_vaho(), "gotas": malla_gotas(), "logo": malla_logo()}
+    mallas = {"vidrio": malla_vaso(), "vaho": malla_vaho(), "gotas": malla_gotas(), "logo": malla_logo(),
+              "caustica": malla_caustica()}
+    mallas["caustica"].materials.append(M["caustica_ambar"])
     mallas["vidrio"].materials.append(M["vidrio"])
     mallas["vaho"].materials.append(M["vaho"])
     mallas["gotas"].materials.append(M["gota"])
@@ -942,6 +1127,8 @@ def construir():
     hornear()
     copiar_hielo_mp(vasos, nucleo)
     elegir_pitillo()
+    eventos_hielo()
+    punto_impacto()
     for clave in ("M", "P"):
         o = bpy.data.objects["latte_" + clave]
         b = o.modifiers.new("hielo", "BOOLEAN")
@@ -963,7 +1150,7 @@ def copiar_hielo_mp(vasos, nucleo):
     for o in bpy.data.collections["hielo_G"].objects:
         p = o.matrix_world.translation
         if math.hypot(p.x, p.y) < r_in(max(p.z, BASE)) and 0 < p.z < H + 0.01:
-            dentro.append((o, o.matrix_world.copy()))
+            dentro.append((o, Matrix.Translation((0, 0, FLOTA)) @ o.matrix_world))
         else:
             print("hielo fuera del vaso:", o.name, tuple(round(c, 3) for c in p))
     sc["hielo_final"] = [list(mw.translation) for _, mw in dentro]
@@ -976,6 +1163,55 @@ def copiar_hielo_mp(vasos, nucleo):
             for ch in o.children:
                 b = objeto(f"{ch.name}_{clave}", ch.data, nucleo, c)
                 b.matrix_basis = ch.matrix_basis.copy()
+    sc.frame_set(SF(0))
+
+
+def dentro_vaso(o):
+    p = o.matrix_world.translation
+    return p.xy.length < r_in(min(max(p.z, BASE), H)) and 0 < p.z < H + 0.01
+
+
+def eventos_hielo():
+    """Cuándo y dónde cada cubo entra en el café (tramo 1): ahí salpica."""
+    sc = bpy.context.scene
+    obs = list(bpy.data.collections["hielo_G"].objects)
+    prev = {}
+    ev = []
+    for f in range(0, 70):
+        sc.frame_set(SF(f))
+        lv = nivel_g(f)
+        for o in obs:
+            p = o.matrix_world.translation.copy()
+            if o.name in prev:
+                q = prev[o.name]
+                fondo_ = p.z - HIELO_LADO * 0.45
+                if q.z - HIELO_LADO * 0.45 > lv >= fondo_ and (q.z - p.z) > 0.002 and p.xy.length < r_in(lv) and o.name not in [e[0] for e in ev]:
+                    ev.append((o.name, f, p.x, p.y, (q.z - p.z)))
+            prev[o.name] = p
+    sc["eventos"] = [[f, x, y, v] for _, f, x, y, v in ev]
+    print("salpicaduras de hielo:", [(n, f) for n, f, *_ in ev])
+    sc.frame_set(SF(0))
+
+
+def punto_impacto():
+    """Donde cae la cuerda: el hueco del hielo asentado con la superficie del café más a la vista."""
+    sc = bpy.context.scene
+    sc.frame_set(SF(100))
+    hielos = [o.matrix_world.translation.copy() for o in bpy.data.collections["hielo_G"].objects if dentro_vaso(o)]
+    mejor = None
+    for i in range(-9, 10):
+        for j in range(-9, 10):
+            x, y = i * 0.002, j * 0.002
+            if math.hypot(x, y) > 0.016:
+                continue
+            tope = max([h.z + HIELO_LADO * 0.55 * max(0.0, 1 - (Vector((x, y)) - h.xy).length / (HIELO_LADO * 0.85))
+                        for h in hielos] + [0.0])
+            clave = tope + 0.15 * math.hypot(x, y)
+            if mejor is None or clave < mejor[0]:
+                mejor = (clave, x, y, tope)
+    _, x, y, tope = mejor
+    sc["impacto"] = [x, y, tope]
+    print(f"impacto: ({x:.3f}, {y:.3f}) hielo hasta {tope:.3f}")
     sc.frame_set(SF(0))
 
 
@@ -1067,10 +1303,14 @@ def _limpiar_dinamico():
 
 def nivel_g(f):
     if f <= 50:
-        return 0.0195 + 0.016 * suave(f / 50)
+        return 0.050 + 0.012 * suave(f / 50)
     if f < 112:
-        return 0.0355
-    return 0.0355 + (NIVEL_LLENO - 0.0355) * suave2((f - 112) / 44)
+        return 0.062
+    return 0.062 + (NIVEL_LLENO - 0.062) * suave2((f - 112) / 38)
+
+
+def flota(f):
+    return FLOTA * suave((f - F_FLOTA[0]) / (F_FLOTA[1] - F_FLOTA[0]))
 
 
 def _rayo_abajo(x, y, z0, excluir=()):
@@ -1091,7 +1331,7 @@ def _rayo_abajo(x, y, z0, excluir=()):
 MB = 0.25          # medio obturador (0,5 de fotograma)
 
 
-def _tubo(centros, radios, seg, marcos=None, ovalo=1.0):
+def _tubo(centros, radios, seg, marcos=None, ovalo=1.0, tapas=True):
     """Malla de tubo a lo largo de 'centros' (topología fija: len(centros)*seg vértices + 2 tapas)."""
     n = len(centros)
     ts = [(centros[min(i + 1, n - 1)] - centros[max(i - 1, 0)]) for i in range(n)]
@@ -1115,10 +1355,11 @@ def _tubo(centros, radios, seg, marcos=None, ovalo=1.0):
             k2 = (k + 1) % seg
             fa.append((i * seg + k, i * seg + k2, (i + 1) * seg + k2, (i + 1) * seg + k))
             uv.append([(k / seg, i), ((k + 1) / seg, i), ((k + 1) / seg, i + 1), (k / seg, i + 1)])
-    fa.append(tuple(range(seg - 1, -1, -1)))
-    uv.append([(0.5, 0)] * seg)
-    fa.append(tuple((n - 1) * seg + k for k in range(seg)))
-    uv.append([(0.5, n - 1)] * seg)
+    if tapas:
+        fa.append(tuple(range(seg - 1, -1, -1)))
+        uv.append([(0.5, 0)] * seg)
+        fa.append(tuple((n - 1) * seg + k for k in range(seg)))
+        uv.append([(0.5, n - 1)] * seg)
     return co, fa, uv
 
 
@@ -1219,7 +1460,8 @@ def chorros(col, M, f):
 
 
 # cuerda de café y leche -----------------------------------------------------------------------------
-ESP_Z0 = 0.50
+ESP_Z0 = 0.42
+IMPACTO = [0.0, 0.0, 0.0]       # (x, y, tope del hielo) donde cae la cuerda; lo fija poner() desde la escena
 N_CUERDA, SEG_CUERDA = 420, 28
 
 
@@ -1228,7 +1470,8 @@ def camino(s, t, z_imp):
     a = math.radians(200) + 2 * math.pi * 2.0 * s + 0.045 * (t - ORBITA_INICIO)
     R = (0.112 - 0.012 * suave(s / 0.4)) * (1 - suave((s - 0.5) / 0.45))
     z = ESP_Z0 + (z_imp - ESP_Z0) * (0.85 * s + 0.15 * s * s)
-    return Vector((R * math.cos(a), R * math.sin(a), z))
+    k = suave((s - 0.45) / 0.45)                       # el chorro final entra donde el café está a la vista
+    return Vector((R * math.cos(a) + IMPACTO[0] * k, R * math.sin(a) + IMPACTO[1] * k, z))
 
 
 def tramo_espiral(t):
@@ -1261,7 +1504,8 @@ def _cuerda_geo(t, z_imp):
         marcos.append((nn * math.cos(phi) + b * math.sin(phi), -nn * math.sin(phi) + b * math.cos(phi)))
     rs = []
     for i, s in enumerate(ss):
-        r = 0.0088 * (1 - 0.48 * suave((s - 0.55) / 0.45)) * (1 + 0.07 * math.sin(s * 21 + t * 0.07))
+        estira = 1.0 + 0.22 * noise.noise(Vector((s * 7.0, t * 0.03, 1.7))) + 0.10 * math.sin(s * 21 + t * 0.07)
+        r = 0.0088 * (1 - 0.48 * suave((s - 0.55) / 0.45)) * max(0.6, estira)
         if sh < 0.999 and s > sh - 0.03:                         # cabeza redondeada
             r *= math.sqrt(max(0.0, 1 - ((s - (sh - 0.03)) / 0.03) ** 2)) * 0.85 + 0.15
         if st > 0.0 and s < st + 0.08:                          # la cola se adelgaza a un hilo
@@ -1285,7 +1529,9 @@ def gen_cuerda(z_imp):
             for k in range(SEG_CUERDA):
                 j = i * SEG_CUERDA + k
                 d = co[j] - cs[i]
-                co[j] = co[j] + d * (0.09 * noise.noise(co[j] * 140 + Vector((0, 0, t * 0.05))))
+                turb = 0.08 * noise.noise(co[j] * 140 + Vector((0, 0, t * 0.05))) + \
+                    0.05 * noise.noise(co[j] * 420 + Vector((t * 0.08, 0, 0)))          # ondas finas de superficie
+                co[j] = co[j] + d * turb
         uv = [[(u, largo[min(int(v), len(largo) - 1)]) for (u, v) in cara] for cara in uv]
         return co, fa, uv
     return gen
@@ -1334,18 +1580,26 @@ def gen_ramales(z_imp):
 
 
 # corona de la salpicadura ------------------------------------------------------------------------------
-F_IMPACTO = 116
+F_IMPACTO = 144          # la cola de la cuerda cae en el latte ya alto: corona sobre la superficie líquida
 
 
-def gen_corona(z_imp):
-    """Corona: lámina que se abre y sube desde el punto de impacto con puntas (dedos) y gotas en las puntas;
-    después se desploma. Topología fija."""
-    NT, NH, DEDOS = 96, 9, 11
+def _nivel_vis(t):
+    return nivel_g(t)
+
+
+def gen_corona():
+    """Salpicadura tipo fotografía de alta velocidad sobre la superficie del latte: corona de pared fina (borde
+    translúcido) con dedos y gotas en las puntas, gotitas satélite, y después el chorro de rebote (Worthington) con su
+    gota. Topología fija."""
+    NT, NH, DEDOS, SAT = 96, 10, 12, 26
     rnd = random.Random(5)
-    fases = [rnd.uniform(0, 6.28) for _ in range(DEDOS)]
     angs = [2 * math.pi * (d + rnd.uniform(-0.3, 0.3)) / DEDOS for d in range(DEDOS)]
     altos = [rnd.uniform(0.25, 0.9) for _ in range(DEDOS)]
     anchos = [rnd.uniform(0.10, 0.20) for _ in range(DEDOS)]
+    sats = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(1.5, 8.0), rnd.uniform(0.22, 0.5), rnd.uniform(0.0004, 0.0009))
+            for _ in range(SAT)]
+    cx, cy = IMPACTO[0], IMPACTO[1]
+    rmax = r_in(NIVEL_LLENO) - math.hypot(cx, cy) - 0.003
 
     def dedo_en(th):
         m = 0.0
@@ -1354,101 +1608,195 @@ def gen_corona(z_imp):
             m = max(m, h_ * math.exp(-(d / w_) ** 2))
         return m
 
-    def estado(t):
-        tc = t - F_IMPACTO
-        if tc < 0 or tc > 22:
-            return None
-        rb = 0.003 + 0.012 * sale(tc / 11)
-        alto = 0.015 * (math.sin(math.pi * min(tc / 22, 1.0)) ** 0.6)
-        return tc, rb, alto
+    def rb_(tc):
+        return min(rmax / 1.45, 0.003 + 0.013 * sale(tc / 12))
+
+    def alto_(tc):
+        return 0.016 * (math.sin(math.pi * min(max(tc, 0) / 16, 1.0)) ** 0.6)
+
+    def nada(z):
+        return _esfera(Vector((cx, cy, z)), 1e-6)
 
     def gen(t):
-        e = estado(t)
+        tc = t - F_IMPACTO
+        z0 = _nivel_vis(t)
+        c0 = Vector((cx, cy, z0))
         partes = []
+        # corona (lámina); UV.y = altura relativa -> borde translúcido en el material
         co, fa, uv = [], [], []
-        if e is None:
-            co = [Vector((0, 0, z_imp))] * (NT * NH)
-        else:
-            tc, rb, alto = e
-            for j in range(NH):
-                h = j / (NH - 1)
-                for k in range(NT):
-                    th = 2 * math.pi * k / NT
-                    dedo = dedo_en(th)
-                    hh = alto * h * (1 + dedo * h) * (1 + 0.25 * noise.noise(Vector((th * 2, 0.3, t * 0.05))))
-                    r = rb * (1 + 0.5 * h * h) + 0.0014 * noise.noise(Vector((th * 3, h * 4, t * 0.1)))
-                    co.append(Vector((r * math.cos(th), r * math.sin(th), z_imp + hh)))
+        viva = 0 <= tc <= 16
+        for j in range(NH):
+            h = j / (NH - 1)
+            for k in range(NT):
+                th = 2 * math.pi * k / NT
+                if viva:
+                    rb, alto = rb_(tc), alto_(tc)
+                    hh = alto * h * (1 + dedo_en(th) * h) * (1 + 0.25 * noise.noise(Vector((th * 2, 0.3, t * 0.05))))
+                    r = rb * (1 + 0.45 * h * h) + 0.0012 * noise.noise(Vector((th * 3, h * 4, t * 0.1)))
+                    co.append(c0 + Vector((r * math.cos(th), r * math.sin(th), hh)))
+                else:
+                    co.append(c0)
         for j in range(NH - 1):
             for k in range(NT):
                 k2 = (k + 1) % NT
                 fa.append((j * NT + k, j * NT + k2, (j + 1) * NT + k2, (j + 1) * NT + k))
-                uv.append([(0, 0)] * 4)
+                uv.append([(k / NT, j / (NH - 1)), (k2 / NT, j / (NH - 1)), (k2 / NT, (j + 1) / (NH - 1)), (k / NT, (j + 1) / (NH - 1))])
         partes.append((co, fa, uv))
-        # gotas en las puntas: se desprenden y vuelan (balística en cámara lenta)
+        # gotas en las puntas de los dedos: crecen y se desprenden
         for d in range(DEDOS):
             th = angs[d]
-            if e is None:
-                c, fa_ = _esfera(Vector((0, 0, z_imp)), 1e-6)
-            else:
-                tc, rb, alto = e
-                punta = Vector(((rb * 1.5) * math.cos(th), (rb * 1.5) * math.sin(th), z_imp + alto * (1 + altos[d]) * 1.02))
-                r = 0.0011 + 0.0006 * math.sin(fases[d])
-                if tc > 7:
-                    tt = (tc - 7) / 24 * TS
-                    v = Vector((0.18 * math.cos(th), 0.18 * math.sin(th), 0.35 + 0.1 * math.sin(fases[d])))
-                    rb7 = (0.003 + 0.012 * sale(7 / 11)) * 1.5
-                    p0 = Vector((rb7 * math.cos(th), rb7 * math.sin(th),
-                                 z_imp + 0.015 * math.sin(math.pi * 7 / 22) ** 0.6 * (1 + altos[d]) * 1.02))
-                    punta = p0 + v * tt + Vector((0, 0, -4.905 * tt * tt))
-                    vel = v + Vector((0, 0, -9.81 * tt))
-                    if punta.xy.length > r_in(min(max(punta.z, BASE), H)) - r and punta.z < H:
-                        punta = Vector((0, 0, z_imp)); r = 1e-6
-                    c, fa_ = _esfera(punta, r, vel.normalized(), 1.0 + min(1.5, vel.length * 2.5))
+            r = 0.0010 + 0.0005 * altos[d]
+            if 0 <= tc <= 7:
+                rb, alto = rb_(tc), alto_(tc)
+                punta = c0 + Vector((rb * 1.45 * math.cos(th), rb * 1.45 * math.sin(th), alto * (1 + altos[d]) * 1.02))
+                c, f_ = _esfera(punta, r * (0.4 + 0.6 * tc / 7), sub=2)
+            elif 7 < tc <= 30:
+                tt = (tc - 7) / 24 * TS
+                rb7 = rb_(7) * 1.45
+                p0 = Vector((cx + rb7 * math.cos(th), cy + rb7 * math.sin(th), _nivel_vis(F_IMPACTO + 7) + alto_(7) * (1 + altos[d])))
+                v = Vector((0.15 * math.cos(th), 0.15 * math.sin(th), 0.30 + 0.12 * altos[d]))
+                pp = p0 + v * tt + Vector((0, 0, -4.905 * tt * tt))
+                if pp.z < z0 or (pp.xy.length > r_in(min(max(pp.z, BASE), H)) - r and pp.z < H):
+                    c, f_ = nada(z0)
                 else:
-                    c, fa_ = _esfera(punta, r * (0.4 + 0.6 * min(1.0, tc / 7)))
-            partes.append((c, fa_, None))
+                    c, f_ = _esfera(pp, r, sub=2)                 # gota esférica: el desenfoque la estira
+            else:
+                c, f_ = nada(z0)
+            partes.append((c, f_, None))
+        # gotitas satélite
+        for (th, nace, vz, r) in sats:
+            tt = (tc - nace) / 24 * TS
+            if tt > 0 and tc < 40:
+                rb = rb_(nace) * 1.3
+                p0 = Vector((cx + rb * math.cos(th), cy + rb * math.sin(th), _nivel_vis(F_IMPACTO + nace) + alto_(nace)))
+                v = Vector((0.12 * math.cos(th), 0.12 * math.sin(th), vz))
+                pp = p0 + v * tt + Vector((0, 0, -4.905 * tt * tt))
+                if pp.z < z0 or (pp.xy.length > r_in(min(max(pp.z, BASE), H)) - r and pp.z < H):
+                    c, f_ = nada(z0)
+                else:
+                    c, f_ = _esfera(pp, r)
+            else:
+                c, f_ = nada(z0)
+            partes.append((c, f_, None))
+        # chorro de rebote y su gota
+        n = 16
+        if 12 <= tc <= 34:
+            u = (tc - 12) / 22
+            hj = 0.034 * math.sin(math.pi * u)
+            pts = [c0 + Vector((0, 0, hj * q / (n - 1))) for q in range(n)]
+            rad = [0.0032 * (1.2 - 0.6 * q / (n - 1)) * (1 - 0.3 * u) for q in range(n)]
+            rad[-1] = rad[-2] * 0.6
+        else:
+            pts = [c0] * n
+            rad = [1e-6] * n
+        partes.append(_tubo(pts, rad, 12))
+        if 12 <= tc <= 22:
+            u = (tc - 12) / 22
+            cima = c0 + Vector((0, 0, 0.034 * math.sin(math.pi * u) + 0.002))
+            c, f_ = _esfera(cima, 0.0034 * min(1.0, (tc - 12) / 4 + 0.3), sub=2)
+        elif 22 < tc <= 40:
+            tt = (tc - 22) / 24 * TS
+            p0 = c0 + Vector((0, 0, 0.034 * math.sin(math.pi * 10 / 22) + 0.006))
+            pp = p0 + Vector((0, 0, 0.32 * tt - 4.905 * tt * tt))
+            c, f_ = _esfera(pp, 0.0034, sub=2) if pp.z > z0 else nada(z0)
+        else:
+            c, f_ = nada(z0)
+        partes.append((c, f_, None))
         return _juntar(partes)
-    return gen, estado
+
+    def viva(t):
+        return 0 <= t - F_IMPACTO <= 40
+    return gen, viva
 
 
 def gen_salpicadura(z_imp):
-    """Gotas que saltan donde el chorro golpea el hielo (balística en cámara lenta). Topología fija."""
+    """Primer contacto de la cuerda (f 116+): gotitas que saltan del hielo/café. Topología fija."""
     rnd = random.Random(77)
     G = []
-    for i in range(80):
-        G.append((rnd.uniform(118, 146), rnd.uniform(0.30, 0.80), rnd.uniform(0.02, 0.16), rnd.uniform(0, 2 * math.pi),
-                  rnd.uniform(0.0005, 0.0015) * (1.0 if rnd.random() > 0.15 else 1.4)))
+    for i in range(50):
+        G.append((rnd.uniform(117, 140), rnd.uniform(0.25, 0.65), rnd.uniform(0.02, 0.12), rnd.uniform(0, 2 * math.pi),
+                  rnd.uniform(0.0004, 0.0011)))
 
     def gen(t):
         partes = []
-        p0 = Vector((0.0, 0.0, z_imp + 0.002))
+        p0 = Vector((IMPACTO[0], IMPACTO[1], z_imp + 0.002))
         for (nace, vz, vh, ang, r) in G:
             tt = (t - nace) / 24 * TS
             ok = tt > 0
             if ok:
                 v = Vector((vh * math.cos(ang), vh * math.sin(ang), vz))
                 p = p0 + v * tt + Vector((0, 0, -4.905 * tt * tt))
-                vel = v + Vector((0, 0, -9.81 * tt))
-                if (p.z < p0.z - 0.004 and vel.z < 0) or (p.xy.length > r_in(min(max(p.z, BASE), H)) - r and p.z < H):
+                if p.z < p0.z - 0.004 or (p.xy.length > r_in(min(max(p.z, BASE), H)) - r and p.z < H):
                     ok = False
-            if ok:
-                c, fa = _esfera(p, r, vel.normalized(), 1.0 + min(2.0, vel.length * 2.6))
-            else:
-                c, fa = _esfera(p0, 1e-6)
+            c, fa = _esfera(p, r) if ok else _esfera(p0, 1e-6)
             partes.append((c, fa, None))
         return _juntar(partes)
     return gen
 
 
-def liquidos(col, M, f, z_imp, z_cor):
+def gen_salpicadura_hielo(eventos):
+    """Tramo 1: cada cubo que entra en el café levanta una corona pequeña de gotas de espresso."""
+    rnd = random.Random(19)
+    gotas = []
+    for (fe, x, y, v) in eventos:
+        for _ in range(12):
+            gotas.append((fe, x, y, rnd.uniform(0, 2 * math.pi), rnd.uniform(0.18, 0.5) * min(1.5, v / 0.006 + 0.4),
+                          rnd.uniform(0.02, 0.09), rnd.uniform(0.0004, 0.0012)))
+
+    def gen(t):
+        partes = []
+        for (fe, x, y, ang, vz, vh, r) in gotas:
+            tt = (t - fe) / 24 * TS
+            lv = nivel_g(fe)
+            p0 = Vector((x + 0.010 * math.cos(ang), y + 0.010 * math.sin(ang), lv))
+            ok = 0 < tt < 0.12
+            if ok:
+                v = Vector((vh * math.cos(ang), vh * math.sin(ang), vz))
+                p = p0 + v * tt + Vector((0, 0, -4.905 * tt * tt))
+                if p.z < lv or p.xy.length > r_in(min(max(p.z, BASE), H)) - r:
+                    ok = False
+            c, fa = _esfera(p, r, sub=2) if ok else _esfera(p0, 1e-6)
+            partes.append((c, fa, None))
+        return _juntar(partes)
+    return gen
+
+
+def liquidos(col, M, f, z_imp):
     if tramo_espiral(f) is not None:
         malla_mb("cuerda", gen_cuerda(z_imp), f, col, M["marmol"])
         malla_mb("ramales", gen_ramales(z_imp), f, col, M["marmol"])
-    gc, est = gen_corona(z_cor)
-    if est(f) is not None:
-        malla_mb("corona", gc, f, col, M["gota_latte"], solidificar=0.0008)
-    if 118 <= f <= 158:
-        malla_mb("salpicadura", gen_salpicadura(z_cor), f, col, M["gota_latte"])
+    gc, viva = gen_corona()
+    if viva(f):
+        malla_mb("corona", gc, f, col, M["corona"], solidificar=0.0005)
+    if 117 <= f <= 146:
+        malla_mb("salpicadura", gen_salpicadura(z_imp), f, col, M["gota_latte"])
+
+
+def gen_pitillo(clave, B, d, q0, eje_cab):
+    """Pitillo en coordenadas de mundo (sigue al vaso que se desliza); bajo el nivel del latte se ve desplazado
+    y algo más ancho, como lo muestra la refracción del vidrio y del líquido."""
+    s_ = ESCALAS[clave]
+
+    def gen(t):
+        pose = pose_pitillo(clave, t) or (0.42, 0.0)
+        off, cab = pose
+        R = (Quaternion(eje_cab, cab) @ q0).to_matrix()
+        W = Matrix.Translation((pose_vaso_x(clave, t), 0, 0)) @ Matrix.Scale(s_, 4)
+        nivel = nivel_g(t) if clave == "G" else NIVEL_LLENO
+        n = 46
+        cs, rs, vs = [], [], []
+        for q in range(n):
+            z = PIT_LARGO * q / (n - 1)
+            pl = B + d * off + R @ Vector((0, 0, z))
+            bajo = suave((nivel + 0.001 - pl.z) / 0.003)
+            pl = pl + Vector((0.0016, 0.0, 0.0)) * bajo
+            cs.append(W @ pl)
+            rs.append(PIT_R * s_ * (1 + 0.12 * bajo))
+            vs.append(z)
+        co, fa, uv = _tubo(cs, rs, 32, tapas=False)
+        uv = [[(u, vs[int(v)]) for (u, v) in cara] for cara in uv]
+        return co, fa, uv
+    return gen
 
 
 def poner(f, enc):
@@ -1457,8 +1805,15 @@ def poner(f, enc):
     sc.frame_set(SF(f))
     Mn = bpy.data.materials
     M = {"espresso": Mn["espresso"], "hilo": Mn["espresso_hilo"], "marmol": Mn["marmol"], "gota_latte": Mn["gota_latte"], "cinta_cafe": Mn["cinta_cafe"], "leche": Mn["leche"],
-         "latte_g": Mn["latte_g"]}
+         "latte_g": Mn["latte_g"], "corona": Mn["corona"], "pitillo_uv": Mn["pitillo_uv"]}
     col = _limpiar_dinamico()
+    IMPACTO[:] = list(sc["impacto"])
+    # el hielo del vaso G flota y sube cuando el vaso se llena (desplazamiento sobre la física horneada)
+    for o in bpy.data.collections["hielo_G"].objects:
+        if not dentro_vaso(o.parent if o.parent else o):
+            continue
+        rinv = o.parent.matrix_world.to_3x3().inverted()
+        _key3(o, f, lambda ff, o=o, rinv=rinv: setattr(o, "location", rinv @ Vector((0, 0, flota(ff)))), "location")
     poner_camara(f, enc)
     # grupo: sale por arriba al empezar el tramo 2
     gr = bpy.data.objects["grupo_raiz"]
@@ -1474,32 +1829,26 @@ def poner(f, enc):
             o.hide_render = not si
         if si:
             _key3(r, f, lambda ff, r=r, clave=clave: setattr(r.location, "x", pose_vaso_x(clave, ff)), "location")
-    # pitillos
+    # pitillos: malla por fotograma (desenfoque de la caída y refracción bajo el nivel del latte)
     B = Vector(sc["pit_base"])
     d = Vector(sc["pit_dir"])
     q0 = Vector((0, 0, 1)).rotation_difference(d)
     eje_cab = d.cross(Vector((0, 0, 1))).normalized()
     for clave in ("G", "M", "P"):
-        o = bpy.data.objects["pitillo_" + clave]
-        pose = pose_pitillo(clave, f)
-        o.hide_render = pose is None
-        if pose is None:
-            continue
-
-        def aplicar(ff, o=o, clave=clave):
-            pp = pose_pitillo(clave, ff) or (0.42, 0.0)
-            off, cab = pp
-            o.location = B + d * off
-            o.rotation_quaternion = Quaternion(eje_cab, cab) @ q0
-        for ff in (f - 1, f, f + 1):
-            aplicar(ff)
-            o.keyframe_insert("location", frame=SF(ff))
-            o.keyframe_insert("rotation_quaternion", frame=SF(ff))
-        aplicar(f)
+        bpy.data.objects["pitillo_" + clave].hide_render = True
+        if pose_pitillo(clave, f) is not None:
+            malla_mb("pitillo_mb_" + clave, gen_pitillo(clave, B, d, q0, eje_cab), f, col, M["pitillo_uv"],
+                     solidificar=0.00045)
+    # cáustica del vaso G: clara con el vaso vacío, ámbar cuando tiene latte
+    cg = bpy.data.objects.get("caustica_G")
+    if cg:
+        cg.data.materials[0] = bpy.data.materials["caustica_ambar" if f >= 128 else "caustica_clara"]
     bpy.context.view_layer.update()
     # chorros de espresso (antes del líquido: el rayo busca el hielo)
     if f < 66:
         chorros(col, M, f)
+    if f <= 70 and len(sc.get("eventos", [])):
+        malla_mb("salpica_hielo", gen_salpicadura_hielo([tuple(e) for e in sc["eventos"]]), f, col, M["hilo"])
     # líquido del vaso G
     nivel = nivel_g(f)
     liq = objeto("liquido_G", malla_liquido("liquido_G", nivel), col)
@@ -1513,16 +1862,10 @@ def poner(f, enc):
     enum(b, "operand_type", "COLLECTION")
     b.collection = bpy.data.collections["hielo_G"]
     enum(b, "solver", "MANIFOLD", "FLOAT")
-    # espiral y salpicadura: golpean lo más alto del hielo en el centro
-    if 54 <= f <= 158:
-        # el chorro golpea la parte alta del montón de hielo (ahí se abre la corona, a la vista)
-        tops = [o.matrix_world.translation.z + 0.010 for o in bpy.data.collections["hielo_G"].objects
-                if o.matrix_world.translation.xy.length < 0.018 and o.matrix_world.translation.z < H]
-        z_imp = max([nivel] + tops)
-        todos = [o.matrix_world.translation.z + 0.010 for o in bpy.data.collections["hielo_G"].objects
-                 if o.matrix_world.translation.xy.length < r_in(H) and o.matrix_world.translation.z < H]
-        z_cor = max([z_imp] + [z - 0.006 for z in todos])
-        liquidos(col, M, f, z_imp, z_cor)
+    # cuerda, corona y salpicaduras: caen en el hueco del hielo donde el café está a la vista
+    if 54 <= f <= 190:
+        z_imp = max(nivel, IMPACTO[2] if nivel < IMPACTO[2] else nivel)
+        liquidos(col, M, f, z_imp)
     bpy.context.view_layer.update()
 
 

@@ -153,9 +153,9 @@ de café y leche, pitillo, sticker NY, ciclorama crema y el grupo de la Nuova Si
 
 | Tramo (`TRAMOS`) | Fotogramas | Animación |
 |---|---|---|
-| 01 · El ritual | 0–53 | Solo el grupo + portafiltro (maneral) entrando por arriba; dos hilos de espresso que se tuercen un poco al caer; 4 cubos caen al vaso sobre 10 que ya estaban y 5 cruzan en primer plano, desenfocados, girando tras chocar con deflectores invisibles fuera de cuadro (todo cuerpos rígidos) |
+| 01 · El ritual | 0–53 | Solo el grupo + portafiltro (maneral) entrando por arriba; dos hilos de espresso que se tuercen un poco al caer; 3 cubos grandes (2,8 cm) caen al café sobre 3 que ya estaban (el que entra en el café salpica gotas de espresso) y 5 cruzan en primer plano, desenfocados, girando tras chocar con deflectores invisibles fuera de cuadro (todo cuerpos rígidos) |
 | 02 · Café y leche | 54–107 | El portafiltro sale por arriba y el hilo se corta y cae; una cuerda redonda y viscosa de café y leche marmoleados baja enroscada, con hilos secundarios y gotas que se desprenden; 4 cubos orbitan (cinemáticos) |
-| 03 · El espacio | 108–161 | La cuerda cae al vaso como un chorro y abre una corona (lámina con dedos y gotas que se desprenden) sobre el hielo; el vaso se llena de latte (de café oscuro a capas: leche abajo, café arriba); los 4 cubos se sueltan a un lado y caen con física al piso, rebotan y quedan junto al vaso |
+| 03 · El espacio | 108–161 | La cuerda cae como un chorro en el hueco del hielo (`punto_impacto`); al caer la cola, sobre la superficie del latte se abre una corona de pared fina con borde translúcido, gotas en los dedos y satélites, y luego sube el chorro de rebote con su gota; al llenarse, el hielo flota y sube 3 cm (`FLOTA`); el vaso se llena de latte (de café oscuro a capas: leche abajo, café arriba); los 4 cubos se sueltan a un lado y caen con física al piso, rebotan y quedan junto al vaso |
 | 04 · Latte Frío | 162–215 | La cámara se abre; M y P (0,885 / 0,78) entran deslizando; cae un pitillo verde dentro de P, M y G, rebota y se asienta |
 
 ```sh
@@ -191,4 +191,8 @@ $B -b --python tools/blender/banners.py -- --animatic                   # 640x36
   material plateado fino (de canto salían como rayas negras) y un núcleo de ~46 burbujas finas por cubo; velo interior
   2,0/m. Techo y banderas negros fuera de cuadro dan el contraste de refracción. 13 cubos pre-asentados + 4 que caen:
   en los vasos terminados varios cubos asoman sobre el latte (`NIVEL_LLENO` 11,2 cm) y tocan la pared.
+- Vidrio: fondo macizo de 22 mm; el ciclorama tiene un degradado suave de luz para que la refracción se lea; bajo cada vaso
+  una cáustica falsa (elipse con filo de color, `mat_caustica`), clara con el vaso vacío y ámbar con latte; 7 regueros de
+  condensación (gota grande con estela). Pitillos como malla por fotograma, desplazados y algo más anchos bajo el nivel
+  del latte (refracción). Latte terminado en degradado suave (el café se desangra en la leche).
 - Color: café marrón profundo (paletas `PAL_*`, espresso 1.100/m de absorción), luz principal cálida neutra.
