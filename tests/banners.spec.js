@@ -169,11 +169,15 @@ test('un fling de arriba a abajo y de vuelta termina en el fotograma correcto, s
     for (let i = 0; i <= 24; i++) { ir((fin * i) / 24); await paso(); }
     for (let i = 24; i >= 0; i--) { ir((fin * i) / 24); await paso(); }
   });
+  await expect.poll(async () => (await estado(page)).cargados, { timeout: 8000 }).toBeGreaterThan(0);
   // La memoria queda acotada: nunca se retienen los 216 fotogramas (ventana de ±24 + el 0 y los fijos, con histéresis).
   const mem = await estado(page);
   expect(mem.n).toBeGreaterThan(100);
-  expect(mem.maxRetenidos).toBeLessThanOrEqual(70);
-  expect(mem.retenidos).toBeLessThanOrEqual(70);
+  expect(mem.cargados).toBeGreaterThan(0);
+  expect(mem.maxRetenidos).toBeGreaterThan(0);
+  expect(mem.limite).toBeLessThan(mem.n); // 2 * 32 + 1 + los protegidos (0, último y fijos)
+  expect(mem.maxRetenidos).toBeLessThanOrEqual(mem.limite);
+  expect(mem.retenidos).toBeLessThanOrEqual(mem.limite);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await expect.poll(async () => { const s = await estado(page); return [s.frame, s.dibujado]; }, { timeout: 8000 }).toEqual([0, 0]);
   // Y hacia abajo otra vez: queda en el banner 3.
@@ -302,6 +306,37 @@ test('Tab por los CTA y los controles .add: foco visible, a la vista, por encima
   }
   // Se recorrieron los cuatro .add/CTA de los banners 1, 3 y 4.
   expect(new Set(paradas.map((p) => p.k))).toEqual(new Set([1, 3, 4]));
+});
+
+test('tras un salto largo el canvas se acerca al objetivo sin saltar a un fotograma lejano, y se piden ya los nuevos', async ({ page }) => {
+  const pedidos = [];
+  page.on('request', (r) => { const m = r.url().match(/\/(?:d|m)\/f-(\d{3})\.webp/); if (m) pedidos.push([Date.now(), +m[1]]); });
+  await page.route(/\/(d|m)\/f-(?!000)\d{3}\.webp/, async (route) => {
+    await new Promise((r) => setTimeout(r, 700));
+    await route.continue().catch(() => {});
+  });
+  await abrir(page);
+  const { M } = await manifest(page);
+  // Esperar a que lleguen los protegidos (0, fijos, último) y a que el canvas esté en el banner 3.
+  await irA(page, 3, 0.2);
+  await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 15000 }).toBe(true);
+  // Con el POOL lleno de peticiones lentas de esa ventana, salto lejos (banner 2): las viejas se cancelan y la del objetivo se pide ya.
+  await expect.poll(async () => (await estado(page)).enVuelo, { timeout: 8000 }).toBeGreaterThanOrEqual(1);
+  const antes = Date.now();
+  await page.evaluate(() => {
+    window.__dist = [];
+    const o = NYWBanners.estado;
+    const muestrear = () => { const s = o(); window.__dist.push([s.dibujado, s.objetivo]); window.__raf = requestAnimationFrame(muestrear); };
+    muestrear();
+  });
+  await irA(page, 2, 0.3);
+  const objetivo = (await estado(page)).frame;
+  expect(enTramo(objetivo, M.tramos[2])).toBe(true);
+  await expect.poll(() => pedidos.some(([t, f]) => t >= antes && f === objetivo), { timeout: 600, message: 'el fotograma objetivo se pide enseguida' }).toBe(true);
+  await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 15000 }).toBe(true);
+  const dist = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__dist; });
+  const fin = dist.filter(([d, o]) => d >= 0 && o === objetivo).map(([d, o]) => Math.abs(d - o));
+  for (let i = 1; i < fin.length; i++) expect(fin[i], `muestra ${i}`).toBeLessThanOrEqual(fin[i - 1]); // nunca se aleja del objetivo
 });
 
 /* ---------- Sin movimiento ---------- */

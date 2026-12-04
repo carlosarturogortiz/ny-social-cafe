@@ -33,7 +33,7 @@
     seccion: null, canvas: null, ctx: null, escenario: null, lcp: null, header: null,
     url: '', base: '', M: null, modo: 'inicio',
     seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
-    objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
+    objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
   };
 
   const NYWBanners = { init, frame, estado };
@@ -152,7 +152,7 @@
     }
     if (!S.n) return;
     S.objetivo = clamp(aSeq(calcular()), 0, S.n - 1);
-    recortar();
+    if (recortar()) bombear();
     asegurar();
     dibujar();
   }
@@ -163,6 +163,7 @@
     S.frames = new Array(S.n);
     S.est = new Array(S.n).fill(0); // 0 sin pedir (o soltado), 1 en vuelo, 2 cargado, 3 falló
     S.fallos = new Array(S.n).fill(0);
+    S.imgs = new Array(S.n).fill(null); // las imágenes en vuelo (para cancelarlas)
     S.max = 0;
     S.prot = new Set([0, S.n - 1, ...Object.values(S.M.fijos).map(aSeq)]);
     S.vuelo = 0;
@@ -192,17 +193,18 @@
     const gen = S.gen;
     const img = new Image();
     S.est[i] = 1;
+    S.imgs[i] = img;
     S.vuelo++;
     img.onload = () => {
       if (gen !== S.gen) return;
-      S.vuelo--;
+      S.vuelo--; S.imgs[i] = null;
       if (!S.prot.has(i) && Math.abs(i - S.objetivo) > SUELTA) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde: ya no hace falta
       else { S.est[i] = 2; S.frames[i] = img; S.max = Math.max(S.max, retenidos()); }
       pedir(); bombear();
     };
     img.onerror = () => {
       if (gen !== S.gen) return;
-      S.vuelo--;
+      S.vuelo--; S.imgs[i] = null;
       if (S.fallos[i]++ < 1) { S.est[i] = 3; setTimeout(() => { if (gen === S.gen && S.est[i] === 3) { S.est[i] = 0; pedir(); bombear(); } }, 1500); } // un reintento
       else S.est[i] = 3;
       bombear();
@@ -217,16 +219,27 @@
     return c;
   }
 
-  // Suelta los fotogramas lejos del objetivo (menos el 0, el último y los fijos).
+  // Suelta los fotogramas lejos del objetivo (menos el 0, el último y los fijos) y cancela las peticiones en vuelo
+  // que ya quedaron fuera de la ventana: así no ocupan el POOL tras un salto largo. Devuelve si liberó plazas.
   function recortar() {
+    let libre = false;
     for (let i = 0; i < S.n; i++) {
-      if (S.est[i] === 2 && !S.prot.has(i) && Math.abs(i - S.objetivo) > SUELTA) {
+      if (S.prot.has(i) || Math.abs(i - S.objetivo) <= SUELTA) continue;
+      if (S.est[i] === 2) {
         const img = S.frames[i];
         S.frames[i] = null;
         S.est[i] = 0;
         if (img) { img.onload = img.onerror = null; img.src = ''; }
+      } else if (S.est[i] === 1) {
+        const img = S.imgs[i];
+        S.imgs[i] = null;
+        S.est[i] = 0;
+        S.vuelo--;
+        libre = true;
+        if (img) { img.onload = img.onerror = null; img.removeAttribute('src'); }
       }
     }
+    return libre;
   }
 
   // Antes de `load` solo el fotograma que hace falta (si no es el 0: una carga a mitad de página, con #hash o
@@ -274,6 +287,9 @@
     if (!S.ctx) return;
     const i = masCercano(S.objetivo);
     if (i < 0 || i === S.dibujado) return;
+    // Solo se repinta con un fotograma más cercano al objetivo que el que ya está en el canvas: tras un salto largo
+    // no se salta a uno lejano (el 0, un fijo) y se mantiene lo pintado hasta que llegue uno mejor.
+    if (S.dibujado >= 0 && Math.abs(i - S.objetivo) >= Math.abs(S.dibujado - S.objetivo)) return;
     const img = S.frames[i];
     const cw = S.canvas.width, ch = S.canvas.height;
     const esc = Math.max(cw / img.naturalWidth, ch / img.naturalHeight); // cover, igual que el object-fit de la imagen LCP
@@ -286,7 +302,7 @@
     return {
       modo: S.modo, seq: S.seq, manifest: S.url, n: S.n,
       frame: frame(), objetivo: S.objetivo, dibujado: S.dibujado,
-      cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max, enVuelo: S.vuelo,
+      cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max, limite: 2 * SUELTA + 1 + S.prot.size, enVuelo: S.vuelo,
       manifestListo: !!S.M,
     };
   }
