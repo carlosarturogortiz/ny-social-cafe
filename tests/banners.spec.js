@@ -11,6 +11,8 @@ const latte = Object.fromEntries(catalogo['bebidas-frias.html']
   .map(([n, p]) => [n.match(/\(([PMG])\)/)[1], p]));
 
 const pad3 = (i) => String(i).padStart(3, '0');
+// Índice de archivo en la secuencia `seq` para un fotograma de referencia (d), igual que aSeq() de banners.js.
+const enSeq = (M, seq, f) => (seq === 'd' || M[seq].n === M.d.n ? f : Math.round((f * (M[seq].n - 1)) / (M.d.n - 1)));
 // Secuencia que corresponde a un viewport: la misma regla que los <picture> del HTML y banners.js.
 const secuenciaDe = ({ width, height }) => (width >= 768 && width / height >= 1 ? 'd' : 'm');
 const listo = (page) => page.evaluate(() => NYWMotion.ready);
@@ -332,7 +334,8 @@ test('tras un salto largo el canvas se acerca al objetivo sin saltar a un fotogr
   await irA(page, 2, 0.3);
   const objetivo = (await estado(page)).frame;
   expect(enTramo(objetivo, M.tramos[2])).toBe(true);
-  await expect.poll(() => pedidos.some(([t, f]) => t >= antes && f === objetivo), { timeout: 600, message: 'el fotograma objetivo se pide enseguida' }).toBe(true);
+  const archivo = enSeq(M, (await estado(page)).seq, objetivo); // los tramos van en fotogramas de d; m puede tener menos
+  await expect.poll(() => pedidos.some(([t, f]) => t >= antes && f === archivo), { timeout: 600, message: 'el fotograma objetivo se pide enseguida' }).toBe(true);
   await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 15000 }).toBe(true);
   const dist = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__dist; });
   const fin = dist.filter(([d, o]) => d >= 0 && o === objetivo).map(([d, o]) => Math.abs(d - o));
@@ -358,12 +361,12 @@ test.describe('reduced motion', () => {
       await img.scrollIntoViewIfNeeded();
       await expect(img).toBeVisible();
       await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
-      expect(await img.evaluate((e) => e.currentSrc)).toBe(`${base}${seq}/f-${pad3(M.fijos[k])}.webp`);
+      expect(await img.evaluate((e) => e.currentSrc)).toBe(`${base}${seq}/f-${pad3(enSeq(M, seq, M.fijos[k]))}.webp`);
     }
     // Los fijos caen dentro de su tramo.
     for (const k of [1, 2, 3, 4]) expect(enTramo(M.fijos[k], M.tramos[k]), `fijo ${k}`).toBe(true);
     // Solo se pidieron los cuatro fijos de este encuadre (nada de la secuencia ni del fotograma 0 del escenario).
-    const permitidos = new Set([1, 2, 3, 4].map((k) => new URL(`${base}${seq}/f-${pad3(M.fijos[k])}.webp`).pathname));
+    const permitidos = new Set([1, 2, 3, 4].map((k) => new URL(`${base}${seq}/f-${pad3(enSeq(M, seq, M.fijos[k]))}.webp`).pathname));
     // El emulador móvil de Playwright deja que el escáner de precarga evalúe el <picture> del primer fijo con la
     // pantalla de escritorio: su versión 16:9 (solo el fijo 01, nunca la secuencia) puede aparecer ahí.
     if (info.project.name === 'movil') permitidos.add(new URL(`${base}d/f-${pad3(M.fijos[1])}.webp`).pathname);
