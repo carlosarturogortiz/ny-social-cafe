@@ -91,10 +91,13 @@
   top: var(--header-h);
   z-index: 0;
   height: var(--esc-h);
-  margin-bottom: calc(-1 * var(--esc-h));
   overflow: hidden;
   background: var(--bn-fondo);
 }
+/* El escenario ocupa su altura en el flujo y el primer banner sube esa altura: así el margen del escenario mide
+   --esc-h y el sticky se suelta justo cuando su borde inferior llega al final del banner 04 (con un margin-bottom
+   negativo en el propio escenario seguía pegado una pantalla más y tapaba la sección siguiente). */
+:root[data-motion]:not([data-motion="reduced"]) .banners__escenario + .banner { margin-top: calc(-1 * var(--esc-h)); }
 .banners__escenario picture, .banners__lcp, .banners__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .banners__lcp { object-fit: cover; object-position: 70% 40%; } /* el fotograma 16:9: el vaso queda a la derecha */
 :root[data-motion]:not([data-motion="reduced"]) .banner {
