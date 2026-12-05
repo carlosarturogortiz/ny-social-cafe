@@ -47,8 +47,8 @@ node tools/medicion/lcp.mjs http://localhost:8080/bebidas-frias.html 5   # any p
 <!-- index.html only, after motion.js: -->
 <script src="assets/js/banners.js"></script>
 <script>/* inline NYWBanners.init, see below */</script>
-<script src="assets/js/granos.js"></script>
-<script>/* inline NYWGranos.init (the intro), see below */</script>
+<script src="assets/js/granos.js" defer></script>
+<script>/* inline NYWGranos.init (the intro) on DOMContentLoaded, see below */</script>
 <!-- the 8 menus (bebidas-frias, -calientes, -saludables, jugos-naturales, sodas-saborizadas, panaderia, reposteria, brunch), after motion.js: -->
 <script src="assets/js/vitrina.js"></script>
 <!-- the 7 blog articles, after motion.js: -->
