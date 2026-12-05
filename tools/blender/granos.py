@@ -1888,14 +1888,14 @@ def _muestrear(img, H, W, box, s=1.0, ax=0.5, ay=0.5):
     return out, dentro
 
 
-def componer(origen, destino, enc="d", sufijo="", datos=None, ext="png", nombre="animatic"):
+def componer(origen, destino, enc="d", sufijo="", datos=None, ext="png", video="animatic"):
     """Simula la página a sangre: header carbón arriba; escenario = pantalla bajo el header; la caja del render
     (16:9 o 2:3) cubre el escenario (cover, centrada) y dentro van la foto que toca (con la cámara viva), la foto 3
     por la lente y el lienzo de granos; texto crema sobre un velo oscuro (izquierda en d, abajo en m) y 3 puntos.
     Costuras: al inicio la sección sube desde el crema del banner con un degradado crema -> transparente que se va con
     el scroll; al final un degradado transparente -> carbón y la sección se va dejando ver "La carta" (carbón).
     datos: granos.json (fotogramas de Blender, PNG) o el manifest.json exportado (índices de la secuencia WebP, ext
-    "webp"): mismas claves t1, t2, impacto, camara, portal. Salida: {nombre}{sufijo}.mp4 + fijos PNG."""
+    "webp"): mismas claves t1, t2, impacto, camara, portal. Salida: {video}{sufijo}.mp4 + fijos PNG."""
     if datos is None:
         with open(DATOS) as fh_:
             datos = json.load(fh_)
@@ -2082,7 +2082,7 @@ def componer(origen, destino, enc="d", sufijo="", datos=None, ext="png", nombre=
         guardar(img)
     for k_, img in fijos.items():
         _escribir_png(os.path.join(destino, f"{k_}{sufijo}.png"), img)
-    mp4 = os.path.join(destino, f"{nombre}{sufijo}.mp4")
+    mp4 = os.path.join(destino, f"{video}{sufijo}.mp4")
     subprocess.run([FFMPEG, "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(tmp, "c-%04d.png"),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", mp4],
                    check=True)
