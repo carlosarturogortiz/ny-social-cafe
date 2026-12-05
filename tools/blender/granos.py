@@ -22,10 +22,11 @@ Uso (un render por proceso: Metal tumba Blender 5.3 en el tercero de una misma s
     $B -b --python tools/blender/granos.py -- --componer                     # animatic.mp4 + fijos sobre las fotos reales
 
 Flags extra: --calidad final|animatic, --prueba PCT SPP, --salida CARPETA, --forzar, --destino CARPETA (--componer).
+Un fallo sale con código 1 (Blender solo saldría con 0; también vale `$B -b --python-exit-code 1 --python …`).
 Las fotos tienen personas: solo se usan aquí, en local (nunca a modelos generativos ni servicios de red).
 Unidades en metros. Fotogramas de la historia f = 0..N-1; en la escena de Blender SF(f) = f + 1.
 """
-import bpy, bmesh, json, math, os, random, subprocess, sys, time
+import bpy, bmesh, json, math, os, random, subprocess, sys, time, traceback
 import numpy as np
 from mathutils import Vector, Matrix, Euler, Quaternion, noise
 
@@ -1768,10 +1769,14 @@ def render_fotograma(f, enc, calidad, salida, pct=None, spp=None):
     sc.render.resolution_percentage = pct or q["pct"]
     os.makedirs(salida, exist_ok=True)
     ruta = os.path.join(salida, f"f-{f:03d}.png")
-    sc.render.filepath = ruta
+    # Se renderiza y limpia con otro nombre y solo al final queda f-NNN.png: un proceso que muere entre el render y
+    # limpiar_alfa no deja un PNG sin limpiar que --rango (que reanuda saltando los existentes) daría por bueno.
+    tmp = os.path.join(salida, f"f-{f:03d}.tmp.png")
+    sc.render.filepath = tmp
     t1 = time.time()
     bpy.ops.render.render(write_still=True)
-    limpiar_alfa(ruta)
+    limpiar_alfa(tmp)
+    os.replace(tmp, ruta)
     t2 = time.time()
     linea = f"f {f:3d} [{enc}/{calidad}] pose {t1 - t0:.1f} s, render {t2 - t1:.1f} s -> {ruta}"
     print("RENDER", linea)
@@ -2089,8 +2094,7 @@ def componer(origen, destino, enc="d", sufijo="", datos=None, ext="png", video="
     print("COMPOSICION ->", mp4, f"({n} cuadros)")
 
 
-if __name__ == "__main__" and "--" in sys.argv:
-    args = sys.argv[sys.argv.index("--") + 1:]
+def _main(args):
     if "--componer" in args:
         enc_c = _arg(args, "--encuadre", defecto="d")
         suf = "" if enc_c == "d" else "-m"
@@ -2108,6 +2112,11 @@ if __name__ == "__main__" and "--" in sys.argv:
     L.activar_gpu()
     if "--construir" in args:
         t = time.time()
+        # Sin restos: si construir() o el horneado fallan no queda un .blend ni un granos.json viejos que --rango o
+        # --frame usarían sin quejarse.
+        for viejo in (BLEND, DATOS):
+            if os.path.exists(viejo):
+                os.remove(viejo)
         construir()
         os.makedirs(CACHE, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
@@ -2135,3 +2144,15 @@ if __name__ == "__main__" and "--" in sys.argv:
         _abrir()
         salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, enc)))
         render_fotograma(int(_arg(args, "--frame")), enc, calidad, salida, pct, spp)
+
+
+if __name__ == "__main__" and "--" in sys.argv:
+    # Blender sigue y sale con 0 tras una excepción en --python: un fallo sale con código 1 (sys.exit sigue igual).
+    try:
+        _main(sys.argv[sys.argv.index("--") + 1:])
+    except SystemExit:
+        raise
+    except BaseException:
+        traceback.print_exc()
+        sys.stdout.flush()
+        sys.exit(1)

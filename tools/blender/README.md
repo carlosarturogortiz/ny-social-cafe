@@ -222,6 +222,11 @@ $B -b --python tools/blender/granos.py -- --componer [--encuadre m] --destino CA
 $B -b --python tools/blender/granos.py -- --datos                       # recalcula granos.json desde el .blend horneado
 ```
 
+- **Fallos**: una excepción en el script sale con código 1 (Blender por sí solo sigue y sale con 0; el script la atrapa,
+  y `$B -b --python-exit-code 1 --python …` hace lo mismo para lo que pase antes). `--construir` borra primero el
+  `granos.blend` y el `granos.json` anteriores: si falla, no queda una escena vieja que `--rango`/`--frame` usarían.
+  Cada fotograma se renderiza y limpia (`limpiar_alfa`) como `f-NNN.tmp.png` y solo entonces pasa a `f-NNN.png`, así
+  `--rango` no reanuda sobre un PNG sin limpiar.
 - **Un render por proceso** (Metal tumba Blender 5.3 en el tercero de una sesión). `--frame` abre
   `tools/media/crudo/granos/cache/granos.blend` y **falla** si la caché de cuerpos rígidos no está horneada
   ("ejecuta primero --construir"). `--rango`/`--animatic` saltan los PNG que ya existen (`--forzar`), anotan tiempos en
