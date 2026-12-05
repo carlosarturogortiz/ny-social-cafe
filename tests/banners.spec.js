@@ -714,3 +714,21 @@ test('vertical: con el foco en un texto y bajando o subiendo, nunca dos textos v
   expect(r.maxVis).toBeLessThanOrEqual(1);
   expect(r.foco4, 'el texto con el foco, cuando está a la vista').toBeGreaterThanOrEqual(0.99);
 });
+
+test('si el primer dibujo sobre el lienzo limpio no pinta (Safari al arrancar), no se da por dibujado y se reintenta', async ({ page }) => {
+  // Simula lo que hace WebKit a veces con el fotograma 0 en los primeros instantes: drawImage no pinta nada.
+  await page.addInitScript(() => {
+    const orig = CanvasRenderingContext2D.prototype.drawImage;
+    let saltar = 2;
+    CanvasRenderingContext2D.prototype.drawImage = function (...a) {
+      if (this.canvas.classList.contains('banners__lienzo') && saltar > 0) { saltar--; return; }
+      return orig.apply(this, a);
+    };
+  });
+  await abrir(page);
+  await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 8000 }).toBe(true);
+  expect(await lienzoPintado(page), 'lo que figura como dibujado está de verdad en el lienzo').toBe(true);
+  await irA(page, 2);
+  await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 8000 }).toBe(true);
+  expect(await lienzoPintado(page)).toBe(true);
+});

@@ -252,8 +252,15 @@
     S.est[i] = 1;
     S.imgs[i] = img;
     S.vuelo++;
+    // Se da por cargado cuando ya está decodificado: Safari no pinta en el canvas una imagen `decoding=async` aún sin
+    // decodificar (drawImage no dibuja nada), y el fotograma quedaba marcado como dibujado con el lienzo vacío o con
+    // el anterior. Así además la decodificación no cae en el hilo principal al dibujar.
     img.onload = () => {
-      if (gen !== S.gen) return;
+      if (gen !== S.gen || S.imgs[i] !== img) return;
+      (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => listo());
+    };
+    const listo = () => {
+      if (gen !== S.gen || S.imgs[i] !== img) return; // cancelada mientras se decodificaba (recortar / cambiarSeq)
       S.vuelo--; S.imgs[i] = null;
       if (!S.prot.has(i) && Math.abs(i - S.objetivo) > S.suelta) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde: ya no hace falta
       else { S.est[i] = 2; S.frames[i] = img; S.max = Math.max(S.max, retenidos()); }
@@ -272,7 +279,6 @@
       }, espera));
       bombear();
     };
-    img.decoding = 'async';
     img.src = url(i);
   }
 
@@ -357,7 +363,13 @@
     const cw = S.canvas.width, ch = S.canvas.height;
     const esc = Math.max(cw / img.naturalWidth, ch / img.naturalHeight); // cover, igual que el object-fit de la imagen LCP
     const w = img.naturalWidth * esc, h = img.naturalHeight * esc;
+    const limpio = S.dibujado < 0;
     S.ctx.drawImage(img, (cw - w) * S.pos[0], (ch - h) * S.pos[1], w, h);
+    // Safari, en los primeros instantes de la página, a veces no pinta nada con el fotograma 0 (el mismo archivo que la
+    // imagen LCP, que aún está procesando): el fotograma quedaba "dibujado" con el lienzo vacío. Sobre un lienzo
+    // recién limpio se comprueba un píxel (una lectura solo tras limpiar) y, si no pintó, se reintenta en el próximo rAF;
+    // mientras, se ve la imagen LCP bajo el lienzo transparente.
+    if (limpio && S.ctx.getImageData(cw >> 1, ch >> 1, 1, 1).data[3] === 0) { pedir(); return; }
     S.dibujado = i;
   }
 
