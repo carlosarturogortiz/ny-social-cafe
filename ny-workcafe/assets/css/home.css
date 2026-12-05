@@ -288,6 +288,8 @@
   width: 100%;
   height: 100%;
 }
+/* En las fotos quietas no hay granos: el canvas se esconde (granos.js pone data-fase en la sección). */
+:root[data-motion]:not([data-motion="reduced"]) .intro:is([data-fase="foto1"], [data-fase="foto2"], [data-fase="foto3"]) .intro__granos { visibility: hidden; }
 /* Velo oscuro suave bajo el texto (sin caja): desde el borde izquierdo en d. Los granos pasan por debajo. */
 :root[data-motion]:not([data-motion="reduced"]) .intro__escenario::after {
   content: '';

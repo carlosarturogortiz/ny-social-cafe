@@ -150,6 +150,9 @@
       Object.values(S.fotos).forEach((f) => { if (f.decode) f.decode().catch(() => {}); }); // listas para la primera transición
     }
     calcular();
+    // La fase en el HTML: en las fotos quietas home.css esconde el canvas (además de vaciarlo), así ni un residuo de
+    // alfa del último fotograma de una transición queda sobre la foto.
+    if (S.seccion.dataset.fase !== S.fase) S.seccion.dataset.fase = S.fase;
     if (S.n && S.cerca) {
       if (recortar()) bombear();
       asegurar();

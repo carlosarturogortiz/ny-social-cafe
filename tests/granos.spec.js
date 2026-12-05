@@ -238,6 +238,27 @@ test('en reposo en cada foto se ve esa foto, sin granos; dentro de T1/T2 el foto
   expect(e).toEqual([]);
 });
 
+test('en las fotos quietas tras una transición no queda nada del canvas: oculto, vacío y sin cambiar un píxel', async ({ page }) => {
+  await abrir(page);
+  const { M } = await manifest(page);
+  // Del final de T1 a la foto 2 y del final de T2 (en m su último fotograma deja un residuo de alfa) a la foto 3.
+  for (const [f, fase] of [[M.t1[1], 'foto2'], [M.t2[1], 'foto3']]) {
+    await irAFotograma(page, M, f);
+    await expect.poll(async () => (await estado(page)).dibujado, { timeout: 10000 }).toBe(f);
+    expect(await page.locator('.intro__granos').evaluate((c) => getComputedStyle(c).visibility)).toBe('visible');
+    await irA(page, fase, 0.5);
+    await dos(page);
+    const r = await page.locator('.intro__granos').evaluate((c) => ({ vis: getComputedStyle(c).visibility, fase: c.closest('.intro').dataset.fase }));
+    expect(r, fase).toEqual({ vis: 'hidden', fase });
+    expect(await lienzoPintado(page), `${fase}: canvas vacío`).toBe(false);
+    const con = await capturaEscenario(page);
+    await page.addStyleTag({ content: '.intro__granos { display: none !important; }' }).then((x) => x.evaluate((e) => { e.id = 'sin-lienzo2'; }));
+    const sin = await capturaEscenario(page);
+    await page.evaluate(() => document.getElementById('sin-lienzo2').remove());
+    expect((await diferencia(page, con, sin, 0)).malos, `${fase}: ni un píxel del canvas`).toBe(0);
+  }
+});
+
 test('el texto y el velo quedan quietos y por encima: los granos no tocan el texto en reposo', async ({ page }) => {
   await abrir(page);
   const caja = () => page.locator('.intro__texto').evaluate((t) => { const r = t.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; });
