@@ -313,3 +313,67 @@ Sin `transition: all`, sin `outline: none`; `lang="es"`; un solo `h1` (banner 01
 - **Prueba inestable en WebKit** ("llegar con #hash o con el scroll restaurado…", 4 de 15 en main): WebKit aplica el `#hash` y la restauración del scroll un poco después de `load`; la prueba ahora espera (`expect.poll`) en vez de leer `scrollY` una sola vez. 30 de 30.
 - **Pruebas inestables en WebKit resueltas (causa real, no de la prueba).** "Con la red lenta nunca queda el escenario en blanco" y "En reposo sobre cada banner…" fallaban 2-3 de cada 40 con carga en paralelo (igual en el main anterior). Con registro dentro de `dibujar()`: WebKit, en los primeros ~100 ms, a veces no pinta nada al dibujar el fotograma 0 (cargado, 1280 px, parámetros correctos; píxel central con alfa 0 justo después de `drawImage`), y el fotograma quedaba marcado como dibujado. Visualmente no se notaba (bajo el lienzo transparente está la imagen LCP, el mismo fotograma), pero el estado mentía. Arreglo: sobre un lienzo recién limpio se comprueba un píxel tras dibujar y, si no pintó, no se da por dibujado y se reintenta en el siguiente rAF. Además los fotogramas se dan por cargados tras `img.decode()` (la decodificación sale del momento de dibujar; M4) y sin `decoding=async`. Prueba nueva que simula el fallo (los dos primeros `drawImage` no pintan); falla con el JS anterior. Resultado: 660 ejecuciones de la suite de banners en WebKit con 4 trabajadores sin fallos (antes 1-2 por cada 132) y 120/120 de las dos pruebas.
 - Resultado: 825 pasadas (Chromium: escritorio, móvil, tablet), WebKit 271, LCP 1,57 / 1,58 s y CLS 0 (móvil / escritorio). Pendiente: confirmar en un iPhone/Android real con la barra del navegador escondida y mostrada (en Chromium solo se emula).
+
+## 11. Intro de la home con granos de café (2026-12-05, rama `intro-granos`)
+
+Spec `docs/superpowers/specs/2026-12-04-intro-granos-design.md` (con la revisión a sangre del 2026-12-05), plan `docs/superpowers/plans/2026-12-04-intro-granos.md`. La sección "Para trabajar, reunirse o tomar un café sin afán" pasa de un collage de 3 fotos a un escenario sticky a sangre con tres fotos reales y una capa de granos de café de Blender (`granos.js`, secuencias `assets/img/granos/{d,m}/`).
+
+### 11a. Pruebas automáticas (servidor de la rama en `:8097`)
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` (escritorio, móvil, tablet), 3 ejecuciones | 902 pasan, 43 omitidas, 0 fallos, 0 inestables (3 de 3) |
+| `... npx playwright test --project webkit`, 3 ejecuciones | 295 pasan, 20 omitidas, 0 fallos, 0 inestables (3 de 3) |
+| `python3 -m unittest tools/media/test_realzar.py` | 29 OK |
+| `tests/granos.spec.js` (nueva) | 26 pruebas; las 21 de comportamiento fallan sobre `main` |
+
+(En la ronda de la tarea 3 hubo un fallo único de `base.spec` en nosotros.html, una petición abortada al navegar; pasó 27 de 27 al repetirlo y no se repitió en estas 6 ejecuciones completas.)
+
+### 11b. LCP, CLS y bytes de la home (`tools/medicion/lcp.mjs`, 5 cargas, perfil estricto; rama y `main` en la misma sesión)
+
+| Marco | LCP rama | LCP `main` | CLS máx. (rama / main) | Elemento LCP |
+|---|---|---|---|---|
+| Móvil | 1,64 s | 1,58 s | 0 / 0 | `m/f-000.webp` (banner 01) |
+| Escritorio | 1,64 s | 1,58 s | 0 / 0 | `d/f-000.webp` (banner 01) |
+
+| Marco | Capa de granos (completa) | Fotos de la intro (3, 1920 px) | Home al cargar, reposo 2,5 s, red rápida (rama / main) | Home con todo el scroll (rama / main) |
+|---|---|---|---|---|
+| Móvil (390x844, DPR 3) | 1.450.410 B (96 fotogramas 540x810) | 1.126.237 B | 1.866.404 / 933.808 B | 5.965.496 / 3.567.446 B |
+| Escritorio (1440x900) | 1.990.760 B (96 fotogramas 960x540) | 1.126.237 B | 2.074.786 / 1.025.782 B | 7.483.208 / 4.544.808 B |
+
+Los granos no se piden hasta que la sección está a ~1,5 pantallas (0 B al cargar; probado en `granos.spec.js`). Presupuestos probados sobre los archivos reales: d <= 2 MB, m <= 1,5 MB. Las fotos de la intro sí aparecen en los bytes "al cargar" con red rápida (Chromium las pide aunque sean `loading=lazy`, 21 ms tras navegar): +1,06 MB sobre `main`. Con el perfil estricto de `lcp.mjs` (Slow 4G) no se piden hasta acercarse, así que no tocan el LCP. Mediciones con `http-server` sin gzip.
+
+### 11c. Revisión (estilo `web-design-guidelines`) de la intro
+
+Sin hallazgos que arreglar; no hubo commits de código en esta tarea. Comprobado: un solo `h2` con `aria-labelledby` en la sección y el `h1` sigue siendo el del banner 01; las tres `<img>` con `alt` descriptivo y el canvas y los puntos `aria-hidden`; sin JS o con reduced motion se ven el texto y las tres fotos grandes sin pedir la secuencia; las transiciones son solo `filter`/`opacity`/`visibility` (sin `transition: all`) y no hay `outline: none`; el foco del teclado llega a "Leer sobre nosotros" visible, a la vista y sin nada encima (`granos.spec.js`); el texto cumple AA (4,5:1) contra el píxel más claro detrás, en las tres fotos y en las costuras (pruebas); sin scroll horizontal a 375x667, 390x844, 768x1024, 1024x768 y 1440x900, con movimiento y con reduced motion (medido en las cuatro posiciones de la sección); en 375x667 el texto queda sobre el degradado, encima de los puntos y sin chocar con el grupo flotante.
+
+### 11d. Decisiones del dueño
+
+- Tres fotos del local (cafe6, cafe2, cafe5), no cuatro ni una.
+- Las fotos van a sangre, a todo el ancho de la página, con bordes armónicos y sin cajas ni desfases visibles (2026-12-05, tras el animatic de la ronda 1). Costuras: crema de los banners arriba, carbón de "La carta" abajo, texto crema sobre un velo oscuro.
+- Dos transiciones: T1 la foto 1 se vuelve granos y cae sobre la foto 2; T2 un grano portal se abre y deja ver la foto 3.
+- Aprobados en el orden: animatic ronda 2 y plan de peso (960x540 / 540x810, ~2,1 / 1,4 MB), la secuencia final y la home en local.
+
+### 11e. Dictámenes (de `.superpowers/sdd/2026-12-04-intro-granos/progress.md`)
+
+- Ruling: `banners.js` y `banners.spec.js` no se tocan; los cambios de `home.css` van acotados a selectores `.intro` (coste si fallaba: regresiones de banners, que su suite detecta).
+- Ruling: la tarea 3 arranca sobre un sustituto del animatic (`granos-borrador`, ignorado por git) en cuanto se aprueba la tarea 1, y se cambia por la secuencia final después (coste: el cambio, que se hizo en `fbb28de`).
+- Ruling: paradas duras del dueño tras T1, T2 y T3.
+- Ruling: sin revisión de código separada de la tarea 1; la revisión final cubre `granos.py` (coste: que los problemas salgan tarde).
+- Ruling: la tarea 3 se despachó en paralelo con la 2, con el manifest fijado en ambos encargos y archivos disjuntos (coste: un cambio y rehacer la integración).
+- Ruling: menores de la revisión de la tarea 3 tras aprobar la tarea 2: contraste del texto en las costuras, tope de reintentos de la sonda, reintento del manifest, URL del cambio y umbral de costura más estricto, parámetro muerto; los bytes de las fotos en móvil se aceptan (coste: ~1 MB de fotos de más, perezosas).
+
+### 11f. Desviaciones aceptadas
+
+- **LCP +~0,06 s sobre `main`** (1,64 frente a 1,58 s, la misma sesión): el CSS de `home.css` creció de 8,3 a 16,3 KB y es render-blocking. El elemento LCP no cambia.
+- **Costura del impacto de T1 más suave en pantallas grandes** (SSIM/PSNR 33,0 dB a 960 px, 29,3 dB a 1440; m 32,7 / 29,2): consecuencia del render aprobado de 960 px que se escala.
+- **Bytes de fotos mayores en móvil**: `sizes` de 120vw/200vw a DPR 3 elige los 1920 px (1,13 MB para las tres, frente a ~180 KB del collage anterior). Se prefirió la nitidez; se piden de forma perezosa.
+- **En móvil, el texto y el enlace se funden antes que el `h2` en la costura de carbón** (el bloque se vela por piezas para no bajar de AA).
+- Residuo del último fotograma de T2 en m (alfa máx. 32): el canvas se oculta con `data-fase` en las fotos quietas, así que no se ve.
+
+### 11g. Pendiente / diferido
+
+- Probar en un iPhone/Android real (barra del navegador escondida y visible; solo se emula en Chromium y WebKit).
+- Si se quiere bajar el peso al cargar en redes rápidas: `fetchpriority="low"` o carga bajo demanda de las fotos 2 y 3, y una fuente de 1280 px en móvil.
+- El interior del portal de T2 todavía se lee algo como capas (nota del controlador en la tarea 1); aceptado por el dueño al aprobar la secuencia final.
+- `granos.py` solo tuvo la revisión final de rama; sin revisión propia de la tarea 1.
