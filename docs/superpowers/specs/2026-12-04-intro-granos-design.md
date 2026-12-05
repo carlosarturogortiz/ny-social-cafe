@@ -70,16 +70,26 @@ foto 1 quieta (con el texto) → transición 1 → foto 2 quieta → transición
 sigue "La carta". El fotograma depende de la posición real del scroll (leída en rAF), con tramos y pausas en las fotos
 quietas, igual que los banners. Funciona con o sin Lenis; al subir todo va hacia atrás (los granos rearman la foto 1).
 
-### Composición
+### Composición (revisada por el dueño el 2026-12-05 tras ver el animatic)
 
-- **Escritorio**: texto a la izquierda (≈ 35 %), marco de foto grande a la derecha (≈ 60–65 % del ancho, esquinas
-  redondeadas como hoy), con indicador de foto (3 puntos). Los granos pueden salir del marco hacia el texto y el fondo
-  (que es el `--c-lienzo` de la sección), pero nunca tapan el texto mientras está quieto.
-- **Celular (vertical)**: marco de foto arriba (≈ 60 % de la altura) y el texto abajo; lección de los banners: el texto
-  nunca sube sobre la acción.
-- Proporción del marco: la elige el constructor por encuadre (p. ej. 3:2 en escritorio y 4:5 en celular) con un punto de
-  foco por foto para recortar las verticales/horizontales; el recorte de la foto en Blender (transición 1) debe ser
-  **exactamente** el mismo que el de la `<img>` en la página, en cada encuadre.
+El dueño: **las imágenes de todo el ancho de la página, con bordes armoniosos con el diseño, que parezcan parte de la
+página, sin que se vean bordes ni falta de diseño o de sincronía.** Por eso no hay marco ni esquinas:
+
+- **A sangre**: el escenario sticky ocupa toda la pantalla bajo el header (como los banners, `100svh − header`) y cada
+  foto la cubre entera (`object-fit: cover` con un punto de foco por foto y encuadre). Los granos usan toda la pantalla
+  y salen por los bordes de la pantalla, no de un marco.
+- **Costuras con la página**: la sección nace del crema de los banners (`#f1e2d0`) y termina en el carbón de "La carta"
+  (`--c-carbon`). Al inicio de la sección, un degradado crema → transparente que sube con el scroll (no es sticky) hace
+  que la foto 1 "salga" del crema del banner 04; al final, un degradado transparente → carbón hace que la foto 3 se
+  funda con la carta. En reposo dentro de la sección no hay ningún velo de borde.
+- **Texto sobre la foto**: en escritorio a la izquierda sobre un velo oscuro suave (degradado desde el borde izquierdo,
+  sin caja), texto crema; en celular abajo sobre un degradado oscuro desde el borde inferior. Contraste AA medido contra
+  el píxel más claro detrás. El texto queda quieto todo el recorrido; los granos pasan por detrás del velo o lo cruzan
+  sin dejar granos quietos encima del texto.
+- **Indicador**: 3 puntos crema sobre la foto, abajo, `aria-hidden`.
+- **Encuadres**: escritorio 16:9 (como los banners) y celular 2:3 vertical, con la misma regla de división; la foto y el
+  canvas cubren el escenario con el mismo `cover` y el mismo punto de foco, así los píxeles del render y los de la `<img>`
+  coinciden en cualquier tamaño. El recorte de la foto en Blender (transición 1) es exactamente el de la página.
 
 ### Transición 1 — "la foto se vuelve granos"
 
@@ -138,11 +148,9 @@ máscara de la abertura por fotograma).
 
 ## Decisiones de Claude tras la revisión del constructor
 
-- **Encuadres**: dos, con la misma regla que los banners: `(min-width: 48rem) and (min-aspect-ratio: 1/1)` → escritorio
-  (marco 3:2), todo lo demás → celular (marco 4:5; una tablet vertical usa este, con un alto máximo). El marco mantiene
-  su proporción y solo cambia de tamaño con la pantalla; el canvas de granos cubre el marco más un margen alrededor (para
-  que los granos salgan del marco) con la misma escala, así que los píxeles del render y los de la `<img>` coinciden en
-  cualquier tamaño. Cada encuadre es un render propio (no un recorte del otro).
+- **Encuadres** (actualizado 2026-12-05, a sangre): dos, con la misma regla que los banners: `(min-width: 48rem) and
+  (min-aspect-ratio: 1/1)` → escritorio 16:9, todo lo demás → celular 2:3. Foto y canvas cubren el escenario entero con
+  el mismo `cover` y punto de foco. Cada encuadre es un render propio (no un recorte del otro).
 - **Transición 1 y la foto 1**: durante la transición el canvas va encima de la foto. Su primer fotograma reproduce la
   foto 1 con el mismo recorte (las caras de los granos llevan la foto con emisión dominante y la transformación de color
   "Standard", para que el color coincida con la `<img>`); los fotogramas son opacos donde hay granos y transparentes
@@ -154,9 +162,12 @@ máscara de la abertura por fotograma).
 - **Máscara del portal**: la abertura del grano se exporta por fotograma como una forma de lente (dos arcos: centro,
   ancho, alto, giro) y la escala/posición de la foto 3, todo en el manifest; la página la aplica con `clip-path`. Sin
   imágenes de máscara.
-- **Texto**: queda quieto en su lugar del escenario durante todo el recorrido (izquierda en escritorio, abajo en celular),
-  sin fundidos entre fotos; conserva su entrada (`data-reveal`). Las fotos pierden el `data-parallax`. El indicador de 3
-  puntos es solo visual (`aria-hidden`), no se puede pulsar.
+- **Texto**: queda quieto sobre la foto durante todo el recorrido (izquierda en escritorio, abajo en celular, sobre su
+  velo oscuro), sin fundidos entre fotos; conserva su entrada (`data-reveal`). Las fotos pierden el `data-parallax`. El
+  indicador de 3 puntos es solo visual (`aria-hidden`), no se puede pulsar.
+- **Peso a sangre**: la transición 1 a pantalla completa es la parte más pesada (fotogramas casi opacos con la foto en
+  los granos). Antes del impacto la página muestra la `<img>` y el canvas empieza en el impacto; si aun así no cabe en
+  2 MB / 1,5 MB con buena calidad, se reporta con muestras al dueño antes de integrar.
 - **Motor**: un archivo nuevo `assets/js/granos.js` que aplica las lecciones de `banners.js`; `banners.js` y sus pruebas
   no cambian (si se extrae algo común, sus pruebas deben pasar sin tocarlas).
 - **Render**: un render por encuadre de cada transición, un proceso por fotograma; tiempo de render local aceptable
