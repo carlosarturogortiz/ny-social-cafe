@@ -24,9 +24,11 @@ test('escritorio y tablet con ratón: modo full con Lenis', async ({ page }, inf
   expect(await page.evaluate(() => NYWMotion.lenis !== null && NYWMotion.mode)).toBe('full');
 });
 
+// El parallax se prueba en Nosotros: la home ya no tiene fotos con data-parallax (la intro es un escenario sticky
+// con granos, granos.js).
 test('móvil: sin Lenis ni parallax', async ({ page }, info) => {
   test.skip(info.project.name !== 'movil', 'el modo mobile se da por debajo de 768 px; los demás proyectos van en full');
-  await page.goto('/index.html');
+  await page.goto('/nosotros.html');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'mobile');
   await expect(page.locator('html')).not.toHaveClass(/lenis/);
   expect(await page.evaluate(() => NYWMotion.lenis)).toBeNull();
@@ -40,7 +42,7 @@ test('móvil: sin Lenis ni parallax', async ({ page }, info) => {
 
 test('escritorio: el parallax mueve la imagen', async ({ page }, info) => {
   test.skip(info.project.name === 'movil', 'a 390 px el modo es mobile: sin Lenis ni parallax');
-  await page.goto('/index.html');
+  await page.goto('/nosotros.html');
   await listo(page);
   expect(await page.locator('[data-parallax]').count()).toBeGreaterThanOrEqual(1);
   const img = page.locator('[data-parallax]').first();
