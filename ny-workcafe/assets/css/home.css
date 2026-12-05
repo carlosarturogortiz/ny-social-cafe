@@ -172,12 +172,15 @@
    los compara): así los píxeles del render y los de la <img> coinciden en cualquier tamaño. Costuras: la sección nace
    del crema de los banners (degradado crema → transparente que sube con el scroll) y termina en el carbón de "La carta"
    (transparente → carbón). Texto crema sobre un velo oscuro (izquierda en d, abajo en m), AA medido en
-   tests/granos.spec.js. Sin JS o con reduced motion: texto y las tres fotos grandes, sin canvas. */
+   tests/granos.spec.js. Sin JS, con reduced motion o en pantallas de menos de 36,5rem de alto (móvil apaisado, zoom
+   alto; el escenario mide al menos 32rem y el header 4,5rem: más bajo, el texto quedaría fuera de la pantalla todo el
+   recorrido): texto y las tres fotos grandes, sin canvas (granos.js lo refleja con la misma query, ALTO). */
 .intro {
   --esc-h: max(32rem, calc(100svh - var(--header-h)));
   --in-crema: #f1e2d0; /* el crema de los banners (de donde nace la sección) */
   --in-velo: 27 26 24; /* --c-carbon en rgb, para el velo y la costura de abajo */
   --costura: calc(var(--esc-h) * 0.42);
+  --in-funde: 2rem; /* la costura de arriba empieza un poco antes, sobre el borde del banner 04 */
   --foco: var(--c-oro);
   --subrayado: var(--c-oro);
   --texto-suave: rgb(244 229 211 / 0.72);
@@ -185,16 +188,19 @@
   background: var(--c-carbon);
   color: var(--c-crema);
 }
-/* Costura de arriba: el crema del banner 04 se funde con la sección (curva (1 - t)^1.5, como el animatic). */
+/* Costura de arriba: el crema del banner 04 se funde con la sección (curva (1 - t)^1.5, como el animatic). Empieza
+   --in-funde antes del borde (de transparente a crema): el último fotograma del banner 04 no es crema plano abajo (más
+   claro en d, más oscuro en m) y sin esto quedaba una línea recta donde empieza el crema. granos.js mide la costura
+   como alto + top (sin el tramo de arriba). */
 .intro::before {
   content: '';
   position: absolute;
-  top: 0;
+  top: calc(-1 * var(--in-funde));
   left: 0;
   right: 0;
   z-index: 1;
-  height: var(--s-9);
-  background: linear-gradient(to bottom, var(--in-crema), rgb(241 226 208 / 0.65) 25%, rgb(241 226 208 / 0.354) 50%, rgb(241 226 208 / 0.125) 75%, rgb(241 226 208 / 0));
+  height: calc(var(--s-9) + var(--in-funde));
+  background: linear-gradient(to bottom, rgb(241 226 208 / 0), var(--in-crema) var(--in-funde), rgb(241 226 208 / 0.65) calc(var(--in-funde) + (100% - var(--in-funde)) * 0.25), rgb(241 226 208 / 0.354) calc(var(--in-funde) + (100% - var(--in-funde)) * 0.5), rgb(241 226 208 / 0.125) calc(var(--in-funde) + (100% - var(--in-funde)) * 0.75), rgb(241 226 208 / 0));
   pointer-events: none;
 }
 .intro h2 { font-size: clamp(2rem, 1.3rem + 2.4vw, 3.5rem); line-height: 1.02; color: var(--c-crema); }
@@ -202,7 +208,7 @@
 .intro__texto > * + * { margin-top: var(--s-5); }
 .intro__texto > .cta-link { margin-top: var(--s-6); color: var(--c-crema); }
 
-/* ---- Maqueta estática (sin JS o con reduced motion): el texto y las tres fotos grandes ---- */
+/* ---- Maqueta estática (sin JS, reduced motion o pantalla baja): el texto y las tres fotos grandes ---- */
 .intro__escenario {
   display: grid;
   gap: var(--s-7);
@@ -211,13 +217,20 @@
   padding: var(--s-9) var(--gutter);
 }
 .intro__marco { display: grid; gap: var(--s-4); }
-.intro__foto { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-2); }
+/* El <picture> es la caja (reserva el alto aunque la foto aún esté escondida por data-lejos, ver abajo). */
+.intro__cuadro { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-2); }
+.intro__foto { display: block; width: 100%; height: 100%; object-fit: cover; }
 .intro__granos, .intro__puntos { display: none; }
 @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
   .intro__marco { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .intro__foto { aspect-ratio: 3 / 2; }
-  .intro__foto[data-foto="1"] { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+  .intro__cuadro { aspect-ratio: 3 / 2; }
+  .intro__cuadro:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
 }
+/* Con movimiento, nada de la sección se pide hasta que está a ~1,5 pantallas: una <img loading="lazy"> con
+   display: none no se pide (Chromium pide las perezosas a 1250-2700 px del borde según la red, y la intro empieza a
+   ~2400 px). data-lejos va en el HTML (la decisión de carga llega antes de DOMContentLoaded); granos.js lo quita al
+   acercarse, y el init de index.html si el motor no cargó o falló. Sin JS no hay data-motion: carga perezosa normal. */
+:root[data-motion]:not([data-motion="reduced"]) .intro[data-lejos] .intro__foto { display: none; }
 
 /* Encuadres (los object-position de las fotos en la caja; d = 16:9 en pantalla ancha, m = 2:3 en lo demás). */
 .intro__foto[data-foto="1"] { object-position: 50% 55%; }
@@ -229,104 +242,126 @@
   .intro__foto[data-foto="3"] { object-position: 55% 50%; }
 }
 
-/* ---- Con movimiento: el escenario sticky a sangre ---- */
-:root[data-motion]:not([data-motion="reduced"]) .intro {
-  height: calc(var(--esc-h) * 5.3); /* el escenario + 4,3 pantallas de recorrido (granos.js reparte los tramos) */
-}
-:root[data-motion]:not([data-motion="reduced"]) .intro::before { height: var(--costura); }
-/* Costura de abajo: la foto 3 se funde con el carbón de "La carta" al soltarse el escenario. */
-:root[data-motion]:not([data-motion="reduced"]) .intro::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  height: var(--costura);
-  background: linear-gradient(to top, rgb(var(--in-velo)), rgb(var(--in-velo) / 0.65) 25%, rgb(var(--in-velo) / 0.354) 50%, rgb(var(--in-velo) / 0.125) 75%, rgb(var(--in-velo) / 0));
-  pointer-events: none;
-}
-:root[data-motion]:not([data-motion="reduced"]) .intro__escenario {
-  display: block;
-  position: sticky;
-  top: var(--header-h);
-  z-index: 0;
-  height: var(--esc-h);
-  max-width: none;
-  padding: 0;
-  overflow: hidden;
-  overflow: clip;
-  container-type: size;
-  background: var(--c-carbon);
-}
-/* La caja del render: 16:9 (o 2:3) que cubre el escenario, centrada; fotos y canvas la llenan. */
-:root[data-motion]:not([data-motion="reduced"]) .intro__marco {
-  --bw: max(100cqw, 100cqh * 16 / 9);
-  --bh: calc(var(--bw) * 9 / 16);
-  display: block;
-  position: absolute;
-  left: calc((100cqw - var(--bw)) / 2);
-  top: calc((100cqh - var(--bh)) / 2);
-  width: var(--bw);
-  height: var(--bh);
-}
-:root[data-motion]:not([data-motion="reduced"]) .intro__foto {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  border-radius: 0;
-  transform-origin: 0 0;
-}
-:root[data-motion]:not([data-motion="reduced"]) .intro__foto:not(.is-vista) { visibility: hidden; }
-:root[data-motion]:not([data-motion="reduced"]) .intro__granos {
-  display: block;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-}
-/* En las fotos quietas no hay granos: el canvas se esconde (granos.js pone data-fase en la sección). */
-:root[data-motion]:not([data-motion="reduced"]) .intro:is([data-fase="foto1"], [data-fase="foto2"], [data-fase="foto3"]) .intro__granos { visibility: hidden; }
-/* Velo oscuro suave bajo el texto (sin caja): desde el borde izquierdo en d. Los granos pasan por debajo. */
-:root[data-motion]:not([data-motion="reduced"]) .intro__escenario::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: linear-gradient(to right, rgb(var(--in-velo) / 0.8) 0, rgb(var(--in-velo) / 0.74) max(var(--gutter), 50% - 40rem), rgb(var(--in-velo) / 0.7) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw)), rgb(var(--in-velo) / 0) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw) + 18rem));
-  pointer-events: none;
-}
-:root[data-motion]:not([data-motion="reduced"]) .intro__texto {
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  bottom: 0;
-  left: max(var(--gutter), 50% - 40rem);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start; /* el enlace mide lo que su texto (su subrayado y el grupo flotante) */
-  justify-content: center;
-  width: min(30rem, 40vw);
-}
-/* Un bloque de texto bajo una costura (crema arriba, carbón abajo) se funde fuera: la costura lo teñiría y el contraste
-   bajaría de AA (granos.js decide cuándo; con el foco del teclado desplaza lo justo para despejarlo). */
-:root[data-motion]:not([data-motion="reduced"]) .intro__texto > * { transition: filter var(--d-1) var(--ease), visibility 0s; }
-:root[data-motion]:not([data-motion="reduced"]) .intro__texto > .is-velado {
-  filter: opacity(0);
-  visibility: hidden;
-  transition: filter var(--d-1) var(--ease), visibility 0s linear var(--d-1);
-}
-:root[data-motion]:not([data-motion="reduced"]) .intro__puntos {
-  display: flex;
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: var(--s-5);
-  gap: 0.75rem;
-  translate: -50% 0;
+/* ---- Con movimiento (y pantalla de al menos 36,5rem de alto): el escenario sticky a sangre ---- */
+@media (min-height: 36.5rem) {
+  :root[data-motion]:not([data-motion="reduced"]) .intro__cuadro { display: contents; } /* la <img> va directa en la caja */
+  :root[data-motion]:not([data-motion="reduced"]) .intro {
+    height: calc(var(--esc-h) * 5.3); /* el escenario + 4,3 pantallas de recorrido (granos.js reparte los tramos) */
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro::before { height: calc(var(--costura) + var(--in-funde)); }
+  /* Costura de abajo: la foto 3 se funde con el carbón de "La carta" al soltarse el escenario. */
+  :root[data-motion]:not([data-motion="reduced"]) .intro::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    height: var(--costura);
+    background: linear-gradient(to top, rgb(var(--in-velo)), rgb(var(--in-velo) / 0.65) 25%, rgb(var(--in-velo) / 0.354) 50%, rgb(var(--in-velo) / 0.125) 75%, rgb(var(--in-velo) / 0));
+    pointer-events: none;
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__escenario {
+    display: block;
+    position: sticky;
+    top: var(--header-h);
+    z-index: 0;
+    height: var(--esc-h);
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+    overflow: clip;
+    container-type: size;
+    background: var(--c-carbon);
+  }
+  /* La caja del render: 16:9 (o 2:3) que cubre el escenario, centrada; fotos y canvas la llenan. */
+  :root[data-motion]:not([data-motion="reduced"]) .intro__marco {
+    --bw: max(100cqw, 100cqh * 16 / 9);
+    --bh: calc(var(--bw) * 9 / 16);
+    display: block;
+    position: absolute;
+    left: calc((100cqw - var(--bw)) / 2);
+    top: calc((100cqh - var(--bh)) / 2);
+    width: var(--bw);
+    height: var(--bh);
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__foto {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    transform-origin: 0 0;
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__foto:not(.is-vista) { visibility: hidden; }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__granos {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
+  /* En las fotos quietas no hay granos: el canvas se esconde (granos.js pone data-fase en la sección). */
+  :root[data-motion]:not([data-motion="reduced"]) .intro:is([data-fase="foto1"], [data-fase="foto2"], [data-fase="foto3"]) .intro__granos { visibility: hidden; }
+  /* Velo oscuro suave bajo el texto (sin caja): desde el borde izquierdo en d. Los granos pasan por debajo. */
+  :root[data-motion]:not([data-motion="reduced"]) .intro__escenario::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(to right, rgb(var(--in-velo) / 0.8) 0, rgb(var(--in-velo) / 0.74) max(var(--gutter), 50% - 40rem), rgb(var(--in-velo) / 0.7) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw)), rgb(var(--in-velo) / 0) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw) + 18rem));
+    pointer-events: none;
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__texto {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    bottom: 0;
+    left: max(var(--gutter), 50% - 40rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* el enlace mide lo que su texto (su subrayado y el grupo flotante) */
+    justify-content: center;
+    width: min(30rem, 40vw);
+  }
+  /* Un bloque de texto bajo una costura (crema arriba, carbón abajo) se funde fuera: la costura lo teñiría y el contraste
+     bajaría de AA (granos.js decide cuándo; con el foco del teclado desplaza lo justo para despejarlo). */
+  :root[data-motion]:not([data-motion="reduced"]) .intro__texto > * { transition: filter var(--d-1) var(--ease), visibility 0s; }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__texto > .is-velado {
+    filter: opacity(0);
+    visibility: hidden;
+    transition: filter var(--d-1) var(--ease), visibility 0s linear var(--d-1);
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__puntos {
+    display: flex;
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: var(--s-5);
+    gap: 0.75rem;
+    translate: -50% 0;
+  }
+
+  /* Vertical (m): caja 2:3; el texto abajo sobre un degradado oscuro desde el borde inferior (la acción del render va
+     en la mitad de arriba), con sitio debajo para el grupo flotante (WhatsApp y carrito). */
+  @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+    :root[data-motion]:not([data-motion="reduced"]) .intro__marco {
+      --bw: max(100cqw, 100cqh * 2 / 3);
+      --bh: calc(var(--bw) * 3 / 2);
+    }
+    :root[data-motion]:not([data-motion="reduced"]) .intro__escenario::after {
+      background: linear-gradient(to top, rgb(var(--in-velo) / 0.86) 0, rgb(var(--in-velo) / 0.8) 42%, rgb(var(--in-velo) / 0.5) 52%, rgb(var(--in-velo) / 0) 66%);
+    }
+    :root[data-motion]:not([data-motion="reduced"]) .intro__texto {
+      top: auto;
+      left: 0;
+      right: 0;
+      width: auto;
+      padding: 0 var(--gutter) 5.75rem;
+    }
+    :root[data-motion]:not([data-motion="reduced"]) .intro__puntos { bottom: var(--s-6); }
+  }
 }
 .intro__puntos span {
   width: 0.5rem;
@@ -337,25 +372,7 @@
   transition: opacity var(--d-1) var(--ease);
 }
 .intro__puntos .is-activo { opacity: 1; }
-
-/* Vertical (m): caja 2:3; el texto abajo sobre un degradado oscuro desde el borde inferior (la acción del render va
-   en la mitad de arriba), con sitio debajo para el grupo flotante (WhatsApp y carrito). */
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) {
-  :root[data-motion]:not([data-motion="reduced"]) .intro__marco {
-    --bw: max(100cqw, 100cqh * 2 / 3);
-    --bh: calc(var(--bw) * 3 / 2);
-  }
-  :root[data-motion]:not([data-motion="reduced"]) .intro__escenario::after {
-    background: linear-gradient(to top, rgb(var(--in-velo) / 0.86) 0, rgb(var(--in-velo) / 0.8) 42%, rgb(var(--in-velo) / 0.5) 52%, rgb(var(--in-velo) / 0) 66%);
-  }
-  :root[data-motion]:not([data-motion="reduced"]) .intro__texto {
-    top: auto;
-    left: 0;
-    right: 0;
-    width: auto;
-    padding: 0 var(--gutter) 5.75rem;
-  }
-  :root[data-motion]:not([data-motion="reduced"]) .intro__puntos { bottom: var(--s-6); }
   .intro h2 { font-size: clamp(1.75rem, 7.4vw, 2.5rem); }
   .intro .lede { max-width: none; font-size: var(--t-2); }
   .intro__texto > * + * { margin-top: var(--s-4); }

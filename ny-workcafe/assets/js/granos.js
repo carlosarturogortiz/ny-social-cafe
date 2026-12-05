@@ -20,12 +20,17 @@
          el empuje de cámara del render (camara[f]: escala s alrededor del ancla ax, ay de la caja).
      T2  la foto 2 con la cámara; la foto 3 por la abertura del grano (una lente de dos arcos, portal[f]) con su propia
          escala/desplazamiento y luego la cámara; el clip-path se calcula en px de la caja en cada fotograma.
-   Carga: nada (ni el manifest) hasta que la sección está a ~1,5 pantallas; antes de `load` solo el fotograma que hace
+   Carga: nada (ni el manifest ni las fotos: data-lejos en la sección las esconde con display: none, y una <img> perezosa
+   escondida no se pide) hasta que la sección está a ~1,5 pantallas; entonces se quita data-lejos y las fotos se piden ya
+   (loading = eager); antes de `load` solo el fotograma que hace
    falta; después una ventana de ±14 fotogramas alrededor del objetivo (el más cercano primero; se sueltan los de más
    de 20: memoria acotada en móviles), las peticiones que quedan fuera se cancelan, un fotograma que falla se reintenta
    con espera creciente (y al volver la red). Se da por cargado tras decode(). Mientras falta un fotograma se dibuja el
    más cercano ya cargado de la misma transición, y si no hay ninguno se ve la foto quieta que toca: nunca un hueco.
-   Con reduced motion no hace nada (home.css muestra el texto y las tres fotos; no se pide la secuencia). */
+   Una foto que aún no cargó no se muestra: se queda la anterior (y se repinta al llegar).
+   Con reduced motion no hace nada (home.css muestra el texto y las tres fotos; no se pide la secuencia). En pantallas
+   de menos de 36,5rem de alto (ALTO, la misma query que home.css) tampoco: maqueta estática, sin canvas ni secuencia;
+   solo se quita data-lejos al acercarse. Al girar o redimensionar se pasa de un modo al otro. */
 (function () {
   'use strict';
 
@@ -43,12 +48,15 @@
   const VELO_TEXTO = 0.06;
   const VELO_GRANDE = 0.2;
   const SONDA_MAX = 4; // reintentos del primer dibujo (Safari) antes de darlo por bueno
+  // Como en home.css: más bajo, el escenario (mín. 32rem) y el header (4,5rem) no caben y el texto, centrado o abajo en
+  // el escenario, quedaría fuera de la pantalla todo el recorrido: maqueta estática (sin escenario ni canvas).
+  const ALTO = '(min-height: 36.5rem)';
 
   const S = {
     seccion: null, escenario: null, marco: null, canvas: null, ctx: null, fotos: {}, puntos: [],
     url: '', base: '', M: null, modo: 'inicio', seq: 'd', n: 0, gen: 0,
     frames: [], est: [], sondas: [], fallos: [], imgs: [], reintentos: new Map(), vuelo: 0, max: 0, pedidos: 0,
-    cargaLista: false, cerca: false, manifestPedido: false, manifestFallos: 0, manifestEspera: 0,
+    cargaLista: false, cerca: false, bajo: false, fotoBase: 1, manifestPedido: false, manifestFallos: 0, manifestEspera: 0,
     textos: [], sondaIntentos: 0, sondasRendidas: 0,
     fase: 'foto1', u: 0, objetivo: -1, centro: 0, dibujado: -1, pintado: false,
     geo: { top: 0, D: 1, stTop: 0, alto: 0 }, caja: { w: 0, h: 0 }, vista: '', raf: 0, sondaCtx: null,
@@ -72,20 +80,29 @@
     S.base = S.url.slice(0, S.url.lastIndexOf('/') + 1);
     const reducido = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
     S.ctx = !reducido && S.canvas ? S.canvas.getContext('2d') : null;
-    if (reducido || !S.ctx) { S.modo = 'fijo'; return; } // home.css: texto y las tres fotos, sin escenario
+    if (reducido || !S.ctx) { S.modo = 'fijo'; S.seccion.removeAttribute('data-lejos'); return; } // home.css: texto y las tres fotos, sin escenario
     S.modo = 'animado';
     S.seq = matchMedia(ANCHO).matches ? 'd' : 'm';
+    const alto = matchMedia(ALTO);
+    S.bajo = !alto.matches;
+    alto.addEventListener('change', (e) => { cambiarAlto(e.matches); });
+    // Una foto que llega se muestra en el próximo rAF (hasta entonces se veía la anterior).
+    Object.values(S.fotos).forEach((f) => f.addEventListener('load', () => { S.vista = ''; pedir(); }));
 
     medir();
     addEventListener('scroll', pedir, { passive: true });
     addEventListener('resize', () => { medir(); pedir(); });
+    // La geometría también cambia si algo de la página crece sin cambiar el tamaño de la ventana: se vuelve a medir con
+    // las fuentes, en `load` y cuando cambia el alto de la sección, de su caja, del texto o del documento.
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(() => { medir(); pedir(); });
       ro.observe(S.seccion);
       if (S.marco) ro.observe(S.marco);
       const t = S.seccion.querySelector('.intro__texto');
       if (t) ro.observe(t); // el alto del texto cambia con las fuentes
+      ro.observe(document.body); // lo de arriba de la sección (los banners) cambia de alto: cambia el `top` de la sección
     }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { medir(); pedir(); });
     addEventListener('focusin', (e) => { if (e.target.closest && e.target.closest('.intro__texto')) setTimeout(() => despejar(e.target), 0); });
     matchMedia(ANCHO).addEventListener('change', (e) => { cambiarSeq(e.matches ? 'd' : 'm'); });
     addEventListener('online', () => { // vuelve la red: los fallidos se piden ya
@@ -96,7 +113,7 @@
       pedir(); bombear();
     });
     if (document.readyState === 'complete') S.cargaLista = true;
-    else addEventListener('load', () => { S.cargaLista = true; bombear(); pedir(); }, { once: true });
+    else addEventListener('load', () => { S.cargaLista = true; medir(); bombear(); pedir(); }, { once: true });
     tick();
   }
 
@@ -115,7 +132,9 @@
     };
     if (S.marco) S.caja = { w: S.marco.offsetWidth, h: S.marco.offsetHeight };
     S.geo.secH = r.height;
-    S.geo.costura = parseFloat(getComputedStyle(S.seccion, '::before').height) || 0;
+    // La costura de arriba (::before) empieza --in-funde antes de la sección (top negativo): su curva va de top + alto.
+    const cos = getComputedStyle(S.seccion, '::before');
+    S.geo.costura = Math.max(0, (parseFloat(cos.height) || 0) + Math.min(0, parseFloat(cos.top) || 0));
     // Cada bloque de texto en px del escenario (offsetTop no cuenta la translación de la entrada data-reveal).
     const caja = S.seccion.querySelector('.intro__texto');
     S.textos = caja ? [...caja.children].map((el) => ({
@@ -166,11 +185,19 @@
     if (S.modo === 'fijo') return;
     const G = S.geo;
     // ¿Cerca? Desde CERCA pantallas antes de la sección (y en adelante) se pide el manifest y la secuencia.
-    if (!S.cerca && window.scrollY + window.innerHeight >= G.top - CERCA * (G.alto || window.innerHeight)) {
+    // (En la maqueta estática el "escenario" mide toda la sección: la distancia se cuenta en pantallas.)
+    const pantalla = S.bajo ? window.innerHeight : G.alto || window.innerHeight;
+    if (!S.cerca && window.scrollY + window.innerHeight >= G.top - CERCA * pantalla) {
       S.cerca = true;
-      cargarManifest();
-      Object.values(S.fotos).forEach((f) => { if (f.decode) f.decode().catch(() => {}); }); // listas para la primera transición
+      // Las fotos se piden ya (no a la distancia de carga perezosa del navegador, que depende de la red).
+      S.seccion.removeAttribute('data-lejos');
+      Object.values(S.fotos).forEach((f) => {
+        f.loading = 'eager';
+        if (f.decode) f.decode().catch(() => {}); // listas para la primera transición
+      });
     }
+    if (S.bajo) return; // maqueta estática: nada más
+    if (S.cerca) cargarManifest();
     calcular();
     // La fase en el HTML: en las fotos quietas home.css esconde el canvas (además de vaciarlo), así ni un residuo de
     // alfa del último fotograma de una transición queda sobre la foto.
@@ -209,7 +236,7 @@
 
   // El foco del teclado en un texto velado por una costura: se desplaza lo justo para que quede fuera de ella.
   function despejar(el) {
-    if (S.modo === 'fijo') return;
+    if (S.modo === 'fijo' || S.bajo) return;
     medir();
     const t = S.textos.find((x) => x.el.contains(el));
     if (!t || alfaCostura(arribaEscenario() + t.top, arribaEscenario() + t.bot) <= t.limite) return;
@@ -223,7 +250,7 @@
   }
 
   function cargarManifest() {
-    if (S.manifestPedido) return;
+    if (S.manifestPedido || S.bajo) return;
     S.manifestPedido = true;
     fetch(S.url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('manifest ' + r.status)))).then((M) => {
       S.M = M;
@@ -261,6 +288,26 @@
     medir();
     tick();
     bombear();
+  }
+
+  // Pantalla baja ↔ alta (girar el teléfono, zoom, redimensionar): en la baja, maqueta estática; se suelta todo (los
+  // fotogramas, el lienzo, las transformaciones de las fotos y los velos) y se rehace al volver.
+  function cambiarAlto(alto) {
+    if (S.bajo === !alto) return;
+    S.bajo = !alto;
+    cancelarTodo();
+    S.gen++;
+    S.n = 0;
+    limpiar();
+    if (S.bajo) {
+      for (const f of Object.values(S.fotos)) { f.style.transform = ''; f.style.clipPath = ''; }
+      for (const t of S.textos) { t.velado = false; t.el.classList.remove('is-velado'); }
+      delete S.seccion.dataset.fase;
+    }
+    S.vista = '';
+    if (S.M) empezar();
+    medir();
+    pedir();
   }
 
   function cambiarSeq(seq) {
@@ -372,6 +419,7 @@
 
   // Antes de `load` solo el fotograma que hace falta (llegada a mitad de la sección); después, por cercanía.
   function asegurar() {
+    if (S.bajo) return;
     if (S.cargaLista) { bombear(); return; }
     if (S.objetivo >= 0 && S.est[S.objetivo] === 0 && S.vuelo < 2) pedirImg(S.objetivo);
   }
@@ -388,7 +436,7 @@
   }
 
   function bombear() {
-    if (!S.cargaLista || !S.cerca || !S.n) return;
+    if (!S.cargaLista || !S.cerca || !S.n || S.bajo) return;
     while (S.vuelo < POOL) {
       const i = S.objetivo >= 0 && S.est[S.objetivo] === 0 ? S.objetivo : siguiente();
       if (i < 0) break;
@@ -462,7 +510,13 @@
     return mostrar({ foto: 2, cam, lente });
   }
 
+  const lista = (k) => { const f = S.fotos[k]; return !!f && f.complete && f.naturalWidth > 0; };
+
   function mostrar(v) {
+    // Una foto que todavía no cargó (red lenta) no se muestra: se queda la que se veía, si está cargada (sin hueco ni
+    // foto a medias); el `load` de la foto repinta.
+    if (!lista(v.foto) && v.foto !== S.fotoBase && lista(S.fotoBase)) v = { foto: S.fotoBase, cam: v.cam };
+    S.fotoBase = v.foto;
     const W = S.caja.w, H = S.caja.h;
     const cam = v.cam || { s: 1, ax: 0.5, ay: 0.5 };
     // Cámara: P = A + s (L - A), con A el ancla en px de la caja.
@@ -470,7 +524,7 @@
     const base = cs === 1 ? 'none' : `matrix(${cs},0,0,${cs},${(axp * (1 - cs)).toFixed(2)},${(ayp * (1 - cs)).toFixed(2)})`;
     let f3 = { vista: false, transform: 'none', clip: 'none' };
     const L = v.lente;
-    if (L && L.w > 0 && L.h > 0) {
+    if (L && L.w > 0 && L.h > 0 && lista('3')) {
       // Foto 3: primero su escala ps alrededor del centro desplazado (dx, dy), luego la cámara.
       const ps = L.s, K = cs * ps;
       const tx = axp * (1 - cs) + cs * ((0.5 + L.dx) * W - ps * 0.5 * W);
@@ -510,7 +564,7 @@
   function estado() {
     const vista = Object.keys(S.fotos).filter((k) => S.fotos[k].classList.contains('is-vista')).map(Number);
     return {
-      modo: S.modo, seq: S.seq, fase: S.fase, n: S.n, manifest: S.url,
+      modo: S.modo, bajo: S.bajo, lejos: !!S.seccion && S.seccion.hasAttribute('data-lejos'), seq: S.seq, fase: S.fase, n: S.n, manifest: S.url,
       objetivo: S.objetivo, dibujado: S.dibujado, centro: S.centro, cerca: S.cerca,
       cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max,
       limite: 2 * SUELTA + 2, enVuelo: S.vuelo, pedidos: S.pedidos, manifestListo: !!S.M,

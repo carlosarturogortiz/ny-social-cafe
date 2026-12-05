@@ -257,9 +257,12 @@
 
     <!-- 2 · INTRODUCE: tres fotos del local a sangre en un escenario sticky; el scroll guía dos transiciones con granos
          de café de Blender (granos.js): T1 la foto 1 se vuelve granos y cae sobre la foto 2, T2 un grano portal se abre
-         y deja ver la foto 3. Las fotos son <img> reales; los granos, un <canvas aria-hidden> encima. Sin JS o con
-         reduced motion no hay escenario: el texto y las tres fotos grandes, sin pedir la secuencia. -->
-    <section class="intro" data-section="introduce" aria-labelledby="intro-title">
+         y deja ver la foto 3. Las fotos son <img> reales; los granos, un <canvas aria-hidden> encima. Sin JS, con
+         reduced motion o en pantallas bajas (< 36,5rem) no hay escenario: el texto y las tres fotos grandes, sin pedir la
+         secuencia. data-lejos: con movimiento las fotos no se piden hasta que la sección está a ~1,5 pantallas (granos.js
+         lo quita; el loading="lazy" de Chromium pide imágenes a 1250-2700 px según la red). En teléfonos, <source> de
+         640/1280 px. -->
+    <section class="intro" data-section="introduce" data-lejos aria-labelledby="intro-title">
       <div class="intro__escenario">
         <div class="intro__texto" data-reveal-group>
           <h2 id="intro-title" data-reveal>Para trabajar, reunirse o tomar un café sin afán</h2>
@@ -267,21 +270,36 @@
           <a class="link-u cta-link" href="nosotros.html" data-reveal>Leer sobre nosotros <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
         <div class="intro__marco">
-          <img class="intro__foto is-vista" data-foto="1" loading="lazy" decoding="async" width="1280" height="1708"
-               src="assets/img/v2/cafe6-1280.webp"
-               srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
-               sizes="(min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, 120vw"
-               alt="Clientes trabajando con portátil bajo el letrero NY en metal">
-          <img class="intro__foto" data-foto="2" loading="lazy" decoding="async" width="1280" height="960"
-               src="assets/img/v2/cafe2-1280.webp"
-               srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w, assets/img/v2/cafe2-1920.webp 1920w"
-               sizes="(min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, 200vw"
-               alt="Arcos de la pared negra con murales de letreros de Nueva York y plantas colgantes">
-          <img class="intro__foto" data-foto="3" loading="lazy" decoding="async" width="1280" height="1708"
-               src="assets/img/v2/cafe5-1280.webp"
-               srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w, assets/img/v2/cafe5-1920.webp 1920w"
-               sizes="(min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, 120vw"
-               alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
+          <picture class="intro__cuadro">
+            <source media="(max-width: 47.99rem), (pointer: coarse) and (max-height: 36.49rem)"
+                    srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w"
+                    sizes="(max-height: 36.49rem) and (min-width: 48rem) calc(100vw - 6rem), (prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem) calc(100vw - 2rem), (max-aspect-ratio: 5/8) calc(75vh - 3rem), 113vw">
+            <img class="intro__foto is-vista" data-foto="1" loading="lazy" decoding="async" width="1280" height="1708"
+                 src="assets/img/v2/cafe6-1280.webp"
+                 srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
+                 sizes="((prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem)) and (min-width: 87rem) 80rem, (prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem) calc(100vw - 6rem), (min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 5/8) calc(75vh - 3.4rem), 113vw"
+                 alt="Clientes trabajando con portátil bajo el letrero NY en metal">
+          </picture>
+          <picture class="intro__cuadro">
+            <source media="(max-width: 47.99rem), (pointer: coarse) and (max-height: 36.49rem)"
+                    srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w"
+                    sizes="(max-height: 36.49rem) and (min-width: 48rem) calc(50vw - 3.5rem), (prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem) calc((100vw - 2rem) * 1.67), (max-aspect-ratio: 5/8) calc(133vh - 5.4rem), 200vw">
+            <img class="intro__foto" data-foto="2" loading="lazy" decoding="async" width="1280" height="960"
+                 src="assets/img/v2/cafe2-1280.webp"
+                 srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w, assets/img/v2/cafe2-1920.webp 1920w"
+                 sizes="((prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem)) and (min-width: 87rem) and (min-aspect-ratio: 1/1) 39.5rem, ((prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem)) and (min-aspect-ratio: 1/1) calc(50vw - 3.5rem), (prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem) calc((100vw - 6rem) * 1.67), (min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 5/8) calc(133vh - 6rem), 200vw"
+                 alt="Arcos de la pared negra con murales de letreros de Nueva York y plantas colgantes">
+          </picture>
+          <picture class="intro__cuadro">
+            <source media="(max-width: 47.99rem), (pointer: coarse) and (max-height: 36.49rem)"
+                    srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w"
+                    sizes="(max-height: 36.49rem) and (min-width: 48rem) calc(50vw - 3.5rem), (prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem) calc(100vw - 2rem), (max-aspect-ratio: 5/8) calc(75vh - 3rem), 113vw">
+            <img class="intro__foto" data-foto="3" loading="lazy" decoding="async" width="1280" height="1708"
+                 src="assets/img/v2/cafe5-1280.webp"
+                 srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w, assets/img/v2/cafe5-1920.webp 1920w"
+                 sizes="((prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem)) and (min-width: 87rem) and (min-aspect-ratio: 1/1) 39.5rem, ((prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem)) and (min-aspect-ratio: 1/1) calc(50vw - 3.5rem), (prefers-reduced-motion: reduce) or (scripting: none) or (max-height: 36.49rem) calc(100vw - 6rem), (min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, (max-aspect-ratio: 5/8) calc(75vh - 3.4rem), 113vw"
+                 alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
+          </picture>
           <canvas class="intro__granos" aria-hidden="true"></canvas>
         </div>
         <div class="intro__puntos" aria-hidden="true"><span class="is-activo"></span><span></span><span></span></div>
@@ -535,13 +553,21 @@
   <!-- defer: la intro está a cuatro pantallas; su motor no compite con el fotograma 0 de los banners (el LCP). -->
   <script src="assets/js/granos.js" defer></script>
   <script>
-    // La intro: la capa de granos (d = 16:9, m = 2:3) la lista su manifest.
+    // La intro: la capa de granos (d = 16:9, m = 2:3) la lista su manifest. data-lejos (en el HTML) esconde las fotos
+    // con movimiento hasta que granos.js ve la sección cerca; si el motor no cargó o falla, se quita aquí: las fotos
+    // nunca se quedan escondidas.
     addEventListener('DOMContentLoaded', function () {
-      NYWGranos.init({
-        seccion: document.querySelector('[data-section="introduce"]'),
-        canvas: document.querySelector('.intro__granos'),
-        manifest: 'assets/img/granos/manifest.json',
-      });
+      var seccion = document.querySelector('[data-section="introduce"]');
+      try {
+        NYWGranos.init({
+          seccion: seccion,
+          canvas: document.querySelector('.intro__granos'),
+          manifest: 'assets/img/granos/manifest.json',
+        });
+      } catch (e) {
+        if (seccion) seccion.removeAttribute('data-lejos');
+        if (window.NYWGranos) setTimeout(function () { throw e; }); // un fallo del motor sigue saliendo en la consola
+      }
     });
   </script>
 </body>

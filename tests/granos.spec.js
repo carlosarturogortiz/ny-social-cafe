@@ -12,6 +12,7 @@ const estado = (page) => page.evaluate(() => NYWGranos.estado());
 const tab = (page, browserName) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 const esGranos = (u) => /\/granos[^/]*\/(manifest\.json|[dm]\/f-\d+\.webp)/.test(u);
 const esFotograma = (u) => /\/granos[^/]*\/[dm]\/f-\d+\.webp/.test(u);
+const esFoto = (u) => /\/v2\/cafe[625]-\d+\.webp/.test(u); // las tres fotos de la intro
 const dos = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 const FOTOS = {
@@ -123,6 +124,23 @@ async function capturaCaja(loc) {
   return (await loc.page().screenshot({ clip, animations: 'disabled' })).toString('base64');
 }
 
+// El archivo que eligió cada foto contra su ancho real en pantalla (sizes fiel a la maqueta): el más chico de los
+// candidatos (los del <source> que aplica, o los de la <img>) que cubre el ancho por el DPR (con 5 % de holgura).
+async function comprobarAnchos(page, contexto) {
+  const r = await page.locator('.intro__foto').evaluateAll((l) => l.map((f) => {
+    const fuente = [...f.parentElement.querySelectorAll('source')].find((x) => matchMedia(x.media).matches);
+    const cand = [...(fuente || f).getAttribute('srcset').matchAll(/ (\d+)w/g)].map((m) => +m[1]);
+    // object-fit: cover: la foto pintada mide lo que la caja o más (la 2 es 4:3 en cajas 2:3 o 4:5).
+    const r = f.getBoundingClientRect();
+    const ancho = Math.max(r.width, (r.height * f.naturalWidth) / f.naturalHeight);
+    return { n: +f.dataset.foto, ancho, dpr: devicePixelRatio, cand, elegido: +(f.currentSrc.match(/-(\d+)\.webp$/) || [0, 0])[1] };
+  }));
+  for (const f of r) {
+    const ideal = f.cand.find((w) => w >= f.ancho * f.dpr * 0.95) || Math.max(...f.cand);
+    expect(f.elegido, `${contexto}, foto ${f.n}: ${Math.round(f.ancho)} px × ${f.dpr}`).toBe(ideal);
+  }
+}
+
 /* ---------- Estructura ---------- */
 
 test('estructura: escenario con el texto de siempre, tres fotos reales con su alt, canvas y puntos aria-hidden', async ({ page }) => {
@@ -134,12 +152,20 @@ test('estructura: escenario con el texto de siempre, tres fotos reales con su al
   await expect(sec.locator('#intro-title')).toHaveText('Para trabajar, reunirse o tomar un café sin afán');
   await expect(sec.locator('.intro__texto .lede')).toHaveText('Paredes negras, arcos con murales de letreros de calles de Nueva York, plantas colgantes y un letrero NY en metal. Hay WiFi y mesas para llegar con el portátil.');
   await expect(sec.locator('.intro__texto a[href="nosotros.html"]')).toHaveText(/Leer sobre nosotros/);
+  // data-lejos desde el HTML (la puerta de carga de las fotos; granos.js lo quita al acercarse).
+  const html = await (await page.request.get('/index.html')).text();
+  expect(html).toMatch(/<section class="intro" data-section="introduce" data-lejos /);
   for (const [n, f] of Object.entries(FOTOS)) {
-    const img = sec.locator(`.intro__escenario > .intro__marco > img.intro__foto[data-foto="${n}"]`);
+    const img = sec.locator(`.intro__escenario > .intro__marco > picture.intro__cuadro > img.intro__foto[data-foto="${n}"]`);
     await expect(img).toHaveAttribute('alt', f.alt);
     expect(await img.getAttribute('src')).toContain(`assets/img/v2/${f.archivo}-`);
     await expect(img).toHaveAttribute('loading', 'lazy');
     expect(await img.getAttribute('data-parallax')).toBeNull();
+    // En teléfonos una fuente de hasta 1280 px.
+    const fuente = sec.locator(`picture.intro__cuadro:has(> img[data-foto="${n}"]) > source`);
+    await expect(fuente).toHaveCount(1);
+    expect(await fuente.getAttribute('media')).toContain('(max-width: 47.99rem)');
+    expect(await fuente.getAttribute('srcset')).toBe(`assets/img/v2/${f.archivo}-640.webp 640w, assets/img/v2/${f.archivo}-1280.webp 1280w`);
   }
   await expect(sec.locator('.intro__marco > canvas.intro__granos')).toHaveAttribute('aria-hidden', 'true');
   await expect(sec.locator('.intro__puntos')).toHaveAttribute('aria-hidden', 'true');
@@ -156,7 +182,7 @@ test('estructura: escenario con el texto de siempre, tres fotos reales con su al
 test('una sola secuencia por tamaño (la regla de los banners) y los puntos de foco de las fotos son los del manifest', async ({ page }) => {
   await abrir(page);
   const { M } = await manifest(page);
-  for (const [w, h] of [[1440, 900], [1280, 720], [768, 768], [768, 769], [1000, 999], [820, 1180], [390, 844], [767, 500]]) {
+  for (const [w, h] of [[1440, 900], [1280, 720], [768, 768], [768, 769], [1000, 999], [820, 1180], [390, 844], [767, 600]]) { // (más bajo que 36,5rem no hay escenario: pruebas de pantalla baja)
     await page.setViewportSize({ width: w, height: h });
     const seq = secuenciaDe({ width: w, height: h });
     await expect.poll(async () => (await estado(page)).seq, { message: `${w}x${h}` }).toBe(seq);
@@ -202,6 +228,65 @@ test('nada de la secuencia (ni el manifest) se pide hasta que la sección está 
   await irPos(page, -2.2);
   await expect.poll(() => pedidos.some(([u]) => u.endsWith('manifest.json'))).toBe(true);
   await expect.poll(() => pedidos.some(([u]) => esFotograma(u)), { timeout: 8000 }).toBe(true);
+});
+
+// Chromium pide las <img loading="lazy"> a 1250-2700 px del borde según el tipo de red (ECT), y la intro empieza a
+// ~2400 px: sin la puerta data-lejos las tres fotos se pedían al cargar la página (en 3G, +1,1 MB y `load` ~7 s después).
+test('las fotos de la intro no se piden al cargar la página; sí al acercarse, y están listas antes de la foto 2 y la 3', async ({ page }) => {
+  const fotos = [];
+  page.on('request', (r) => { if (esFoto(r.url())) fotos.push(r.url()); });
+  await page.goto('/index.html');
+  await listo(page);
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(800);
+  expect(fotos, 'ninguna foto de la intro al cargar').toEqual([]);
+  expect((await estado(page)).lejos).toBe(true);
+  expect(await page.locator('.intro__foto').evaluateAll((l) => l.map((f) => getComputedStyle(f).display))).toEqual(['none', 'none', 'none']);
+  await irPos(page, -3);
+  await page.waitForTimeout(300);
+  expect(fotos).toEqual([]);
+  // A ~1,5 pantallas: las tres, a la vez (no a la distancia perezosa del navegador).
+  await irPos(page, -1.2);
+  await expect.poll(() => fotos.length).toBe(3);
+  expect((await estado(page)).lejos).toBe(false);
+  for (const n of [1, 2, 3]) expect(fotos.some((u) => u.includes(`/${FOTOS[n].archivo}-`)), FOTOS[n].archivo).toBe(true);
+  await expect.poll(() => page.locator('.intro__foto').evaluateAll((l) => l.every((f) => f.complete && f.naturalWidth > 0)), { message: 'las tres cargadas antes de llegar' }).toBe(true);
+  await irA(page, 'foto2');
+  await expect.poll(() => fotosVistas(page)).toEqual([{ n: 2, lista: true }]);
+  await comprobarAnchos(page, 'con movimiento');
+});
+
+test('con red 3G (Fast 3G por CDP, ECT 3g) tampoco se piden las fotos al cargar', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'la distancia de carga perezosa según la red es de Chromium; la emulación de red es CDP');
+  test.setTimeout(90000);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 562.5, downloadThroughput: 180 * 1024, uploadThroughput: 84 * 1024, connectionType: 'cellular3g' });
+  const fotos = [];
+  page.on('request', (r) => { if (esFoto(r.url()) || esGranos(r.url())) fotos.push(r.url()); });
+  await page.goto('/index.html', { waitUntil: 'load', timeout: 60000 });
+  expect(await page.evaluate(() => navigator.connection && navigator.connection.effectiveType), 'la red emulada es 3G para Chromium').toBe('3g');
+  await page.waitForTimeout(1500);
+  expect(fotos, 'nada de la intro con la red 3G').toEqual([]);
+  // Cerca de la sección se piden (con la red todavía lenta).
+  await listo(page);
+  await irPos(page, -1.2);
+  await expect.poll(() => fotos.filter(esFoto).length, { timeout: 10000 }).toBe(3);
+});
+
+test('si granos.js no carga, o su init falla, las fotos no se quedan escondidas', async ({ context }) => {
+  for (const caso of ['no carga', 'falla']) {
+    const page = await context.newPage();
+    await page.route(/\/assets\/js\/granos\.js$/, (r) => (caso === 'no carga' ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: 'window.NYWGranos = { init() { throw new Error("prueba"); } };' })));
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto('/index.html');
+    await page.waitForLoadState('load');
+    expect(await page.locator('.intro').evaluate((s) => s.hasAttribute('data-lejos')), caso).toBe(false);
+    expect(await page.locator('.intro__foto[data-foto="1"]').evaluate((f) => getComputedStyle(f).display), caso).not.toBe('none');
+    if (caso === 'falla') await expect.poll(() => errs, { message: 'el fallo del motor sigue en la consola' }).toContain('prueba');
+    await page.close();
+  }
 });
 
 /* ---------- Fases ---------- */
@@ -354,6 +439,29 @@ test('con la red lenta se ve la foto quieta de la fase (o un fotograma de esa tr
   }
 });
 
+test('una foto que todavía no cargó no se muestra: se queda la anterior y la nueva entra al llegar', async ({ page }) => {
+  // La foto 2 y la 3 llegan 2,5 s tarde (red lenta para las fotos, no para los fotogramas).
+  await page.route((u) => /\/v2\/cafe[25]-\d+\.webp/.test(u.href), async (route) => {
+    await new Promise((r) => setTimeout(r, 2500));
+    await route.continue().catch(() => {});
+  });
+  await page.goto('/index.html');
+  await listo(page);
+  await irPos(page, -0.2);
+  await expect.poll(() => fotosVistas(page)).toEqual([{ n: 1, lista: true }]);
+  await irA(page, 'foto2');
+  const vistas = [];
+  for (let i = 0; i < 30; i++) {
+    const f = await fotosVistas(page);
+    vistas.push(f);
+    if (f.length === 1 && f[0].n === 2) break;
+    await page.waitForTimeout(150);
+  }
+  expect(vistas.every((f) => f.length >= 1 && f.every((x) => x.lista)), JSON.stringify(vistas)).toBe(true);
+  expect(vistas[0], 'mientras la foto 2 no llega, la 1').toEqual([{ n: 1, lista: true }]);
+  await expect.poll(() => fotosVistas(page), { timeout: 8000 }).toEqual([{ n: 2, lista: true }]);
+});
+
 test('girar o redimensionar d ↔ m a mitad de T2: otra secuencia, el lienzo y la lente se rehacen con la caja nueva', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await abrir(page);
@@ -388,6 +496,17 @@ test('llegar con el scroll restaurado a mitad de la sección pinta la fase corre
   await expect.poll(async () => { const s = await estado(page); return s.fase === 't2' && s.dibujado >= M.t2[0] && Math.abs(s.dibujado - s.objetivo) <= 4; }, { timeout: 10000 }).toBe(true);
   expect(await lienzoPintado(page)).toBe(true);
   expect((await fotosVistas(page))[0]).toEqual({ n: 2, lista: true });
+});
+
+test('si algo encima de la sección cambia de alto (sin cambiar la ventana), la geometría se vuelve a medir', async ({ page }) => {
+  await abrir(page);
+  // 400 px más arriba de la intro: su `top` cambia, pero ni ella ni su caja cambian de tamaño.
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'empuje'; d.style.height = '400px'; document.querySelector('.intro').before(d); });
+  await dos(page);
+  for (const [fase, u] of [['foto2', 0.5], ['t1', 0.5], ['foto3', 0.5]]) {
+    await irA(page, fase, u); // irA espera que estado().fase sea la de la posición real
+    if (fase === 't1') await llego(page);
+  }
 });
 
 /* ---------- Costuras y lente ---------- */
@@ -436,7 +555,7 @@ async function comprobarLente(page, M, seq) {
   const L = M.portal[seq][i];
   const g = await page.locator('.intro__foto[data-foto="3"]').evaluate((f) => ({
     clip: f.style.clipPath, t: getComputedStyle(f).transform, vista: getComputedStyle(f).visibility,
-    W: f.parentElement.offsetWidth, H: f.parentElement.offsetHeight,
+    W: f.closest('.intro__marco').offsetWidth, H: f.closest('.intro__marco').offsetHeight,
   }));
   if (!(L.w > 0 && L.h > 0)) { expect(g.vista).toBe('hidden'); return false; }
   expect(g.vista).toBe('visible');
@@ -761,6 +880,99 @@ test('el escenario se suelta con la foto 3 y "La carta" sigue debajo, sin solapa
   expect(r.fondo).toBe('rgb(27, 26, 24)');
 });
 
+/* ---------- Pantallas bajas ---------- */
+
+// Por debajo de 36,5rem de alto (móvil apaisado, zoom alto en un portátil) el escenario (mín. 32rem) y el header no
+// caben y el texto quedaba fuera de la pantalla todo el recorrido: maqueta estática, como con reduced motion.
+const textoLegible = (page, sel) => page.evaluate((sel) => {
+  const e = document.querySelector('.intro__texto ' + sel);
+  const r = e.getBoundingClientRect();
+  const hdr = document.getElementById('site-header').getBoundingClientRect().bottom;
+  const c = getComputedStyle(e);
+  const top = document.elementFromPoint(r.left + Math.min(r.width / 2, 40), r.top + r.height / 2);
+  return { entero: r.top >= hdr - 1 && r.bottom <= innerHeight + 1, visible: c.visibility === 'visible' && c.filter === 'none' && +c.opacity === 1, libre: !!top && (top === e || e.contains(top)) };
+}, sel);
+
+for (const vp of [{ width: 844, height: 390 }, { width: 667, height: 375 }, { width: 720, height: 450 }]) {
+  test(`pantalla baja ${vp.width}x${vp.height}: sin escenario ni canvas, el texto y el enlace se leen y se enfocan`, async ({ page, browserName }) => {
+    const pedidos = [];
+    page.on('request', (r) => { if (esGranos(r.url())) pedidos.push(r.url()); });
+    await page.setViewportSize(vp);
+    await page.goto('/index.html');
+    await listo(page);
+    await page.waitForLoadState('load');
+    expect((await estado(page)).bajo).toBe(true);
+    expect(await page.locator('.intro__escenario').evaluate((e) => getComputedStyle(e).position)).not.toBe('sticky');
+    await expect(page.locator('.intro__granos')).toBeHidden();
+    await expect(page.locator('.intro__puntos')).toBeHidden();
+    // Las fotos tampoco se piden al cargar (la puerta sigue; la maqueta estática les reserva el sitio).
+    expect((await estado(page)).lejos).toBe(true);
+    const altoAntes = await page.locator('.intro').evaluate((s) => s.offsetHeight);
+    // (irPos mide en escenarios; aquí no hay escenario) el borde de abajo de la pantalla a 2 pantallas: aún nada; a 1.
+    const aPantallas = (k) => page.evaluate((k) => window.scrollTo(0, document.querySelector('.intro').getBoundingClientRect().top + scrollY - innerHeight * (1 + k)), k);
+    await aPantallas(2);
+    await page.waitForTimeout(300);
+    expect((await estado(page)).lejos).toBe(true);
+    await aPantallas(1);
+    await expect.poll(async () => (await estado(page)).lejos).toBe(false);
+    expect(await page.locator('.intro').evaluate((s) => s.offsetHeight), 'el alto no cambia al mostrar las fotos').toBe(altoAntes);
+    // El texto y el enlace, enteros en pantalla, visibles y sin nada encima.
+    for (const sel of ['h2', '.lede', '.cta-link']) {
+      await page.locator('.intro__texto ' + sel).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(150);
+      await expect.poll(() => textoLegible(page, sel), { message: sel }).toEqual({ entero: true, visible: true, libre: true });
+    }
+    // Con el teclado: desde el último foco de los banners, el enlace de la intro, a la vista.
+    await page.locator('#banner-4 .acciones a').focus();
+    await tab(page, browserName);
+    await expect(page.locator('.intro__texto a')).toBeFocused();
+    await expect.poll(() => page.evaluate(() => {
+      const a = document.activeElement;
+      const r = a.getBoundingClientRect();
+      const hdr = document.getElementById('site-header').getBoundingClientRect().bottom;
+      return a.matches(':focus-visible') && r.top >= hdr - 1 && r.bottom <= innerHeight + 1 && getComputedStyle(a).visibility === 'visible';
+    })).toBe(true);
+    // Recorrida entera: ni la secuencia ni el manifest, y ningún bloque velado.
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('#carta').getBoundingClientRect().top + scrollY));
+    await page.waitForTimeout(400);
+    expect(pedidos).toEqual([]);
+    expect(await page.locator('.intro .is-velado').count()).toBe(0);
+    for (const n of [1, 2, 3]) {
+      const img = page.locator(`.intro__foto[data-foto="${n}"]`);
+      await img.scrollIntoViewIfNeeded();
+      await expect(img).toBeVisible();
+      await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
+    }
+    await comprobarAnchos(page, `pantalla baja ${vp.width}x${vp.height}`);
+  });
+}
+
+test('girar de alto a bajo y de vuelta: el escenario se suelta y se rehace (lienzo, fotos y velos)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page);
+  await irA(page, 't2', 0.75);
+  await llego(page);
+  expect(await page.locator('.intro__foto[data-foto="3"]').evaluate((f) => f.style.clipPath)).not.toBe('');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(async () => (await estado(page)).bajo).toBe(true);
+  await dos(page);
+  const r = await page.evaluate(() => ({
+    pos: getComputedStyle(document.querySelector('.intro__escenario')).position,
+    estilos: [...document.querySelectorAll('.intro__foto')].map((f) => f.style.transform + f.style.clipPath),
+    velados: document.querySelectorAll('.intro .is-velado').length,
+    fase: document.querySelector('.intro').dataset.fase || '',
+  }));
+  expect(r).toEqual({ pos: 'static', estilos: ['', '', ''], velados: 0, fase: '' });
+  const s = await estado(page);
+  expect([s.dibujado, s.enVuelo, s.retenidos]).toEqual([-1, 0, 0]);
+  expect(await lienzoPintado(page)).toBe(false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await estado(page)).bajo).toBe(false);
+  await irA(page, 't1', 0.5);
+  await llego(page);
+  expect(await lienzoPintado(page)).toBe(true);
+});
+
 /* ---------- Sin movimiento ---------- */
 
 test.describe('reduced motion', () => {
@@ -783,6 +995,7 @@ test.describe('reduced motion', () => {
       const w = await img.evaluate((e) => e.getBoundingClientRect().width);
       expect(w, `foto ${n} grande`).toBeGreaterThanOrEqual(Math.min(ancho * 0.4, 380));
     }
+    await comprobarAnchos(page, 'reduced motion');
     await expect(page.locator('#intro-title')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
@@ -805,6 +1018,7 @@ test.describe('sin JavaScript', () => {
       await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
     }
     expect(pedidos).toEqual([]);
+    await comprobarAnchos(page, 'sin JS');
   });
 });
 
