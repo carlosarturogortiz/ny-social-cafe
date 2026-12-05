@@ -108,6 +108,7 @@ T_HUNDE = 28
 T_LENTE = (24, 36)                         # la lente crece de la abertura a la pantalla entera
 T_SALTAN = (20, 26)                        # granos pequeños (y cascarilla) que salen del portal
 N_PEQUENOS = {"d": 20, "m": 14}
+SALTO = {"d": 0.62, "m": 0.30}             # altura del bote / largo del grano (en m la cámara está más cerca)
 N_CASCARILLA = {"d": 9, "m": 7}
 
 
@@ -209,6 +210,16 @@ def rango(nt, v, a, b, c, d, interp="LINEAR"):
     n.inputs["To Min"].default_value = c
     n.inputs["To Max"].default_value = d
     return n.outputs["Result"]
+
+
+def sdf_caja(nt, X, Y, hx, hy, r):
+    """Distancia con signo a un rectángulo de semilados hx, hy con esquinas de radio r (negativa dentro)."""
+    qx = mate(nt, "SUBTRACT", mate(nt, "ABSOLUTE", X), hx - r)
+    qy = mate(nt, "SUBTRACT", mate(nt, "ABSOLUTE", Y), hy - r)
+    fx, fy = mate(nt, "MAXIMUM", qx, 0.0), mate(nt, "MAXIMUM", qy, 0.0)
+    fuera = mate(nt, "SQRT", mate(nt, "ADD", mate(nt, "MULTIPLY", fx, fx), mate(nt, "MULTIPLY", fy, fy)))
+    dentro_ = mate(nt, "MINIMUM", mate(nt, "MAXIMUM", qx, qy), 0.0)
+    return mate(nt, "SUBTRACT", mate(nt, "ADD", fuera, dentro_), r)
 
 
 def material_vacio(nombre):
@@ -379,10 +390,7 @@ def mat_mosaico(enc, img):
     uvm = nd(nt, "ShaderNodeUVMap", uv_map="marco")
     sep = nd(nt, "ShaderNodeSeparateXYZ")
     ln(nt, uvm.outputs["UV"], sep.inputs[0])
-    dx = mate(nt, "MAXIMUM", mate(nt, "SUBTRACT", mate(nt, "ABSOLUTE", sep.outputs["X"]), 0.5 - r), 0.0)
-    dy = mate(nt, "MAXIMUM", mate(nt, "SUBTRACT", mate(nt, "ABSOLUTE", sep.outputs["Y"]), hh - r), 0.0)
-    dist = mate(nt, "SUBTRACT", mate(nt, "SQRT", mate(nt, "ADD", mate(nt, "MULTIPLY", dx, dx),
-                                                       mate(nt, "MULTIPLY", dy, dy))), r)
+    dist = sdf_caja(nt, sep.outputs["X"], sep.outputs["Y"], 0.5, hh, r)
     px = 1.0 / fw
     dentro = rango(nt, dist, -0.5 * px, 0.5 * px, 1.0, 0.0)
 
@@ -441,10 +449,7 @@ def mat_respaldo(enc, img):
     ln(nt, uv.outputs["UV"], sep.inputs[0])
     X = mate(nt, "SUBTRACT", sep.outputs["X"], 0.5)
     Y = mate(nt, "MULTIPLY", mate(nt, "SUBTRACT", sep.outputs["Y"], 0.5), fh / fw)
-    dx = mate(nt, "MAXIMUM", mate(nt, "SUBTRACT", mate(nt, "ABSOLUTE", X), 0.5 - r), 0.0)
-    dy = mate(nt, "MAXIMUM", mate(nt, "SUBTRACT", mate(nt, "ABSOLUTE", Y), hh - r), 0.0)
-    dist = mate(nt, "SUBTRACT", mate(nt, "SQRT", mate(nt, "ADD", mate(nt, "MULTIPLY", dx, dx),
-                                                       mate(nt, "MULTIPLY", dy, dy))), r)
+    dist = sdf_caja(nt, X, Y, 0.5, hh, r)
     dentro = rango(nt, dist, -0.5 / fw, 0.5 / fw, 1.0, 0.0)
     # la onda se come el respaldo: solo queda donde los granos siguen quietos (distancia al impacto > 'radio')
     ix, iy = IMPACTO_UV[enc]
@@ -1067,7 +1072,7 @@ def pose_portal(t, enc, cascos_np, dims, Lp):
     t1 = T_ATERRIZA
     tau1 = t1 * DTP
     v0 = (z0 - 0.5 * G * tau1 * tau1) / tau1
-    vb1 = math.sqrt(2 * G * 0.62 * Lp)             # bote alto: ~0,6 largos de grano
+    vb1 = math.sqrt(2 * G * SALTO[enc] * Lp)       # bote alto (en largos de grano)
     t2 = t1 + 2 * vb1 / G / DTP
     vb2 = math.sqrt(2 * G * 0.12 * Lp)
     t3 = t2 + 2 * vb2 / G / DTP
