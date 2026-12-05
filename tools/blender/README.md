@@ -198,3 +198,74 @@ $B -b --python tools/blender/banners.py -- --animatic                   # (solo 
   condensación (gota grande con estela). Pitillos como malla por fotograma, desplazados y algo más anchos bajo el nivel
   del latte (refracción). Latte terminado en degradado suave (el café se desangra en la leche).
 - Color: café marrón profundo (paletas `PAL_*`, espresso 1.100/m de absorción), luz principal cálida neutra.
+
+# Granos de la intro (`granos.py`)
+
+Capa de granos de café de la sección intro de la home (`data-section="introduce"`): una secuencia con alfa que la página
+dibuja en un canvas sobre las 3 fotos reales (`<img>`), guiada por el scroll. Dos transiciones, **104 fotogramas**
+(24 fps; física con escala de tiempo 0,30 = cámara lenta x3,3), en dos encuadres que son renders propios (no recortes):
+
+| Tramo | Fotogramas | Animación |
+|---|---|---|
+| T1 · la foto se vuelve granos (foto 1 → foto 2) | 0–47 | La foto 1 (`cafe6`) proyectada desde la cámara, con el recorte exacto de la página, sobre un mosaico de ~315–370 granos que cubre el marco (retículo hexagonal de óvalos solapados en 3 capas de profundidad + relleno donde un rayo no encuentra grano). Un grano entra desde detrás de la cámara y golpea en (0,60; 0,40) del marco en f 7; una onda (0,05 anchos de marco por fotograma) suelta los granos: saltan hacia la cámara, se voltean (cara tostada con la ranura), chocan entre sí y caen fuera del lienzo. Pared vertical, cámara de frente |
+| T2 · el grano portal (foto 2 → foto 3) | 48–103 | Cámara cenital sobre la mesa. Un grano grande (0,36 del ancho del marco) entra girando desde arriba-izquierda, rebota dos veces (restitución 0,24 / 0,22), se mece sobre el lomo y queda al centro con la ranura arriba (t 0–24); se abre por la ranura en dos mitades que ruedan hacia fuera mostrando la carne porosa (t 24–34) y se hunden en el portal (t 33–45); por la abertura se ve la foto 3 (`cafe5`), que crece hasta llenar el marco (t 31–42); de la abertura saltan 18 (d) / 14 (m) granos pequeños que chocan entre sí y vuelven a caer dentro del portal |
+
+```sh
+cd "Sitio web Ny Workcafe"
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --python tools/blender/granos.py -- --construir                   # arma, hornea la física (~100 s), guarda el .blend y granos.json
+$B -b --python tools/blender/granos.py -- --frame 0 --encuadre d        # un fotograma final -> crudo/granos/d/f-000.png
+$B -b --python tools/blender/granos.py -- --rango 0 103 --encuadre m    # un proceso por fotograma (reanuda; aborta nombrando el fotograma)
+$B -b --python tools/blender/granos.py -- --animatic                    # escritorio, 50 %, 16 spp -> crudo/granos/animatic/
+$B -b --python tools/blender/granos.py -- --componer --destino CARPETA  # animatic.mp4 + fijos sobre las fotos reales
+$B -b --python tools/blender/granos.py -- --datos                       # recalcula granos.json desde el .blend horneado
+```
+
+- **Un render por proceso** (Metal tumba Blender 5.3 en el tercero de una sesión). `--frame` abre
+  `tools/media/crudo/granos/cache/granos.blend` y **falla** si la caché de cuerpos rígidos no está horneada
+  ("ejecuta primero --construir"). `--rango`/`--animatic` saltan los PNG que ya existen (`--forzar`), anotan tiempos en
+  `tiempos.log` y copian `granos.json` junto a los PNG. Otras flags: `--calidad final|animatic`, `--prueba PCT SPP`,
+  `--salida CARPETA`.
+- Constantes al inicio del archivo: `N1`, `N`, `T1`, `T2`, `TS`, `MARCO = {'d': (3, 2), 'm': (4, 5)}`, `PX_MARCO`
+  (marco del render final: d 1200×800, m 800×1000), `MARGEN` (izq, arriba, der, abajo en fracción del ancho del marco:
+  0,08 / 0,08 / 0,08 / 0,16 → lienzo d 1392×1088, m 928×1192), `RADIO`, `FOCO` (punto de foco por foto y encuadre),
+  `LUCES`, `F_T1`/`F_T2` (diafragma), tiempos de T2 (`T_ABRE`, `T_HUNDE`, `T_LENTE`, `T_SALTAN`).
+- **`granos.json`** (en `crudo/granos/` y junto a cada carpeta de PNG): `n`, `fps`, `t1`, `t2`; por encuadre `w`, `h`
+  del lienzo y `marco: [x, y, w, h]` en píxeles del lienzo, `margen`, `radio`; por foto el recorte de cada encuadre
+  (`object_position` para CSS, `recorte_1920` en px de la versión 1920 y `recorte_rel` en fracción); y
+  `portal: {d: [...], m: [...]}`, un objeto por fotograma de T2:
+  `{cx, cy, w, h, rot, s, dx, dy}`. Lente de dos arcos: centro `cx` (fracción del ancho del marco) y `cy` (fracción del
+  alto), cuerda `w` y grosor `h` en **anchos de marco**, `rot` en grados (horario en pantalla, eje de la cuerda);
+  `w = h = 0` = cerrada. La foto 3 va con `transform-origin: 50% 50%; transform: translate(dx·W, dy·H) scale(s)`
+  (W, H = ancho y alto del marco). Al final de T2 la lente es un círculo que cubre el marco y `s = 1, dx = dy = 0`.
+- Fotos: `ny-workcafe/assets/img/v2/cafe{6,2,5}-1920.webp` convertidas a PNG con ffmpeg en `crudo/granos/fotos/`.
+  **Tienen personas: solo se usan en local, nunca se mandan a modelos generativos ni servicios.**
+- Color: vista **Standard**. En reposo la cara de cada grano del mosaico es **emisión pura** de la foto (UV proyectada
+  desde la cámara en reposo), transparente fuera del marco redondeado, sin desenfoque (f/64 y sin desenfoque de
+  movimiento antes del impacto) y **solo visible para la cámara** (`poner()` apaga sus rayos de sombra/difusos/brillo
+  hasta que se suelta: con el sombreador no basta, Cycles no evalúa así los rayos de sombra y el receptor se oscurecía
+  alrededor del marco). Así el fotograma 0 es la foto 1 de la página. Al soltarse (atributo de objeto `suelta`
+  0→1 en 2 fotogramas) la foto queda "impresa" en el lomo (base + 0,5 de emisión) y el resto es grano tostado.
+  La textura es el recorte de la página ya escalado (lanczos) al tamaño del marco del render (`fotos/cafe6-d.png`,
+  `cafe6-m.png`): un texel por píxel. En reposo: filtro de píxel 0,6 y sin denoiser, y un plano de respaldo con la misma
+  foto tapa las rendijas sub-píxel entre óvalos (se apaga al empezar la onda). Medido: f 0 (d, final) contra el recorte
+  de la página: PSNR 38,9 dB, alfa 255 en todo el marco y 0 fuera. La impresión se "tuesta" (atributo `tueste`): en
+  ~8 fotogramas queda al 35 %.
+- Grano (`forma_grano`): óvalo 10,5 mm × 0,74 × 0,52 con lomo abombado, cara plana algo convexa, ranura en S estrecha y
+  profunda con el pliegue ancho alrededor, forma irregular por grano (ruido) y ±5 % de tamaño. Material
+  (`nodos_tostado`): tueste medio-oscuro con manchas y variación de tono por grano, puntas más tostadas (pointiness),
+  cascarilla clara en parches dentro de la ranura, rugosidad 0,36–0,62 y aceite en parches (coat con relieve), arrugas
+  a lo largo + poros. El grano portal es el mismo modelo a 0,36 del marco, partido por la ranura (corte relleno con la
+  carne porosa, `mat_interior`).
+- Física: un casco convexo de baja resolución (oculto) por grano del que cuelga el grano visible; los granos esperan
+  cinemáticos y se sueltan animando 1 fotograma de movimiento (Bullet hereda velocidad lineal y angular al pasar a
+  dinámico). 24 subpasos, márgenes de 0,2 mm. El grano portal y sus mitades son cinemáticos (animación analítica con
+  rebotes y balanceo, `pose_portal`); los granos pequeños salen de debajo del plano (el receptor de sombra los oculta).
+- Sombra: suelo/pared *shadow catcher* con película transparente; `limpiar_alfa` resta el velo de alfa <3 % en
+  píxeles de sombra pura. Desenfoque de movimiento (obturador 0,3) y profundidad de campo (f/16 en T1 en vuelo, f/11 en T2).
+- Tiempos en el M3 (sin el arranque del proceso, ~5–8 s): final d 11–65 s por fotograma (el más cargado, f 18 con ~370
+  granos en vuelo), m ~42 s; animatic ~3–7 s (104 fotogramas en ~11 min).
+- `--componer` simula la página a 1280×800: fondo `--c-lienzo` #f7f2ec, columna de texto vacía a la izquierda, marco 3:2
+  al 62 % del ancho con esquinas redondeadas; debajo la foto que toca, la foto 3 por la lente (`portal`) y el lienzo de
+  granos encima a la misma escala. Fijos: `1-t1-inicio`, `2-t1-medio`, `3-t2-medio`, `4-t2-final` (+ `0-foto1-pagina` y
+  `5-foto3-pagina` para comparar costuras).
