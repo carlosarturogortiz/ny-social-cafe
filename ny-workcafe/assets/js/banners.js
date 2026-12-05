@@ -32,13 +32,14 @@
   const PAUSA = [0.4, 0.6]; // tramo del banner (0-1) en el que el texto está centrado: el fotograma casi no se mueve
   const PAUSA_P = [0.47, 0.53];
   const FUNDIDO = 0.18; // en vertical: fracción de la pantalla de scroll en la que el texto de un banner se funde
+  const ALTO_FUNDIDO = '(min-height: 30rem)'; // como en home.css: en pantallas más bajas (móvil apaisado) el texto no va sticky
   const HUECO = 0.2; // en vertical: el texto del banner siguiente empieza a aparecer cuando su borde sube este tanto
 
   const S = {
     seccion: null, canvas: null, ctx: null, escenario: null, lcp: null, header: null,
     url: '', base: '', M: null, modo: 'inicio',
     seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
-    objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
+    objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
   };
 
   const NYWBanners = { init, frame, estado };
@@ -59,6 +60,8 @@
 
     medir();
     addEventListener('scroll', pedir, { passive: true });
+    addEventListener('focusin', () => { if (S.modo !== 'fijos') fundir(); pedir(); }); // ya, sin esperar al rAF: el foco nunca queda un fotograma en un texto fundido
+    addEventListener('focusout', pedir);
     addEventListener('resize', () => { medir(); pedir(); });
     if (window.ResizeObserver) new ResizeObserver(() => { medir(); pedir(); }).observe(S.seccion);
     S.ctx = !reducido && S.canvas ? S.canvas.getContext('2d') : null;
@@ -68,8 +71,10 @@
     const mq = matchMedia(ANCHO);
     S.seq = mq.matches ? 'd' : 'm';
     mq.addEventListener('change', (e) => { cambiarSeq(e.matches ? 'd' : 'm'); });
-    addEventListener('online', () => { // vuelve la red: los fallidos se pueden pedir ya
-      for (let i = 0; i < S.est.length; i++) if (S.est[i] === 3) S.est[i] = 0;
+    addEventListener('online', () => { // vuelve la red: los fallidos se pueden pedir ya (y la espera vuelve a empezar)
+      S.reintentos.forEach((id) => clearTimeout(id));
+      S.reintentos.clear();
+      for (let i = 0; i < S.est.length; i++) if (S.est[i] === 3) { S.est[i] = 0; S.fallos[i] = 0; }
       pedir(); bombear();
     });
     fetch(S.url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('manifest ' + r.status)))).then((M) => {
@@ -89,9 +94,8 @@
     const sr = S.seccion.getBoundingClientRect();
     const est = S.escenario ? getComputedStyle(S.escenario) : null;
     S.textos = [...S.seccion.querySelectorAll('.banner')].map((b) => b.querySelector('.banner__texto'));
-    S.vertical = !matchMedia(ANCHO).matches;
+    S.vertical = !matchMedia(ANCHO).matches && matchMedia(ALTO_FUNDIDO).matches;
     S.geo = {
-      vh: window.innerHeight,
       banners: bs,
       fin: sr.bottom + sy,
       top: est ? parseFloat(est.top) || 0 : 0, // el `top` del sticky: el alto del header
@@ -171,17 +175,30 @@
   }
 
   // En vertical: opacidad del texto de cada banner según dónde están sus bordes (geometría en caché, sin layout).
+  // La referencia es el borde de abajo del escenario (100svh), no innerHeight: en iOS/Android la barra del navegador
+  // que se esconde agranda innerHeight y el texto quedaba medio fundido justo en reposo.
   function fundir() {
-    const G = S.geo, sy = window.scrollY, vh = G.vh, f = FUNDIDO * vh, ult = G.banners.length - 1;
+    const G = S.geo, sy = window.scrollY, ref = G.top + G.alto, f = FUNDIDO * G.alto, ult = G.banners.length - 1;
+    // Con el foco del teclado en un texto cuyo banner está sobre el escenario, ese texto se ve entero y los demás no:
+    // el foco nunca queda en un texto fundido y nunca hay dos textos a la vez.
+    const foco = document.activeElement;
+    let iFoco = -1;
+    if (S.vertical && foco && foco !== document.body) {
+      iFoco = S.textos.findIndex((t, i) => {
+        if (!t || !t.contains(foco)) return false;
+        const arriba = G.banners[i].top - sy;
+        return arriba < ref && arriba + G.banners[i].h > G.top;
+      });
+    }
     G.banners.forEach((b, i) => {
       const t = S.textos[i];
       if (!t) return;
       let o = 1;
       if (S.vertical) {
         const arriba = b.top - sy, abajo = arriba + b.h;
-        const entra = i === 0 ? 1 : clamp((vh - arriba - HUECO * vh) / f, 0, 1);
-        const sale = i === ult ? 1 : clamp(1 - (vh - abajo) / f, 0, 1); // el 04 se va con el escenario
-        o = Math.min(entra, sale);
+        const entra = i === 0 ? 1 : clamp((ref - arriba - HUECO * G.alto) / f, 0, 1);
+        const sale = i === ult ? 1 : clamp(1 - (ref - abajo) / f, 0, 1); // el 04 se va con el escenario
+        o = iFoco < 0 ? Math.min(entra, sale) : i === iFoco ? 1 : 0;
       }
       const v = o >= 1 ? '' : o.toFixed(3);
       if (t.style.opacity !== v) {
@@ -249,7 +266,10 @@
       // fotograma perdido el resto de la visita. Al volver, solo se pide si sigue dentro de la ventana.
       S.est[i] = 3;
       const espera = Math.min(30000, 1500 * Math.pow(4, S.fallos[i]++));
-      setTimeout(() => { if (gen === S.gen && S.est[i] === 3) { S.est[i] = 0; pedir(); bombear(); } }, espera);
+      S.reintentos.set(i, setTimeout(() => {
+        S.reintentos.delete(i);
+        if (gen === S.gen && S.est[i] === 3) { S.est[i] = 0; pedir(); bombear(); }
+      }, espera));
       bombear();
     };
     img.decoding = 'async';

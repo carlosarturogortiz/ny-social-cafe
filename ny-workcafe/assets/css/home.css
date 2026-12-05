@@ -133,11 +133,14 @@
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) { /* el complemento exacto de la query ancha: sin franja en ningún tamaño ni proporción */
   .banners__lcp { object-position: 50% 50%; }
   :root[data-motion]:not([data-motion="reduced"]) .banner { align-items: flex-end; padding: 0; }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: 100%; padding: 3rem var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
   /* Sticky abajo: el texto se queda en la mitad de abajo mientras pasa su banner (la acción del fotograma m va arriba);
-     banners.js lo funde al entrar y al salir. Con el foco dentro siempre se ve. */
-  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { position: sticky; bottom: 0; width: 100%; padding: 3rem var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
-  :root[data-motion]:not([data-motion="reduced"]) .banner__texto.is-oculto { pointer-events: none; }
-  :root[data-motion]:not([data-motion="reduced"]) .banner__texto:focus-within { opacity: 1 !important; pointer-events: auto; }
+     banners.js lo funde al entrar y al salir (opaco con el foco del teclado dentro). No en pantallas bajas (móvil
+     apaisado): un texto más alto que la pantalla no se podría leer entero. */
+  @media (min-height: 30rem) {
+    :root[data-motion]:not([data-motion="reduced"]) .banner__texto { position: sticky; bottom: 0; }
+    :root[data-motion]:not([data-motion="reduced"]) .banner__texto.is-oculto { pointer-events: none; }
+  }
   :root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {
     inset: 0;
     border-radius: 0;

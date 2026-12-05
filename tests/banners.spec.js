@@ -677,3 +677,40 @@ test('un fotograma que falla varias veces se vuelve a pedir más tarde (y al vol
   expect(intentos).toBeGreaterThanOrEqual(4);
   await ctx.close();
 });
+
+test('vertical: con la barra del navegador escondida (innerHeight mayor que el escenario) el texto en reposo se ve entero', async ({ page }, info) => {
+  test.skip(info.project.name === 'escritorio' || info.project.name === 'webkit', 'solo en vertical');
+  // Chromium no esconde la barra: se emula con un escenario de 100svh más bajo que la ventana (375×775, escenario 602 px).
+  await page.setViewportSize({ width: 375, height: 775 });
+  await abrir(page);
+  await page.addStyleTag({ content: '.banners { --esc-h: 602px !important; }' });
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  for (const k of [1, 2, 3, 4]) {
+    await irA(page, k, 0.5);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const o = await page.evaluate((k) => +getComputedStyle(document.querySelector(`#banner-${k} .banner__texto`)).opacity, k);
+    expect(o, `banner ${k} en reposo`).toBeGreaterThanOrEqual(0.99);
+  }
+});
+
+test('vertical: con el foco en un texto y bajando o subiendo, nunca dos textos visibles y el del foco entero', async ({ page }, info) => {
+  test.skip(info.project.name === 'escritorio' || info.project.name === 'webkit', 'solo en vertical');
+  await abrir(page);
+  await irA(page, 4, 0.5);
+  await page.locator('#banner-4 .btn-add').focus();
+  const r = await page.evaluate(async () => {
+    const fin = document.querySelector('.banners').getBoundingClientRect().bottom + scrollY - innerHeight;
+    const t4 = document.querySelector('#banner-4 .banner__texto');
+    let maxVis = 0, foco4 = 1;
+    for (let y = fin; y >= 0; y -= 16) {
+      window.scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      maxVis = Math.max(maxVis, [...document.querySelectorAll('.banner__texto')].filter((t) => +getComputedStyle(t).opacity > 0.05).length);
+      const b = t4.getBoundingClientRect();
+      if (b.top >= 0 && b.bottom <= innerHeight) foco4 = Math.min(foco4, +getComputedStyle(t4).opacity); // a la vista: entero
+    }
+    return { maxVis, foco4 };
+  });
+  expect(r.maxVis).toBeLessThanOrEqual(1);
+  expect(r.foco4, 'el texto con el foco, cuando está a la vista').toBeGreaterThanOrEqual(0.99);
+});
