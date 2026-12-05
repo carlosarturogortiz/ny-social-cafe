@@ -163,3 +163,191 @@
     .banner__texto > .acciones, .banner__texto > .add { margin-top: var(--s-4); }
   }
 }
+
+/* ==== Intro ("Para trabajar, reunirse o tomar un café sin afán"): tres fotos a sangre y granos de café ==========
+   Spec docs/superpowers/specs/2026-12-04-intro-granos-design.md. Con movimiento: escenario sticky de una pantalla
+   (como los banners) y el scroll guía dos transiciones con granos (granos.js): foto 1 → T1 → foto 2 → T2 → foto 3.
+   Las fotos y el canvas comparten una caja (16:9 en d, 2:3 en m) que cubre el escenario, con el mismo punto de foco
+   que el render (los object-position del manifest `fotos`; granos.js los vuelve a fijar desde el manifest y una prueba
+   los compara): así los píxeles del render y los de la <img> coinciden en cualquier tamaño. Costuras: la sección nace
+   del crema de los banners (degradado crema → transparente que sube con el scroll) y termina en el carbón de "La carta"
+   (transparente → carbón). Texto crema sobre un velo oscuro (izquierda en d, abajo en m), AA medido en
+   tests/granos.spec.js. Sin JS o con reduced motion: texto y las tres fotos grandes, sin canvas. */
+.intro {
+  --esc-h: max(32rem, calc(100svh - var(--header-h)));
+  --in-crema: #f1e2d0; /* el crema de los banners (de donde nace la sección) */
+  --in-velo: 27 26 24; /* --c-carbon en rgb, para el velo y la costura de abajo */
+  --costura: calc(var(--esc-h) * 0.42);
+  --foco: var(--c-oro);
+  --subrayado: var(--c-oro);
+  --texto-suave: rgb(244 229 211 / 0.72);
+  position: relative;
+  background: var(--c-carbon);
+  color: var(--c-crema);
+}
+/* Costura de arriba: el crema del banner 04 se funde con la sección (curva (1 - t)^1.5, como el animatic). */
+.intro::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: var(--s-9);
+  background: linear-gradient(to bottom, var(--in-crema), rgb(241 226 208 / 0.65) 25%, rgb(241 226 208 / 0.354) 50%, rgb(241 226 208 / 0.125) 75%, rgb(241 226 208 / 0));
+  pointer-events: none;
+}
+.intro h2 { font-size: clamp(2rem, 1.3rem + 2.4vw, 3.5rem); line-height: 1.02; color: var(--c-crema); }
+.intro .lede { max-width: 36ch; color: var(--c-crema); }
+.intro__texto > * + * { margin-top: var(--s-5); }
+.intro__texto > .cta-link { margin-top: var(--s-6); color: var(--c-crema); }
+
+/* ---- Maqueta estática (sin JS o con reduced motion): el texto y las tres fotos grandes ---- */
+.intro__escenario {
+  display: grid;
+  gap: var(--s-7);
+  max-width: calc(80rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--s-9) var(--gutter);
+}
+.intro__marco { display: grid; gap: var(--s-4); }
+.intro__foto { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-2); }
+.intro__granos, .intro__puntos { display: none; }
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  .intro__marco { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .intro__foto { aspect-ratio: 3 / 2; }
+  .intro__foto[data-foto="1"] { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+}
+
+/* Encuadres (los object-position de las fotos en la caja; d = 16:9 en pantalla ancha, m = 2:3 en lo demás). */
+.intro__foto[data-foto="1"] { object-position: 50% 55%; }
+.intro__foto[data-foto="2"] { object-position: 50% 45%; }
+.intro__foto[data-foto="3"] { object-position: 50% 47%; }
+@media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) { /* el complemento exacto, como en los banners */
+  .intro__foto[data-foto="1"] { object-position: 50% 50%; }
+  .intro__foto[data-foto="2"] { object-position: 50% 50%; }
+  .intro__foto[data-foto="3"] { object-position: 55% 50%; }
+}
+
+/* ---- Con movimiento: el escenario sticky a sangre ---- */
+:root[data-motion]:not([data-motion="reduced"]) .intro {
+  height: calc(var(--esc-h) * 5.3); /* el escenario + 4,3 pantallas de recorrido (granos.js reparte los tramos) */
+}
+:root[data-motion]:not([data-motion="reduced"]) .intro::before { height: var(--costura); }
+/* Costura de abajo: la foto 3 se funde con el carbón de "La carta" al soltarse el escenario. */
+:root[data-motion]:not([data-motion="reduced"]) .intro::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: var(--costura);
+  background: linear-gradient(to top, rgb(var(--in-velo)), rgb(var(--in-velo) / 0.65) 25%, rgb(var(--in-velo) / 0.354) 50%, rgb(var(--in-velo) / 0.125) 75%, rgb(var(--in-velo) / 0));
+  pointer-events: none;
+}
+:root[data-motion]:not([data-motion="reduced"]) .intro__escenario {
+  display: block;
+  position: sticky;
+  top: var(--header-h);
+  z-index: 0;
+  height: var(--esc-h);
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+  container-type: size;
+  background: var(--c-carbon);
+}
+/* La caja del render: 16:9 (o 2:3) que cubre el escenario, centrada; fotos y canvas la llenan. */
+:root[data-motion]:not([data-motion="reduced"]) .intro__marco {
+  --bw: max(100cqw, 100cqh * 16 / 9);
+  --bh: calc(var(--bw) * 9 / 16);
+  display: block;
+  position: absolute;
+  left: calc((100cqw - var(--bw)) / 2);
+  top: calc((100cqh - var(--bh)) / 2);
+  width: var(--bw);
+  height: var(--bh);
+}
+:root[data-motion]:not([data-motion="reduced"]) .intro__foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  transform-origin: 0 0;
+}
+:root[data-motion]:not([data-motion="reduced"]) .intro__foto:not(.is-vista) { visibility: hidden; }
+:root[data-motion]:not([data-motion="reduced"]) .intro__granos {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+/* Velo oscuro suave bajo el texto (sin caja): desde el borde izquierdo en d. Los granos pasan por debajo. */
+:root[data-motion]:not([data-motion="reduced"]) .intro__escenario::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(to right, rgb(var(--in-velo) / 0.8) 0, rgb(var(--in-velo) / 0.74) max(var(--gutter), 50% - 40rem), rgb(var(--in-velo) / 0.66) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw)), rgb(var(--in-velo) / 0) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw) + 18rem));
+  pointer-events: none;
+}
+:root[data-motion]:not([data-motion="reduced"]) .intro__texto {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: max(var(--gutter), 50% - 40rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; /* el enlace mide lo que su texto (su subrayado y el grupo flotante) */
+  justify-content: center;
+  width: min(30rem, 40vw);
+}
+:root[data-motion]:not([data-motion="reduced"]) .intro__puntos {
+  display: flex;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: var(--s-5);
+  gap: 0.75rem;
+  translate: -50% 0;
+}
+.intro__puntos span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--c-crema);
+  opacity: 0.45;
+  transition: opacity var(--d-1) var(--ease);
+}
+.intro__puntos .is-activo { opacity: 1; }
+
+/* Vertical (m): caja 2:3; el texto abajo sobre un degradado oscuro desde el borde inferior (la acción del render va
+   en la mitad de arriba), con sitio debajo para el grupo flotante (WhatsApp y carrito). */
+@media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  :root[data-motion]:not([data-motion="reduced"]) .intro__marco {
+    --bw: max(100cqw, 100cqh * 2 / 3);
+    --bh: calc(var(--bw) * 3 / 2);
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__escenario::after {
+    background: linear-gradient(to top, rgb(var(--in-velo) / 0.86) 0, rgb(var(--in-velo) / 0.8) 42%, rgb(var(--in-velo) / 0.5) 52%, rgb(var(--in-velo) / 0) 66%);
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__texto {
+    top: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    padding: 0 var(--gutter) 5.75rem;
+  }
+  :root[data-motion]:not([data-motion="reduced"]) .intro__puntos { bottom: var(--s-6); }
+  .intro h2 { font-size: clamp(1.75rem, 7.4vw, 2.5rem); }
+  .intro .lede { max-width: none; font-size: var(--t-2); }
+  .intro__texto > * + * { margin-top: var(--s-4); }
+  .intro__texto > .cta-link { margin-top: var(--s-4); }
+}

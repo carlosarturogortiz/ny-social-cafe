@@ -41,41 +41,6 @@
        header claro), para que los banners no bajen cuando aparece (CLS). */
     #header-placeholder:empty { display: block; height: calc(var(--header-h) + 1px); background: var(--c-latte); }
 
-    /* 2 · Introduce: la frase al centro y el local alrededor, con fotos que se solapan un poco */
-    .intro__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
-    .intro__text { grid-column: 1 / -1; margin-bottom: var(--s-6); }
-    .intro__text > * + * { margin-top: var(--s-5); }
-    .intro__text p { max-width: 46ch; }
-    .intro__text .cta-link { margin-top: var(--s-6); }
-    .intro__ph { margin: 0; }
-    .intro__ph img { width: 100%; height: auto; object-fit: cover; border-radius: var(--r-2); }
-    .intro__ph--v img { aspect-ratio: 4 / 5; }
-    .intro__ph--h img { aspect-ratio: 4 / 3; }
-    .intro__ph--b, .intro__ph--d { margin-top: var(--s-7); }
-
-    @media (min-width: 48rem) {
-      /* Las fotos ocupan los dos tercios exteriores y se solapan un poco; el texto, el tercio central. */
-      .intro__grid {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        grid-template-rows: auto auto;
-        gap: 0 var(--s-5);
-        align-items: center;
-      }
-      .intro__text {
-        grid-column: 5 / 9;
-        grid-row: 1 / 3;
-        margin: 0;
-        text-align: center;
-      }
-      .intro__text p { margin-inline: auto; }
-      .intro__ph { position: relative; }
-      .intro__ph--a { grid-column: 1 / 5; grid-row: 1; margin-top: 0; }
-      .intro__ph--b { grid-column: 1 / 5; grid-row: 2; width: 82%; justify-self: end; margin-top: calc(-1 * var(--s-8)); z-index: 1; }
-      .intro__ph--c { grid-column: 9 / 13; grid-row: 1; align-self: end; margin-bottom: var(--s-6); }
-      .intro__ph--d { grid-column: 9 / 13; grid-row: 2; width: 82%; margin: 0; align-self: start; }
-      .intro__ph--a { width: 82%; }
-    }
-
     /* 3 · Offer: seis tarjetas de categoría, un solo componente */
     .offer__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); list-style: none; }
     .offer__grid .card-cat__title { inset: auto var(--s-4) var(--s-4); }
@@ -290,42 +255,36 @@
       </section>
     </section>
 
-    <!-- 2 · INTRODUCE: el lugar, con fotos reales alrededor -->
-    <section class="section section--lienzo intro" data-section="introduce" aria-labelledby="intro-title">
-      <div class="container intro__grid" data-reveal-group>
-        <div class="intro__text">
+    <!-- 2 · INTRODUCE: tres fotos del local a sangre en un escenario sticky; el scroll guía dos transiciones con granos
+         de café de Blender (granos.js): T1 la foto 1 se vuelve granos y cae sobre la foto 2, T2 un grano portal se abre
+         y deja ver la foto 3. Las fotos son <img> reales; los granos, un <canvas aria-hidden> encima. Sin JS o con
+         reduced motion no hay escenario: el texto y las tres fotos grandes, sin pedir la secuencia. -->
+    <section class="intro" data-section="introduce" aria-labelledby="intro-title">
+      <div class="intro__escenario">
+        <div class="intro__texto" data-reveal-group>
           <h2 id="intro-title" data-reveal>Para trabajar, reunirse o tomar un café sin afán</h2>
           <p class="lede" data-reveal>Paredes negras, arcos con murales de letreros de calles de Nueva York, plantas colgantes y un letrero NY en metal. Hay WiFi y mesas para llegar con el portátil.</p>
           <a class="link-u cta-link" href="nosotros.html" data-reveal>Leer sobre nosotros <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
-        <figure class="intro__ph intro__ph--v intro__ph--a" data-reveal>
-          <img data-parallax="0.12" loading="lazy" decoding="async" width="1280" height="1708"
+        <div class="intro__marco">
+          <img class="intro__foto is-vista" data-foto="1" loading="lazy" decoding="async" width="1280" height="1708"
                src="assets/img/v2/cafe6-1280.webp"
                srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
-               sizes="(min-width: 48rem) 30vw, 50vw"
+               sizes="(min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, 120vw"
                alt="Clientes trabajando con portátil bajo el letrero NY en metal">
-        </figure>
-        <figure class="intro__ph intro__ph--h intro__ph--b" data-reveal>
-          <img data-parallax="0.2" loading="lazy" decoding="async" width="1280" height="960"
+          <img class="intro__foto" data-foto="2" loading="lazy" decoding="async" width="1280" height="960"
                src="assets/img/v2/cafe2-1280.webp"
                srcset="assets/img/v2/cafe2-640.webp 640w, assets/img/v2/cafe2-1280.webp 1280w, assets/img/v2/cafe2-1920.webp 1920w"
-               sizes="(min-width: 48rem) 30vw, 50vw"
+               sizes="(min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, 200vw"
                alt="Arcos de la pared negra con murales de letreros de Nueva York y plantas colgantes">
-        </figure>
-        <figure class="intro__ph intro__ph--h intro__ph--c" data-reveal>
-          <img data-parallax="0.08" loading="lazy" decoding="async" width="1280" height="960"
-               src="assets/img/v2/cafe3-1280.webp"
-               srcset="assets/img/v2/cafe3-640.webp 640w, assets/img/v2/cafe3-1280.webp 1280w, assets/img/v2/cafe3-1920.webp 1920w"
-               sizes="(min-width: 48rem) 30vw, 50vw"
-               alt="La barra con la vitrina de panadería y la carta en las pantallas">
-        </figure>
-        <figure class="intro__ph intro__ph--v intro__ph--d" data-reveal>
-          <img data-parallax="0.16" loading="lazy" decoding="async" width="1280" height="1708"
+          <img class="intro__foto" data-foto="3" loading="lazy" decoding="async" width="1280" height="1708"
                src="assets/img/v2/cafe5-1280.webp"
                srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w, assets/img/v2/cafe5-1920.webp 1920w"
-               sizes="(min-width: 48rem) 30vw, 50vw"
+               sizes="(min-width: 48rem) and (min-aspect-ratio: 1/1) 100vw, 120vw"
                alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
-        </figure>
+          <canvas class="intro__granos" aria-hidden="true"></canvas>
+        </div>
+        <div class="intro__puntos" aria-hidden="true"><span class="is-activo"></span><span></span><span></span></div>
       </div>
     </section>
 
@@ -571,6 +530,16 @@
       seccion: document.querySelector('[data-section="banners"]'),
       canvas: document.querySelector('.banners__lienzo'),
       manifest: 'assets/img/banners/manifest.json',
+    });
+  </script>
+  <script src="assets/js/granos.js"></script>
+  <script>
+    // La intro: la capa de granos (d = 16:9, m = 2:3) la lista su manifest. Mientras el dueño no apruebe la secuencia
+    // final se usa el borrador del animatic (no versionado); al aprobarla: 'assets/img/granos/manifest.json'.
+    NYWGranos.init({
+      seccion: document.querySelector('[data-section="introduce"]'),
+      canvas: document.querySelector('.intro__granos'),
+      manifest: 'assets/img/granos-borrador/manifest.json',
     });
   </script>
 </body>
