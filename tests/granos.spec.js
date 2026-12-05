@@ -296,8 +296,7 @@ test('un fling de la foto 1 a la 3 y de vuelta termina bien: foto correcta, sin 
   const e = errores(page);
   await abrir(page);
   const { M } = await manifest(page);
-  const total = (await estado(page)).tramos.reduce((a, b) => a + b, 0);
-  await page.evaluate(async (total) => {
+  await page.evaluate(async () => {
     const sec = document.querySelector('.intro');
     const esc = sec.querySelector('.intro__escenario');
     const top = sec.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(esc).top);
@@ -306,8 +305,7 @@ test('un fling de la foto 1 a la 3 y de vuelta termina bien: foto correcta, sin 
     const paso = () => new Promise((r) => requestAnimationFrame(r));
     for (let i = 0; i <= 20; i++) { ir(top + (D * i) / 20); await paso(); }
     for (let i = 20; i >= 0; i--) { ir(top + (D * i) / 20); await paso(); }
-    void total;
-  }, total);
+  });
   // De vuelta en la foto 1: la foto 1, canvas vacío, ningún fotograma de T1/T2 encima.
   await expect.poll(async () => { const s = await estado(page); return [s.fase, s.dibujado]; }).toEqual(['foto1', -1]);
   await expect.poll(() => fotosVistas(page)).toEqual([{ n: 1, lista: true }]);
@@ -512,6 +510,68 @@ test('texto de la intro con contraste AA (4,5:1) contra lo más claro detrás, e
   }
 });
 
+// Contraste efectivo (el píxel más claro del texto tal como se pinta, con lo que lo tiña, contra el más claro detrás)
+// en las posiciones de las costuras, donde los degradados crema y carbón cruzan el texto. Un bloque velado (fundido
+// fuera por granos.js) no cuenta; los visibles: AA, 3:1 el h2 (texto grande) y 4,5:1 el resto.
+async function luzMax(page, clip) {
+  const b64 = (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    let m = 0;
+    for (let i = 0; i < d.length; i += 4) m = Math.max(m, 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]));
+    return m;
+  }, b64);
+}
+
+test('en las costuras (crema al entrar, carbón al salir) el texto visible sigue en AA, y el que la costura cubre se vela', async ({ page }) => {
+  test.setTimeout(90000);
+  await abrir(page);
+  const total = (await estado(page)).tramos.reduce((a, b) => a + b, 0);
+  const vp = page.viewportSize();
+  const medidos = { h2: 0, '.lede': 0, '.cta-link': 0 };
+  let velados = 0;
+  await page.addStyleTag({ content: '.float-group { visibility: hidden !important; }' }); // no es parte de la sección
+  for (const pos of [-0.6, -0.3, -0.1, 0, 0.05, 0.2, total - 0.3, total - 0.15, total, total + 0.15, total + 0.3, total + 0.6]) {
+    await irPos(page, pos);
+    // La entrada data-reveal terminada y el fundido de los velados también.
+    await expect.poll(() => page.locator('.intro [data-reveal]').evaluateAll((l) => l.every((e) => { const c = getComputedStyle(e); return c.opacity === '1' && (c.transform === 'none' || c.transform === 'matrix(1, 0, 0, 1, 0, 0)'); }))).toBe(true);
+    await page.waitForTimeout(350);
+    velados += (await estado(page)).velados;
+    const items = await page.evaluate(() => {
+      const hdr = document.getElementById('site-header').getBoundingClientRect().bottom;
+      return ['h2', '.lede', '.cta-link'].map((s) => {
+        const e = document.querySelector('.intro__texto ' + s);
+        const r = e.getBoundingClientRect();
+        const c = getComputedStyle(e);
+        return { s, visible: c.visibility === 'visible' && c.filter === 'none', entero: r.top >= hdr && r.bottom <= innerHeight, x: r.left, y0: r.top, y1: r.bottom, w: r.width };
+      });
+    });
+    const clips = items.filter((it) => it.visible && it.entero).map((it) => ({
+      s: it.s, clip: { x: Math.max(0, Math.floor(it.x)), y: Math.floor(it.y0), width: Math.min(Math.ceil(it.w), vp.width - Math.max(0, Math.floor(it.x))), height: Math.floor(it.y1 - it.y0) },
+    }));
+    const texto = [];
+    for (const c of clips) texto.push(await luzMax(page, c.clip));
+    const estilo = await page.addStyleTag({ content: '.intro__texto *, .intro__texto *::after { color: transparent !important; text-decoration-color: transparent !important; } .intro__texto svg { visibility: hidden !important; } .intro .link-u::after { display: none !important; }' });
+    for (let i = 0; i < clips.length; i++) {
+      const fondo = await luzMax(page, clips[i].clip);
+      const razon = (texto[i] + 0.05) / (fondo + 0.05);
+      expect(razon, `pos ${pos.toFixed(2)} ${clips[i].s}`).toBeGreaterThanOrEqual(clips[i].s === 'h2' ? 3 : 4.5);
+      medidos[clips[i].s]++;
+    }
+    await estilo.evaluate((e) => e.remove());
+  }
+  for (const s in medidos) expect(medidos[s], `${s} medido en las costuras`).toBeGreaterThanOrEqual(3);
+  expect(velados, 'la costura de abajo vela algún bloque al soltarse').toBeGreaterThan(0);
+});
+
 test('Tab llega a "Leer sobre nosotros" con el foco visible, a la vista y sin nada encima', async ({ page, browserName }) => {
   await abrir(page);
   await irA(page, 'foto1', 0.2);
@@ -537,6 +597,20 @@ test('Tab llega a "Leer sobre nosotros" con el foco visible, a la vista y sin na
     };
   });
   expect(r).toEqual({ visible: true, contorno: true, aLaVista: true, libre: true, opacidad: 1 });
+
+  // Hacia atrás desde la carta (Mayús+Tab): el navegador deja el enlace bajo la costura carbón y granos.js lo despeja.
+  await page.locator('#carta a, #carta button').first().focus();
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+  await expect(page.locator('.intro__texto a')).toBeFocused();
+  await expect.poll(() => page.evaluate(() => {
+    const a = document.activeElement;
+    const rect = a.getBoundingClientRect();
+    const header = document.getElementById('site-header').getBoundingClientRect().bottom;
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const c = getComputedStyle(a);
+    return a.matches(':focus-visible') && c.visibility === 'visible' && c.filter === 'none' && !a.classList.contains('is-velado')
+      && rect.top >= header - 1 && rect.bottom <= innerHeight + 1 && !!top && (top === a || a.contains(top));
+  }), { message: 'el enlace con el foco, visible y despejado' }).toBe(true);
 });
 
 /* ---------- Carga ---------- */
@@ -590,6 +664,44 @@ test('si el primer dibujo sobre el lienzo limpio no pinta (Safari), no se da por
   await irA(page, 't1', 0.4);
   await llego(page);
   expect(await lienzoPintado(page), 'lo que figura como dibujado está de verdad en el lienzo').toBe(true);
+});
+
+test('la sonda del primer dibujo tiene tope: si nunca pinta, tras unos rAF se da por dibujado (y queda contado)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const orig = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...a) {
+      if (this.canvas.classList && this.canvas.classList.contains('intro__granos')) return; // nunca pinta
+      return orig.apply(this, a);
+    };
+  });
+  await abrir(page);
+  const { M } = await manifest(page);
+  // Con la ventana del principio de T1 ya cargada, directo a un fotograma opaco del mosaico: el primer dibujo sobre el
+  // lienzo limpio es uno con sonda.
+  await expect.poll(async () => { const s = await estado(page); return s.enVuelo === 0 && s.cargados >= 10; }, { timeout: 10000 }).toBe(true);
+  await irAFotograma(page, M, M.impacto + 2);
+  await llego(page);
+  const s = await estado(page);
+  expect(s.dibujado).toBe(M.impacto + 2);
+  expect(s.sondasRendidas).toBeGreaterThanOrEqual(1);
+});
+
+test('si el manifest falla se reintenta con espera creciente y al volver la red; mientras, las fotos quietas', async ({ page }) => {
+  let pedidos = 0;
+  await page.route(/\/granos\/manifest\.json$/, (r) => (++pedidos <= 2 ? r.abort() : r.continue()));
+  await page.goto('/index.html');
+  await listo(page);
+  await irA(page, 't1', 0.5);
+  await expect.poll(async () => (await estado(page)).modo).toBe('sin-manifest');
+  expect((await fotosVistas(page)).length).toBe(1); // la foto quieta de esa mitad de T1
+  await expect.poll(() => pedidos, { timeout: 5000, message: 'segundo intento tras 1,5 s' }).toBe(2);
+  await page.waitForTimeout(200);
+  expect((await estado(page)).manifestListo).toBe(false);
+  await page.evaluate(() => dispatchEvent(new Event('online'))); // sin esperar los 6 s
+  await expect.poll(async () => (await estado(page)).manifestListo, { timeout: 3000 }).toBe(true);
+  expect((await estado(page)).modo).toBe('animado');
+  await llego(page);
+  expect(await lienzoPintado(page)).toBe(true);
 });
 
 test('peso de la capa de granos dentro del presupuesto: ≤ 2 MB escritorio, ≤ 1,5 MB móvil (los archivos reales)', async ({ page }, info) => {

@@ -37,12 +37,19 @@
   // Tramos del recorrido (pantallas de scroll, se reparten sobre el recorrido real de la sección): foto 1, T1, foto 2,
   // T2, foto 3. Las pausas de arriba y abajo incluyen las costuras (0,42 pantallas de degradado).
   const TRAMOS = [0.7, 1.2, 0.5, 1.2, 0.7];
+  // Costuras (los degradados crema y carbón de home.css, encima del escenario): un texto se vela (se funde fuera) si la
+  // costura lo cubre con más alfa que esto en su borde: con más, tiñe el texto y el fondo y el contraste baja de AA.
+  // El h2 es texto grande (AA 3:1) y aguanta más.
+  const VELO_TEXTO = 0.06;
+  const VELO_GRANDE = 0.2;
+  const SONDA_MAX = 4; // reintentos del primer dibujo (Safari) antes de darlo por bueno
 
   const S = {
     seccion: null, escenario: null, marco: null, canvas: null, ctx: null, fotos: {}, puntos: [],
     url: '', base: '', M: null, modo: 'inicio', seq: 'd', n: 0, gen: 0,
     frames: [], est: [], sondas: [], fallos: [], imgs: [], reintentos: new Map(), vuelo: 0, max: 0, pedidos: 0,
-    cargaLista: false, cerca: false, manifestPedido: false,
+    cargaLista: false, cerca: false, manifestPedido: false, manifestFallos: 0, manifestEspera: 0,
+    textos: [], sondaIntentos: 0, sondasRendidas: 0,
     fase: 'foto1', u: 0, objetivo: -1, centro: 0, dibujado: -1, pintado: false,
     geo: { top: 0, D: 1, stTop: 0, alto: 0 }, caja: { w: 0, h: 0 }, vista: '', raf: 0, sondaCtx: null,
   };
@@ -76,12 +83,16 @@
       const ro = new ResizeObserver(() => { medir(); pedir(); });
       ro.observe(S.seccion);
       if (S.marco) ro.observe(S.marco);
+      const t = S.seccion.querySelector('.intro__texto');
+      if (t) ro.observe(t); // el alto del texto cambia con las fuentes
     }
+    addEventListener('focusin', (e) => { if (e.target.closest && e.target.closest('.intro__texto')) setTimeout(() => despejar(e.target), 0); });
     matchMedia(ANCHO).addEventListener('change', (e) => { cambiarSeq(e.matches ? 'd' : 'm'); });
     addEventListener('online', () => { // vuelve la red: los fallidos se piden ya
       S.reintentos.forEach((id) => clearTimeout(id));
       S.reintentos.clear();
       for (let i = 0; i < S.est.length; i++) if (S.est[i] === 3) { S.est[i] = 0; S.fallos[i] = 0; }
+      if (S.cerca && !S.M) { clearTimeout(S.manifestEspera); S.manifestPedido = false; cargarManifest(); }
       pedir(); bombear();
     });
     if (document.readyState === 'complete') S.cargaLista = true;
@@ -103,6 +114,17 @@
       alto,
     };
     if (S.marco) S.caja = { w: S.marco.offsetWidth, h: S.marco.offsetHeight };
+    S.geo.secH = r.height;
+    S.geo.costura = parseFloat(getComputedStyle(S.seccion, '::before').height) || 0;
+    // Cada bloque de texto en px del escenario (offsetTop no cuenta la translación de la entrada data-reveal).
+    const caja = S.seccion.querySelector('.intro__texto');
+    S.textos = caja ? [...caja.children].map((el) => ({
+      el,
+      top: caja.offsetTop + el.offsetTop,
+      bot: caja.offsetTop + el.offsetTop + el.offsetHeight,
+      limite: el.tagName === 'H2' ? VELO_GRANDE : VELO_TEXTO,
+      velado: el.classList.contains('is-velado'),
+    })) : [];
     S.vista = ''; // las transformaciones dependen del tamaño de la caja: se recalculan
   }
 
@@ -153,6 +175,7 @@
     // La fase en el HTML: en las fotos quietas home.css esconde el canvas (además de vaciarlo), así ni un residuo de
     // alfa del último fotograma de una transición queda sobre la foto.
     if (S.seccion.dataset.fase !== S.fase) S.seccion.dataset.fase = S.fase;
+    velar();
     if (S.n && S.cerca) {
       if (recortar()) bombear();
       asegurar();
@@ -160,13 +183,59 @@
     dibujar();
   }
 
+  /* ---- Costuras y texto ---- */
+  // Arriba del escenario en coordenadas de la sección (0 al empezar el sticky, D al soltarse).
+  function arribaEscenario() {
+    const G = S.geo;
+    return clamp(window.scrollY + G.stTop - G.top, 0, G.D);
+  }
+
+  // Alfa de las costuras en un borde del texto (curva (1 - t)^1.5 de home.css).
+  function alfaCostura(y0, y1) {
+    const C = S.geo.costura, H = S.geo.secH;
+    if (!C) return 0;
+    const a = y0 < C ? Math.pow(1 - Math.max(0, y0) / C, 1.5) : 0;
+    const b = y1 > H - C ? Math.pow(1 - Math.max(0, H - y1) / C, 1.5) : 0;
+    return Math.max(a, b);
+  }
+
+  function velar() {
+    const e = arribaEscenario();
+    for (const t of S.textos) {
+      const v = alfaCostura(e + t.top, e + t.bot) > t.limite;
+      if (v !== t.velado) { t.velado = v; t.el.classList.toggle('is-velado', v); }
+    }
+  }
+
+  // El foco del teclado en un texto velado por una costura: se desplaza lo justo para que quede fuera de ella.
+  function despejar(el) {
+    if (S.modo === 'fijo') return;
+    medir();
+    const t = S.textos.find((x) => x.el.contains(el));
+    if (!t || alfaCostura(arribaEscenario() + t.top, arribaEscenario() + t.bot) <= t.limite) return;
+    const G = S.geo, k = G.costura * (1 - Math.pow(t.limite, 2 / 3));
+    const lo = Math.max(0, k - t.top), hi = Math.min(G.D, G.secH - k - t.bot);
+    if (lo > hi) return;
+    const y = G.top - G.stTop + clamp(arribaEscenario(), lo + 1, hi - 1);
+    if (window.NYWMotion && NYWMotion.lenis) NYWMotion.lenis.scrollTo(y, { immediate: true, force: true });
+    else window.scrollTo(0, y);
+    pedir();
+  }
+
   function cargarManifest() {
     if (S.manifestPedido) return;
     S.manifestPedido = true;
     fetch(S.url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('manifest ' + r.status)))).then((M) => {
       S.M = M;
+      S.modo = 'animado';
       empezar();
-    }).catch(() => { S.modo = 'sin-manifest'; pedir(); });
+    }).catch(() => {
+      // Sin manifest se ven las fotos quietas por fase; se reintenta con espera creciente (y al volver la red).
+      S.modo = 'sin-manifest';
+      const espera = Math.min(30000, 1500 * Math.pow(4, S.manifestFallos++));
+      S.manifestEspera = setTimeout(() => { S.manifestPedido = false; cargarManifest(); }, espera);
+      pedir();
+    });
   }
 
   /* ---- Carga ---- */
@@ -195,7 +264,7 @@
   }
 
   function cambiarSeq(seq) {
-    if (S.modo !== 'animado' || seq === S.seq) return;
+    if (S.modo === 'fijo' || seq === S.seq) return; // también sin manifest: al llegar, empieza con el encuadre de ahora
     S.seq = seq;
     cancelarTodo();
     S.gen++; // las respuestas de la secuencia anterior se ignoran
@@ -369,12 +438,17 @@
     // Safari a veces no pinta nada en el primer dibujo: sobre un lienzo que estaba vacío se comprueba un punto con alfa
     // del fotograma (una sola lectura) y, si no pintó, se reintenta en el próximo rAF; mientras, la foto quieta.
     const p = S.sondas[i];
-    if (vacio && p && S.ctx.getImageData(Math.floor(p[0] * cw), Math.floor(p[1] * ch), 1, 1).data[3] === 0) {
+    if (vacio && p && S.sondaIntentos < SONDA_MAX && S.ctx.getImageData(Math.floor(p[0] * cw), Math.floor(p[1] * ch), 1, 1).data[3] === 0) {
+      // Tope: si el punto de la sonda fuera transparente a resolución completa (la sonda mira 16x16), no se reintenta
+      // para siempre; tras SONDA_MAX rAF se da por dibujado (queda contado en estado().sondasRendidas).
+      S.sondaIntentos++;
       limpiar();
       mostrar({ foto: fotoQuieta() });
       pedir();
       return;
     }
+    if (S.sondaIntentos >= SONDA_MAX) S.sondasRendidas++;
+    S.sondaIntentos = 0;
     S.dibujado = i;
     mostrarFotograma(i);
   }
@@ -440,6 +514,7 @@
       objetivo: S.objetivo, dibujado: S.dibujado, centro: S.centro, cerca: S.cerca,
       cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max,
       limite: 2 * SUELTA + 2, enVuelo: S.vuelo, pedidos: S.pedidos, manifestListo: !!S.M,
+      manifestFallos: S.manifestFallos, sondasRendidas: S.sondasRendidas, velados: S.textos.filter((t) => t.velado).length,
       fotos: vista, caja: { w: S.caja.w, h: S.caja.h }, tramos: TRAMOS.slice(),
     };
   }

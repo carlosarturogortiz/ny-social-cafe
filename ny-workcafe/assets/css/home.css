@@ -296,7 +296,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(to right, rgb(var(--in-velo) / 0.8) 0, rgb(var(--in-velo) / 0.74) max(var(--gutter), 50% - 40rem), rgb(var(--in-velo) / 0.66) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw)), rgb(var(--in-velo) / 0) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw) + 18rem));
+  background: linear-gradient(to right, rgb(var(--in-velo) / 0.8) 0, rgb(var(--in-velo) / 0.74) max(var(--gutter), 50% - 40rem), rgb(var(--in-velo) / 0.7) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw)), rgb(var(--in-velo) / 0) calc(max(var(--gutter), 50% - 40rem) + min(30rem, 40vw) + 18rem));
   pointer-events: none;
 }
 :root[data-motion]:not([data-motion="reduced"]) .intro__texto {
@@ -310,6 +310,14 @@
   align-items: flex-start; /* el enlace mide lo que su texto (su subrayado y el grupo flotante) */
   justify-content: center;
   width: min(30rem, 40vw);
+}
+/* Un bloque de texto bajo una costura (crema arriba, carbón abajo) se funde fuera: la costura lo teñiría y el contraste
+   bajaría de AA (granos.js decide cuándo; con el foco del teclado desplaza lo justo para despejarlo). */
+:root[data-motion]:not([data-motion="reduced"]) .intro__texto > * { transition: filter var(--d-1) var(--ease), visibility 0s; }
+:root[data-motion]:not([data-motion="reduced"]) .intro__texto > .is-velado {
+  filter: opacity(0);
+  visibility: hidden;
+  transition: filter var(--d-1) var(--ease), visibility 0s linear var(--d-1);
 }
 :root[data-motion]:not([data-motion="reduced"]) .intro__puntos {
   display: flex;
