@@ -77,7 +77,7 @@ ORIGEN = {("t1", "d"): Vector((0, 0, 0)), ("t1", "m"): Vector((4, 0, 0)),
           ("t2", "d"): Vector((8, 0, 0)), ("t2", "m"): Vector((12, 0, 0))}
 # energía de las luces (W) para un escenario de referencia; se aplican al armar y otra vez en poner() (se afinan sin
 # re-hornear). T1: pared vertical; T2: mesa vista desde arriba.
-LUCES = {"luz_t1": 2.4, "relleno_t1": 0.45, "rasante_t1": 0.9, "contra_t1": 1.6,
+LUCES = {"luz_t1": 2.4, "relleno_t1": 0.45, "rasante_t1": 0.9, "contra_t1": 3.2, "filo_t1": 2.6, "filo2_t1": 1.6,
          "luz_t2": 1.9, "relleno_t2": 0.40, "contra_t2": 1.3}
 MUNDO = 0.05
 F_T1 = 9.0                                 # diafragma de T1 en vuelo (en reposo f/64: la foto nítida)
@@ -100,7 +100,7 @@ COBERTURA = 0.62                           # radio relativo del retículo hexago
 # T2 (fotogramas locales t = f - T2[0]); el grano portal tiene su propia cámara lenta (TS_P)
 TS_P = 0.42
 DTP = TS_P / 24.0
-PORTAL_L = {"d": 0.28, "m": 0.50}          # largo del grano portal / ancho del escenario
+PORTAL_L = {"d": 0.28, "m": 0.40}          # largo del grano portal / ancho del escenario
 PORTAL_UV = {"d": (0.62, 0.50), "m": (0.50, 0.38)}    # donde se queda (lejos del texto)
 T_ATERRIZA = 5
 T_ABRE = (20, 28)
@@ -108,7 +108,8 @@ T_HUNDE = 28
 T_LENTE = (24, 36)                         # la lente crece de la abertura a la pantalla entera
 T_SALTAN = (20, 26)                        # granos pequeños (y cascarilla) que salen del portal
 N_PEQUENOS = {"d": 20, "m": 14}
-SALTO = {"d": 0.62, "m": 0.30}             # altura del bote / largo del grano (en m la cámara está más cerca)
+SALTO = {"d": 0.62, "m": 0.20}
+Z0_PORTAL = {"d": 0.62, "m": 0.50}         # altura de entrada / distancia de la cámara (en m más lejos de la cámara)             # altura del bote / largo del grano (en m la cámara está más cerca)
 N_CASCARILLA = {"d": 9, "m": 7}
 
 
@@ -232,7 +233,7 @@ def material_vacio(nombre):
     return m, nt, out
 
 
-def nodos_tostado(nt, escala, bump_dist, relieve=0.45, grieta_k=0.025):
+def nodos_tostado(nt, escala, bump_dist, relieve=0.45, grieta_k=0.025, cascarilla=0.55, arrugas=8.0):
     """Superficie de grano tostado (arábica, tueste medio-oscuro): tono variable por grano y en manchas, brillo
     aceitoso en parches (coat), arrugas finas a lo largo, ranura con restos de cascarilla clara. Devuelve el BSDF."""
     tc = nd(nt, "ShaderNodeTexCoord")
@@ -280,7 +281,7 @@ def nodos_tostado(nt, escala, bump_dist, relieve=0.45, grieta_k=0.025):
     ln(nt, co, n4.inputs["Vector"])
     cas = mate(nt, "MULTIPLY", rango(nt, surco.outputs["Fac"], 0.12, 0.55, 0.0, 1.0, "SMOOTHSTEP"),
                rango(nt, n4.outputs["Fac"], 0.42, 0.62, 0.0, 1.0), clamp=True)
-    col = mezcla(nt, mate(nt, "MULTIPLY", cas, 0.55), col, lin("#85694b"))
+    col = mezcla(nt, mate(nt, "MULTIPLY", cas, cascarilla), col, lin("#85694b"))
 
     # rugosidad y aceite en parches
     n2 = nd(nt, "ShaderNodeTexNoise", Scale=4.0, Detail=4.0)
@@ -299,7 +300,7 @@ def nodos_tostado(nt, escala, bump_dist, relieve=0.45, grieta_k=0.025):
     # arrugas: ruido estirado a lo largo (X) + poros finos + grietas suaves (voronoi)
     est = nd(nt, "ShaderNodeVectorMath", operation="MULTIPLY")
     ln(nt, co, est.inputs[0])
-    est.inputs[1].default_value = (0.6, 8.0, 8.0)
+    est.inputs[1].default_value = (0.6, arrugas, arrugas)
     arr = nd(nt, "ShaderNodeTexNoise", Scale=5.0, Detail=5.0, Roughness=0.6, Distortion=0.4)
     ln(nt, est.outputs[0], arr.inputs["Vector"])
     n5 = nd(nt, "ShaderNodeTexNoise", Scale=60.0, Detail=2.0)
@@ -324,46 +325,69 @@ def nodos_tostado(nt, escala, bump_dist, relieve=0.45, grieta_k=0.025):
     return b.outputs[0], bump.outputs["Normal"]
 
 
-def mat_tostado(nombre, largo, relieve=0.45, grieta_k=0.025):
+def mat_tostado(nombre, largo, relieve=0.45, grieta_k=0.025, cascarilla=0.55, arrugas=8.0):
     m, nt, out = material_vacio(nombre)
-    sh, _ = nodos_tostado(nt, 1.0 / largo, largo * 0.012, relieve, grieta_k)
+    sh, _ = nodos_tostado(nt, 1.0 / largo, largo * 0.012, relieve, grieta_k, cascarilla, arrugas)
     ln(nt, sh, out.inputs["Surface"])
     return m
 
 
-def mat_interior(nombre, largo):
-    """Corte longitudinal de un grano tostado: endospermo denso de grano fino, algo más claro que la cáscara, con
-    moteado suave, y la línea pálida de la cascarilla del pliegue que entra desde la ranura en arco (el grano está
-    plegado sobre sí mismo)."""
+def mat_interior(nombre, largo, grueso):
+    """Corte longitudinal (por la ranura) de un grano tostado: endospermo denso, marrón medio casi uniforme y mate, de
+    grano muy fino (sin vetas, capas ni moteado grande), apenas más oscuro junto a la cáscara (el tueste entra de fuera
+    hacia dentro), y la línea pálida de la cascarilla del pliegue que nace en el borde de la ranura y se curva hacia
+    dentro. largo y grueso (T) del grano en metros: el perfil del corte es el de forma_grano en y = 0."""
     m, nt, out = material_vacio(nombre)
     tc = nd(nt, "ShaderNodeTexCoord")
     vm = nd(nt, "ShaderNodeVectorMath", operation="SCALE")
     ln(nt, tc.outputs["Object"], vm.inputs[0])
     vm.inputs["Scale"].default_value = 1.0 / largo
-    co = vm.outputs[0]
-    n1 = nd(nt, "ShaderNodeTexNoise", Scale=4.0, Detail=6.0, Roughness=0.55)
-    ln(nt, co, n1.inputs["Vector"])
-    fino = nd(nt, "ShaderNodeTexNoise", Scale=140.0, Detail=2.0)
-    ln(nt, co, fino.inputs["Vector"])
-    col = mezcla(nt, rango(nt, n1.outputs["Fac"], 0.35, 0.65, 0, 1), lin("#4a2b17"), lin("#61391e"))
-    col = mezcla(nt, rango(nt, fino.outputs["Fac"], 0.3, 0.7, 0.0, 0.25), col, lin("#2c180c"))
-    # cascarilla del pliegue: arco z = -0.187 + 0.25 * sqrt(1 - (2x)^2) (en largos de grano), fino y cortado a trozos
+    co = vm.outputs[0]                                   # en largos de grano
+    Tl = grueso / largo
     sep = nd(nt, "ShaderNodeSeparateXYZ")
     ln(nt, co, sep.inputs[0])
-    x2 = mate(nt, "MULTIPLY", sep.outputs["X"], 2.0)
-    arco = mate(nt, "ADD", -0.187, mate(nt, "MULTIPLY", 0.25, mate(nt, "SQRT", mate(nt, "MAXIMUM", 0.0,
-                mate(nt, "SUBTRACT", 1.0, mate(nt, "MULTIPLY", x2, x2))))))
-    d = mate(nt, "ABSOLUTE", mate(nt, "SUBTRACT", sep.outputs["Z"], arco))
-    n2 = nd(nt, "ShaderNodeTexNoise", Scale=12.0, Detail=2.0)
-    ln(nt, co, n2.inputs["Vector"])
-    linea = mate(nt, "MULTIPLY", rango(nt, d, 0.003, 0.009, 1.0, 0.0, "SMOOTHSTEP"),
-                 rango(nt, n2.outputs["Fac"], 0.40, 0.52, 0.0, 1.0), clamp=True)
-    sombra = rango(nt, d, 0.006, 0.02, 0.45, 0.0, "SMOOTHSTEP")          # el pliegue oscurece alrededor
-    col = mezcla(nt, sombra, col, lin("#2a160a"))
-    col = mezcla(nt, linea, col, lin("#a88c68"))
-    bump = nd(nt, "ShaderNodeBump", Strength=0.25, Distance=largo * 0.004)
-    ln(nt, mate(nt, "ADD", fino.outputs["Fac"], mate(nt, "MULTIPLY", linea, -0.5)), bump.inputs["Height"])
-    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.62, **{"Coat Weight": 0.08, "Coat Roughness": 0.3})
+    X, Z = sep.outputs["X"], sep.outputs["Z"]
+    # perfil del corte (forma_grano en y = 0): borde de la ranura z_c(t) y lomo z_t(t), t = 2x
+    t = mate(nt, "ABSOLUTE", mate(nt, "MULTIPLY", X, 2.0))
+    r = mate(nt, "SQRT", mate(nt, "MAXIMUM", 0.0, mate(nt, "SUBTRACT", 1.0, mate(nt, "POWER", t, 2.3))))
+    z_t = mate(nt, "MULTIPLY", 0.64 * Tl, mate(nt, "POWER", r, 0.85))
+    cierre = rango(nt, mate(nt, "DIVIDE", mate(nt, "SUBTRACT", 1.0, t), 0.24), 0.0, 1.0, 0.0, 1.0, "SMOOTHSTEP")
+    z_c = mate(nt, "ADD", mate(nt, "MULTIPLY", -0.36 * Tl, mate(nt, "POWER", r, 0.6)),
+               mate(nt, "MULTIPLY", 0.56 * Tl, cierre))
+    alto = mate(nt, "MAXIMUM", mate(nt, "SUBTRACT", z_t, z_c), 1e-4)
+    # distancia al borde del corte (en largos): el tueste oscurece una franja fina junto a la cáscara
+    borde = mate(nt, "MINIMUM", mate(nt, "SUBTRACT", Z, z_c), mate(nt, "SUBTRACT", z_t, Z))
+    tostado = rango(nt, borde, 0.0, 0.030, 1.0, 0.0, "SMOOTHSTEP")
+    # grano fino: ruido de alta frecuencia de poca amplitud + poros diminutos
+    fino = nd(nt, "ShaderNodeTexNoise", Scale=320.0, Detail=3.0, Roughness=0.6)
+    ln(nt, co, fino.inputs["Vector"])
+    poro = nd(nt, "ShaderNodeTexVoronoi", Scale=170.0, feature="F1")
+    ln(nt, co, poro.inputs["Vector"])
+    medio = nd(nt, "ShaderNodeTexNoise", Scale=7.0, Detail=2.0)
+    ln(nt, co, medio.inputs["Vector"])
+    col = mezcla(nt, rango(nt, medio.outputs["Fac"], 0.3, 0.7, 0.0, 1.0), lin("#5b3920"), lin("#634026"))
+    col = mezcla(nt, rango(nt, fino.outputs["Fac"], 0.35, 0.65, 0.0, 0.22), col, lin("#3e2512"))
+    col = mezcla(nt, rango(nt, fino.outputs["Fac"], 0.55, 0.80, 0.0, 0.16), col, lin("#7a5333"))
+    col = mezcla(nt, rango(nt, poro.outputs["Distance"], 0.0, 0.10, 0.55, 0.0, "SMOOTHSTEP"), col, lin("#2e1a0c"))
+    col = mezcla(nt, mate(nt, "MULTIPLY", tostado, 0.65), col, lin("#33200f"))
+    # cascarilla del pliegue: nace en el borde de la ranura cerca de las puntas y se mete hasta ~45 % del grueso
+    # del corte a mitad del largo (el grano está plegado sobre sí mismo); fina, pálida y con cortes
+    campana = mate(nt, "MAXIMUM", 0.0, mate(nt, "SUBTRACT", 1.0, mate(nt, "POWER", mate(nt, "DIVIDE",
+                   mate(nt, "SUBTRACT", mate(nt, "MULTIPLY", X, 2.0), 0.12), 0.80), 2.0)))
+    z_l = mate(nt, "ADD", z_c, mate(nt, "MULTIPLY", alto, mate(nt, "ADD", 0.16, mate(nt, "MULTIPLY", 0.36, campana))))
+    d = mate(nt, "ABSOLUTE", mate(nt, "SUBTRACT", Z, z_l))
+    corte = nd(nt, "ShaderNodeTexNoise", Scale=9.0, Detail=1.0)
+    ln(nt, co, corte.inputs["Vector"])
+    vivo = mate(nt, "MULTIPLY", rango(nt, corte.outputs["Fac"], 0.36, 0.46, 0.0, 1.0),
+                mate(nt, "GREATER_THAN", campana, 0.02))
+    linea = mate(nt, "MULTIPLY", rango(nt, d, 0.0012, 0.0040, 0.85, 0.0, "SMOOTHSTEP"), vivo, clamp=True)
+    halo = mate(nt, "MULTIPLY", rango(nt, d, 0.004, 0.014, 0.35, 0.0, "SMOOTHSTEP"), vivo)
+    col = mezcla(nt, halo, col, lin("#3a2312"))
+    col = mezcla(nt, linea, col, lin("#a38a66"))
+    bump = nd(nt, "ShaderNodeBump", Strength=0.18, Distance=largo * 0.003)
+    ln(nt, mate(nt, "ADD", fino.outputs["Fac"], mate(nt, "MULTIPLY", poro.outputs["Distance"], 0.6)),
+       bump.inputs["Height"])
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.78, **{"Specular IOR Level": 0.30})
     ln(nt, col, b.inputs["Base Color"])
     ln(nt, bump.outputs["Normal"], b.inputs["Normal"])
     ln(nt, b.outputs[0], out.inputs["Surface"])
@@ -397,10 +421,11 @@ def mat_mosaico(enc, img):
     tost, normal = nodos_tostado(nt, 1.0 / GRANO_L, GRANO_L * 0.012)
     em_reposo = nd(nt, "ShaderNodeEmission", Strength=1.0)
     ln(nt, foto, em_reposo.inputs["Color"])
-    impreso = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.58, **{"Specular IOR Level": 0.35})
-    ln(nt, foto, impreso.inputs["Base Color"])
+    impreso = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.45, **{"Specular IOR Level": 0.40,
+                                                                      "Coat Weight": 0.35, "Coat Roughness": 0.18})
+    ln(nt, mezcla(nt, 0.40, foto, lin("#4a2f1c"), "MULTIPLY"), impreso.inputs["Base Color"])
     ln(nt, normal, impreso.inputs["Normal"])
-    em_vuelo = nd(nt, "ShaderNodeEmission", Strength=0.30)
+    em_vuelo = nd(nt, "ShaderNodeEmission", Strength=0.12)
     ln(nt, foto, em_vuelo.inputs["Color"])
     suma = nd(nt, "ShaderNodeAddShader")
     ln(nt, impreso.outputs[0], suma.inputs[0])
@@ -412,7 +437,7 @@ def mat_mosaico(enc, img):
 
     # cuánto de foto: en reposo todo lo visible; en vuelo el lomo (cara hacia la cámara en reposo), dentro del marco
     tueste = nd(nt, "ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="tueste").outputs["Fac"]
-    lomo = mate(nt, "MULTIPLY", rango(nt, cara, -0.05, 0.30, 0.0, 1.0, "SMOOTHSTEP"), dentro)
+    lomo = mate(nt, "MULTIPLY", rango(nt, cara, 0.45, 0.80, 0.0, 1.0, "SMOOTHSTEP"), dentro)
     lomo = mate(nt, "MULTIPLY", lomo, mate(nt, "SUBTRACT", 1.0, tueste))
     m_foto = mate(nt, "ADD", mate(nt, "MULTIPLY", mate(nt, "SUBTRACT", 1.0, suelta), 1.0),
                   mate(nt, "MULTIPLY", suelta, lomo), clamp=True)
@@ -668,6 +693,13 @@ def area(nombre, col, pos, mira, w, h, clave, escala, color=(1.0, 0.975, 0.95)):
     return o
 
 
+def sin_sombra(o):
+    """La luz no proyecta sombra (ni sobre el receptor ni entre granos)."""
+    for obj, prop in ((o.data, "use_shadow"), (getattr(o.data, "cycles", None), "cast_shadow")):
+        if obj is not None and hasattr(obj, prop):
+            setattr(obj, prop, False)
+
+
 def plano(nombre, col, centro, ancho, alto, normal_y=False, mat=None):
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5)
@@ -721,7 +753,7 @@ def cuerpos(objs, tipo, forma, masa=0.00015, friccion=0.5, rebote=0.35, margen=0
         o.select_set(False)
 
 
-def soltar(o, f_suelta, pos, rot_q, vel, omega, visual=None):
+def soltar(o, f_suelta, pos, rot_q, vel, omega, visual=None, tueste=2):
     """Cinemático en reposo hasta f_suelta-1; entre f_suelta-1 y f_suelta se mueve vel*DT (y gira omega*DT); en
     f_suelta+1 pasa a dinámico y Bullet hereda esa velocidad (lineal y angular)."""
     o.rotation_mode = "QUATERNION"
@@ -744,12 +776,17 @@ def soltar(o, f_suelta, pos, rot_q, vel, omega, visual=None):
         visual["f_suelta"] = f_suelta
         visual["suelta"] = 0.0
         visual.keyframe_insert('["suelta"]', frame=SF(f_suelta - 1))
-        visual["tueste"] = 0.0
-        visual.keyframe_insert('["tueste"]', frame=SF(f_suelta))
-        visual["tueste"] = 1.0
-        visual.keyframe_insert('["tueste"]', frame=SF(f_suelta + 4))
+        # la impresión de la foto se "tuesta" en `tueste` fotogramas (0 = ya tostado al soltarse); la cáscara del
+        # grano se ve desde el primer fotograma en movimiento (suelta = 1 en f_suelta)
+        visual["tueste"] = 0.0 if tueste > 0 else 1.0
+        visual.keyframe_insert('["tueste"]', frame=SF(f_suelta - 1))
+        if tueste > 0:
+            visual["tueste"] = 0.30
+            visual.keyframe_insert('["tueste"]', frame=SF(f_suelta))
+            visual["tueste"] = 1.0
+            visual.keyframe_insert('["tueste"]', frame=SF(f_suelta + tueste))
         visual["suelta"] = 1.0
-        visual.keyframe_insert('["suelta"]', frame=SF(f_suelta + 2))
+        visual.keyframe_insert('["suelta"]', frame=SF(f_suelta))
         visual["suelta"] = 0.0
 
 
@@ -823,9 +860,15 @@ def escena_t1(enc, img, M):
          "relleno_t1", e * e, (0.95, 0.97, 1.0))
     area(f"rasante_t1_{enc}", col, org + Vector((0.2, -0.35, 1.3)) * fw_m * 2.4, org + Vector((0, -0.01, 0)),
          0.35 * e, 0.08 * e, "rasante_t1", e * e)
-    # contraluz casi a ras de la pared, arriba-derecha: filo brillante que separa los granos de las fotos oscuras
-    area(f"contra_t1_{enc}", col, org + Vector((0.75, -0.06, 0.85)) * fw_m * 2.4, org + Vector((0, -0.03, 0)),
-         0.30 * e, 0.06 * e, "contra_t1", e * e, (1.0, 0.93, 0.85))
+    # contraluces casi a ras de la pared (arriba-derecha, arriba e izquierda-abajo), SIN sombra (no rayan el receptor):
+    # dibujan un filo claro y brillos de aceite en el contorno de cada cáscara, que así se separa de las fotos oscuras
+    for o_ in (area(f"contra_t1_{enc}", col, org + Vector((0.75, -0.06, 0.85)) * fw_m * 2.4,
+                    org + Vector((0, -0.03, 0)), 0.30 * e, 0.06 * e, "contra_t1", e * e, (1.0, 0.93, 0.85)),
+               area(f"filo_t1_{enc}", col, org + Vector((-0.10, -0.035, 1.05)) * fw_m * 2.4,
+                    org + Vector((0.05 * fw_m, -0.025, 0)), 0.55 * e, 0.05 * e, "filo_t1", e * e, (1.0, 0.92, 0.82)),
+               area(f"filo2_t1_{enc}", col, org + Vector((-1.05, -0.05, -0.45)) * fw_m * 2.4,
+                    org + Vector((0, -0.03, 0)), 0.06 * e, 0.40 * e, "filo2_t1", e * e, (0.92, 0.95, 1.0))):
+        sin_sombra(o_)
 
     # mosaico: retículo hexagonal de óvalos que se solapan en 3 capas de profundidad (cubre el marco sin huecos)
     a = 0.5 * GRANO_L
@@ -954,9 +997,11 @@ def escena_t1(enc, img, M):
         # onda de choque: los cercanos saltan primero y más fuerte
         vr = 0.30 * math.exp(-d / 0.14) + 0.03 + rnd.uniform(0, 0.04)
         vp = 0.05 + 0.40 * math.exp(-d / 0.16) + rnd.uniform(0, 0.05)
+        tueste = 2
         if d < 0.22 and rnd.random() < 0.10:                  # unos pocos salen disparados hacia la cámara
             vp = rnd.uniform(0.9, 1.5)
             vr *= 0.5
+            tueste = 0                                       # grandes y desenfocados: grano tostado, sin foto
         elif rnd.random() < 0.25:                            # otros se van rodando contra la pared
             vp *= 0.35
         vel = er * vr + Vector((0, -vp, -rnd.uniform(0.02, 0.12)))
@@ -966,7 +1011,7 @@ def escena_t1(enc, img, M):
         eje = Vector((math.cos(beta), 0, math.sin(beta)))
         om = eje * rnd.uniform(28, 50) * (1.3 if d < 0.2 else 1.0) + Vector((0, rnd.uniform(-8, 8), 0))
         q = c.matrix_world.to_quaternion()
-        soltar(c, fr, c.matrix_world.translation.copy(), q, vel, om, o)
+        soltar(c, fr, c.matrix_world.translation.copy(), q, vel, om, o, tueste)
     print(f"T1 {enc}: {len(vis)} granos en el mosaico; la onda suelta el último en f {ultimo}")
 
     # el grano que golpea: llega desde detrás/encima de la cámara (fuera de cuadro en f 0)
@@ -997,6 +1042,13 @@ def escena_t1(enc, img, M):
 
 
 # --- T2: el grano portal ----------------------------------------------------------------------------------------
+def _dims_portal(enc):
+    """(largo, grueso) del grano portal en metros (mismo azar que mitades_portal: semilla 4242)."""
+    Lp = PORTAL_L[enc] * ANCHO_T2[enc]
+    _, _, _, (W, T, _, _) = forma_grano(Lp, 4242, n_l=6, n_v=8, curva=0.0, irreg=0.6)
+    return Lp, T
+
+
 def mitades_portal(enc, col, M):
     """Grano grande partido por la ranura (plano y=0 local) en dos mitades sólidas; la cara del corte es 'interior'."""
     Lp = PORTAL_L[enc] * ANCHO_T2[enc]
@@ -1004,7 +1056,7 @@ def mitades_portal(enc, col, M):
     out = []
     for lado in (1, -1):
         me = malla(f"portal_{enc}_{'a' if lado > 0 else 'b'}", vs, cs, sur, M["portal"])
-        me.materials.append(M["interior"])
+        me.materials.append(M[f"interior_{enc}"])
         bm = bmesh.new()
         bm.from_mesh(me)
         geo = bm.verts[:] + bm.edges[:] + bm.faces[:]
@@ -1068,7 +1120,7 @@ def pose_portal(t, enc, cascos_np, dims, Lp):
     u0, v0_ = PORTAL_UV[enc]
     C = Vector(((u0 - 0.5) * fw_m, (0.5 - v0_) * fh_m))
     # caída y botes (tiempo de simulación con TS_P)
-    z0 = 0.62 * D
+    z0 = Z0_PORTAL[enc] * D
     t1 = T_ATERRIZA
     tau1 = t1 * DTP
     v0 = (z0 - 0.5 * G * tau1 * tau1) / tau1
@@ -1095,7 +1147,10 @@ def pose_portal(t, enc, cascos_np, dims, Lp):
         tt = (t - t1) * DTP
         h = max(0.0, vb1 * tt - 0.5 * G * tt * tt)
         xy = P1.lerp(P2, u)
-        roll = 2 * math.pi * suave(u)                  # da una vuelta entera sobre su eje largo en el aire
+        if enc == "d":
+            roll = 2 * math.pi * suave(u)              # da una vuelta entera sobre su eje largo en el aire
+        else:                                          # en m el bote es corto: una vuelta entera se emborrona
+            roll = 0.55 * math.sin(math.pi * u)
         tumb = 0.35 * math.sin(math.pi * u)
         yaw = yaw_f + 0.25 * (1 - u)
     elif t <= t3:
@@ -1113,11 +1168,11 @@ def pose_portal(t, enc, cascos_np, dims, Lp):
     Rb = Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tumb, 4, "Y") @ Matrix.Rotation(roll, 4, "X")
 
     # apertura / hundimiento por mitad (en el marco del grano: X largo, Y ancho, Z arriba; origen = centro)
-    alfa = 1.20 * suave2((t - T_ABRE[0]) / (T_ABRE[1] - T_ABRE[0]))
+    alfa = 0.95 * suave2((t - T_ABRE[0]) / (T_ABRE[1] - T_ABRE[0]))
     th = max(0.0, (t - T_HUNDE) * DTP)
-    alfa += 0.9 * suave((t - T_HUNDE) / 8.0)
+    alfa += 0.45 * suave((t - T_HUNDE) / 8.0)
     hunde = 0.5 * G * th * th
-    abre = 0.10 * W * alfa + 0.05 * fw_m * suave((t - T_HUNDE) / 8.0)
+    abre = 0.16 * W * min(alfa, 0.95) + 0.05 * fw_m * suave((t - T_HUNDE) / 8.0)
     # el crujido: un temblor corto justo antes de abrirse
     if T_ABRE[0] - 2 <= t <= T_ABRE[0] + 1:
         roll += 0.03 * math.sin((t - T_ABRE[0]) * 7.0)
@@ -1320,14 +1375,9 @@ def escena_t2(enc, M):
     rnd2 = random.Random(51 if enc == "d" else 52)
     trozos = []
     for i in range(N_CASCARILLA[enc]):
-        esquirla = i % 3 == 2
-        if esquirla:
-            vs, cs, sur, (w_, t_, _, _) = forma_grano(GRANO_L * rnd2.uniform(0.25, 0.4), 700 + i, n_l=10, n_v=12,
-                                                    surco=False, irreg=3.0)
-            me = malla(f"cascara_{enc}_{i:02d}", vs, cs, None, M["tostado"])
-        else:
-            me = malla_escama(f"cascara_{enc}_{i:02d}", GRANO_L * rnd2.uniform(0.22, 0.38), 800 + i)
-            me.materials.append(M["cascarilla"])
+        esquirla = False
+        me = malla_escama(f"cascara_{enc}_{i:02d}", GRANO_L * rnd2.uniform(0.38, 0.62), 800 + i)
+        me.materials.append(M["cascarilla"])
         o = objeto(me.name, me, col)
         c = objeto(me.name + "_c", me.copy(), col)
         c.hide_render = True
@@ -1358,38 +1408,84 @@ def escena_t2(enc, M):
     return col, mitades, cascos_np, dims, Lp
 
 
-def malla_escama(nombre, ancho, semilla):
-    """Escama de cascarilla: lámina fina, curvada e irregular."""
+def malla_escama(nombre, largo, semilla):
+    """Cascarilla (chaff) de café: lámina de papel muy fina, alargada, enrollada sobre su eje largo y algo torcida,
+    con el contorno rasgado (el material recorta además los bordes con alfa)."""
     rnd = random.Random(semilla)
-    vs, cs = [], []
-    n_a, n_r = 14, 4
-    for i in range(n_r + 1):
-        r = i / n_r
+    ancho = largo * rnd.uniform(0.34, 0.50)
+    curva = rnd.uniform(1.6, 3.2)          # ángulo total del enrollado (rad)
+    torsion = rnd.uniform(-0.9, 0.9)
+    n_l, n_a = 18, 9
+    vs, cs, uvs = [], [], []
+    off = rnd.uniform(0, 100)
+    for i in range(n_l):
+        u = i / (n_l - 1)
+        x = (u - 0.5) * largo
+        # ancho que se estrecha hacia las puntas, con bordes rasgados
+        w = ancho * (0.35 + 0.65 * math.sin(math.pi * u) ** 0.6) * (1 + 0.22 * noise.noise(Vector((u * 5, off, 0))))
+        R = max(w, 1e-6) / curva
         for j in range(n_a):
-            a = 2 * math.pi * j / n_a
-            rr = r * (1 + 0.35 * noise.noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, semilla * 0.37))))
-            x, y = 0.5 * ancho * rr * math.cos(a), 0.32 * ancho * rr * math.sin(a)
-            vs.append((x, y, 0.25 * ancho * (x * x + y * y) / (ancho * ancho) * 4 * rnd.uniform(0.8, 1.2)))
-    for i in range(n_r):
-        for j in range(n_a):
+            v = j / (n_a - 1)
+            a = (v - 0.5) * curva + torsion * (u - 0.5)
+            y, z = R * math.sin(a), R * (1 - math.cos(a))
+            z += 0.06 * largo * math.sin(math.pi * u * rnd.uniform(0.8, 1.2))        # combada a lo largo
+            z += 0.012 * largo * noise.noise(Vector((u * 9, v * 4, off)))           # arrugada
+            vs.append((x, y, z))
+            uvs.append((u, v))
+    for i in range(n_l - 1):
+        for j in range(n_a - 1):
             a0 = i * n_a + j
-            a1 = i * n_a + (j + 1) % n_a
-            cs.append((a0, a1, a1 + n_a, a0 + n_a))
+            cs.append((a0, a0 + 1, a0 + n_a + 1, a0 + n_a))
     me = malla(nombre, vs, cs)
     me.materials.clear()
+    lay = me.uv_layers.new(name="UVMap")
+    li = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", li)
+    lay.data.foreach_set("uv", np.asarray(uvs, np.float32)[li].ravel())
     return me
 
 
 def mat_cascarilla():
-    """Cascarilla (silverskin) de café: lámina pálida, mate y algo translúcida."""
+    """Cascarilla de café: papel finísimo dorado pálido, fibroso a lo largo, translúcido (la luz pasa y se ve más
+    claro a contraluz), bordes rasgados y algo transparentes; mate."""
     m, nt, out = material_vacio("cascarilla")
-    n = nd(nt, "ShaderNodeTexNoise", Scale=18.0, Detail=4.0)
-    col = mezcla(nt, rango(nt, n.outputs["Fac"], 0.35, 0.65, 0, 1), lin("#9c8462"), lin("#6e5238"))
-    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.75)
-    b.inputs["Subsurface Weight"].default_value = 0.0
-    b.inputs["Transmission Weight"].default_value = 0.25
+    uv = nd(nt, "ShaderNodeUVMap", uv_map="UVMap")
+    sep = nd(nt, "ShaderNodeSeparateXYZ")
+    ln(nt, uv.outputs["UV"], sep.inputs[0])
+    info = nd(nt, "ShaderNodeObjectInfo")
+    # fibras a lo largo (u): ruido estirado
+    est = nd(nt, "ShaderNodeCombineXYZ")
+    ln(nt, mate(nt, "MULTIPLY", sep.outputs["X"], 2.0), est.inputs["X"])
+    ln(nt, mate(nt, "MULTIPLY", sep.outputs["Y"], 26.0), est.inputs["Y"])
+    ln(nt, mate(nt, "MULTIPLY", info.outputs["Random"], 50.0), est.inputs["Z"])
+    fib = nd(nt, "ShaderNodeTexNoise", Scale=3.0, Detail=6.0, Roughness=0.6)
+    ln(nt, est.outputs[0], fib.inputs["Vector"])
+    col = mezcla(nt, rango(nt, fib.outputs["Fac"], 0.3, 0.7, 0.0, 1.0), lin("#b8925e"), lin("#dcc49a"))
+    # alguna mancha tostada (restos del grano)
+    man = nd(nt, "ShaderNodeTexNoise", Scale=4.0, Detail=2.0)
+    ln(nt, est.outputs[0], man.inputs["Vector"])
+    col = mezcla(nt, rango(nt, man.outputs["Fac"], 0.58, 0.72, 0.0, 0.6), col, lin("#7a5531"))
+    # borde rasgado: alfa por distancia al borde (v) + ruido
+    v = sep.outputs["Y"]
+    dv = mate(nt, "MINIMUM", v, mate(nt, "SUBTRACT", 1.0, v))
+    ras = nd(nt, "ShaderNodeTexNoise", Scale=14.0, Detail=3.0)
+    ln(nt, est.outputs[0], ras.inputs["Vector"])
+    corte = mate(nt, "ADD", dv, mate(nt, "MULTIPLY", mate(nt, "SUBTRACT", ras.outputs["Fac"], 0.5), 0.35))
+    alfa = rango(nt, corte, 0.02, 0.10, 0.0, 0.92)
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.85, **{"Specular IOR Level": 0.25})
     ln(nt, col, b.inputs["Base Color"])
-    ln(nt, b.outputs[0], out.inputs["Surface"])
+    tl = nd(nt, "ShaderNodeBsdfTranslucent")
+    ln(nt, col, tl.inputs["Color"])
+    mx = nd(nt, "ShaderNodeMixShader")
+    mx.inputs[0].default_value = 0.45
+    ln(nt, b.outputs[0], mx.inputs[1])
+    ln(nt, tl.outputs[0], mx.inputs[2])
+    tr = nd(nt, "ShaderNodeBsdfTransparent")
+    mx2 = nd(nt, "ShaderNodeMixShader")
+    ln(nt, alfa, mx2.inputs[0])
+    ln(nt, tr.outputs[0], mx2.inputs[1])
+    ln(nt, mx.outputs[0], mx2.inputs[2])
+    ln(nt, mx2.outputs[0], out.inputs["Surface"])
     return m
 
 
@@ -1467,8 +1563,10 @@ def construir():
         im.pack()
         img1[enc] = im
     M = {"tostado": mat_tostado("grano_tostado", GRANO_L),
-         "portal": mat_tostado("grano_portal", PORTAL_L["d"] * ANCHO_T2["d"], relieve=1.1, grieta_k=0.09),
-         "interior": mat_interior("grano_interior", PORTAL_L["d"] * ANCHO_T2["d"]),
+         "portal": mat_tostado("grano_portal", PORTAL_L["d"] * ANCHO_T2["d"], relieve=0.75, grieta_k=0.045,
+                               cascarilla=0.14, arrugas=4.5),
+         "interior_d": mat_interior("grano_interior_d", *_dims_portal("d")),
+         "interior_m": mat_interior("grano_interior_m", *_dims_portal("m")),
          "cascarilla": mat_cascarilla(),
          "receptor": mat_receptor("receptor"),
          "mosaico_d": mat_mosaico("d", img1["d"]), "mosaico_m": mat_mosaico("m", img1["m"]),
@@ -1628,8 +1726,12 @@ def poner(f, enc):
     if tr == "t1":
         cam.data.dof.focus_distance = (org.y - 0.006) - cam.matrix_world.translation.y
     else:
-        cam.data.dof.focus_distance = cam.matrix_world.translation.z - org.z - \
+        # el foco sigue al grano portal (centro de sus mitades), con un mínimo de media altura de grano
+        zs = [o.matrix_world.translation.z for o in bpy.data.objects
+              if o.name.startswith(f"portal_{enc}_") and not o.name.endswith("_c")]
+        zg = max(sum(zs) / len(zs) - org.z, PORTAL_L[enc] * ANCHO_T2[enc] * GRANO_T * 0.5) if zs else \
             PORTAL_L[enc] * ANCHO_T2[enc] * GRANO_T * 0.5
+        cam.data.dof.focus_distance = cam.matrix_world.translation.z - org.z - zg
     # en reposo (antes del impacto) el mosaico es emisión pura: sin desenfoque de movimiento
     sc.render.use_motion_blur = not (tr == "t1" and f < F_IMPACTO - 4)
     # en reposo la foto sale nítida (filtro estrecho, sin denoiser: la emisión no tiene ruido) -> costura con la <img>
@@ -1786,15 +1888,20 @@ def _muestrear(img, H, W, box, s=1.0, ax=0.5, ay=0.5):
     return out, dentro
 
 
-def componer(origen, destino, enc="d", sufijo=""):
+def componer(origen, destino, enc="d", sufijo="", datos=None, ext="png", nombre="animatic"):
     """Simula la página a sangre: header carbón arriba; escenario = pantalla bajo el header; la caja del render
     (16:9 o 2:3) cubre el escenario (cover, centrada) y dentro van la foto que toca (con la cámara viva), la foto 3
     por la lente y el lienzo de granos; texto crema sobre un velo oscuro (izquierda en d, abajo en m) y 3 puntos.
     Costuras: al inicio la sección sube desde el crema del banner con un degradado crema -> transparente que se va con
     el scroll; al final un degradado transparente -> carbón y la sección se va dejando ver "La carta" (carbón).
-    Salida: animatic{sufijo}.mp4 + fijos PNG."""
-    with open(DATOS) as fh_:
-        datos = json.load(fh_)
+    datos: granos.json (fotogramas de Blender, PNG) o el manifest.json exportado (índices de la secuencia WebP, ext
+    "webp"): mismas claves t1, t2, impacto, camara, portal. Salida: {nombre}{sufijo}.mp4 + fijos PNG."""
+    if datos is None:
+        with open(DATOS) as fh_:
+            datos = json.load(fh_)
+    t1a, t1b = datos["t1"]
+    t2a, t2b = datos["t2"]
+    imp = datos["impacto"]
     VW, VH = (1280, 720) if enc == "d" else (600, 1200)
     HDR = 56 if enc == "d" else 64
     SH = VH - HDR
@@ -1911,7 +2018,7 @@ def componer(origen, destino, enc="d", sufijo=""):
         n += 1
 
     def capa_de(f):
-        return _leer(os.path.join(origen, f"f-{f:03d}.png"))
+        return _leer(os.path.join(origen, f"f-{f:03d}.{ext}"))
 
     fijos = {}
     G = 0.42 * SH
@@ -1931,29 +2038,29 @@ def componer(origen, destino, enc="d", sufijo=""):
         guardar(pagina(HDR, reposo1))
     fijos["1-foto1-pagina"] = pagina(HDR, reposo1)
     # 2) T1: antes del impacto la <img> de la foto 1 + el grano que entra; desde el impacto, foto 2 bajo el lienzo
-    for f in range(T1[0], T1[1] + 1):
-        base = 1 if f < F_IMPACTO else 2
-        cuerpo = texto(escena(HDR, base, f if base == 2 else None, capa_de(f)), HDR, 0 if f < 20 else 1)
+    for f in range(t1a, t1b + 1):
+        base = 1 if f < imp else 2
+        cuerpo = texto(escena(HDR, base, f if base == 2 else None, capa_de(f)), HDR, 0 if f < imp + 13 else 1)
         img = pagina(HDR, cuerpo)
         guardar(img)
-        if f == F_IMPACTO:
+        if f == imp:
             fijos["2-t1-inicio"] = img
-        if f == F_IMPACTO + 9:
+        if f == imp + 9:
             fijos["3-t1-medio"] = img
     reposo2 = texto(escena(HDR, 2), HDR, 1)
     for _ in range(12):
         guardar(pagina(HDR, reposo2))
     # 3) T2: foto 2 (cámara viva) + foto 3 por la lente + lienzo
-    for f in range(T2[0], T2[1] + 1):
-        lente = datos["portal"][enc][f - T2[0]]
-        cuerpo = texto(escena(HDR, 2, f, capa_de(f), lente), HDR, 1 if f - T2[0] < 30 else 2)
+    for f in range(t2a, t2b + 1):
+        lente = datos["portal"][enc][f - t2a]
+        cuerpo = texto(escena(HDR, 2, f, capa_de(f), lente), HDR, 1 if f - t2a < 30 else 2)
         img = pagina(HDR, cuerpo)
         guardar(img)
-        if f - T2[0] == 11:
+        if f - t2a == 11:
             fijos["4-t2-bote"] = img
-        if f - T2[0] == 28:
+        if f - t2a == 26:
             fijos["5-t2-medio"] = img
-        if f == T2[1]:
+        if f == t2b:
             fijos["6-t2-final"] = img
     reposo3 = texto(escena(HDR, 3), HDR, 2)
     fijos["7-foto3-pagina"] = pagina(HDR, reposo3)
@@ -1975,11 +2082,11 @@ def componer(origen, destino, enc="d", sufijo=""):
         guardar(img)
     for k_, img in fijos.items():
         _escribir_png(os.path.join(destino, f"{k_}{sufijo}.png"), img)
-    mp4 = os.path.join(destino, f"animatic{sufijo}.mp4")
+    mp4 = os.path.join(destino, f"{nombre}{sufijo}.mp4")
     subprocess.run([FFMPEG, "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(tmp, "c-%04d.png"),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", mp4],
                    check=True)
-    print("ANIMATIC ->", mp4, f"({n} cuadros)")
+    print("COMPOSICION ->", mp4, f"({n} cuadros)")
 
 
 if __name__ == "__main__" and "--" in sys.argv:
@@ -1987,6 +2094,14 @@ if __name__ == "__main__" and "--" in sys.argv:
     if "--componer" in args:
         enc_c = _arg(args, "--encuadre", defecto="d")
         suf = "" if enc_c == "d" else "-m"
+        mf = _arg(args, "--manifest")
+        if mf:      # revisión de la secuencia exportada: WebP de <manifest>/../<enc>/ con los datos del manifest
+            with open(mf) as fh_:
+                dm = json.load(fh_)
+            componer(os.path.abspath(_arg(args, "--salida", defecto=os.path.join(os.path.dirname(mf), enc_c))),
+                     os.path.abspath(_arg(args, "--destino", defecto=CRUDO)), enc_c, suf, dm, "webp",
+                     _arg(args, "--nombre", defecto="final"))
+            sys.exit(0)
         componer(os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, "animatic" + suf))),
                  os.path.abspath(_arg(args, "--destino", defecto=os.path.join(CRUDO, "animatic" + suf))), enc_c, suf)
         sys.exit(0)

@@ -208,8 +208,8 @@ las 3 fotos reales, guiada por el scroll. Dos transiciones, **96 fotogramas** (2
 
 | Tramo | Fotogramas | Animación |
 |---|---|---|
-| T1 · la foto se vuelve granos (foto 1 → foto 2) | 0–47 | Pared vertical, cámara de frente (105 mm). Un grano entra desde arriba-izquierda, cerca de la cámara (f 0–6: el lienzo solo lleva ese grano y su sombra; debajo la página muestra la `<img>` de la foto 1) y golpea en f 7 (`IMPACTO_UV`, lejos del texto). Desde f 7 el lienzo es el mosaico: la foto 1 proyectada desde la cámara sobre ~550 (d) / ~310 (m) granos con la cara plana (ranura) hacia la cámara, en retículo hexagonal de óvalos solapados en 3 capas. Onda de choque: los cercanos saltan primero y más fuerte, ~10 % salen disparados hacia la cámara (grandes, desenfocados), otros ruedan contra la pared; se voltean, chocan, algunos rebotan en una repisa invisible bajo el borde inferior y salen por la pantalla. La impresión de la foto se "tuesta" en 4 fotogramas. Lienzo vacío al final |
-| T2 · el grano portal (foto 2 → foto 3) | 48–95 | Cámara cenital (50 mm: el bote se lee en perspectiva). Un grano grande (0,28 del ancho en d, 0,50 en m) entra rápido girando, golpea en t 5, da un bote alto girando una vuelta sobre su eje largo y uno corto, cabecea y queda con la ranura arriba en `PORTAL_UV` (t ~20); cruje y se abre por la ranura (t 20–28: las mitades ruedan hacia fuera, corte con endospermo denso y la línea de cascarilla del pliegue), saltan escamas de cascarilla, esquirlas y 20 (d) / 14 (m) granos que chocan entre sí; las mitades se hunden en el portal (t 28–40); por la abertura se ve la foto 3, que crece hasta cubrir la pantalla (t 24–36, suave al entrar y salir). Lienzo vacío al final |
+| T1 · la foto se vuelve granos (foto 1 → foto 2) | 0–47 | Pared vertical, cámara de frente (105 mm). Un grano entra desde arriba-izquierda, cerca de la cámara (f 0–6: el lienzo solo lleva ese grano y su sombra; debajo la página muestra la `<img>` de la foto 1) y golpea en f 7 (`IMPACTO_UV`, lejos del texto). Desde f 7 el lienzo es el mosaico: la foto 1 proyectada desde la cámara sobre ~550 (d) / ~310 (m) granos con la cara plana (ranura) hacia la cámara, en retículo hexagonal de óvalos solapados en 3 capas. Onda de choque: los cercanos saltan primero y más fuerte, ~10 % salen disparados hacia la cámara (grandes, desenfocados), otros ruedan contra la pared; se voltean, chocan, algunos rebotan en una repisa invisible bajo el borde inferior y salen por la pantalla. Al soltarse el grano ya es cáscara tostada; la impresión de la foto queda solo en el centro de la cara plana (multiplicada por el tostado, con aceite) y se "tuesta" en 2 fotogramas (los que salen hacia la cámara, sin impresión). Lienzo vacío al final |
+| T2 · el grano portal (foto 2 → foto 3) | 48–95 | Cámara cenital (50 mm: el bote se lee en perspectiva). Un grano grande (0,28 del ancho en d, 0,40 en m; en m entra más bajo y bota menos) entra rápido girando, golpea en t 5, da un bote alto girando una vuelta sobre su eje largo y uno corto, cabecea y queda con la ranura arriba en `PORTAL_UV` (t ~20); cruje y se abre por la ranura (t 20–28: las mitades ruedan hacia fuera, corte con endospermo denso y la línea de cascarilla del pliegue), saltan escamas de cascarilla (papel fino translúcido) y 20 (d) / 14 (m) granos que chocan entre sí; las mitades se hunden en el portal (t 28–40); por la abertura se ve la foto 3, que crece hasta cubrir la pantalla (t 24–36, suave al entrar y salir). Lienzo vacío al final |
 
 ```sh
 cd "Sitio web Ny Workcafe"
@@ -251,16 +251,20 @@ $B -b --python tools/blender/granos.py -- --datos                       # recalc
   profunda con el pliegue alrededor, forma irregular y ±5 % de tamaño. Material (`nodos_tostado`): tueste medio a oscuro
   con manchas y tono por grano, puntas más tostadas, la línea pálida de cascarilla en la ranura, rugosidad 0,36–0,62,
   aceite en parches y distinto por grano (coat con relieve), arrugas a lo largo, poros y grietas finas; el grano portal
-  lleva más relieve y grietas. Corte del grano portal (`mat_interior`): endospermo denso de grano fino algo más claro y
-  la línea de la cascarilla del pliegue en arco. Escamas de cascarilla (`malla_escama`, `mat_cascarilla`).
+  lleva más relieve y grietas. El grano portal lleva menos cascarilla en la ranura y arrugas más cortas (a tamaño grande la banda de la ranura se
+  leía como corteza). Corte del grano portal (`mat_interior`, uno por encuadre con el perfil real del corte):
+  endospermo marrón medio casi uniforme, mate y de grano muy fino, una franja fina más tostada junto a la cáscara y la
+  línea pálida de la cascarilla del pliegue que nace en la ranura y se curva hacia dentro; las mitades giran menos
+  (0,95 rad) y se separan más, así se ve poco corte. Cascarilla (`malla_escama`, `mat_cascarilla`): tiras de papel
+  finísimo enrolladas, dorado pálido, fibrosas, translúcidas y con borde rasgado (alfa).
 - Física: casco convexo de baja resolución (oculto) por grano; los granos esperan cinemáticos y se sueltan animando 1
   fotograma de movimiento (Bullet hereda velocidad lineal y angular). 24 subpasos, márgenes de 0,2 mm. El grano portal y
   sus mitades son cinemáticos (animación analítica de cuerpo rígido, `pose_portal`); granos pequeños, escamas y esquirlas
   salen de la abertura (los que vuelven a caer se hunden bajo el receptor: caen dentro del portal).
 - Luz: principal suave arriba-izquierda (brillo especular en el aceite), relleno, rasante y contraluz cálido que separa
-  los granos de las fotos oscuras; sombra en el receptor (*shadow catcher*, película transparente) solo sobre el plano
+  los granos de las fotos oscuras (los contraluces de T1 no proyectan sombra: no rayan el receptor); sombra en el receptor (*shadow catcher*, película transparente) solo sobre el plano
   de la foto; `limpiar_alfa` resta el velo de alfa <3 %. Desenfoque de movimiento (obturador 0,3) y profundidad de
-  campo con el foco siguiendo a la cámara (f/9 en T1 en vuelo, f/13 en T2).
+  campo con el foco siguiendo a la cámara (f/9 en T1 en vuelo, f/13 en T2; en T2 el foco sigue al grano portal en el bote).
 - `--componer` simula la página a sangre (d 1280×720, m 600×1200): header carbón, foto a sangre con la cámara viva,
   foto 3 por la lente, lienzo de granos, texto crema (bloques) sobre un velo oscuro (izquierda en d, abajo en m), 3
   puntos; costuras: la sección sube desde el crema `#f1e2d0` del banner con un degradado crema → transparente que se va
