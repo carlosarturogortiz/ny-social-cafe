@@ -265,7 +265,7 @@ test('llegar con #hash o con el scroll restaurado a mitad de los banners pinta e
   await listo(page);
   await expect.poll(async () => (await estado(page)).manifestListo).toBe(true);
   const { M } = await manifest(page);
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => scrollY), { message: "WebKit aplica el #hash y la restauración del scroll un poco después de load" }).toBeGreaterThan(0);
   await expect.poll(async () => { const s = await estado(page); return enTramo(s.frame, M.tramos[3]) && s.dibujado >= 0 && Math.abs(s.dibujado - s.objetivo) <= 8; }, { timeout: 10000 }).toBe(true);
   expect(await lienzoPintado(page)).toBe(true);
 
@@ -277,7 +277,7 @@ test('llegar con #hash o con el scroll restaurado a mitad de los banners pinta e
   await page.reload();
   await listo(page);
   await expect.poll(async () => (await estado(page)).manifestListo).toBe(true);
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => scrollY), { message: "WebKit aplica el #hash y la restauración del scroll un poco después de load" }).toBeGreaterThan(0);
   await expect.poll(async () => { const s = await estado(page); return enTramo(s.frame, M.tramos[2]) && s.dibujado >= 0 && Math.abs(s.dibujado - s.objetivo) <= 8; }, { timeout: 10000 }).toBe(true);
 });
 
@@ -626,4 +626,91 @@ test('al cambiar de secuencia se cancelan las peticiones en vuelo de la anterior
   await expect.poll(async () => (await estado(page)).seq).toBe('m');
   await expect.poll(() => falladas.length, { message: 'las de d se abortan al pasar a m' }).toBeGreaterThanOrEqual(antes - 1);
   for (const r of soltar) await r.abort().catch(() => {});
+});
+
+/* ---------- Vertical: el texto no tapa la acción ---------- */
+
+// En vertical la acción del fotograma m va en la mitad de arriba: el texto de cada banner va sticky abajo y se funde
+// al entrar y salir. En todo el recorrido: nunca dos textos visibles a la vez, y el visible no sube sobre la acción.
+for (const vp of [null, { width: 375, height: 667 }]) {
+  test(`vertical${vp ? ` ${vp.width}×${vp.height}` : ''}: un solo texto visible a la vez y nunca sobre la mitad de arriba del escenario`, async ({ page }, info) => {
+    test.skip(info.project.name === 'escritorio' || info.project.name === 'webkit', 'solo en vertical');
+    if (vp) await page.setViewportSize(vp);
+    await abrir(page);
+    const r = await page.evaluate(async () => {
+      const esc = document.querySelector('.banners__escenario');
+      const fin = document.querySelector('.banners').getBoundingClientRect().bottom + scrollY - innerHeight;
+      let maxVis = 0, minTop = 9;
+      for (let y = 0; y < fin; y += 16) {
+        window.scrollTo(0, y);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const e = esc.getBoundingClientRect();
+        const ts = [...document.querySelectorAll('.banner__texto')].filter((t) => +getComputedStyle(t).opacity > 0.05);
+        maxVis = Math.max(maxVis, ts.length);
+        for (const t of ts) if (+getComputedStyle(t).opacity >= 0.5) minTop = Math.min(minTop, (t.getBoundingClientRect().top - e.top) / e.height);
+      }
+      return { maxVis, minTop };
+    });
+    expect(r.maxVis, 'textos visibles a la vez').toBeLessThanOrEqual(1);
+    expect(r.minTop, 'borde de arriba del texto visible (fracción del escenario)').toBeGreaterThanOrEqual(vp ? 0.25 : 0.3);
+  });
+}
+
+test('un fotograma que falla varias veces se vuelve a pedir más tarde (y al volver la red) y termina dibujado', async ({ page, browser }) => {
+  // 1) Qué fotograma es el objetivo en el centro del banner 2 (en esta página, que luego se descarta).
+  await abrir(page);
+  await irA(page, 2, 0.5);
+  await expect.poll(async () => { const s = await estado(page); return s.objetivo > 0 && s.dibujado === s.objetivo; }, { timeout: 8000 }).toBe(true);
+  const { objetivo, seq } = await estado(page);
+  const archivo = `/${seq}/f-${pad3(objetivo)}.webp`;
+  // 2) Sesión limpia (sin caché) con el mismo tamaño: ese fotograma falla las 3 primeras veces. Sin el reintento con
+  //    espera creciente, tras dos fallos no se volvía a pedir en toda la visita.
+  const ctx = await browser.newContext({ viewport: page.viewportSize(), baseURL: test.info().project.use.baseURL });
+  const p2 = await ctx.newPage();
+  let intentos = 0;
+  await p2.route((u) => u.pathname.endsWith(archivo), (route) => (++intentos <= 3 ? route.abort() : route.continue()));
+  await abrir(p2);
+  await irA(p2, 2, 0.5);
+  await expect.poll(() => intentos, { timeout: 12000, message: 'tercer intento tras la espera creciente (1,5 s y 6 s)' }).toBeGreaterThanOrEqual(3);
+  await p2.evaluate(() => dispatchEvent(new Event('online'))); // vuelve la red: se pide ya, sin esperar los 24 s
+  await expect.poll(async () => { const s = await estado(p2); return s.objetivo === objetivo && s.dibujado === objetivo; }, { timeout: 8000 }).toBe(true);
+  expect(intentos).toBeGreaterThanOrEqual(4);
+  await ctx.close();
+});
+
+test('vertical: con la barra del navegador escondida (innerHeight mayor que el escenario) el texto en reposo se ve entero', async ({ page }, info) => {
+  test.skip(info.project.name === 'escritorio' || info.project.name === 'webkit', 'solo en vertical');
+  // Chromium no esconde la barra: se emula con un escenario de 100svh más bajo que la ventana (375×775, escenario 602 px).
+  await page.setViewportSize({ width: 375, height: 775 });
+  await abrir(page);
+  await page.addStyleTag({ content: '.banners { --esc-h: 602px !important; }' });
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  for (const k of [1, 2, 3, 4]) {
+    await irA(page, k, 0.5);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const o = await page.evaluate((k) => +getComputedStyle(document.querySelector(`#banner-${k} .banner__texto`)).opacity, k);
+    expect(o, `banner ${k} en reposo`).toBeGreaterThanOrEqual(0.99);
+  }
+});
+
+test('vertical: con el foco en un texto y bajando o subiendo, nunca dos textos visibles y el del foco entero', async ({ page }, info) => {
+  test.skip(info.project.name === 'escritorio' || info.project.name === 'webkit', 'solo en vertical');
+  await abrir(page);
+  await irA(page, 4, 0.5);
+  await page.locator('#banner-4 .btn-add').focus();
+  const r = await page.evaluate(async () => {
+    const fin = document.querySelector('.banners').getBoundingClientRect().bottom + scrollY - innerHeight;
+    const t4 = document.querySelector('#banner-4 .banner__texto');
+    let maxVis = 0, foco4 = 1;
+    for (let y = fin; y >= 0; y -= 16) {
+      window.scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      maxVis = Math.max(maxVis, [...document.querySelectorAll('.banner__texto')].filter((t) => +getComputedStyle(t).opacity > 0.05).length);
+      const b = t4.getBoundingClientRect();
+      if (b.top >= 0 && b.bottom <= innerHeight) foco4 = Math.min(foco4, +getComputedStyle(t4).opacity); // a la vista: entero
+    }
+    return { maxVis, foco4 };
+  });
+  expect(r.maxVis).toBeLessThanOrEqual(1);
+  expect(r.foco4, 'el texto con el foco, cuando está a la vista').toBeGreaterThanOrEqual(0.99);
 });
