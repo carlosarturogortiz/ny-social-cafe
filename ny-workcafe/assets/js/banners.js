@@ -18,7 +18,9 @@
    guarda los bytes): así solo hay unas 70 imágenes retenidas y decodificadas en d (unas 40 en m), no 216 (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
    hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
    banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
-   También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él. */
+   También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él.
+   En vertical (m) el texto de cada banner va sticky en la mitad de abajo (home.css) y aquí se funde al entrar y al
+   salir, uno tras otro: la acción (arriba en el fotograma m) nunca queda tapada por un texto que sube. */
 (function () {
   'use strict';
 
@@ -29,6 +31,8 @@
   const SUELTA = VENTANA + 8; // se sueltan los de más allá (histéresis: sin idas y vueltas al borde)
   const PAUSA = [0.4, 0.6]; // tramo del banner (0-1) en el que el texto está centrado: el fotograma casi no se mueve
   const PAUSA_P = [0.47, 0.53];
+  const FUNDIDO = 0.18; // en vertical: fracción de la pantalla de scroll en la que el texto de un banner se funde
+  const HUECO = 0.2; // en vertical: el texto del banner siguiente empieza a aparecer cuando su borde sube este tanto
 
   const S = {
     seccion: null, canvas: null, ctx: null, escenario: null, lcp: null, header: null,
@@ -64,6 +68,10 @@
     const mq = matchMedia(ANCHO);
     S.seq = mq.matches ? 'd' : 'm';
     mq.addEventListener('change', (e) => { cambiarSeq(e.matches ? 'd' : 'm'); });
+    addEventListener('online', () => { // vuelve la red: los fallidos se pueden pedir ya
+      for (let i = 0; i < S.est.length; i++) if (S.est[i] === 3) S.est[i] = 0;
+      pedir(); bombear();
+    });
     fetch(S.url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('manifest ' + r.status)))).then((M) => {
       S.M = M;
       empezar();
@@ -80,7 +88,10 @@
     });
     const sr = S.seccion.getBoundingClientRect();
     const est = S.escenario ? getComputedStyle(S.escenario) : null;
+    S.textos = [...S.seccion.querySelectorAll('.banner')].map((b) => b.querySelector('.banner__texto'));
+    S.vertical = !matchMedia(ANCHO).matches;
     S.geo = {
+      vh: window.innerHeight,
       banners: bs,
       fin: sr.bottom + sy,
       top: est ? parseFloat(est.top) || 0 : 0, // el `top` del sticky: el alto del header
@@ -151,11 +162,33 @@
       const claro = window.scrollY + G.hh < G.fin; // los banners (crema) siguen bajo el header
       if (S.header.classList.contains('is-claro') !== claro) S.header.classList.toggle('is-claro', claro);
     }
+    if (S.modo !== 'fijos') fundir();
     if (!S.n) return;
     S.objetivo = clamp(aSeq(calcular()), 0, S.n - 1);
     if (recortar()) bombear();
     asegurar();
     dibujar();
+  }
+
+  // En vertical: opacidad del texto de cada banner según dónde están sus bordes (geometría en caché, sin layout).
+  function fundir() {
+    const G = S.geo, sy = window.scrollY, vh = G.vh, f = FUNDIDO * vh, ult = G.banners.length - 1;
+    G.banners.forEach((b, i) => {
+      const t = S.textos[i];
+      if (!t) return;
+      let o = 1;
+      if (S.vertical) {
+        const arriba = b.top - sy, abajo = arriba + b.h;
+        const entra = i === 0 ? 1 : clamp((vh - arriba - HUECO * vh) / f, 0, 1);
+        const sale = i === ult ? 1 : clamp(1 - (vh - abajo) / f, 0, 1); // el 04 se va con el escenario
+        o = Math.min(entra, sale);
+      }
+      const v = o >= 1 ? '' : o.toFixed(3);
+      if (t.style.opacity !== v) {
+        t.style.opacity = v;
+        t.classList.toggle('is-oculto', o < 0.05);
+      }
+    });
   }
 
   /* ---- Carga ---- */
@@ -212,8 +245,11 @@
     img.onerror = () => {
       if (gen !== S.gen) return;
       S.vuelo--; S.imgs[i] = null;
-      if (S.fallos[i]++ < 1) { S.est[i] = 3; setTimeout(() => { if (gen === S.gen && S.est[i] === 3) { S.est[i] = 0; pedir(); bombear(); } }, 1500); } // un reintento
-      else S.est[i] = 3;
+      // Reintento con espera creciente (1,5 s, 6 s, 24 s, luego cada 30 s): una red que se cae un rato no deja el
+      // fotograma perdido el resto de la visita. Al volver, solo se pide si sigue dentro de la ventana.
+      S.est[i] = 3;
+      const espera = Math.min(30000, 1500 * Math.pow(4, S.fallos[i]++));
+      setTimeout(() => { if (gen === S.gen && S.est[i] === 3) { S.est[i] = 0; pedir(); bombear(); } }, espera);
       bombear();
     };
     img.decoding = 'async';

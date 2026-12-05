@@ -133,13 +133,30 @@
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) { /* el complemento exacto de la query ancha: sin franja en ningún tamaño ni proporción */
   .banners__lcp { object-position: 50% 50%; }
   :root[data-motion]:not([data-motion="reduced"]) .banner { align-items: flex-end; padding: 0; }
-  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: 100%; padding: var(--s-9) var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
+  /* Sticky abajo: el texto se queda en la mitad de abajo mientras pasa su banner (la acción del fotograma m va arriba);
+     banners.js lo funde al entrar y al salir. Con el foco dentro siempre se ve. */
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { position: sticky; bottom: 0; width: 100%; padding: 3rem var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto.is-oculto { pointer-events: none; }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto:focus-within { opacity: 1 !important; pointer-events: auto; }
   :root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {
     inset: 0;
     border-radius: 0;
-    background: linear-gradient(to bottom, rgb(241 226 208 / 0) 0, rgb(241 226 208 / 0.97) 4.5rem) /* el degradado cabe en el relleno superior: el texto va sobre el velo ya opaco */;
+    background: linear-gradient(to bottom, rgb(241 226 208 / 0) 0, rgb(241 226 208 / 0.97) 2.75rem) /* el degradado cabe en el relleno superior: el texto va sobre el velo ya opaco */;
     box-shadow: none;
   }
   .banner h1, .banner h2 { font-size: clamp(2rem, 8.4vw, 3rem); }
   .banner .lede { max-width: none; }
+  .banner__texto > * + * { margin-top: var(--s-3); }
+  .banner__datos { gap: var(--s-1); font-size: var(--t-2); }
+}
+/* Celulares bajos en vertical (≤ 760 px de alto, p. ej. 375×667 o 360×740): texto más compacto para que no suba
+   sobre la acción. */
+@media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  @media (max-height: 47.5rem) {
+    :root[data-motion]:not([data-motion="reduced"]) .banner__texto { padding-bottom: 5rem; }
+    .banner h1, .banner h2 { font-size: clamp(1.625rem, 7vw, 2rem); }
+    .banner__kicker { margin-bottom: var(--s-2); }
+    .banner .lede, .banner__datos { font-size: var(--t-1); }
+    .banner__texto > .acciones, .banner__texto > .add { margin-top: var(--s-4); }
+  }
 }
