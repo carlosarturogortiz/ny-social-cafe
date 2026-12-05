@@ -44,7 +44,7 @@ FFMPEG = "/opt/homebrew/bin/ffmpeg" if os.path.exists("/opt/homebrew/bin/ffmpeg"
 
 # --- historia ---------------------------------------------------------------------------------------------
 N1 = 48                        # fotogramas de T1
-N = 104                        # total (T2 = 56)
+N = 96                         # total (T2 = 48)
 T1 = (0, N1 - 1)
 T2 = (N1, N - 1)
 FPS = 24
@@ -58,31 +58,32 @@ def SF(f):
     return f + 1
 
 
-# --- encuadres: marco de la página + margen alrededor (mismo píxel que la <img>) -------------------------
-MARCO = {"d": (3, 2), "m": (4, 5)}
-PX_MARCO = {"d": (1200, 800), "m": (800, 1000)}            # píxeles del marco en el render final
-MARGEN = {"d": (0.08, 0.08, 0.08, 0.16),                   # izq, arriba, der, abajo, en fracción del ANCHO del marco
-          "m": (0.08, 0.08, 0.08, 0.16)}
-RADIO = {"d": 0.010, "m": 0.020}                           # esquina del marco (≈ --r-2 8 px) en fracción del ancho
+# --- encuadres: a sangre (el lienzo de granos ES el escenario: mismo cover y foco que la <img>) ---------------
+MARCO = {"d": (16, 9), "m": (2, 3)}
+PX_MARCO = {"d": (1280, 720), "m": (720, 1080)}            # píxeles del render final (= escenario)
+MARGEN = {"d": (0.0, 0.0, 0.0, 0.0), "m": (0.0, 0.0, 0.0, 0.0)}   # sin margen: los granos salen por la pantalla
+RADIO = {"d": 0.0, "m": 0.0}                               # sin esquinas
 FOTOS = {1: "cafe6", 2: "cafe2", 3: "cafe5"}
-# punto de foco (object-position x, y en 0..1) por foto y encuadre: decide el recorte "cover" del marco
-FOCO = {"cafe6": {"d": (0.50, 0.68), "m": (0.50, 0.60)},
-        "cafe2": {"d": (0.50, 0.50), "m": (0.45, 0.50)},
-        "cafe5": {"d": (0.50, 0.46), "m": (0.50, 0.50)}}
-LIENZO_WEB = "#f7f2ec"                                     # --c-lienzo (tokens.css), fondo de la sección
+# punto de foco (object-position x, y en 0..1) por foto y encuadre: decide el recorte "cover"
+FOCO = {"cafe6": {"d": (0.50, 0.55), "m": (0.50, 0.50)},
+        "cafe2": {"d": (0.50, 0.45), "m": (0.50, 0.50)},
+        "cafe5": {"d": (0.50, 0.47), "m": (0.55, 0.50)}}
+CREMA_BANNER = "#f1e2d0"                                   # fondo del banner 04 (costura de arriba)
+CARBON = "#1b1a18"                                         # --c-carbon, "La carta" (costura de abajo)
 
-ANCHO_T1 = {"d": 0.142, "m": 0.095}       # ancho del marco en metros (escena T1, pared vertical)
-ANCHO_T2 = {"d": 0.140, "m": 0.100}       # ancho del marco en metros (escena T2, mesa vista desde arriba)
+ANCHO_T1 = {"d": 0.190, "m": 0.085}       # ancho del escenario en metros (escena T1, pared vertical)
+ANCHO_T2 = {"d": 0.160, "m": 0.100}       # ancho del escenario en metros (escena T2, mesa vista desde arriba)
 ORIGEN = {("t1", "d"): Vector((0, 0, 0)), ("t1", "m"): Vector((4, 0, 0)),
           ("t2", "d"): Vector((8, 0, 0)), ("t2", "m"): Vector((12, 0, 0))}
-# energía de las luces (W) para un marco de referencia; se aplican al armar y otra vez en poner() (se afinan sin
+# energía de las luces (W) para un escenario de referencia; se aplican al armar y otra vez en poner() (se afinan sin
 # re-hornear). T1: pared vertical; T2: mesa vista desde arriba.
-LUCES = {"luz_t1": 2.2, "relleno_t1": 0.55, "rasante_t1": 0.9,
-         "luz_t2": 3.2, "relleno_t2": 0.8, "contra_t2": 0.7}
+LUCES = {"luz_t1": 2.4, "relleno_t1": 0.45, "rasante_t1": 0.9, "contra_t1": 1.6,
+         "luz_t2": 1.9, "relleno_t2": 0.40, "contra_t2": 1.3}
 MUNDO = 0.05
-F_T1 = 16.0                                # diafragma de T1 en vuelo (en reposo f/64: la foto nítida)
-F_T2 = 11.0
-LENTE = 105.0                             # mm sobre sensor de 36 mm (tele: poca deformación, se lee la profundidad)
+F_T1 = 9.0                                 # diafragma de T1 en vuelo (en reposo f/64: la foto nítida)
+F_T2 = 13.0
+LENTE = {"t1": 105.0, "t2": 50.0}         # mm sobre sensor de 36 mm; T2 más angular: el bote se lee en perspectiva
+EMPUJE = {"t1": 0.045, "t2": 0.055}       # "respiración" de cámara: acercamiento máximo a mitad de la transición
 
 # granos (arábica tostado): largo, ancho y grueso relativos
 GRANO_L = 0.0105
@@ -90,21 +91,24 @@ GRANO_W = 0.74
 GRANO_T = 0.52
 
 # T1
-F_IMPACTO = 7                              # el grano que entra toca el mosaico
-IMPACTO_UV = (0.60, 0.40)                  # punto de impacto en el marco (x der, y abajo)
-VEL_ONDA = 0.050                           # anchos de marco por fotograma
+F_IMPACTO = 7                              # el grano que entra toca el mosaico (el lienzo opaco empieza aquí)
+IMPACTO_UV = {"d": (0.64, 0.42), "m": (0.55, 0.34)}   # punto de impacto (x der, y abajo); lejos del texto
+VEL_ONDA = 0.045                           # anchos de escenario por fotograma
 CAPA = 0.0030                              # separación en profundidad entre las 3 capas del mosaico
 COBERTURA = 0.62                           # radio relativo del retículo hexagonal (>= 0,577 cubre el plano)
 
-# T2 (fotogramas locales t = f - T2[0])
-PORTAL_L = 0.36                            # largo del grano portal / ancho del marco
-T_ATERRIZA = 8
-T_ABRE = (24, 34)
-T_HUNDE = 33
-T_LENTE = (31, 42)                         # la lente crece de la abertura al marco entero
-T_SALTAN = (27, 33)                        # granos pequeños que salen del portal
-N_PEQUENOS = {"d": 18, "m": 14}
-ROLL_REPOSO = 0.20                         # el grano portal reposa algo ladeado sobre el lomo
+# T2 (fotogramas locales t = f - T2[0]); el grano portal tiene su propia cámara lenta (TS_P)
+TS_P = 0.42
+DTP = TS_P / 24.0
+PORTAL_L = {"d": 0.28, "m": 0.50}          # largo del grano portal / ancho del escenario
+PORTAL_UV = {"d": (0.62, 0.50), "m": (0.50, 0.38)}    # donde se queda (lejos del texto)
+T_ATERRIZA = 5
+T_ABRE = (20, 28)
+T_HUNDE = 28
+T_LENTE = (24, 36)                         # la lente crece de la abertura a la pantalla entera
+T_SALTAN = (20, 26)                        # granos pequeños (y cascarilla) que salen del portal
+N_PEQUENOS = {"d": 20, "m": 14}
+N_CASCARILLA = {"d": 9, "m": 7}
 
 
 def suave(x):
@@ -217,7 +221,7 @@ def material_vacio(nombre):
     return m, nt, out
 
 
-def nodos_tostado(nt, escala, bump_dist):
+def nodos_tostado(nt, escala, bump_dist, relieve=0.45, grieta_k=0.025):
     """Superficie de grano tostado (arábica, tueste medio-oscuro): tono variable por grano y en manchas, brillo
     aceitoso en parches (coat), arrugas finas a lo largo, ranura con restos de cascarilla clara. Devuelve el BSDF."""
     tc = nd(nt, "ShaderNodeTexCoord")
@@ -232,17 +236,17 @@ def nodos_tostado(nt, escala, bump_dist):
     ln(nt, co, n1.inputs["Vector"])
     rampa = nd(nt, "ShaderNodeValToRGB")
     el = rampa.color_ramp.elements
-    el[0].position, el[0].color = 0.28, lin("#28150a")
-    el[1].position, el[1].color = 0.74, lin("#633a1d")
+    el[0].position, el[0].color = 0.28, lin("#25170e")
+    el[1].position, el[1].color = 0.74, lin("#5a3b24")
     e = el.new(0.50)
-    e.color = lin("#422512")
+    e.color = lin("#3d2717")
     ln(nt, n1.outputs["Fac"], rampa.inputs["Fac"])
     hsv = nd(nt, "ShaderNodeHueSaturation")
     ln(nt, rampa.outputs["Color"], hsv.inputs["Color"])
     ln(nt, rango(nt, info.outputs["Random"], 0, 1, 0.82, 1.20), hsv.inputs["Value"])
     ln(nt, rango(nt, mate(nt, "FRACT", mate(nt, "MULTIPLY", info.outputs["Random"], 7.31)), 0, 1, 0.485, 0.515),
        hsv.inputs["Hue"])
-    ln(nt, rango(nt, mate(nt, "FRACT", mate(nt, "MULTIPLY", info.outputs["Random"], 13.7)), 0, 1, 0.92, 1.12),
+    ln(nt, rango(nt, mate(nt, "FRACT", mate(nt, "MULTIPLY", info.outputs["Random"], 13.7)), 0, 1, 0.80, 1.0),
        hsv.inputs["Saturation"])
     col = hsv.outputs["Color"]
     # aristas y puntas algo más tostadas
@@ -276,6 +280,9 @@ def nodos_tostado(nt, escala, bump_dist):
     ln(nt, co, n3.inputs["Vector"])
     aceite = mate(nt, "MULTIPLY", rango(nt, n3.outputs["Fac"], 0.42, 0.66, 0.0, 0.55, "SMOOTHSTEP"),
                   mate(nt, "SUBTRACT", 1.0, cas), clamp=True)
+    # aceite distinto por grano (unos recién tostados, brillantes; otros más secos)
+    aceite = mate(nt, "MULTIPLY", aceite, rango(nt, mate(nt, "FRACT", mate(nt, "MULTIPLY", info.outputs["Random"], 3.7)),
+                                                 0, 1, 0.35, 1.45))
 
     # relieve: arrugas a lo largo + poros
     # arrugas: ruido estirado a lo largo (X) + poros finos + grietas suaves (voronoi)
@@ -290,8 +297,8 @@ def nodos_tostado(nt, escala, bump_dist):
     ln(nt, co, gri.inputs["Vector"])
     grieta = rango(nt, gri.outputs["Distance"], 0.0, 0.025, -1.0, 0.0)
     alt = mate(nt, "ADD", mate(nt, "MULTIPLY", arr.outputs["Fac"], 0.65), mate(nt, "MULTIPLY", n5.outputs["Fac"], 0.25))
-    alt = mate(nt, "ADD", alt, mate(nt, "MULTIPLY", grieta, 0.025))
-    bump = nd(nt, "ShaderNodeBump", Strength=0.45, Distance=bump_dist)
+    alt = mate(nt, "ADD", alt, mate(nt, "MULTIPLY", grieta, grieta_k))
+    bump = nd(nt, "ShaderNodeBump", Strength=relieve, Distance=bump_dist)
     ln(nt, alt, bump.inputs["Height"])
 
     b = nd(nt, "ShaderNodeBsdfPrincipled")
@@ -306,34 +313,46 @@ def nodos_tostado(nt, escala, bump_dist):
     return b.outputs[0], bump.outputs["Normal"]
 
 
-def mat_tostado(nombre, largo):
+def mat_tostado(nombre, largo, relieve=0.45, grieta_k=0.025):
     m, nt, out = material_vacio(nombre)
-    sh, _ = nodos_tostado(nt, 1.0 / largo, largo * 0.012)
+    sh, _ = nodos_tostado(nt, 1.0 / largo, largo * 0.012, relieve, grieta_k)
     ln(nt, sh, out.inputs["Surface"])
     return m
 
 
 def mat_interior(nombre, largo):
-    """Carne del grano partido: café algo más claro, porosa (celdas), con la línea del pliegue más oscura."""
+    """Corte longitudinal de un grano tostado: endospermo denso de grano fino, algo más claro que la cáscara, con
+    moteado suave, y la línea pálida de la cascarilla del pliegue que entra desde la ranura en arco (el grano está
+    plegado sobre sí mismo)."""
     m, nt, out = material_vacio(nombre)
     tc = nd(nt, "ShaderNodeTexCoord")
     vm = nd(nt, "ShaderNodeVectorMath", operation="SCALE")
     ln(nt, tc.outputs["Object"], vm.inputs[0])
     vm.inputs["Scale"].default_value = 1.0 / largo
-    vor = nd(nt, "ShaderNodeTexVoronoi", Scale=60.0)
-    ln(nt, vm.outputs[0], vor.inputs["Vector"])
-    n1 = nd(nt, "ShaderNodeTexNoise", Scale=3.0, Detail=5.0)
-    ln(nt, vm.outputs[0], n1.inputs["Vector"])
-    col = mezcla(nt, rango(nt, n1.outputs["Fac"], 0.35, 0.65, 0, 1), lin("#3a2112"), lin("#553219"))
-    # pliegue: el surco sigue hacia dentro del grano (cerca de la cara plana, z local negativa)
+    co = vm.outputs[0]
+    n1 = nd(nt, "ShaderNodeTexNoise", Scale=4.0, Detail=6.0, Roughness=0.55)
+    ln(nt, co, n1.inputs["Vector"])
+    fino = nd(nt, "ShaderNodeTexNoise", Scale=140.0, Detail=2.0)
+    ln(nt, co, fino.inputs["Vector"])
+    col = mezcla(nt, rango(nt, n1.outputs["Fac"], 0.35, 0.65, 0, 1), lin("#4a2b17"), lin("#61391e"))
+    col = mezcla(nt, rango(nt, fino.outputs["Fac"], 0.3, 0.7, 0.0, 0.25), col, lin("#2c180c"))
+    # cascarilla del pliegue: arco z = -0.187 + 0.25 * sqrt(1 - (2x)^2) (en largos de grano), fino y cortado a trozos
     sep = nd(nt, "ShaderNodeSeparateXYZ")
-    ln(nt, vm.outputs[0], sep.inputs[0])
-    pl = rango(nt, mate(nt, "ABSOLUTE", mate(nt, "ADD", sep.outputs["Z"], 0.07)), 0.0, 0.05, 1.0, 0.0, "SMOOTHSTEP")
-    col = mezcla(nt, mate(nt, "MULTIPLY", pl, 0.75), col, lin("#241208"))
-    col = mezcla(nt, rango(nt, vor.outputs["Distance"], 0.0, 0.35, 0.35, 0.0), col, lin("#1e0f07"))
-    bump = nd(nt, "ShaderNodeBump", Strength=0.5, Distance=largo * 0.01)
-    ln(nt, vor.outputs["Distance"], bump.inputs["Height"])
-    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.78)
+    ln(nt, co, sep.inputs[0])
+    x2 = mate(nt, "MULTIPLY", sep.outputs["X"], 2.0)
+    arco = mate(nt, "ADD", -0.187, mate(nt, "MULTIPLY", 0.25, mate(nt, "SQRT", mate(nt, "MAXIMUM", 0.0,
+                mate(nt, "SUBTRACT", 1.0, mate(nt, "MULTIPLY", x2, x2))))))
+    d = mate(nt, "ABSOLUTE", mate(nt, "SUBTRACT", sep.outputs["Z"], arco))
+    n2 = nd(nt, "ShaderNodeTexNoise", Scale=12.0, Detail=2.0)
+    ln(nt, co, n2.inputs["Vector"])
+    linea = mate(nt, "MULTIPLY", rango(nt, d, 0.003, 0.009, 1.0, 0.0, "SMOOTHSTEP"),
+                 rango(nt, n2.outputs["Fac"], 0.40, 0.52, 0.0, 1.0), clamp=True)
+    sombra = rango(nt, d, 0.006, 0.02, 0.45, 0.0, "SMOOTHSTEP")          # el pliegue oscurece alrededor
+    col = mezcla(nt, sombra, col, lin("#2a160a"))
+    col = mezcla(nt, linea, col, lin("#a88c68"))
+    bump = nd(nt, "ShaderNodeBump", Strength=0.25, Distance=largo * 0.004)
+    ln(nt, mate(nt, "ADD", fino.outputs["Fac"], mate(nt, "MULTIPLY", linea, -0.5)), bump.inputs["Height"])
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.62, **{"Coat Weight": 0.08, "Coat Roughness": 0.3})
     ln(nt, col, b.inputs["Base Color"])
     ln(nt, bump.outputs["Normal"], b.inputs["Normal"])
     ln(nt, b.outputs[0], out.inputs["Surface"])
@@ -373,7 +392,7 @@ def mat_mosaico(enc, img):
     impreso = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.58, **{"Specular IOR Level": 0.35})
     ln(nt, foto, impreso.inputs["Base Color"])
     ln(nt, normal, impreso.inputs["Normal"])
-    em_vuelo = nd(nt, "ShaderNodeEmission", Strength=0.50)
+    em_vuelo = nd(nt, "ShaderNodeEmission", Strength=0.30)
     ln(nt, foto, em_vuelo.inputs["Color"])
     suma = nd(nt, "ShaderNodeAddShader")
     ln(nt, impreso.outputs[0], suma.inputs[0])
@@ -386,7 +405,7 @@ def mat_mosaico(enc, img):
     # cuánto de foto: en reposo todo lo visible; en vuelo el lomo (cara hacia la cámara en reposo), dentro del marco
     tueste = nd(nt, "ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="tueste").outputs["Fac"]
     lomo = mate(nt, "MULTIPLY", rango(nt, cara, -0.05, 0.30, 0.0, 1.0, "SMOOTHSTEP"), dentro)
-    lomo = mate(nt, "MULTIPLY", lomo, mate(nt, "SUBTRACT", 1.0, mate(nt, "MULTIPLY", tueste, 0.65)))
+    lomo = mate(nt, "MULTIPLY", lomo, mate(nt, "SUBTRACT", 1.0, tueste))
     m_foto = mate(nt, "ADD", mate(nt, "MULTIPLY", mate(nt, "SUBTRACT", 1.0, suelta), 1.0),
                   mate(nt, "MULTIPLY", suelta, lomo), clamp=True)
     sh = nd(nt, "ShaderNodeMixShader")
@@ -427,6 +446,13 @@ def mat_respaldo(enc, img):
     dist = mate(nt, "SUBTRACT", mate(nt, "SQRT", mate(nt, "ADD", mate(nt, "MULTIPLY", dx, dx),
                                                        mate(nt, "MULTIPLY", dy, dy))), r)
     dentro = rango(nt, dist, -0.5 / fw, 0.5 / fw, 1.0, 0.0)
+    # la onda se come el respaldo: solo queda donde los granos siguen quietos (distancia al impacto > 'radio')
+    ix, iy = IMPACTO_UV[enc]
+    rx = mate(nt, "SUBTRACT", sep.outputs["X"], ix)
+    ry = mate(nt, "MULTIPLY", mate(nt, "SUBTRACT", mate(nt, "SUBTRACT", 1.0, sep.outputs["Y"]), iy), fh / fw)
+    dimp = mate(nt, "SQRT", mate(nt, "ADD", mate(nt, "MULTIPLY", rx, rx), mate(nt, "MULTIPLY", ry, ry)))
+    radio = nd(nt, "ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="radio").outputs["Fac"]
+    dentro = mate(nt, "MULTIPLY", dentro, mate(nt, "GREATER_THAN", dimp, radio))
     tr = nd(nt, "ShaderNodeBsdfTransparent")
     mx = nd(nt, "ShaderNodeMixShader")
     ln(nt, dentro, mx.inputs[0])
@@ -439,7 +465,7 @@ def mat_respaldo(enc, img):
 def mat_receptor(nombre):
     m, nt, out = material_vacio(nombre)
     b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.9)
-    b.inputs["Base Color"].default_value = lin(LIENZO_WEB)
+    b.inputs["Base Color"].default_value = lin("#808080")
     ln(nt, b.outputs[0], out.inputs["Surface"])
     return m
 
@@ -586,9 +612,9 @@ def render_base():
     bg.inputs["Strength"].default_value = 0.10
 
 
-def camara(nombre, col, loc, rot, enc):
+def camara(nombre, col, loc, rot, enc, lente):
     c = bpy.data.cameras.new(nombre)
-    c.lens = LENTE
+    c.lens = lente
     c.sensor_width = 36.0
     c.sensor_fit = "HORIZONTAL"
     c.clip_start = 0.005
@@ -601,10 +627,26 @@ def camara(nombre, col, loc, rot, enc):
     return o
 
 
-def distancia_camara(enc, ancho_m):
+def distancia_camara(enc, ancho_m, tr="t1"):
     Cw, Ch, ml, mt = lienzo(enc)
     k = ancho_m / PX_MARCO[enc][0]
-    return Cw * k * LENTE / 36.0, k
+    return Cw * k * LENTE[tr] / 36.0, k
+
+
+def empuje(f, enc):
+    """Acercamiento de cámara (fracción de la distancia) en el fotograma f: 0 en el primer y último fotograma de cada
+    transición (costuras exactas con las <img>), máximo a la mitad, con derivada nula en los extremos."""
+    if f <= T1[1]:
+        a, b, A = F_IMPACTO, T1[1], EMPUJE["t1"]
+    else:
+        a, b, A = T2[0], T2[1], EMPUJE["t2"]
+    u = min(1.0, max(0.0, (f - a) / (b - a)))
+    return A * math.sin(math.pi * u) ** 2
+
+
+def ancla(enc, tr):
+    """Punto del escenario (fracción x, y) hacia el que avanza la cámara: la acción."""
+    return IMPACTO_UV[enc] if tr == "t1" else PORTAL_UV[enc]
 
 
 def area(nombre, col, pos, mira, w, h, clave, escala, color=(1.0, 0.975, 0.95)):
@@ -698,9 +740,9 @@ def soltar(o, f_suelta, pos, rot_q, vel, omega, visual=None):
         visual["suelta"] = 0.0
         visual.keyframe_insert('["suelta"]', frame=SF(f_suelta - 1))
         visual["tueste"] = 0.0
-        visual.keyframe_insert('["tueste"]', frame=SF(f_suelta + 1))
+        visual.keyframe_insert('["tueste"]', frame=SF(f_suelta))
         visual["tueste"] = 1.0
-        visual.keyframe_insert('["tueste"]', frame=SF(f_suelta + 9))
+        visual.keyframe_insert('["tueste"]', frame=SF(f_suelta + 4))
         visual["suelta"] = 1.0
         visual.keyframe_insert('["suelta"]', frame=SF(f_suelta + 2))
         visual["suelta"] = 0.0
@@ -734,8 +776,9 @@ def escena_t1(enc, img, M):
     Cw, Ch, ml, mt = lienzo(enc)
     ccx = (Cw / 2 - ml - fw / 2) * k
     ccy = (Ch / 2 - mt - fh / 2) * k
-    cam = camara(f"cam_t1_{enc}", col, org + Vector((ccx, -D, -ccy)), (math.pi / 2, 0, 0), enc)
+    cam = camara(f"cam_t1_{enc}", col, org + Vector((ccx, -D, -ccy)), (math.pi / 2, 0, 0), enc, LENTE["t1"])
     cam.data.dof.focus_distance = D
+    cam["reposo"] = cam.location.copy()
 
     def mundo(fx, fy, y=0.0):     # (fx, fy) del marco -> mundo sobre la pared (y = profundidad)
         return org + Vector(((fx - 0.5) * fw_m, y, (0.5 - fy) * fh_m))
@@ -759,7 +802,13 @@ def escena_t1(enc, img, M):
     res_.matrix_world = Matrix.Translation(org + Vector((0, -0.0001, 0))) @ Matrix.Rotation(math.pi / 2, 4, "X") \
         @ Matrix.Diagonal((fw_m, fh_m, 1, 1))
     res_.visible_shadow = res_.visible_diffuse = res_.visible_glossy = res_.visible_transmission = False
+    res_["radio"] = 0.0
     pared = caja_pasiva(f"pared_t1_{enc}", col, org + Vector((ccx, 0.01, -ccy)), (Cw * k * 3, 0.02, Ch * k * 3))
+    # repisa invisible justo bajo el borde inferior de la pantalla: algunos granos rebotan ahí antes de salir
+    # (inclinada hacia la cámara: rebotan y resbalan fuera; queda por debajo de los granos del borde)
+    repisa = caja_pasiva(f"repisa_t1_{enc}", col, org + Vector((0.10 * fw_m, -0.010, -fh_m / 2 - 0.016)),
+                         (0.60 * fw_m, 0.020, 0.004))
+    repisa.rotation_euler = (math.radians(28), 0, 0)
 
     # luces (relativas al marco): principal cálida arriba-izquierda-delante, relleno, cenital rasante
     e = fw_m / 0.142
@@ -769,6 +818,9 @@ def escena_t1(enc, img, M):
          "relleno_t1", e * e, (0.95, 0.97, 1.0))
     area(f"rasante_t1_{enc}", col, org + Vector((0.2, -0.35, 1.3)) * fw_m * 2.4, org + Vector((0, -0.01, 0)),
          0.35 * e, 0.08 * e, "rasante_t1", e * e)
+    # contraluz casi a ras de la pared, arriba-derecha: filo brillante que separa los granos de las fotos oscuras
+    area(f"contra_t1_{enc}", col, org + Vector((0.75, -0.06, 0.85)) * fw_m * 2.4, org + Vector((0, -0.03, 0)),
+         0.30 * e, 0.06 * e, "contra_t1", e * e, (1.0, 0.93, 0.85))
 
     # mosaico: retículo hexagonal de óvalos que se solapan en 3 capas de profundidad (cubre el marco sin huecos)
     a = 0.5 * GRANO_L
@@ -793,13 +845,13 @@ def escena_t1(enc, img, M):
         j += 1
 
     vis = []
-    R0 = Matrix.Rotation(math.pi / 2, 4, "X")       # lomo (+Z local) hacia la cámara (-Y)
+    R0 = Matrix.Rotation(-math.pi / 2, 4, "X")      # cara plana (-Z local, la ranura) hacia la cámara (-Y)
 
     def hacer(n, gx, gz, capa, giro, largo, semilla):
         vs, cs, sur, (W, T, t_up, t_dn) = forma_grano(largo, semilla)
         me = malla(f"g1{enc}_{n:03d}", vs, cs, sur, M[f"mosaico_{enc}"])
         o = objeto(me.name, me, col)
-        yc = -t_dn - 0.0003 - capa * CAPA
+        yc = -t_up - 0.0003 - capa * CAPA          # lomo contra la pared, cara plana (ranura) hacia la cámara
         o.matrix_world = Matrix.Translation(org + Vector((gx, yc, gz))) @ Matrix.Rotation(giro, 4, "Y") @ R0
         o["capa"] = capa
         o["dims"] = (largo, W, T)
@@ -816,7 +868,7 @@ def escena_t1(enc, img, M):
     for vuelta in range(5):
         dg = bpy.context.evaluated_depsgraph_get()
         huecos = []
-        nx, ny = (180, 120) if enc == "d" else (120, 150)
+        nx, ny = (256, 144) if enc == "d" else (120, 180)
         for iy in range(ny):
             for ix in range(nx):
                 fx, fy = (ix + 0.5) / nx, (iy + 0.5) / ny
@@ -869,7 +921,7 @@ def escena_t1(enc, img, M):
         at.data.foreach_set("value", cara.astype(np.float32))
 
     # física: casco convexo por grano; onda de suelta desde el impacto
-    P = mundo(*IMPACTO_UV)
+    P = mundo(*IMPACTO_UV[enc])
     cascos = []
     for o in vis:
         largo, W, T = o["dims"]
@@ -880,25 +932,34 @@ def escena_t1(enc, img, M):
     cuerpos(cascos, "ACTIVE", "CONVEX_HULL")
     for c in cascos:
         c.rigid_body.kinematic = True
-    cuerpos([pared], "PASSIVE", "BOX")
+    cuerpos([pared, repisa], "PASSIVE", "BOX")
+    for x_ in (pared, repisa):
+        x_.rigid_body.restitution = 0.45
+        x_.rigid_body.friction = 0.4
     ultimo = 0
     for c, o in zip(cascos, vis):
         p = c.matrix_world.translation
         rel = Vector((p.x - P.x, 0.0, p.z - P.z))
         d = rel.length / fw_m
-        fr = F_IMPACTO + 1 + int(round(d / VEL_ONDA + rnd.uniform(0, 1.6)))
+        fr = F_IMPACTO + 1 + int(round(d / (VEL_ONDA * (1.5 if enc == "m" else 1.0)) + rnd.uniform(0, 1.6)))
         ultimo = max(ultimo, fr)
         er = rel.normalized() if rel.length > 1e-6 else Vector((0, 0, 1))
         # la onda empuja hacia los lados y abajo, poco hacia arriba (si no, la perspectiva los saca por arriba)
         er = Vector((er.x * 0.75, 0.0, er.z * (0.35 if er.z > 0 else 1.0)))
-        vr = 0.22 * math.exp(-d / 0.18) + 0.03 + rnd.uniform(0, 0.04)
-        vp = 0.05 + 0.24 * math.exp(-d / 0.22) + rnd.uniform(0, 0.05)
+        # onda de choque: los cercanos saltan primero y más fuerte
+        vr = 0.30 * math.exp(-d / 0.14) + 0.03 + rnd.uniform(0, 0.04)
+        vp = 0.05 + 0.40 * math.exp(-d / 0.16) + rnd.uniform(0, 0.05)
+        if d < 0.22 and rnd.random() < 0.10:                  # unos pocos salen disparados hacia la cámara
+            vp = rnd.uniform(0.9, 1.5)
+            vr *= 0.5
+        elif rnd.random() < 0.25:                            # otros se van rodando contra la pared
+            vp *= 0.35
         vel = er * vr + Vector((0, -vp, -rnd.uniform(0.02, 0.12)))
         if vel.z > 0:
             vel.z *= 0.5
         beta = rnd.uniform(-0.7, 0.7) + (0 if rnd.random() < 0.5 else math.pi)
         eje = Vector((math.cos(beta), 0, math.sin(beta)))
-        om = eje * rnd.uniform(22, 42) + Vector((0, rnd.uniform(-8, 8), 0))
+        om = eje * rnd.uniform(28, 50) * (1.3 if d < 0.2 else 1.0) + Vector((0, rnd.uniform(-8, 8), 0))
         q = c.matrix_world.to_quaternion()
         soltar(c, fr, c.matrix_world.translation.copy(), q, vel, om, o)
     print(f"T1 {enc}: {len(vis)} granos en el mosaico; la onda suelta el último en f {ultimo}")
@@ -909,7 +970,7 @@ def escena_t1(enc, img, M):
     ci = casco(f"impacto_{enc}_c", col, GRANO_L * 1.08, 77, W, T)
     colgar(gi, ci)
     cuerpos([ci], "ACTIVE", "CONVEX_HULL", masa=0.0008, rebote=0.3)
-    frente = -(0.0003 + 3 * CAPA + t_dn + GRANO_T * GRANO_L)
+    frente = -(0.0003 + 3 * CAPA + GRANO_T * GRANO_L)
     H = P + Vector((0, frente - 0.6 * T, 0))
     S = P + Vector((-0.30 * fw_m, -0.55 * D, 0.48 * fw_m))      # arriba-izquierda, cerca de la cámara: entra grande
     tau = F_IMPACTO * DT
@@ -933,7 +994,7 @@ def escena_t1(enc, img, M):
 # --- T2: el grano portal ----------------------------------------------------------------------------------------
 def mitades_portal(enc, col, M):
     """Grano grande partido por la ranura (plano y=0 local) en dos mitades sólidas; la cara del corte es 'interior'."""
-    Lp = PORTAL_L * ANCHO_T2[enc]
+    Lp = PORTAL_L[enc] * ANCHO_T2[enc]
     vs, cs, sur, dims = forma_grano(Lp, 4242, n_l=110, n_v=150, curva=0.0, irreg=0.6)
     out = []
     for lado in (1, -1):
@@ -990,69 +1051,71 @@ def _rz(a):
 
 def pose_portal(t, enc, cascos_np, dims, Lp):
     """Matrices de mundo (relativas al origen del escenario) de las dos mitades en el fotograma local t (puede ser
-    fraccionario). cascos_np: {lado: verts locales Nx3 del casco}. Animación analítica: caída con giro, dos rebotes
-    con coeficiente de restitución, balanceo amortiguado sobre el lomo, apertura (ruedan hacia fuera) y hundimiento."""
+    fraccionario). Animación de cuerpo rígido analítica (tiempo propio TS_P): entra rápido girando desde arriba-izquierda,
+    golpea, da un bote alto (se lee por la perspectiva y la sombra que se separa) girando sobre su eje largo, un bote
+    corto, un último cabeceo y queda con la ranura arriba; se abre (las mitades ruedan hacia fuera) y se hunde en el portal."""
     W, T, t_up, t_dn = dims
     fw_m = ANCHO_T2[enc]
-    D, k = distancia_camara(enc, fw_m)
+    fh_m = fw_m * PX_MARCO[enc][1] / PX_MARCO[enc][0]
+    D, k = distancia_camara(enc, fw_m, "t2")
     R0 = Matrix.Rotation(math.pi, 4, "X")          # ranura hacia arriba, lomo apoyado
     yaw_f = -0.17
-    # rebotes (tiempo de simulación)
-    z0 = 0.50 * D
+    u0, v0_ = PORTAL_UV[enc]
+    C = Vector(((u0 - 0.5) * fw_m, (0.5 - v0_) * fh_m))
+    # caída y botes (tiempo de simulación con TS_P)
+    z0 = 0.62 * D
     t1 = T_ATERRIZA
-    tau1 = t1 * DT
+    tau1 = t1 * DTP
     v0 = (z0 - 0.5 * G * tau1 * tau1) / tau1
-    v_imp = v0 + G * tau1
-    e1, e2 = 0.24, 0.22
-    vb1 = e1 * v_imp
-    t2 = t1 + 2 * vb1 / G / DT
-    vb2 = e2 * vb1
-    t3 = t2 + 2 * vb2 / G / DT
-    S = Vector((-0.62 * fw_m, 0.40 * fw_m))
-    P1 = Vector((-0.07 * fw_m, 0.05 * fw_m))
-    P2 = Vector((-0.012 * fw_m, 0.008 * fw_m))
-    C = Vector((0.0, 0.0))
+    vb1 = math.sqrt(2 * G * 0.62 * Lp)             # bote alto: ~0,6 largos de grano
+    t2 = t1 + 2 * vb1 / G / DTP
+    vb2 = math.sqrt(2 * G * 0.12 * Lp)
+    t3 = t2 + 2 * vb2 / G / DTP
+    S = C + Vector((-0.55 * fw_m, 0.42 * fw_m))
+    P1 = C + Vector((-0.10 * Lp, 0.10 * Lp))
+    P2 = C + Vector((0.03 * Lp, 0.02 * Lp))
     h = 0.0
     tumb = roll = 0.0
     yaw = yaw_f
     if t <= t1:
         u = t / t1
-        tt = t * DT
+        tt = t * DTP
         h = max(0.0, z0 - v0 * tt - 0.5 * G * tt * tt)
         xy = S.lerp(P1, u)
-        tumb = 2.7 * (1 - u)
-        yaw = yaw_f + 1.9 * (1 - u)
-        roll = 0.5 * (1 - u)
+        tumb = 5.2 * (1 - u)                           # gira rápido (desenfoque de movimiento)
+        yaw = yaw_f + 2.6 * (1 - u)
+        roll = 1.4 * (1 - u)
     elif t <= t2:
         u = (t - t1) / (t2 - t1)
-        tt = (t - t1) * DT
+        tt = (t - t1) * DTP
         h = max(0.0, vb1 * tt - 0.5 * G * tt * tt)
         xy = P1.lerp(P2, u)
-        tumb = 0.32 * math.sin(math.pi * u)
-        roll = -0.22 * math.sin(math.pi * u)
-        yaw = yaw_f - 0.10 * math.sin(math.pi * u * 0.5)
+        roll = 2 * math.pi * suave(u)                  # da una vuelta entera sobre su eje largo en el aire
+        tumb = 0.35 * math.sin(math.pi * u)
+        yaw = yaw_f + 0.25 * (1 - u)
     elif t <= t3:
         u = (t - t2) / (t3 - t2)
-        tt = (t - t2) * DT
+        tt = (t - t2) * DTP
         h = max(0.0, vb2 * tt - 0.5 * G * tt * tt)
-        xy = P2.lerp(C, u * 0.6)
-        tumb = 0.06 * math.sin(math.pi * u)
-        roll = 0.10 * math.sin(math.pi * u)
-        yaw = yaw_f - 0.10 + 0.02 * u
+        xy = P2.lerp(C, u)
+        tumb = 0.10 * math.sin(math.pi * u)
+        roll = -0.16 * math.sin(math.pi * u)
     else:
         u = t - t3
-        xy = P2.lerp(C, min(1.0, 0.6 + 0.4 * suave(u / 4)))
-        roll = 0.13 * math.exp(-u / 3.0) * math.sin(2 * math.pi * u / 5.0) + ROLL_REPOSO * suave(u / 4)
-        tumb = 0.03 * math.exp(-u / 3.0) * math.sin(2 * math.pi * u / 6.5 + 1.0)
-        yaw = yaw_f - 0.08 * (1 - suave(u / 6))
+        xy = C
+        roll = -0.09 * math.exp(-u / 1.6) * math.sin(2 * math.pi * u / 3.2)
+        tumb = 0.04 * math.exp(-u / 1.6) * math.sin(2 * math.pi * u / 3.6)
     Rb = Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tumb, 4, "Y") @ Matrix.Rotation(roll, 4, "X")
 
     # apertura / hundimiento por mitad (en el marco del grano: X largo, Y ancho, Z arriba; origen = centro)
-    alfa = 1.25 * suave2((t - T_ABRE[0]) / (T_ABRE[1] - T_ABRE[0]))
-    th = max(0.0, (t - T_HUNDE) * DT)
-    alfa += 0.9 * suave((t - T_HUNDE) / 10.0)
+    alfa = 1.20 * suave2((t - T_ABRE[0]) / (T_ABRE[1] - T_ABRE[0]))
+    th = max(0.0, (t - T_HUNDE) * DTP)
+    alfa += 0.9 * suave((t - T_HUNDE) / 8.0)
     hunde = 0.5 * G * th * th
-    abre = 0.09 * W * alfa + 0.05 * fw_m * suave((t - T_HUNDE) / 10.0)
+    abre = 0.10 * W * alfa + 0.05 * fw_m * suave((t - T_HUNDE) / 8.0)
+    # el crujido: un temblor corto justo antes de abrirse
+    if T_ABRE[0] - 2 <= t <= T_ABRE[0] + 1:
+        roll += 0.03 * math.sin((t - T_ABRE[0]) * 7.0)
     mats = {}
     allv = []
     for lado, vloc in cascos_np.items():
@@ -1062,7 +1125,6 @@ def pose_portal(t, enc, cascos_np, dims, Lp):
         O = Matrix.Translation(piv) @ Matrix.Rotation(-sig * alfa, 4, "X") @ Matrix.Translation(-piv)
         O = Matrix.Translation(Vector((0.0, sig * abre, 0.0))) @ O
         vO = vB @ np.array(O)[:3, :3].T + np.array(O)[:3, 3]
-        # nunca bajo la mesa mientras no se hunde (rueda sobre el lomo)
         vR = vO @ np.array(Rb)[:3, :3].T
         mats[lado] = (O, vR)
         allv.append(vR)
@@ -1072,7 +1134,7 @@ def pose_portal(t, enc, cascos_np, dims, Lp):
         if t < T_ABRE[0]:
             zc = h - zmin
         else:
-            zc = -vR[:, 2].min()
+            zc = -vR[:, 2].min()                       # cada mitad rueda apoyada sobre su lomo
         zc -= hunde
         Mw = Matrix.Translation(Vector((xy.x, xy.y, zc))) @ Rb @ O @ R0
         out[lado] = Mw
@@ -1167,11 +1229,12 @@ def escena_t2(enc, M):
     col = coleccion(f"t2_{enc}")
     fw_m = ANCHO_T2[enc]
     fw, fh = PX_MARCO[enc]
-    D, k = distancia_camara(enc, fw_m)
+    D, k = distancia_camara(enc, fw_m, "t2")
     Cw, Ch, ml, mt = lienzo(enc)
     ccx = (Cw / 2 - ml - fw / 2) * k
     ccy = (Ch / 2 - mt - fh / 2) * k
-    cam = camara(f"cam_t2_{enc}", col, org + Vector((ccx, -ccy, D)), (0, 0, 0), enc)
+    cam = camara(f"cam_t2_{enc}", col, org + Vector((ccx, -ccy, D)), (0, 0, 0), enc, LENTE["t2"])
+    cam["reposo"] = cam.location.copy()
     rec = plano(f"receptor_t2_{enc}", col, org + Vector((ccx, -ccy, 0.0)), Cw * k * 1.3, Ch * k * 1.3,
                 False, M["receptor"])
     rec.is_shadow_catcher = True
@@ -1180,8 +1243,8 @@ def escena_t2(enc, M):
          s_ * s_, (1.0, 0.95, 0.90))
     area(f"relleno_t2_{enc}", col, org + Vector((0.42, -0.30, 0.30)) * s_, org, 0.5 * s_, 0.5 * s_, "relleno_t2",
          s_ * s_, (0.95, 0.97, 1.0))
-    area(f"contra_t2_{enc}", col, org + Vector((0.10, 0.45, 0.16)) * s_, org + Vector((0, 0, 0.02 * s_)),
-         0.40 * s_, 0.08 * s_, "contra_t2", s_ * s_)
+    area(f"contra_t2_{enc}", col, org + Vector((0.30, 0.40, 0.10)) * s_, org + Vector((0, 0, 0.02 * s_)),
+         0.40 * s_, 0.06 * s_, "contra_t2", s_ * s_, (1.0, 0.93, 0.85))
 
     mitades, dims, Lp = mitades_portal(enc, col, M)
     cascos_np = {}
@@ -1237,8 +1300,8 @@ def escena_t2(enc, M):
         a_tr = rnd.uniform(-0.10, 0.10) * max(sep, 0.2 * W)
         p = org + Vector((cen.x + eje.x * a_lo + nrm.x * a_tr, cen.y + eje.y * a_lo + nrm.y * a_tr, -0.6 * largo - 0.004))
         lado = 1 if a_tr >= 0 else -1
-        vz = rnd.uniform(0.62, 1.0)
-        vel = Vector((0, 0, vz)) + nrm * lado * rnd.uniform(0.03, 0.16) + eje * rnd.uniform(-0.10, 0.10)
+        vz = rnd.uniform(0.70, 1.05)
+        vel = Vector((0, 0, vz)) + nrm * lado * rnd.uniform(0.04, 0.20) + eje * rnd.uniform(-0.12, 0.12)
         vel += Vector(((rnd.random() - 0.5) * 0.06, (rnd.random() - 0.5) * 0.06, 0))
         om = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized() * rnd.uniform(15, 45)
         q = Euler((rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))).to_quaternion()
@@ -1248,7 +1311,81 @@ def escena_t2(enc, M):
         c["sale"] = t + T2[0]
         o["sale"] = t + T2[0]
         soltar(c, T2[0] + t, p, q, vel, om)
+    # al crujir la ranura: escamas de cascarilla (pálidas, translúcidas, frenadas por el aire) y esquirlas tostadas
+    rnd2 = random.Random(51 if enc == "d" else 52)
+    trozos = []
+    for i in range(N_CASCARILLA[enc]):
+        esquirla = i % 3 == 2
+        if esquirla:
+            vs, cs, sur, (w_, t_, _, _) = forma_grano(GRANO_L * rnd2.uniform(0.25, 0.4), 700 + i, n_l=10, n_v=12,
+                                                    surco=False, irreg=3.0)
+            me = malla(f"cascara_{enc}_{i:02d}", vs, cs, None, M["tostado"])
+        else:
+            me = malla_escama(f"cascara_{enc}_{i:02d}", GRANO_L * rnd2.uniform(0.22, 0.38), 800 + i)
+            me.materials.append(M["cascarilla"])
+        o = objeto(me.name, me, col)
+        c = objeto(me.name + "_c", me.copy(), col)
+        c.hide_render = True
+        c.display_type = "WIRE"
+        colgar(o, c)
+        trozos.append((o, c, esquirla))
+    cuerpos([c for _, c, _ in trozos], "ACTIVE", "CONVEX_HULL", masa=0.00002, rebote=0.2, margen=0.0001)
+    for i, (o, c, esquirla) in enumerate(trozos):
+        t = T_ABRE[0] + i % 4
+        poses = pose_portal(t, enc, cascos_np, dims, Lp)
+        Ma, Mb = poses[1], poses[-1]
+        cen = (Ma.translation + Mb.translation) / 2
+        eje = (Ma.to_3x3() @ Vector((1, 0, 0))).normalized()
+        nrm = Vector((-eje.y, eje.x, 0)).normalized()
+        a_lo = rnd2.uniform(-0.32, 0.32) * Lp
+        p = org + Vector((cen.x + eje.x * a_lo, cen.y + eje.y * a_lo, T + 0.002 + rnd2.uniform(0, 0.002)))
+        lado = 1 if rnd2.random() < 0.5 else -1
+        vel = Vector((0, 0, rnd2.uniform(0.6, 1.0))) + nrm * lado * rnd2.uniform(0.08, 0.30) + \
+            eje * rnd2.uniform(-0.08, 0.08)
+        om = Vector((rnd2.uniform(-1, 1), rnd2.uniform(-1, 1), rnd2.uniform(-1, 1))).normalized() * rnd2.uniform(20, 60)
+        q = Euler((rnd2.uniform(0, 6.28), rnd2.uniform(0, 6.28), rnd2.uniform(0, 6.28))).to_quaternion()
+        c.rotation_mode = "QUATERNION"
+        c["sale"] = o["sale"] = t + T2[0]
+        soltar(c, T2[0] + t, p, q, vel, om)
+        if not esquirla:
+            c.rigid_body.linear_damping = 0.75       # la cascarilla flota
+            c.rigid_body.angular_damping = 0.3
     return col, mitades, cascos_np, dims, Lp
+
+
+def malla_escama(nombre, ancho, semilla):
+    """Escama de cascarilla: lámina fina, curvada e irregular."""
+    rnd = random.Random(semilla)
+    vs, cs = [], []
+    n_a, n_r = 14, 4
+    for i in range(n_r + 1):
+        r = i / n_r
+        for j in range(n_a):
+            a = 2 * math.pi * j / n_a
+            rr = r * (1 + 0.35 * noise.noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, semilla * 0.37))))
+            x, y = 0.5 * ancho * rr * math.cos(a), 0.32 * ancho * rr * math.sin(a)
+            vs.append((x, y, 0.25 * ancho * (x * x + y * y) / (ancho * ancho) * 4 * rnd.uniform(0.8, 1.2)))
+    for i in range(n_r):
+        for j in range(n_a):
+            a0 = i * n_a + j
+            a1 = i * n_a + (j + 1) % n_a
+            cs.append((a0, a1, a1 + n_a, a0 + n_a))
+    me = malla(nombre, vs, cs)
+    me.materials.clear()
+    return me
+
+
+def mat_cascarilla():
+    """Cascarilla (silverskin) de café: lámina pálida, mate y algo translúcida."""
+    m, nt, out = material_vacio("cascarilla")
+    n = nd(nt, "ShaderNodeTexNoise", Scale=18.0, Detail=4.0)
+    col = mezcla(nt, rango(nt, n.outputs["Fac"], 0.35, 0.65, 0, 1), lin("#9c8462"), lin("#6e5238"))
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.75)
+    b.inputs["Subsurface Weight"].default_value = 0.0
+    b.inputs["Transmission Weight"].default_value = 0.25
+    ln(nt, col, b.inputs["Base Color"])
+    ln(nt, b.outputs[0], out.inputs["Surface"])
+    return m
 
 
 def _fcurves(o):
@@ -1264,6 +1401,31 @@ def _fcurves(o):
 
 
 # --- construcción ------------------------------------------------------------------------------------------------
+def camara_pose(f, enc):
+    """Posición de la cámara en f: avanza hacia el ancla (un punto del plano de la foto) una fracción empuje(f) de la
+    distancia; el ancla queda quieta en pantalla y el plano escala 1 / (1 - e) alrededor de ella."""
+    tr = "t1" if f <= T1[1] else "t2"
+    cam = bpy.data.objects[f"cam_{tr}_{enc}"]
+    org = ORIGEN[(tr, enc)]
+    fw_m = ANCHO_T1[enc] if tr == "t1" else ANCHO_T2[enc]
+    fh_m = fw_m * PX_MARCO[enc][1] / PX_MARCO[enc][0]
+    ax, ay = ancla(enc, tr)
+    if tr == "t1":
+        A = org + Vector(((ax - 0.5) * fw_m, 0.0, (0.5 - ay) * fh_m))
+    else:
+        A = org + Vector(((ax - 0.5) * fw_m, (0.5 - ay) * fh_m, 0.0))
+    p0 = Vector(cam["reposo"])
+    e = empuje(f, enc)
+    return cam, p0 + (A - p0) * e, e
+
+
+def camaras_vivas(enc):
+    for f in range(0, N):
+        cam, p, e = camara_pose(f, enc)
+        cam.location = p
+        cam.keyframe_insert("location", frame=SF(f))
+
+
 def fotos_png():
     os.makedirs(FOTOS_PNG, exist_ok=True)
     rutas = {}
@@ -1300,8 +1462,9 @@ def construir():
         im.pack()
         img1[enc] = im
     M = {"tostado": mat_tostado("grano_tostado", GRANO_L),
-         "portal": mat_tostado("grano_portal", PORTAL_L * ANCHO_T2["d"]),
-         "interior": mat_interior("grano_interior", PORTAL_L * ANCHO_T2["d"]),
+         "portal": mat_tostado("grano_portal", PORTAL_L["d"] * ANCHO_T2["d"], relieve=1.1, grieta_k=0.09),
+         "interior": mat_interior("grano_interior", PORTAL_L["d"] * ANCHO_T2["d"]),
+         "cascarilla": mat_cascarilla(),
          "receptor": mat_receptor("receptor"),
          "mosaico_d": mat_mosaico("d", img1["d"]), "mosaico_m": mat_mosaico("m", img1["m"]),
          "respaldo_d": mat_respaldo("d", img1["d"]), "respaldo_m": mat_respaldo("m", img1["m"])}
@@ -1317,6 +1480,7 @@ def construir():
     for enc in ("d", "m"):
         escena_t1(enc, img1[enc], M)
         escena_t2(enc, M)
+        camaras_vivas(enc)
     hornear()
 
 
@@ -1334,7 +1498,18 @@ def hornear():
 def datos_escena():
     """Tras hornear: lente del portal por fotograma (T2) y chequeos (granos que quedan en el lienzo al final)."""
     sc = bpy.context.scene
-    out = {"n": N, "fps": FPS, "t1": list(T1), "t2": list(T2), "encuadres": {}, "fotos": {}, "portal": {}}
+    out = {"n": N, "fps": FPS, "t1": list(T1), "t2": list(T2), "impacto": F_IMPACTO, "encuadres": {}, "fotos": {},
+           "camara": {}, "portal": {}}
+    # cámara viva: el plano de la foto escala s alrededor del ancla (ax, ay) del escenario; la página aplica lo mismo a
+    # las <img> que quedan bajo el lienzo (foto 2 en T1; fotos 2 y 3 en T2). s = 1 en el primer/último fotograma.
+    for enc in ("d", "m"):
+        lst = []
+        for f in range(N):
+            tr = "t1" if f <= T1[1] else "t2"
+            e = empuje(f, enc)
+            ax, ay = ancla(enc, tr)
+            lst.append({"s": round(1.0 / (1.0 - e), 5), "ax": ax, "ay": ay})
+        out["camara"][enc] = lst
     for enc in ("d", "m"):
         Cw, Ch, ml, mt = lienzo(enc)
         fw, fh = PX_MARCO[enc]
@@ -1415,9 +1590,9 @@ def poner(f, enc):
         cam.data.dof.aperture_fstop = 64.0 * (1 - u) + F_T1 * u     # nítido en reposo (= la foto)
         cam.data.dof.focus_distance = D - 0.006
     else:
-        D, k = distancia_camara(enc, ANCHO_T2[enc])
+        D, k = distancia_camara(enc, ANCHO_T2[enc], "t2")
         cam.data.dof.aperture_fstop = F_T2
-        cam.data.dof.focus_distance = D - PORTAL_L * ANCHO_T2[enc] * GRANO_T * 0.5
+        cam.data.dof.focus_distance = D - PORTAL_L[enc] * ANCHO_T2[enc] * GRANO_T * 0.5
     for o in bpy.data.objects:
         if o.type == "LIGHT" and o.get("base"):
             o.data.energy = LUCES[o["clave"]] * o["base"]
@@ -1425,21 +1600,35 @@ def poner(f, enc):
     next(n for n in w.node_tree.nodes if n.type == "BACKGROUND").inputs["Strength"].default_value = MUNDO
     # mosaico en reposo: solo lo ve la cámara (si no, oscurece el receptor alrededor del marco: sombra y oclusión).
     # Con el sombreador no basta: Cycles no evalúa así los rayos de sombra; se hace con la visibilidad por objeto.
+    # Antes del impacto la página muestra la <img> de la foto 1: el lienzo solo lleva el grano que entra y su sombra
+    # (el mosaico y el respaldo aparecen en F_IMPACTO, idénticos a la foto).
     if tr == "t1":
-        bpy.data.objects[f"respaldo_t1_{enc}"].hide_render = f > F_IMPACTO
+        resp = bpy.data.objects[f"respaldo_t1_{enc}"]
+        resp.hide_render = f < F_IMPACTO
+        v_ = VEL_ONDA * (1.5 if enc == "m" else 1.0)
+        resp["radio"] = max(0.0, (f - F_IMPACTO - 0.5) * v_ + 0.045)
         for o in bpy.data.objects:
             if o.name.startswith(f"g1{enc}_") and not o.name.endswith("_c"):
                 v = f >= o["f_suelta"]
                 o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = v
+                o.hide_render = f < F_IMPACTO
     # granos pequeños: invisibles mientras esperan bajo la mesa
     for o in bpy.data.objects:
-        if o.name.startswith(f"pequeno_{enc}_") and not o.name.endswith("_c"):
+        if (o.name.startswith(f"pequeno_{enc}_") or o.name.startswith(f"cascara_{enc}_")) and \
+                not o.name.endswith("_c"):
             o.hide_render = f < o["sale"]
     sc.frame_set(SF(f))
+    # foco con la cámara viva: en T1 el plano del mosaico, en T2 la mitad de la altura del grano portal
+    org = ORIGEN[(tr, enc)]
+    if tr == "t1":
+        cam.data.dof.focus_distance = (org.y - 0.006) - cam.matrix_world.translation.y
+    else:
+        cam.data.dof.focus_distance = cam.matrix_world.translation.z - org.z - \
+            PORTAL_L[enc] * ANCHO_T2[enc] * GRANO_T * 0.5
     # en reposo (antes del impacto) el mosaico es emisión pura: sin desenfoque de movimiento
     sc.render.use_motion_blur = not (tr == "t1" and f < F_IMPACTO - 4)
     # en reposo la foto sale nítida (filtro estrecho, sin denoiser: la emisión no tiene ruido) -> costura con la <img>
-    reposo = tr == "t1" and f <= F_IMPACTO
+    reposo = tr == "t1" and f == F_IMPACTO
     sc.cycles.filter_width = 0.6 if reposo else 1.2
     sc.cycles.use_denoising = not reposo
 
@@ -1569,109 +1758,219 @@ def _lente_mascara(X, Y, p, aa):
     return np.clip(0.5 - d / aa, 0, 1)
 
 
-def componer(origen, destino, enc="d"):
-    """Página simulada a 1280x800: fondo --c-lienzo, columna de texto vacía a la izquierda, marco 3:2 a la derecha
-    (62 % del ancho, esquinas redondeadas); debajo la foto que toca, la foto 3 por la lente y el lienzo de granos
-    encima, con la misma escala que en la página. Salida: animatic.mp4 + 4 fijos PNG."""
+def _hex(h):
+    return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
+
+
+def _muestrear(img, H, W, box, s=1.0, ax=0.5, ay=0.5):
+    """Dibuja img (que llena la caja 'box' = x0, y0, w, h del viewport) escalada s alrededor del ancla (ax, ay) de la
+    caja. Devuelve (rgba HxWx4, cobertura HxWx1)."""
+    x0, y0, bw, bh = box
+    ih, iw = img.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    # punto de la caja (fracción) que cae en el píxel, deshaciendo la escala alrededor del ancla
+    u = ((xx + 0.5 - x0) / bw - ax) / s + ax
+    v = ((yy + 0.5 - y0) / bh - ay) / s + ay
+    dentro = ((u >= 0) & (u <= 1) & (v >= 0) & (v <= 1)).astype(np.float32)[..., None]
+    px = np.clip(u * iw - 0.5, 0, iw - 1.001)
+    py = np.clip(v * ih - 0.5, 0, ih - 1.001)
+    i0, j0 = py.astype(int), px.astype(int)
+    fy, fx = (py - i0)[..., None], (px - j0)[..., None]
+    out = (img[i0, j0] * (1 - fx) * (1 - fy) + img[i0, j0 + 1] * fx * (1 - fy) +
+           img[i0 + 1, j0] * (1 - fx) * fy + img[i0 + 1, j0 + 1] * fx * fy)
+    return out, dentro
+
+
+def componer(origen, destino, enc="d", sufijo=""):
+    """Simula la página a sangre: header carbón arriba; escenario = pantalla bajo el header; la caja del render
+    (16:9 o 2:3) cubre el escenario (cover, centrada) y dentro van la foto que toca (con la cámara viva), la foto 3
+    por la lente y el lienzo de granos; texto crema sobre un velo oscuro (izquierda en d, abajo en m) y 3 puntos.
+    Costuras: al inicio la sección sube desde el crema del banner con un degradado crema -> transparente que se va con
+    el scroll; al final un degradado transparente -> carbón y la sección se va dejando ver "La carta" (carbón).
+    Salida: animatic{sufijo}.mp4 + fijos PNG."""
     with open(DATOS) as fh_:
         datos = json.load(fh_)
-    VW, VH = 1280, 800
-    fw_p = round(0.62 * VW)
-    fh_p = round(fw_p * MARCO[enc][1] / MARCO[enc][0])
-    x0 = VW - round(0.05 * VW) - fw_p
-    y0 = (VH - fh_p) // 2
-    Cw, Ch, ml, mt = lienzo(enc)
-    esc = fw_p / PX_MARCO[enc][0]
-    cw_p, ch_p = round(Cw * esc), round(Ch * esc)
-    cx0, cy0 = x0 - round(ml * esc), y0 - round(mt * esc)
-    fondo = np.ones((VH, VW, 4), np.float32)
-    fondo[..., :3] = [int(LIENZO_WEB[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    VW, VH = (1280, 720) if enc == "d" else (600, 1200)
+    HDR = 56 if enc == "d" else 64
+    SH = VH - HDR
+    rw, rh = PX_MARCO[enc]
+    esc = max(VW / rw, SH / rh)
+    bw, bh = rw * esc, rh * esc
+    bx, by_rel = (VW - bw) / 2, (SH - bh) / 2          # caja relativa al escenario
+    crema, carbon, crema_b = _hex("#f4e5d3"), _hex(CARBON), _hex(CREMA_BANNER)
     fotos = {}
     for n, nombre in FOTOS.items():
         x, y, w, h = recorte(nombre, enc, 1920, 2560 if nombre != "cafe2" else 1440)
-        src = os.path.join(FOTOS_PNG, f"{nombre}.png")
-        fotos[n] = _leer(src, fw_p, fh_p, f"crop={round(w)}:{round(h)}:{round(x)}:{round(y)}")
-    # foto 3 completa a mayor resolución para escalarla por la lente
-    yy, xx = np.mgrid[0:fh_p, 0:fw_p].astype(np.float32)
-    X = (xx + 0.5) / fw_p
-    Y = (yy + 0.5) / fw_p
-    r = RADIO[enc] * fw_p
-    qx = np.maximum(np.abs(xx + 0.5 - fw_p / 2) - (fw_p / 2 - r), 0)
-    qy = np.maximum(np.abs(yy + 0.5 - fh_p / 2) - (fh_p / 2 - r), 0)
-    redondeo = np.clip(0.5 - (np.sqrt(qx * qx + qy * qy) - r), 0, 1)[..., None]
+        fotos[n] = _leer(os.path.join(FOTOS_PNG, f"{nombre}.png"), rw, rh,
+                         f"crop={round(w)}:{round(h)}:{round(x)}:{round(y)}")
+    yy, xx = np.mgrid[0:VH, 0:VW].astype(np.float32)
+    cam = datos["camara"][enc]
 
-    def muestrear(img, s, dx, dy):
-        # transform-origin: centro del marco; translate(dx*fw, dy*fh) scale(s)
-        u = ((xx + 0.5) - fw_p / 2 - dx * fw_p) / s + fw_p / 2 - 0.5
-        v = ((yy + 0.5) - fh_p / 2 - dy * fh_p) / s + fh_p / 2 - 0.5
-        u = np.clip(u, 0, fw_p - 1.001)
-        v = np.clip(v, 0, fh_p - 1.001)
-        i0, j0 = v.astype(int), u.astype(int)
-        fv, fu = (v - i0)[..., None], (u - j0)[..., None]
-        return (img[i0, j0] * (1 - fu) * (1 - fv) + img[i0, j0 + 1] * fu * (1 - fv) +
-                img[i0 + 1, j0] * (1 - fu) * fv + img[i0 + 1, j0 + 1] * fu * fv)
-
-    def pagina(base, lente=None, capa=None):
-        out = fondo.copy()
-        marco = base.copy()
-        if lente is not None:
+    def escena(stage_y, base, f=None, capa=None, lente=None):
+        """Escenario (fotos + granos) con su borde superior en stage_y del viewport."""
+        box = (bx, stage_y + by_rel, bw, bh)
+        c = cam[f] if f is not None else {"s": 1.0, "ax": 0.5, "ay": 0.5}
+        img, cob = _muestrear(fotos[base], VH, VW, box, c["s"], c["ax"], c["ay"])
+        out = img[..., :3]
+        if lente is not None and lente["w"] > 0:
             p = dict(lente)
-            p["cy_iso"] = p["cy"] * fh_p / fw_p
-            mk = _lente_mascara(X, Y, p, 1.2 / fw_p)[..., None]
-            f3 = muestrear(fotos[3], p["s"], p["dx"], p["dy"])
-            marco = marco * (1 - mk) + f3 * mk
-        sub = out[y0:y0 + fh_p, x0:x0 + fw_p]
-        out[y0:y0 + fh_p, x0:x0 + fw_p] = sub * (1 - redondeo) + marco * redondeo
+            X = (xx + 0.5 - box[0]) / bw
+            Y = (yy + 0.5 - box[1]) / bw
+            # la lente está en coordenadas de pantalla de la caja (ya incluye la cámara)
+            p["cy_iso"] = p["cy"] * bh / bw
+            mk = _lente_mascara(X, Y, p, 1.2 / bw)[..., None]
+            # foto 3: su transformación (s, dx, dy alrededor del centro) y luego la cámara
+            # (dx, dy desplazan; s escala alrededor del centro desplazado) + cámara alrededor del ancla
+            u = ((xx + 0.5 - box[0]) / bw - c["ax"]) / c["s"] + c["ax"]
+            v = ((yy + 0.5 - box[1]) / bh - c["ay"]) / c["s"] + c["ay"]
+            u = (u - 0.5 - p["dx"]) / p["s"] + 0.5
+            v = (v - 0.5 - p["dy"]) / p["s"] + 0.5
+            ih, iw = fotos[3].shape[:2]
+            px_ = np.clip(u * iw - 0.5, 0, iw - 1.001)
+            py_ = np.clip(v * ih - 0.5, 0, ih - 1.001)
+            i0, j0 = py_.astype(int), px_.astype(int)
+            fy, fx = (py_ - i0)[..., None], (px_ - j0)[..., None]
+            F3 = fotos[3]
+            f3 = (F3[i0, j0] * (1 - fx) * (1 - fy) + F3[i0, j0 + 1] * fx * (1 - fy) +
+                  F3[i0 + 1, j0] * (1 - fx) * fy + F3[i0 + 1, j0 + 1] * fx * fy)
+            out = out * (1 - mk) + f3[..., :3] * mk
         if capa is not None:
-            a = capa[..., 3:4]
-            ys, xs = max(0, cy0), max(0, cx0)
-            ye, xe = min(VH, cy0 + ch_p), min(VW, cx0 + cw_p)
-            c = capa[ys - cy0:ye - cy0, xs - cx0:xe - cx0]
-            ac = c[..., 3:4]
-            out[ys:ye, xs:xe, :3] = out[ys:ye, xs:xe, :3] * (1 - ac) + c[..., :3] * ac
+            g, cb = _muestrear(capa, VH, VW, box, 1.0)
+            a = g[..., 3:4] * cb
+            out = out * (1 - a) + g[..., :3] * a
         return out
 
-    tmp = os.path.join(destino, "_cuadros")
+    def texto(out, stage_y, activo):
+        o = out.copy()
+        sy = yy - stage_y
+        if enc == "d":
+            velo = np.clip(1 - xx / (0.55 * VW), 0, 1) ** 1.6 * 0.62
+        else:
+            velo = np.clip((sy - 0.52 * SH) / (0.48 * SH), 0, 1) ** 1.3 * 0.75
+        o = o * (1 - velo[..., None])
+        bloques = []
+        if enc == "d":
+            x0, y0 = 88, 0.30 * SH
+            bloques = [(x0, y0, 360, 30), (x0, y0 + 42, 300, 30), (x0, y0 + 100, 380, 12), (x0, y0 + 122, 370, 12),
+                       (x0, y0 + 144, 330, 12), (x0, y0 + 166, 250, 12), (x0, y0 + 206, 170, 14)]
+        else:
+            x0, y0 = 36, 0.66 * SH
+            bloques = [(x0, y0, 420, 28), (x0, y0 + 40, 330, 28), (x0, y0 + 96, 520, 12), (x0, y0 + 118, 500, 12),
+                       (x0, y0 + 140, 470, 12), (x0, y0 + 162, 300, 12), (x0, y0 + 200, 190, 14)]
+        for bx_, by_, w_, h_ in bloques:
+            m_ = (xx >= bx_) & (xx < bx_ + w_) & (sy >= by_) & (sy < by_ + h_)
+            o[m_] = o[m_] * 0.08 + crema * 0.92
+        cy_ = stage_y + SH - (30 if enc == "d" else 26)
+        for i in range(3):
+            cx_ = VW / 2 + (i - 1) * 22
+            d = np.sqrt((xx - cx_) ** 2 + (yy - cy_) ** 2)
+            a = np.clip(4.5 - d, 0, 1)[..., None] * (1.0 if i == activo else 0.45)
+            o = o * (1 - a) + crema * a
+        return o
+
+    def pagina(stage_y, cuerpo, grad_arriba=None, grad_abajo=None, fondo_abajo=None):
+        """Viewport: banner crema arriba del escenario, carbón debajo, header encima de todo."""
+        out = np.empty((VH, VW, 3), np.float32)
+        out[:] = crema_b
+        visible = (yy >= stage_y) & (yy < stage_y + SH)
+        out[visible] = cuerpo[visible]
+        if fondo_abajo is not None:
+            m_ = yy >= stage_y + SH
+            out[m_] = carbon
+        if grad_arriba is not None:               # crema -> transparente, pegado al inicio de la sección
+            gy0, gh = grad_arriba
+            t = np.clip((yy - gy0) / gh, 0, 1)
+            a = ((1 - t) ** 1.5 * (yy >= stage_y))[..., None]
+            out = out * (1 - a) + crema_b * a
+        if grad_abajo is not None:                # transparente -> carbón, pegado al final de la sección
+            gy1, gh = grad_abajo
+            t = np.clip((gy1 - yy) / gh, 0, 1)
+            a = ((1 - t) ** 1.5 * (yy < gy1))[..., None]
+            out = out * (1 - a) + carbon * a
+        out[yy < HDR] = carbon                    # header
+        hm = (yy < HDR) & (yy > HDR / 2 - 7) & (yy < HDR / 2 + 7)
+        out[hm & (xx > 32) & (xx < 132)] = crema * 0.9
+        for i in range(4 if enc == "d" else 0):
+            out[hm & (xx > VW - 420 + i * 90) & (xx < VW - 360 + i * 90)] = crema * 0.6
+        return out
+
+    tmp = os.path.join(destino, f"_cuadros{sufijo}")
     os.makedirs(tmp, exist_ok=True)
     for viejo in os.listdir(tmp):
         os.remove(os.path.join(tmp, viejo))
     n = 0
-    PAUSA = 14
 
     def guardar(img):
         nonlocal n
         _escribir_png(os.path.join(tmp, f"c-{n:04d}.png"), img)
         n += 1
 
+    def capa_de(f):
+        return _leer(os.path.join(origen, f"f-{f:03d}.png"))
+
     fijos = {}
-    for _ in range(PAUSA):
-        guardar(pagina(fotos[1]))
+    G = 0.42 * SH
+    # 1) costura de arriba: la sección sube desde el crema del banner; luego el degradado sigue subiendo y se va
+    reposo1 = texto(escena(HDR, 1), HDR, 0)
+    for k in range(16):
+        u = suave2((k + 1) / 16)
+        sy_ = VH - (VH - HDR) * u
+        cuerpo = texto(escena(sy_, 1), sy_, 0)
+        guardar(pagina(sy_, cuerpo, grad_arriba=(sy_, G)))
+        if k == 7:
+            fijos["0-costura-crema"] = pagina(sy_, cuerpo, grad_arriba=(sy_, G))
+    for k in range(10):
+        u = suave((k + 1) / 10)
+        guardar(pagina(HDR, reposo1, grad_arriba=(HDR - G * u, G)))
+    for _ in range(10):
+        guardar(pagina(HDR, reposo1))
+    fijos["1-foto1-pagina"] = pagina(HDR, reposo1)
+    # 2) T1: antes del impacto la <img> de la foto 1 + el grano que entra; desde el impacto, foto 2 bajo el lienzo
     for f in range(T1[0], T1[1] + 1):
-        capa = _leer(os.path.join(origen, f"f-{f:03d}.png"), cw_p, ch_p)
-        img = pagina(fotos[2], capa=capa)
+        base = 1 if f < F_IMPACTO else 2
+        cuerpo = texto(escena(HDR, base, f if base == 2 else None, capa_de(f)), HDR, 0 if f < 20 else 1)
+        img = pagina(HDR, cuerpo)
         guardar(img)
-        if f == T1[0]:
-            fijos["1-t1-inicio"] = img
-        if f == 17:
-            fijos["2-t1-medio"] = img
-    for _ in range(PAUSA):
-        guardar(pagina(fotos[2]))
+        if f == F_IMPACTO:
+            fijos["2-t1-inicio"] = img
+        if f == F_IMPACTO + 9:
+            fijos["3-t1-medio"] = img
+    reposo2 = texto(escena(HDR, 2), HDR, 1)
+    for _ in range(12):
+        guardar(pagina(HDR, reposo2))
+    # 3) T2: foto 2 (cámara viva) + foto 3 por la lente + lienzo
     for f in range(T2[0], T2[1] + 1):
-        capa = _leer(os.path.join(origen, f"f-{f:03d}.png"), cw_p, ch_p)
         lente = datos["portal"][enc][f - T2[0]]
-        img = pagina(fotos[2], lente=lente, capa=capa)
+        cuerpo = texto(escena(HDR, 2, f, capa_de(f), lente), HDR, 1 if f - T2[0] < 30 else 2)
+        img = pagina(HDR, cuerpo)
         guardar(img)
-        if f - T2[0] == 34:
-            fijos["3-t2-medio"] = img
+        if f - T2[0] == 11:
+            fijos["4-t2-bote"] = img
+        if f - T2[0] == 28:
+            fijos["5-t2-medio"] = img
         if f == T2[1]:
-            fijos["4-t2-final"] = img
-    for _ in range(PAUSA):
-        guardar(pagina(fotos[3]))
-    fijos["0-foto1-pagina"] = pagina(fotos[1])
-    fijos["5-foto3-pagina"] = pagina(fotos[3])
+            fijos["6-t2-final"] = img
+    reposo3 = texto(escena(HDR, 3), HDR, 2)
+    fijos["7-foto3-pagina"] = pagina(HDR, reposo3)
+    for _ in range(12):
+        guardar(pagina(HDR, reposo3))
+    # 4) costura de abajo: entra el degradado transparente -> carbón y la sección se va hacia arriba
+    for k in range(10):
+        u = suave((k + 1) / 10)
+        guardar(pagina(HDR, reposo3, grad_abajo=(VH + G * (1 - u), G)))
+    for k in range(16):
+        u = suave2((k + 1) / 16)
+        sy_ = HDR - (SH + 0.3 * VH) * u
+        cuerpo = texto(escena(sy_, 3), sy_, 2)
+        img = pagina(sy_, cuerpo, grad_abajo=(sy_ + SH, G), fondo_abajo=True)
+        guardar(img)
+        if k == 6:
+            fijos["8-costura-carbon"] = img
+    for _ in range(8):
+        guardar(img)
     for k_, img in fijos.items():
-        _escribir_png(os.path.join(destino, f"{k_}.png"), img)
-    mp4 = os.path.join(destino, "animatic.mp4")
+        _escribir_png(os.path.join(destino, f"{k_}{sufijo}.png"), img)
+    mp4 = os.path.join(destino, f"animatic{sufijo}.mp4")
     subprocess.run([FFMPEG, "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(tmp, "c-%04d.png"),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", mp4],
                    check=True)
@@ -1681,8 +1980,10 @@ def componer(origen, destino, enc="d"):
 if __name__ == "__main__" and "--" in sys.argv:
     args = sys.argv[sys.argv.index("--") + 1:]
     if "--componer" in args:
-        componer(os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, "animatic"))),
-                 os.path.abspath(_arg(args, "--destino", defecto=os.path.join(CRUDO, "animatic"))))
+        enc_c = _arg(args, "--encuadre", defecto="d")
+        suf = "" if enc_c == "d" else "-m"
+        componer(os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, "animatic" + suf))),
+                 os.path.abspath(_arg(args, "--destino", defecto=os.path.join(CRUDO, "animatic" + suf))), enc_c, suf)
         sys.exit(0)
     L.activar_gpu()
     if "--construir" in args:
@@ -1703,8 +2004,9 @@ if __name__ == "__main__" and "--" in sys.argv:
         pct, spp = [int(x) for x in _arg(args, "--prueba", 2)]
         extra = ["--prueba", str(pct), str(spp)]
     if "--animatic" in args:
-        salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, "animatic")))
-        rango_render(0, N - 1, "d", "animatic", salida, extra, "--forzar" in args)
+        suf = "" if enc == "d" else "-m"
+        salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, "animatic" + suf)))
+        rango_render(0, N - 1, enc, "animatic", salida, extra, "--forzar" in args)
     elif "--rango" in args:
         a, b = [int(x) for x in _arg(args, "--rango", 2)]
         salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, enc)))
