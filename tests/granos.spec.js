@@ -3,8 +3,7 @@ import { existsSync } from 'node:fs';
 
 // Home, sección intro ("Para trabajar, reunirse o tomar un café sin afán"): tres fotos a sangre en un escenario sticky
 // y dos transiciones con granos de café (NYWGranos, granos.js). El manifest se lee de la propia página
-// (NYWGranos.estado().manifest): estas pruebas valen igual con el borrador del animatic (assets/img/granos-borrador/)
-// que con la secuencia final (assets/img/granos/).
+// (NYWGranos.estado().manifest; hoy assets/img/granos/manifest.json, la secuencia final aprobada por el dueño).
 
 const pad3 = (i) => String(i).padStart(3, '0');
 const secuenciaDe = ({ width, height }) => (width >= 768 && width / height >= 1 ? 'd' : 'm');
@@ -394,9 +393,10 @@ test('costuras: el primer fotograma de T1 y el del impacto casan con la foto 1, 
     await irAFotograma(page, M, f);
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === f; }, { timeout: 10000 }).toBe(true);
     const d = await diferencia(page, foto1, await capturaEscenario(page));
-    // Borrador (animatic al 50 %, reescalado): media ≤ 10 y < 8 % de píxeles muy distintos (el grano que entra).
-    expect(d.media, `fotograma ${f}: diferencia media`).toBeLessThanOrEqual(10);
-    expect(d.malos, `fotograma ${f}: píxeles muy distintos`).toBeLessThan(0.08);
+    // Secuencia final (2026-12-05, medido): el 0 es idéntico; el del impacto, media 4,1-5,3 y < 1 % de píxeles muy
+    // distintos (el grano que golpea y su sombra) en los cuatro proyectos. Margen: media ≤ 7, < 2 %.
+    expect(d.media, `fotograma ${f}: diferencia media`).toBeLessThanOrEqual(f === M.t1[0] ? 0.5 : 7);
+    expect(d.malos, `fotograma ${f}: píxeles muy distintos`).toBeLessThan(f === M.t1[0] ? 0.0005 : 0.02);
   }
   await irA(page, 'foto3', 0.5);
   await expect.poll(() => fotosVistas(page)).toEqual([{ n: 3, lista: true }]);
@@ -404,8 +404,9 @@ test('costuras: el primer fotograma de T1 y el del impacto casan con la foto 1, 
   await irAFotograma(page, M, M.t2[1]);
   await expect.poll(async () => (await estado(page)).dibujado, { timeout: 10000 }).toBe(M.t2[1]);
   const d = await diferencia(page, foto3, await capturaEscenario(page));
-  expect(d.media, 'último de T2 contra la foto 3').toBeLessThanOrEqual(1.5);
-  expect(d.malos).toBeLessThan(0.002);
+  // Medido: media ≤ 0,24 y ningún píxel muy distinto (en m el último fotograma deja un residuo de alfa ≤ 32).
+  expect(d.media, 'último de T2 contra la foto 3').toBeLessThanOrEqual(0.6);
+  expect(d.malos).toBeLessThan(0.0005);
 });
 
 // La lente de la foto 3 (clip-path en sus coordenadas + su transform) llevada a px de la caja debe ser la del manifest:
@@ -674,9 +675,11 @@ test.describe('sin JavaScript', () => {
   });
 });
 
-test('el borrador de la secuencia no se versiona y la final, si existe, trae su manifest', async () => {
-  const gi = (await import('node:fs')).readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
-  expect(gi).toMatch(/^ny-workcafe\/assets\/img\/granos-borrador\/$/m);
-  const final = new URL('../ny-workcafe/assets/img/granos/', import.meta.url);
-  if (existsSync(final)) expect(existsSync(new URL('manifest.json', final))).toBe(true);
+test('la página usa la secuencia final (assets/img/granos/) y nada apunta al borrador del animatic', async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../ny-workcafe/index.html', import.meta.url), 'utf8');
+  expect(html).not.toContain('granos-borrador');
+  expect(existsSync(new URL('../ny-workcafe/assets/img/granos/manifest.json', import.meta.url))).toBe(true);
+  await page.goto('/index.html');
+  await expect.poll(() => page.evaluate(() => window.NYWGranos && NYWGranos.estado().manifest)).toMatch(/\/assets\/img\/granos\/manifest\.json$/);
 });

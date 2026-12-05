@@ -535,13 +535,12 @@
   <!-- defer: la intro está a cuatro pantallas; su motor no compite con el fotograma 0 de los banners (el LCP). -->
   <script src="assets/js/granos.js" defer></script>
   <script>
-    // La intro: la capa de granos (d = 16:9, m = 2:3) la lista su manifest. Mientras el dueño no apruebe la secuencia
-    // final se usa el borrador del animatic (no versionado); al aprobarla: 'assets/img/granos/manifest.json'.
+    // La intro: la capa de granos (d = 16:9, m = 2:3) la lista su manifest.
     addEventListener('DOMContentLoaded', function () {
       NYWGranos.init({
         seccion: document.querySelector('[data-section="introduce"]'),
         canvas: document.querySelector('.intro__granos'),
-        manifest: 'assets/img/granos-borrador/manifest.json',
+        manifest: 'assets/img/granos/manifest.json',
       });
     });
   </script>
