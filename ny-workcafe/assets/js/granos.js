@@ -80,7 +80,14 @@
     S.base = S.url.slice(0, S.url.lastIndexOf('/') + 1);
     const reducido = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
     S.ctx = !reducido && S.canvas ? S.canvas.getContext('2d') : null;
-    if (reducido || !S.ctx) { S.modo = 'fijo'; S.seccion.removeAttribute('data-lejos'); return; } // home.css: texto y las tres fotos, sin escenario
+    if (reducido || !S.ctx) { // home.css: texto y las tres fotos, sin escenario; se piden al acercarse, no al cargar
+      S.modo = 'fijo';
+      const abrir = () => { S.seccion.removeAttribute('data-lejos'); Object.values(S.fotos).forEach((f) => { f.loading = 'eager'; }); };
+      if (!('IntersectionObserver' in window)) { abrir(); return; }
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); abrir(); } }, { rootMargin: '150% 0px' });
+      io.observe(S.seccion);
+      return;
+    }
     S.modo = 'animado';
     S.seq = matchMedia(ANCHO).matches ? 'd' : 'm';
     const alto = matchMedia(ALTO);
@@ -189,12 +196,33 @@
     const pantalla = S.bajo ? window.innerHeight : G.alto || window.innerHeight;
     if (!S.cerca && window.scrollY + window.innerHeight >= G.top - CERCA * pantalla) {
       S.cerca = true;
-      // Las fotos se piden ya (no a la distancia de carga perezosa del navegador, que depende de la red).
-      S.seccion.removeAttribute('data-lejos');
-      Object.values(S.fotos).forEach((f) => {
+      // Las fotos se piden ya (no a la distancia de carga perezosa del navegador, que depende de la red). Llegando desde
+      // arriba, primero la foto 1 (prioridad alta) y las otras dos cuando llega (data-espera las esconde, y una <img>
+      // escondida no se pide): en una red lenta la foto 1 no compite con las otras y el escenario no queda vacío.
+      // Si la página abre ya dentro de la sección (#hash, scroll restaurado), las tres a la vez.
+      const dentro = window.scrollY + window.innerHeight / 2 > G.top;
+      const pedirFoto = (f, prio) => {
+        f.removeAttribute('data-espera');
         f.loading = 'eager';
+        if (prio) f.fetchPriority = prio;
         if (f.decode) f.decode().catch(() => {}); // listas para la primera transición
-      });
+      };
+      const resto = Object.keys(S.fotos).filter((k) => k !== '1').map((k) => S.fotos[k]);
+      if (!dentro && S.fotos['1']) {
+        resto.forEach((f) => f.setAttribute('data-espera', ''));
+        S.seccion.removeAttribute('data-lejos');
+        const f1 = S.fotos['1'];
+        let soltado = false;
+        const soltar = () => { if (soltado) return; soltado = true; resto.forEach((f) => pedirFoto(f, 'low')); };
+        f1.addEventListener('load', soltar, { once: true });
+        f1.addEventListener('error', soltar, { once: true });
+        setTimeout(soltar, 6000); // por si la foto 1 no termina nunca
+        pedirFoto(f1, 'high');
+        if (f1.complete && f1.naturalWidth) soltar();
+      } else {
+        S.seccion.removeAttribute('data-lejos');
+        Object.values(S.fotos).forEach((f) => pedirFoto(f));
+      }
     }
     if (S.bajo) return; // maqueta estática: nada más
     if (S.cerca) cargarManifest();

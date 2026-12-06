@@ -230,7 +230,10 @@
    display: none no se pide (Chromium pide las perezosas a 1250-2700 px del borde según la red, y la intro empieza a
    ~2400 px). data-lejos va en el HTML (la decisión de carga llega antes de DOMContentLoaded); granos.js lo quita al
    acercarse, y el init de index.html si el motor no cargó o falló. Sin JS no hay data-motion: carga perezosa normal. */
-:root[data-motion]:not([data-motion="reduced"]) .intro[data-lejos] .intro__foto { display: none; }
+/* Con reduced motion también (granos.js las suelta con un IntersectionObserver); data-espera: las fotos 2 y 3 esperan a
+   que llegue la foto 1 (prioridad en redes lentas). */
+:root[data-motion] .intro[data-lejos] .intro__foto,
+:root[data-motion]:not([data-motion="reduced"]) .intro__foto[data-espera] { display: none; }
 
 /* Encuadres (los object-position de las fotos en la caja; d = 16:9 en pantalla ancha, m = 2:3 en lo demás). */
 .intro__foto[data-foto="1"] { object-position: 50% 55%; }

@@ -245,15 +245,37 @@ test('las fotos de la intro no se piden al cargar la página; sí al acercarse, 
   await irPos(page, -3);
   await page.waitForTimeout(300);
   expect(fotos).toEqual([]);
-  // A ~1,5 pantallas: las tres, a la vez (no a la distancia perezosa del navegador).
+  // A ~1,5 pantallas (no a la distancia perezosa del navegador): primero la foto 1, luego la 2 y la 3.
   await irPos(page, -1.2);
   await expect.poll(() => fotos.length).toBe(3);
+  expect(fotos[0], 'la foto 1 primero').toContain(`/${FOTOS[1].archivo}-`);
   expect((await estado(page)).lejos).toBe(false);
   for (const n of [1, 2, 3]) expect(fotos.some((u) => u.includes(`/${FOTOS[n].archivo}-`)), FOTOS[n].archivo).toBe(true);
   await expect.poll(() => page.locator('.intro__foto').evaluateAll((l) => l.every((f) => f.complete && f.naturalWidth > 0)), { message: 'las tres cargadas antes de llegar' }).toBe(true);
   await irA(page, 'foto2');
   await expect.poll(() => fotosVistas(page)).toEqual([{ n: 2, lista: true }]);
   await comprobarAnchos(page, 'con movimiento');
+});
+
+test('red lenta: la foto 2 y la 3 no se piden hasta que llega la foto 1 (que va con prioridad alta)', async ({ page }) => {
+  const orden = [];
+  page.on('request', (r) => { if (esFoto(r.url())) orden.push(['pide', r.url()]); });
+  page.on('requestfinished', (r) => { if (esFoto(r.url())) orden.push(['llega', r.url()]); });
+  await page.route((u) => esFoto(u.href) && u.href.includes(`/${FOTOS[1].archivo}-`), async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue().catch(() => {});
+  });
+  await page.goto('/index.html');
+  await listo(page);
+  await irPos(page, -1.2);
+  await expect.poll(() => orden.filter(([t]) => t === 'pide').length, { timeout: 10000 }).toBe(3);
+  const i1 = orden.findIndex(([t, u]) => t === 'llega' && u.includes(`/${FOTOS[1].archivo}-`));
+  const i2 = orden.findIndex(([t, u]) => t === 'pide' && u.includes(`/${FOTOS[2].archivo}-`));
+  const i3 = orden.findIndex(([t, u]) => t === 'pide' && u.includes(`/${FOTOS[3].archivo}-`));
+  expect(i1, 'llegó la foto 1').toBeGreaterThanOrEqual(0);
+  expect(i2, 'la foto 2 después de la 1').toBeGreaterThan(i1);
+  expect(i3, 'la foto 3 después de la 1').toBeGreaterThan(i1);
+  expect(await page.locator('.intro__foto[data-foto="1"]').evaluate((f) => f.fetchPriority)).toBe('high');
 });
 
 test('con red 3G (Fast 3G por CDP, ECT 3g) tampoco se piden las fotos al cargar', async ({ page, browserName }) => {
@@ -978,11 +1000,16 @@ test('girar de alto a bajo y de vuelta: el escenario se suelta y se rehace (lien
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('sin escenario ni canvas: el texto y las tres fotos grandes, y no se pide la secuencia', async ({ page }) => {
-    const pedidos = [];
-    page.on('request', (r) => { if (esGranos(r.url())) pedidos.push(r.url()); });
+    const pedidos = [], fotos = [];
+    page.on('request', (r) => { if (esGranos(r.url())) pedidos.push(r.url()); if (esFoto(r.url())) fotos.push(r.url()); });
     await page.goto('/index.html');
     await listo(page);
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(800);
+    expect(fotos, 'tampoco con reduced motion se piden las fotos al cargar').toEqual([]);
     expect((await estado(page)).modo).toBe('fijo');
+    await page.locator('#intro-title').scrollIntoViewIfNeeded(); // al acercarse se sueltan (IntersectionObserver)
+    await expect.poll(() => fotos.length).toBe(3);
     await expect(page.locator('.intro__granos')).toBeHidden();
     await expect(page.locator('.intro__puntos')).toBeHidden();
     expect(await page.locator('.intro__escenario').evaluate((e) => getComputedStyle(e).position)).not.toBe('sticky');

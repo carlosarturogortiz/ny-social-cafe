@@ -397,3 +397,16 @@ Revisión final de rama en `.superpowers/sdd/2026-12-04-intro-granos/final-revie
 (Script de medición en el scratchpad de la sesión: CDP `Network.emulateNetworkConditions` con `connectionType: 'cellular3g'`, caché desactivada; el LCP es el fotograma 0 de los banners en todas las cargas. Con este script el LCP de `main` sale en ~2,4 s, no en 1,4-1,6 s como en la medida del revisor: no se comparan entre sí, solo rama contra `main` en la misma sesión.) Los +41 KB hasta `load` frente a `main` son `granos.js` (diferido) y el `home.css` más grande; `load` +0,15 s. Perfil estricto de `lcp.mjs` (5 cargas): rama 1,60 s móvil / 1,61 s escritorio, `main` 1,57 / 1,59 s, CLS 0.
 
 Pruebas tras la ola: `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` 929 pasan, 43 omitidas, 0 fallos; `--project webkit` 303 pasan, 21 omitidas; `granos.spec.js` ×3 sin inestables (Chromium 303/12, WebKit 93/12); `banners.spec.js` 79/8, sin cambios en ese archivo ni en `banners.js`.
+
+### 11i. La foto 1 primero y reduced motion sin fotos al cargar (2026-12-06, rama `intro-foto1`)
+
+- Pendiente de la re-revisión: en Fast 3G las tres fotos se pedían a la vez al acercarse (1,13 MB en escritorio) y quien
+  bajaba rápido veía el escenario oscuro unos segundos. Ahora, llegando desde arriba, `granos.js` pide primero la foto 1
+  (`fetchpriority = high`) y suelta la 2 y la 3 (`low`) cuando llega (o a los 6 s); `data-espera` las esconde mientras
+  (una `<img>` escondida no se pide). Si la página abre ya dentro de la sección (#hash, scroll restaurado), las tres a la
+  vez. Prueba nueva (foto 1 retrasada 1,5 s: la 2 y la 3 se piden después de que llega la 1).
+- Reduced motion: `data-lejos` ahora también esconde las fotos y `granos.js` las suelta con un `IntersectionObserver`
+  (margen 150 %), así tampoco se piden al cargar la home. La prueba de reduced motion comprueba que no hay peticiones de
+  fotos al cargar y sí al acercarse. Sin JS sigue la carga perezosa normal.
+- Las dos pruebas nuevas fallan con el JS/CSS anterior. Resultado: 932 pasadas (Chromium), WebKit 304 (2 corridas), LCP
+  1,62 / 1,61 s, CLS 0.
