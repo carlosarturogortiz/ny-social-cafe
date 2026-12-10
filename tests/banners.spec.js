@@ -1045,3 +1045,42 @@ test.describe('reduced motion: títulos grandes', () => {
     }
   });
 });
+
+// Revisión de Task 3 (I-1): el foco que deja un clic de ratón (p. ej. en "Agregar") no debe forzar el texto de su
+// banner ni esconder los demás; solo el foco del teclado (:focus-visible) lo hace.
+test('tras un clic en "Agregar" del banner 04, al volver al reposo del 03 su texto se ve y se puede pulsar', async ({ page, browserName }, info) => {
+  test.skip(info.project.name === 'tablet', 'en 1440×900 (escritorio, webkit) y 390×844 (móvil)');
+  await abrir(page);
+  await irReposo(page, 4);
+  await page.waitForTimeout(300);
+  await page.locator('#banner-4 .btn-add').click();
+  // Safari no enfoca un botón al pulsarlo (ahí el fallo no se daba): en WebKit solo se comprueba el resultado.
+  if (browserName !== 'webkit') expect(await page.evaluate(() => document.activeElement.matches('#banner-4 .btn-add'))).toBe(true);
+  expect(await page.evaluate(() => document.activeElement.matches(':focus-visible')), 'foco de ratón').toBe(false); // (una tecla lo volvería :focus-visible)
+  const R = (await estado(page)).reposos;
+  await irY(page, R[2]);
+  await dosRaf(page);
+  await page.waitForTimeout(100);
+  const r = await page.evaluate(() => {
+    const t = document.querySelector('#banner-3 .banner__texto');
+    const a = t.querySelector('.btn--primary');
+    const b = a.getBoundingClientRect();
+    const arriba = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return { o: +getComputedStyle(t).opacity, oculto: t.classList.contains('is-oculto'), libre: !!arriba && a.contains(arriba) };
+  });
+  expect(r.o, 'opacidad del texto del banner 03').toBeGreaterThanOrEqual(0.99);
+  expect(r.oculto).toBe(false);
+  expect(r.libre, '"Brunch privados" recibe el clic').toBe(true);
+});
+
+// Revisión de Task 3 (I-2): el fotograma 0 es la imagen LCP y con alfa pesa más; el de la secuencia que se publica
+// (assets/img/banners/, no el sustituto local) no puede pasar de 25 KB (con 64 KB el LCP de escritorio llegaba a 2,43 s).
+test('LCP: el fotograma 0 publicado (assets/img/banners/{d,m}/f-000.webp) pesa ≤ 25 KB', async ({}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'archivos, una vez');
+  const base = new URL('../ny-workcafe/assets/img/banners/', import.meta.url);
+  expect(existsSync(new URL('manifest.json', base)), 'manifest de assets/img/banners/').toBe(true);
+  for (const seq of ['d', 'm']) {
+    const bytes = readFileSync(new URL(`${seq}/f-000.webp`, base)).length;
+    expect(bytes, `${seq}/f-000.webp (secuencia final con alfa de Task 2)`).toBeLessThanOrEqual(25_000);
+  }
+});

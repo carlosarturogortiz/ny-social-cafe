@@ -206,9 +206,11 @@
     // Con el foco del teclado en un texto cuyo banner está sobre el escenario, ese texto se ve entero y los demás no:
     // el foco nunca queda en un texto fundido y nunca hay dos textos a la vez. Justo tras el focusin vale aunque el
     // banner aún no esté: WebKit desplaza al foco después del evento y el texto quedaba oculto (sin clics) un momento.
+    // Solo el foco del teclado (:focus-visible): el que deja un clic de ratón (p. ej. en "Agregar") escondía el texto de
+    // los demás banners al volver a ellos.
     const foco = document.activeElement;
     let iFoco = -1;
-    if (S.fundible && foco && foco !== document.body) {
+    if (S.fundible && foco && foco !== document.body && deTeclado(foco)) {
       const reciente = performance.now() - S.focoT < 800;
       iFoco = S.textos.findIndex((t, i) => {
         if (!t || !t.contains(foco)) return false;
@@ -234,6 +236,10 @@
       poner(S.titulos[i], oL, yL);
       poner(S.fondos[i], oF, yF);
     });
+  }
+
+  function deTeclado(el) {
+    try { return el.matches(':focus-visible'); } catch (e) { return true; } // sin :focus-visible, como antes
   }
 
   function poner(el, o, y) {
