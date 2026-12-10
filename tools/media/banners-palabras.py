@@ -3,7 +3,7 @@
 # fotograma 0; un <path> no. Uso (fontTools con soporte woff2):
 #   uvx --from 'fonttools[woff]' python -I tools/media/banners-palabras.py \
 #     ny-workcafe/assets/fonts/bodoni-moda-display-600.woff2 RITUAL LECHE ESPACIO HIELO > palabras.json
-# Cada palabra: {w, h, d}; en index.html va como <svg class="banner__fondo" aria-hidden="true" viewBox="0 -60 w h+120">
+# Cada palabra: {w, h, d}; en index.html va como <svg class="banner__fondo" aria-hidden="true" viewBox="0 -160 w h+320" preserveAspectRatio="xMidYMid slice">
 # <path d="d"/></svg> (y = 0 en la altura de mayúscula, línea base en y = h; espaciado -0,02 em como los títulos).
 import sys, json
 from fontTools.ttLib import TTFont

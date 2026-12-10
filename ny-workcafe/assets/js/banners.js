@@ -37,7 +37,8 @@
   const PAUSA_P = 0.03; // lo que avanza el tramo (0-1) en media pausa en los banners del medio (el 01 y el 04, nada)
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
-  const TEXTO_ENTRA = [-0.4, -0.12]; // el texto pequeño aparece mientras su banner llega...
+  const TEXTO_ENTRA = [-0.2, -0.05]; // el texto pequeño aparece cuando su banner ya casi llega (más pronto, en vertical, pasaba bajo el grupo flotante)...
+  const TEXTO_ENTRA_ULT = [-0.08, -0.01]; // el 04 mide un escenario y su texto va al pie: aparece ya en el reposo
   const TEXTO_SALE = [0.04, 0.14]; // ...y se va enseguida al pasar: nunca sube sobre la acción ni coincide con el siguiente
   const TITULO = [0.22, 0.46]; // el título entero cerca del reposo, invisible desde 0,46 escenarios
   const FONDO = [0.12, 0.32]; // la palabra de fondo solo cerca del reposo: dos a la vez se enredan
@@ -49,7 +50,7 @@
     url: '', base: '', M: null, modo: 'inicio',
     seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
     objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
-    textos: [], titulos: [], fondos: [], fundible: false, focoT: -1e9, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
+    textos: [], titulos: [], fondos: [], fundible: false, focoT: -1e9, lcpVisto: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
   };
 
   const NYWBanners = { init, frame, estado };
@@ -75,6 +76,12 @@
     addEventListener('focusout', pedir);
     addEventListener('resize', () => { medir(); pedir(); });
     if (window.ResizeObserver) new ResizeObserver(() => { medir(); pedir(); }).observe(S.seccion);
+    // La imagen LCP no se esconde (.is-pintado) hasta que se haya pintado al menos una vez: si el canvas dibujaba el
+    // fotograma 0 en el mismo cuadro en que la imagen terminaba de cargar, nunca llegaba a pintarse y el LCP pasaba a
+    // ser el título (se vio con la máquina cargada).
+    const visto = () => requestAnimationFrame(() => requestAnimationFrame(() => { S.lcpVisto = true; pedir(); }));
+    if (!S.lcp || S.lcp.complete) visto();
+    else { S.lcp.addEventListener('load', visto, { once: true }); S.lcp.addEventListener('error', visto, { once: true }); }
     S.ctx = !reducido && S.canvas ? S.canvas.getContext('2d') : null;
     if (reducido || !S.ctx) { S.modo = 'fijos'; tick(); return; }
     S.modo = 'animado';
@@ -196,6 +203,7 @@
     if (recortar()) bombear();
     asegurar();
     dibujar();
+    if (S.dibujado >= 0 && S.lcpVisto && S.escenario && !S.escenario.classList.contains('is-pintado')) S.escenario.classList.add('is-pintado');
   }
 
   // Fundido y desplazamiento de las capas de cada banner según su distancia al reposo (geometría en caché, sin layout).
@@ -224,7 +232,8 @@
       if (i === ult) d = Math.min(0, d);
       let oT = 1, oL = 1, oF = 1, yL = 0, yF = 0;
       if (S.fundible) {
-        oT = d < 0 ? rampa(d, TEXTO_ENTRA[0], TEXTO_ENTRA[1]) : 1 - rampa(d, TEXTO_SALE[0], TEXTO_SALE[1]);
+        const entra = i === ult ? TEXTO_ENTRA_ULT : TEXTO_ENTRA;
+        oT = d < 0 ? rampa(d, entra[0], entra[1]) : 1 - rampa(d, TEXTO_SALE[0], TEXTO_SALE[1]);
         if (iFoco >= 0) oT = i === iFoco ? 1 : 0;
         oL = 1 - rampa(Math.abs(d), TITULO[0], TITULO[1]);
         oF = 1 - rampa(Math.abs(d), FONDO[0], FONDO[1]);
@@ -453,7 +462,6 @@
       S.sondaIntentos = 0;
     }
     S.dibujado = i;
-    if (S.escenario && !S.escenario.classList.contains('is-pintado')) S.escenario.classList.add('is-pintado');
   }
 
   function estado() {

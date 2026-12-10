@@ -878,7 +878,10 @@ test('títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra d
         return n ? t / n : 0;
       });
     });
-    for (const [i, t] of tapado.entries()) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(0.5);
+    // Las líneas gigantes pueden quedar tapadas hasta la mitad; la coletilla del h1 ("en el centro de Manizales", más
+    // pequeña) casi nada (revisión M-1).
+    const esSub = await lineas.evaluateAll((ls) => ls.map((l) => l.classList.contains('banner__sub')));
+    for (const [i, t] of tapado.entries()) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
     // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
     // el crema y la palabra de fondo.
     const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
@@ -1083,4 +1086,33 @@ test('LCP: el fotograma 0 publicado (assets/img/banners/{d,m}/f-000.webp) pesa �
     const bytes = readFileSync(new URL(`${seq}/f-000.webp`, base)).length;
     expect(bytes, `${seq}/f-000.webp (secuencia final con alfa de Task 2)`).toBeLessThanOrEqual(25_000);
   }
+});
+
+// Revisión de Task 3 (M-2, M-4): en todo el recorrido, un texto pequeño que ya se ve (opacidad ≥ 0,5) no pasa bajo el
+// grupo flotante de WhatsApp y carrito, y las palabras de fondo se recortan en la pantalla (sin overflow-x: clip, en
+// Safari < 16, daban scroll horizontal).
+test('en todo el recorrido: el texto que se ve no pasa bajo el grupo flotante y las palabras de fondo no salen de la pantalla', async ({ page }) => {
+  await abrir(page);
+  const r = await page.evaluate(async () => {
+    const R = NYWBanners.estado().reposos;
+    const fg = document.querySelector('.float-group').getBoundingClientRect();
+    const corta = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    const malos = [];
+    let fuera = 0;
+    for (let y = 0; y <= R[3]; y += 16) {
+      window.scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      document.querySelectorAll('.banner__texto').forEach((t, i) => {
+        if (+getComputedStyle(t).opacity < 0.5) return;
+        // Lo que se pinta: los renglones de texto (no la caja de bloque, que ocupa todo el ancho) y los controles.
+        const cajas = [...t.querySelectorAll('a, button, .add__price')].map((c) => c.getBoundingClientRect());
+        for (const p of t.querySelectorAll('p, li')) { const rg = document.createRange(); rg.selectNodeContents(p); cajas.push(...rg.getClientRects()); }
+        if (cajas.some((c) => corta(c, fg))) malos.push(`y ${y} banner ${i + 1}`);
+      });
+      document.querySelectorAll('.banner__fondo').forEach((s) => { const b = s.getBoundingClientRect(); if (b.left < -1 || b.right > innerWidth + 1) fuera++; });
+    }
+    return { malos, fuera };
+  });
+  expect(r.malos).toEqual([]);
+  expect(r.fuera, 'palabras de fondo fuera de la pantalla').toBe(0);
 });
