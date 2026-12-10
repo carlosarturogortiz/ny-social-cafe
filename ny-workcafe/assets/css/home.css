@@ -1,20 +1,32 @@
 /* NY Workcafe: los banners de la home (index.html), con la animación del Latte Frío que avanza con el scroll.
-   Solo la home carga este archivo. Paleta crema cálida con alcance de página: --c-latte (el crema del fondo de los
-   fotogramas y del header claro) se afina aquí y no cambia en las demás páginas. AA medido en tests/banners.spec.js.
-   Con movimiento (html[data-motion] = full | mobile, fijado en el <head> antes del primer pintado): el escenario
-   (sticky, aria-hidden) ocupa una pantalla y cada .banner pasa por encima con su texto. Sin JS o con reduced motion
-   no hay escenario: cada banner lleva su fotograma fijo. */
+   Solo la home carga este archivo. Paleta crema cálida con alcance de página: --c-latte (el crema del fondo de la
+   página bajo la secuencia y del header claro) se afina aquí y no cambia en las demás páginas. AA medido en
+   tests/banners.spec.js.
+   Con movimiento (html[data-motion] = full | mobile, fijado en el <head> antes del primer pintado), de atrás adelante:
+   el crema de .banners, la palabra gigante de fondo (.banner__fondo, aria-hidden, z 0), el título Didone (.banner__titulo,
+   z 1), el escenario sticky con la secuencia de fondo transparente (z 2: el vaso, los chorros y el hielo pasan por
+   delante de las letras) y el texto pequeño (.banner__texto: kicker, párrafo, CTA, .add; z 3) en la esquina de abajo a la
+   izquierda (abajo en vertical), por donde no pasa el vaso. .banners aísla su contexto de apilamiento y ni .banner ni
+   sus padres crean otro: las cuatro capas se ordenan entre sí aunque el título y el texto vayan en cada banner y el
+   escenario sea uno solo. banners.js funde y desplaza un poco los títulos, las palabras de fondo y los textos según su
+   distancia al reposo de cada banner. Sin JS o con reduced motion no hay escenario: títulos grandes y el fotograma fijo
+   de cada banner. */
 
 :root { --c-latte: #f1e2d0; }
 
 .banners {
-  --bn-fondo: #f1e2d0; /* el fondo de los fotogramas (muestreado en el render) */
+  --bn-fondo: #f1e2d0; /* el crema de la página bajo la secuencia (el fondo del render) */
   --bn-tinta: #2b1a12;
+  --bn-acento: #a35a2c; /* caramelo de la segunda parte de los títulos: 4,08:1 sobre el crema, 3,63:1 sobre la palabra de fondo */
+  --bn-fantasma: #e9d5bd; /* la palabra gigante de fondo: casi marca de agua */
   --bn-suave: #5b4538;
   --bn-boton: #3b2418;
   --bn-boton-hover: #2b1a12;
   --bn-boton-texto: #fbf3e6;
+  --f-titulo: 'Bodoni Moda NYW', Georgia, 'Times New Roman', serif; /* solo los títulos y las palabras de fondo */
   --esc-h: max(32rem, calc(100svh - var(--header-h)));
+  --bn-paso: calc(var(--esc-h) * 0.7); /* recorrido de los banners 02 y 03 (el 01 y el 04 miden un escenario) */
+  --bn-ancho: min(100vw - 2 * var(--gutter), 84rem); /* ancho útil de los títulos */
   /* Los componentes compartidos (.btn, .add, .link-u, el foco) leen estas variables. */
   --btn-bg: var(--bn-boton);
   --btn-fg: var(--bn-boton-texto);
@@ -23,41 +35,65 @@
   --texto-suave: var(--bn-suave);
   --subrayado: var(--bn-tinta);
   position: relative;
+  isolation: isolate;
+  overflow-x: clip; /* las palabras de fondo son más anchas que la pantalla */
   background: var(--bn-fondo);
   color: var(--bn-tinta);
 }
+/* La línea más ancha de cada título, en em de la Didone (las de reserva, Georgia/Times, miden un 1-4 % menos): con ella
+   el tamaño se ajusta para que quepa sin cortar ni cambiar de renglón al llegar la fuente (sin CLS). */
+#banner-1 { --bn-em: 6.7; }
+#banner-2 { --bn-em: 7.5; }
+#banner-3 { --bn-em: 10.3; }
+#banner-4 { --bn-em: 3.3; }
 
-/* ---- Maqueta estática (sin JS o con reduced motion): texto y fotograma fijo, apilados ---- */
+/* ---- Maqueta estática (sin JS o con reduced motion): título grande, texto y fotograma fijo, apilados ---- */
 .banners__escenario { display: none; }
 .banner {
   display: grid;
   gap: var(--s-6);
   align-items: center;
-  max-width: calc(80rem + 2 * var(--gutter));
+  max-width: calc(84rem + 2 * var(--gutter));
   margin-inline: auto;
   padding: var(--s-8) var(--gutter);
 }
 .banner + .banner { border-top: 1px solid var(--c-linea); }
+.banner__fondo { display: none; }
 .banner__fijo { display: block; }
 .banner__fijo img { width: 100%; height: auto; border-radius: var(--r-2); background: var(--bn-fondo); }
 
+.banner__titulo {
+  font-family: var(--f-titulo);
+  font-weight: 600;
+  font-size: min(11vw, 9rem, var(--bn-ancho) / var(--bn-em));
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--bn-tinta);
+}
+.banner__l { display: block; white-space: nowrap; }
+.banner__acento { font-style: normal; color: var(--bn-acento); }
+.banner__sub { /* la coletilla del h1, en la serif de texto (a este tamaño los trazos finos de la Didone se pierden) */
+  display: block;
+  margin-top: 0.4em;
+  font-family: var(--f-display);
+  font-size: 0.34em;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+}
 .banner__kicker {
-  margin-bottom: var(--s-4);
+  margin-bottom: var(--s-3);
   font-size: var(--t-1);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--bn-suave);
 }
-.banner h1, .banner h2 {
-  font-size: clamp(2.125rem, 1.4rem + 3.2vw, 4.5rem);
-  line-height: 0.96;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--bn-tinta);
-}
-.banner h1 em { font-style: italic; }
 .banner__texto > * + * { margin-top: var(--s-4); }
+.banner__texto > .banner__kicker + * { margin-top: 0; }
 .banner__texto > .acciones, .banner__texto > .add { margin-top: var(--s-5); }
 .banner .lede { max-width: 32ch; color: var(--bn-tinta); }
 .banner__wa { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; }
@@ -73,50 +109,82 @@
 .banner .size-picker__opt[aria-checked="true"] { border-color: var(--bn-tinta); background: #fbf3e6; color: var(--bn-tinta); }
 
 @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
-  .banner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); padding-block: var(--s-9); }
+  .banner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-8); padding-block: var(--s-9); }
+  .banner__titulo { grid-column: 1 / -1; }
 }
 
-/* Entrada del banner 01 en CSS: empieza con el primer pintado y solo sube (sin esperar a ningún script). */
+/* Entrada del banner 01 en CSS: empieza con el primer pintado y solo sube (sin esperar a ningún script). Va en las
+   líneas del h1 y en los hijos del texto, no en el h1: banners.js funde y desplaza el h1 con estilos en línea, y el
+   `both` de una animación los taparía para siempre. */
 @media (prefers-reduced-motion: no-preference) {
   .banner__entra { animation: fade-up var(--d-3) var(--ease) both; }
-  .banner__texto > .banner__entra:nth-child(2) { animation-delay: var(--stagger); }
-  .banner__texto > .banner__entra:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+  .banner__titulo > .banner__entra:nth-child(2), .banner__texto > .banner__entra:nth-child(2) { animation-delay: var(--stagger); }
+  .banner__titulo > .banner__entra:nth-child(3), .banner__texto > .banner__entra:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
   .banner__texto > .banner__entra:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
 }
 
-/* ---- Con movimiento: el escenario sticky tras los banners ---- */
+/* ---- Con movimiento: el escenario sticky entre el título y el texto ---- */
 :root[data-motion]:not([data-motion="reduced"]) .banners__escenario {
   display: block;
   position: sticky;
   top: var(--header-h);
-  z-index: 0;
+  z-index: 2;
   height: var(--esc-h);
   overflow: hidden;
-  background: var(--bn-fondo);
 }
 /* El escenario ocupa su altura en el flujo y el primer banner sube esa altura: así el margen del escenario mide
    --esc-h y el sticky se suelta justo cuando su borde inferior llega al final del banner 04 (con un margin-bottom
    negativo en el propio escenario seguía pegado una pantalla más y tapaba la sección siguiente). */
 :root[data-motion]:not([data-motion="reduced"]) .banners__escenario + .banner { margin-top: calc(-1 * var(--esc-h)); }
 .banners__escenario picture, .banners__lcp, .banners__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.banners__lcp { object-fit: cover; object-position: 70% 40%; } /* el fotograma 16:9: el vaso queda a la derecha */
+.banners__lcp { object-fit: cover; object-position: 70% 40%; } /* el fotograma 16:9: el vaso queda a la derecha del centro */
+/* Con un fotograma ya en el canvas, la imagen LCP (el fotograma 0) no se ve debajo: con fondo transparente se vería
+   doble. banners.js pone .is-pintado tras comprobar que el canvas pintó, y lo quita al limpiarlo. */
+.banners__escenario.is-pintado .banners__lcp { visibility: hidden; }
 :root[data-motion]:not([data-motion="reduced"]) .banner {
-  position: relative;
-  z-index: 1;
+  position: relative; /* sin z-index: no crea contexto de apilamiento (las capas de dentro se ordenan con el escenario) */
   display: flex;
-  align-items: center;
-  min-height: var(--esc-h);
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--s-6);
+  min-height: var(--bn-paso);
   max-width: none;
-  padding: 0 max(var(--gutter), 50% - 40rem);
+  padding: var(--s-6) max(var(--gutter), 50% - 42rem);
   border: 0;
 }
+:root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-4) { min-height: var(--esc-h); justify-content: space-between; }
+:root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-4) .banner__titulo { margin-block: auto; }
 :root[data-motion]:not([data-motion="reduced"]) .banner__fijo { display: none; }
 
-/* Texto a la izquierda; el velo crema solo importa donde pasan hielo o chorro. */
+/* La palabra gigante de fondo: muy clara, recortada por los bordes; banners.js la mueve más lento que el scroll. Es un
+   <svg aria-hidden> con los contornos de la Didone (un <path>, generado con fontTools): como texto (HTML, ::before o
+   <text> SVG) su caja de 30vw ganaba como LCP al fotograma 0; un trazado no es candidato. */
+:root[data-motion]:not([data-motion="reduced"]) .banner__fondo {
+  --fondo-em: min(30vw, 48svh); /* el cuerpo de letra equivalente */
+  display: block;
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  height: calc(var(--fondo-em) * 0.81); /* el viewBox: altura de mayúscula (0,75 em) + margen para las curvas */
+  translate: -50% -50%;
+  overflow: visible;
+  fill: var(--bn-fantasma);
+  pointer-events: none;
+}
+:root[data-motion]:not([data-motion="reduced"]) .banner__titulo {
+  position: relative;
+  z-index: 1;
+  font-size: min(12vw, 21svh, 11rem, var(--bn-ancho) / var(--bn-em));
+}
+:root[data-motion]:not([data-motion="reduced"]) #banner-4 .banner__titulo { font-size: min(14vw, 24svh, 13rem); }
+/* El texto pequeño, delante del escenario, abajo a la izquierda; un velo crema suave por si pasa un hielo. */
 :root[data-motion]:not([data-motion="reduced"]) .banner__texto {
   position: relative;
-  isolation: isolate;
-  width: min(30rem, 38vw);
+  z-index: 3;
+  width: min(26rem, 36vw);
 }
 :root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {
   content: '';
@@ -124,40 +192,42 @@
   inset: -1rem -1.5rem;
   z-index: -1;
   border-radius: 2rem;
-  background: rgb(241 226 208 / 0.9);
-  box-shadow: 0 0 3rem 2rem rgb(241 226 208 / 0.9);
+  background: rgb(241 226 208 / 0.86);
+  box-shadow: 0 0 2.5rem 1.5rem rgb(241 226 208 / 0.86);
   pointer-events: none;
 }
+:root[data-motion]:not([data-motion="reduced"]) .banner__texto.is-oculto { pointer-events: none; }
 
-/* Vertical (móvil, tablet en vertical): fotograma 2:3 a pantalla completa, el texto en el tercio inferior sobre un velo crema. */
+/* Vertical (móvil, tablet en vertical): fotograma 2:3 a pantalla completa; el título arriba, donde pasa el vaso, y el
+   texto pequeño abajo sobre un velo crema (con sitio debajo para el grupo flotante de WhatsApp y carrito). */
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) { /* el complemento exacto de la query ancha: sin franja en ningún tamaño ni proporción */
   .banners__lcp { object-position: 50% 50%; }
-  :root[data-motion]:not([data-motion="reduced"]) .banner { align-items: flex-end; padding: 0; }
-  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: 100%; padding: 3rem var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
-  /* Sticky abajo: el texto se queda en la mitad de abajo mientras pasa su banner (la acción del fotograma m va arriba);
-     banners.js lo funde al entrar y al salir (opaco con el foco del teclado dentro). No en pantallas bajas (móvil
-     apaisado): un texto más alto que la pantalla no se podría leer entero. */
-  @media (min-height: 30rem) {
-    :root[data-motion]:not([data-motion="reduced"]) .banner__texto { position: sticky; bottom: 0; }
-    :root[data-motion]:not([data-motion="reduced"]) .banner__texto.is-oculto { pointer-events: none; }
-  }
+  .banner__titulo { font-size: min(16vw, 8.5rem); }
+  .banner__l { white-space: normal; } /* una palabra por renglón donde no cabe la línea: a 16vw ninguna de las líneas largas cabe en ninguna fuente */
+  :root[data-motion]:not([data-motion="reduced"]) .banner { justify-content: flex-start; gap: 0; padding: 0; }
+  :root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-4) .banner__titulo { margin-block: 0 auto; }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__titulo { padding: var(--s-5) var(--gutter) 0; font-size: min(16vw, 8.5rem); }
+  :root[data-motion]:not([data-motion="reduced"]) #banner-4 .banner__titulo { font-size: min(20vw, 10rem); }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__fondo { --fondo-em: 36vw; top: 36%; } /* detrás del título, por encima del velo del texto */
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: 100%; margin-top: auto; padding: 3rem var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
   :root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {
     inset: 0;
     border-radius: 0;
     background: linear-gradient(to bottom, rgb(241 226 208 / 0) 0, rgb(241 226 208 / 0.97) 2.75rem) /* el degradado cabe en el relleno superior: el texto va sobre el velo ya opaco */;
     box-shadow: none;
   }
-  .banner h1, .banner h2 { font-size: clamp(2rem, 8.4vw, 3rem); }
   .banner .lede { max-width: none; }
   .banner__texto > * + * { margin-top: var(--s-3); }
   .banner__datos { gap: var(--s-1); font-size: var(--t-2); }
 }
-/* Celulares bajos en vertical (≤ 760 px de alto, p. ej. 375×667 o 360×740): texto más compacto para que no suba
-   sobre la acción. */
+/* Celulares bajos en vertical (≤ 760 px de alto, p. ej. 375×667 o 360×740): texto más compacto. */
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) {
   @media (max-height: 47.5rem) {
-    :root[data-motion]:not([data-motion="reduced"]) .banner__texto { padding-bottom: 5rem; }
-    .banner h1, .banner h2 { font-size: clamp(1.625rem, 7vw, 2rem); }
+    :root[data-motion]:not([data-motion="reduced"]) .banner__texto { padding-top: 2.5rem; padding-bottom: 5.5rem; }
+    /* El h1 en dos renglones (no cuatro): a 13vw "CAFÉ ESTILO" y "NUEVA YORK" caben enteras en cualquier fuente, y el
+       banner 01 cabe en la primera pantalla con su texto y el grupo flotante debajo. */
+    :root[data-motion]:not([data-motion="reduced"]) #banner-1 .banner__titulo { font-size: 13vw; }
+    :root[data-motion]:not([data-motion="reduced"]) #banner-1 .banner__l { white-space: nowrap; }
     .banner__kicker { margin-bottom: var(--s-2); }
     .banner .lede, .banner__datos { font-size: var(--t-1); }
     .banner__texto > .acciones, .banner__texto > .add { margin-top: var(--s-4); }
