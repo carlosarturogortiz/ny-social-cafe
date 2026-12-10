@@ -220,10 +220,18 @@ test('con la red lenta nunca queda el escenario en blanco: imagen LCP o el fotog
   await irA(page, 3);
   const vistos = [];
   for (let i = 0; i < 12; i++) {
-    const s = await estado(page);
-    const hayLcp = await page.locator('img.banners__lcp').evaluate((e) => e.complete && e.naturalWidth > 0 && getComputedStyle(e).visibility === 'visible');
-    // O hay un fotograma dibujado (con píxeles) o se ve la imagen LCP bajo el canvas transparente.
-    const visible = s.dibujado >= 0 ? await lienzoPintado(page) : hayLcp;
+    // O hay un fotograma dibujado (con píxeles) o se ve la imagen LCP bajo el canvas transparente. En una sola lectura:
+    // entre dos evaluate el canvas podía pintar y esconder la imagen LCP (falso "en blanco" con la máquina cargada).
+    const [s, visible] = await page.evaluate(() => {
+      const s = NYWBanners.estado();
+      const e = document.querySelector('img.banners__lcp');
+      const hayLcp = e.complete && e.naturalWidth > 0 && getComputedStyle(e).visibility === 'visible';
+      if (s.dibujado < 0) return [s, hayLcp];
+      const c = document.querySelector('.banners__lienzo');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < d.length; i += 16) if (d[i] > 0) return [s, true];
+      return [s, false];
+    });
     vistos.push(visible);
     if (s.dibujado === s.objetivo) break;
     await page.waitForTimeout(250);
