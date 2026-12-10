@@ -1188,10 +1188,8 @@ def luces(col, producto, receptor=None):
         o.rotation_euler = (Vector(mira) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
         if receptor_ is not None:
             o.light_linking.receiver_collection = receptor_
-        else:
-            if solo_producto:
-                o.light_linking.receiver_collection = producto
-            o.light_linking.blocker_collection = producto      # el disco de sombra de la mesa no oscurece el producto
+        elif solo_producto:
+            o.light_linking.receiver_collection = producto
         return o
     calida, neutra = (1.0, 0.965, 0.92), (1.0, 0.985, 0.97)     # cálido neutro (no naranja)
     area("luz_principal", (-1.15, -1.0, 0.85), (0, 0, 0.16), 1.1, 1.1, 22.0, color=calida)
@@ -1248,20 +1246,17 @@ SOMBRA = {"contacto": (0.35, 5.0), "ambiente": (1.20, 4.0), "clave": (0.35, 6.0)
 # principal), tira la sombra hacia atrás-derecha, donde se ve junto al fondo del vaso con la cámara casi a ras de la mesa
 # Sombra en la mesa según la altura del fondo del vaso G (SOMBRA_CERCA, m): las luces de contacto y clave del receptor
 # van de SOMBRA_VUELO (vaso alto) a 1 (en la mesa); la ambiente (muy grande: sombra tenue y difusa) no cambia. En m la
-# sombra del vaso que flota casi no existe: caería bajo la UI pequeña de abajo. Además, un disco que solo proyecta
-# sombra en la mesa (SOMBRA_PROXY: el fondo macizo del vaso, que con el vidrio de sombra suave casi no la daba) aparece
-# en los últimos centímetros: la sombra de contacto crece y se aprieta al posarse.
+# sombra del vaso que flota casi no existe: caería bajo la UI pequeña de abajo.
 SOMBRA_VUELO = {"d": 0.55, "m": 0.0}
 SOMBRA_CERCA = {"d": 0.07, "m": 0.045}
-SOMBRA_PROXY = dict(opacidad=0.85, cerca=0.03, radio=0.0305, z=(0.0008, 0.014))
 # Sombra de contacto que se lee con la cámara casi a ras de la mesa: un disco plano en la mesa (solo cámara y
 # transmisión: también se ve a través del vidrio) con caída suave tipo oclusión alrededor del fondo, algo corrida hacia
 # atrás-derecha (la luz principal viene de adelante-izquierda). Aparece en los últimos 'cerca' m de la bajada, se
 # aprieta y oscurece al tocar; M y P la llevan siempre (entran deslizando sobre la mesa).
-SOMBRA_DECAL = dict(opacidad=0.50, cerca=0.05, radio=0.0300, caida=0.0095, abre=0.55, corre=(0.004, 0.010),
+SOMBRA_DECAL = dict(opacidad=0.62, cerca=0.05, radio=0.0300, caida=0.0110, abre=0.55, corre=(0.004, 0.010),
                     color="#1c110a", lado=0.10)
 SOMBRA_CUBO = dict(opacidad=0.30, cerca=0.03, radio=0.010, caida=0.0045, lado=0.04)   # bajo los cubos que caen a la mesa
-SOMBRA_RECEPTOR_VIDRIO = True   # la mesa se ve a través del vidrio (la sombra bajo el fondo grueso no queda tapada)
+SOMBRA_RECEPTOR_VIDRIO = False  # True: el receptor también se ve a través del vidrio (más lento; los discos ya se ven)
 
 
 def altura_fondo(t):
@@ -1271,7 +1266,7 @@ def altura_fondo(t):
 
 
 def sombra_mesa(f, enc):
-    """Luces del receptor y opacidad del disco de sombra del vaso G en el fotograma f."""
+    """Luces del receptor y disco de sombra de contacto del vaso G en el fotograma f."""
     h = altura_fondo(f)
     c = 1.0 - suave(h / SOMBRA_CERCA[enc])
     k = SOMBRA_VUELO[enc] + (1.0 - SOMBRA_VUELO[enc]) * c
@@ -1284,10 +1279,6 @@ def sombra_mesa(f, enc):
         nt = dc.active_material.node_tree
         nt.nodes["opacidad"].outputs[0].default_value = SOMBRA_DECAL["opacidad"] * (1.0 - suave(h / SOMBRA_DECAL["cerca"]))
         nt.nodes["caida"].outputs[0].default_value = SOMBRA_DECAL["caida"] + SOMBRA_DECAL["abre"] * h
-    mp = bpy.data.materials.get("sombra_proxy_G")
-    if mp is not None:
-        mp.node_tree.nodes["opacidad"].outputs[0].default_value = SOMBRA_PROXY["opacidad"] * (
-            1.0 - suave(h / SOMBRA_PROXY["cerca"]))
     return c
 
 
@@ -1385,45 +1376,6 @@ def sombra_cubos(f):
         dc.active_material.node_tree.nodes["opacidad"].outputs[0].default_value = op_
 
 
-def sombra_proxy(col):
-    """Discos invisibles (solo rayos de sombra) en el fondo macizo de cada vaso: sombra de contacto en la mesa. Las luces
-    del producto tienen como bloqueadores solo la colección 'producto', así el disco no oscurece el vaso."""
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=SOMBRA_PROXY["radio"], radius2=SOMBRA_PROXY["radio"],
-                          depth=SOMBRA_PROXY["z"][1] - SOMBRA_PROXY["z"][0])
-    for v in bm.verts:
-        v.co.z += (SOMBRA_PROXY["z"][0] + SOMBRA_PROXY["z"][1]) / 2
-    me = bpy.data.meshes.new("sombra_proxy")
-    bm.to_mesh(me)
-    bm.free()
-    for clave in ("G", "MP"):
-        m = bpy.data.materials.new("sombra_proxy_" + clave)
-        m.use_nodes = True
-        nt = m.node_tree
-        for n in list(nt.nodes):
-            if n.type != "OUTPUT_MATERIAL":
-                nt.nodes.remove(n)
-        dif = nt.nodes.new("ShaderNodeBsdfDiffuse")
-        dif.inputs["Color"].default_value = (0, 0, 0, 1)
-        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-        mx = nt.nodes.new("ShaderNodeMixShader")
-        op = nt.nodes.new("ShaderNodeValue")
-        op.name = op.label = "opacidad"
-        op.outputs[0].default_value = SOMBRA_PROXY["opacidad"]
-        nt.links.new(op.outputs[0], mx.inputs["Fac"])
-        nt.links.new(tr.outputs[0], mx.inputs[1])
-        nt.links.new(dif.outputs[0], mx.inputs[2])
-        nt.links.new(mx.outputs[0], nodo(m, "OUTPUT_MATERIAL").inputs["Surface"])
-    for clave in ("G", "M", "P"):
-        me_ = me if clave == "G" else me.copy()
-        me_.materials.clear()
-        me_.materials.append(bpy.data.materials["sombra_proxy_" + ("G" if clave == "G" else "MP")])
-        o = objeto("sombra_proxy_" + clave, me_, col, bpy.data.objects["vaso_" + clave])
-        o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
-        o.visible_volume_scatter = False
-        o.visible_shadow = True
-
-
 TRANSP_RUGOSIDAD = 0.16    # hasta esta rugosidad el vidrio/hielo es "transparente" (alfa); más rugoso (vaho, escarcha) tapa
 # (fotograma, x, z de mira, distancia, elevación°, shift x, shift y). Tramos 01-03: la cámara casi quieta y el vaso
 # cruza el cuadro (baja y pasa por la zona del título, a la izquierda/centro en d y por el centro en m); 04 igual que
@@ -1518,7 +1470,6 @@ def construir():
     for clave in ("G", "M", "P"):
         hacer_vaso(clave, vasos, M, mallas)
     animar_vaso(bpy.data.objects["vaso_G"])
-    sombra_proxy(coleccion("sombra_proxy", raiz))
     sombra_decal(coleccion("sombra_decal", raiz))
     ref = objeto("ref_latte_G", None, vasos)          # derecho, sigue al fondo del vaso G: capas del latte horizontales
     M["latte_g"].node_tree.nodes["coords"].object = ref
