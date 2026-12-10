@@ -1063,6 +1063,7 @@ test('la página usa la secuencia final (assets/img/granos/) y nada apunta al bo
 // Banners 3D (spec 2026-12-06): "debo hacer mucho scroll para ver la animación de los granos". La intro pasa de 4,3 a
 // 3 pantallas de recorrido y sigue mostrando cada fase (las tres fotos en reposo y las dos transiciones).
 test('recorrido de la intro de unas 3 pantallas (antes 4,3), con las cinco fases alcanzables en orden', async ({ page }) => {
+  test.setTimeout(90000); // ~150 posiciones: en WebKit con la máquina cargada pasaba de 30 s
   await abrir(page);
   const { T, D, esc, vh } = await page.evaluate(() => {
     const sec = document.querySelector('.intro');

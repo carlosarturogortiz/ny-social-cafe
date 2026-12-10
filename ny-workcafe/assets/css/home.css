@@ -212,7 +212,7 @@
      arriba del fotograma m): el h1 ocupa el hueco y la coletilla va al pie (sacada del flujo, en el mismo orden del DOM),
      a 0,4 em (texto grande). */
   :root[data-motion]:not([data-motion="reduced"]) #banner-1 .banner__titulo { flex: 1 0 auto; margin-block: 0; padding-bottom: calc(0.44em + var(--s-5)); }
-  :root[data-motion]:not([data-motion="reduced"]) #banner-1 .banner__sub { position: absolute; left: var(--gutter); right: var(--gutter); bottom: var(--s-3); margin: 0; font-size: 0.4em; }
+  :root[data-motion]:not([data-motion="reduced"]) #banner-1 .banner__sub { position: absolute; left: var(--gutter); right: auto; max-width: calc(100% - 2 * var(--gutter)); bottom: var(--s-3); margin: 0; font-size: 0.4em; }
   :root[data-motion]:not([data-motion="reduced"]) .banner__fondo { --fondo-em: 36vw; top: 36%; } /* detrás del título, por encima del velo del texto */
   :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: 100%; margin-top: auto; padding: 3rem var(--gutter) 5.75rem; } /* el grupo flotante (WhatsApp y carrito) queda debajo del texto */
   :root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {

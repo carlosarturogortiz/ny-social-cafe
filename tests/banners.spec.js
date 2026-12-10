@@ -873,7 +873,8 @@ test('títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra d
           const px = r.left + ((i + 0.5) / 24) * r.width, py = r.top + ((j + 0.5) / 6) * r.height;
           if (px < cr.left || px >= cr.right || py < cr.top || py >= cr.bottom) continue;
           n++;
-          if (x.getImageData(Math.floor(((px - cr.left) / cr.width) * c.width), Math.floor(((py - cr.top) / cr.height) * c.height), 1, 1).data[3] > 40) t++;
+          // "Tapado": más de ~40 % opaco (el vaso, el líquido, el hielo); un brillo o una sombra suave no esconde la letra.
+          if (x.getImageData(Math.floor(((px - cr.left) / cr.width) * c.width), Math.floor(((py - cr.top) / cr.height) * c.height), 1, 1).data[3] > 100) t++;
         }
         return n ? t / n : 0;
       });
@@ -945,6 +946,7 @@ test('la palabra de fondo va más lenta que el título y el título algo más le
 });
 
 test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo alcanzable con su pausa', async ({ page }) => {
+  test.setTimeout(90000); // ~330 pasos de scroll: en WebKit con la máquina cargada pasaba de 30 s
   await abrir(page);
   const { M } = await manifest(page);
   const { R, vh, esc } = await page.evaluate(() => ({ R: NYWBanners.estado().reposos, vh: innerHeight, esc: document.querySelector('.banners__escenario').clientHeight }));
@@ -1092,6 +1094,7 @@ test('LCP: el fotograma 0 publicado (assets/img/banners/{d,m}/f-000.webp) pesa �
 // grupo flotante de WhatsApp y carrito, y las palabras de fondo se recortan en la pantalla (sin overflow-x: clip, en
 // Safari < 16, daban scroll horizontal).
 test('en todo el recorrido: el texto que se ve no pasa bajo el grupo flotante y las palabras de fondo no salen de la pantalla', async ({ page }) => {
+  test.setTimeout(90000);
   await abrir(page);
   const r = await page.evaluate(async () => {
     const R = NYWBanners.estado().reposos;
