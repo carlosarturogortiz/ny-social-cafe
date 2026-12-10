@@ -249,7 +249,7 @@
 @media (min-height: 36.5rem) {
   :root[data-motion]:not([data-motion="reduced"]) .intro__cuadro { display: contents; } /* la <img> va directa en la caja */
   :root[data-motion]:not([data-motion="reduced"]) .intro {
-    height: calc(var(--esc-h) * 5.3); /* el escenario + 4,3 pantallas de recorrido (granos.js reparte los tramos) */
+    height: calc(var(--esc-h) * 4); /* el escenario + 3 pantallas de recorrido (granos.js reparte los tramos) */
   }
   :root[data-motion]:not([data-motion="reduced"]) .intro::before { height: calc(var(--costura) + var(--in-funde)); }
   /* Costura de abajo: la foto 3 se funde con el carbón de "La carta" al soltarse el escenario. */

@@ -558,7 +558,9 @@ test('costuras: el primer fotograma de T1 y el del impacto casan con la foto 1, 
     expect(d.media, `fotograma ${f}: diferencia media`).toBeLessThanOrEqual(f === M.t1[0] ? 0.5 : 7);
     expect(d.malos, `fotograma ${f}: píxeles muy distintos`).toBeLessThan(f === M.t1[0] ? 0.0005 : 0.02);
   }
-  await irA(page, 'foto3', 0.5);
+  // La foto 3 justo al terminar T2: con la intro de 3 pantallas (2026-12-06) la costura de abajo (carbón, 0,42
+  // escenarios) ya cubre parte del escenario a mitad de la pausa y la captura no sería la foto sola.
+  await irA(page, 'foto3', 0.1);
   await expect.poll(() => fotosVistas(page)).toEqual([{ n: 3, lista: true }]);
   const foto3 = await capturaEscenario(page);
   await irAFotograma(page, M, M.t2[1]);
@@ -1056,4 +1058,37 @@ test('la página usa la secuencia final (assets/img/granos/) y nada apunta al bo
   expect(existsSync(new URL('../ny-workcafe/assets/img/granos/manifest.json', import.meta.url))).toBe(true);
   await page.goto('/index.html');
   await expect.poll(() => page.evaluate(() => window.NYWGranos && NYWGranos.estado().manifest)).toMatch(/\/assets\/img\/granos\/manifest\.json$/);
+});
+
+// Banners 3D (spec 2026-12-06): "debo hacer mucho scroll para ver la animación de los granos". La intro pasa de 4,3 a
+// 3 pantallas de recorrido y sigue mostrando cada fase (las tres fotos en reposo y las dos transiciones).
+test('recorrido de la intro de unas 3 pantallas (antes 4,3), con las cinco fases alcanzables en orden', async ({ page }) => {
+  await abrir(page);
+  const { T, D, esc, vh } = await page.evaluate(() => {
+    const sec = document.querySelector('.intro');
+    const e = sec.querySelector('.intro__escenario');
+    return { T: NYWGranos.estado().tramos, D: sec.offsetHeight - e.offsetHeight, esc: e.offsetHeight, vh: innerHeight };
+  });
+  const total = T.reduce((a, b) => a + b, 0);
+  expect(total).toBeGreaterThan(2.7);
+  expect(total).toBeLessThanOrEqual(3.2);
+  expect(D / esc).toBeCloseTo(total, 1); // el recorrido real del sticky = la suma de los tramos, en escenarios
+  expect(D / vh).toBeLessThanOrEqual(3.2);
+  // Las pausas en las fotos siguen existiendo y las transiciones son las más largas.
+  expect(Math.min(T[0], T[2], T[4])).toBeGreaterThanOrEqual(0.25);
+  expect(Math.min(T[1], T[3])).toBeGreaterThan(Math.max(T[0], T[2], T[4]));
+  // Bajando de a poco se pasa por las cinco fases en orden, y dentro de T1 y T2 por casi todos los fotogramas.
+  const { M } = await manifest(page);
+  const fases = [], vistos = new Set();
+  for (let pos = -0.05; pos <= total + 0.05; pos += 0.02) {
+    await irPos(page, pos);
+    const s = await estado(page);
+    if (fases[fases.length - 1] !== s.fase) fases.push(s.fase);
+    if (s.objetivo >= 0) vistos.add(s.objetivo);
+  }
+  expect(fases).toEqual(['foto1', 't1', 'foto2', 't2', 'foto3']);
+  for (const [a, b] of [M.t1, M.t2]) {
+    const n = [...vistos].filter((f) => f >= a && f <= b).length;
+    expect(n / (b - a + 1)).toBeGreaterThan(0.6);
+  }
 });
