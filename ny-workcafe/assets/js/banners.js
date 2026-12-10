@@ -49,7 +49,7 @@
     url: '', base: '', M: null, modo: 'inicio',
     seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
     objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
-    textos: [], titulos: [], fondos: [], fundible: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
+    textos: [], titulos: [], fondos: [], fundible: false, focoT: -1e9, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
   };
 
   const NYWBanners = { init, frame, estado };
@@ -71,7 +71,7 @@
 
     medir();
     addEventListener('scroll', pedir, { passive: true });
-    addEventListener('focusin', () => { if (S.modo !== 'fijos') capas(); pedir(); }); // ya, sin esperar al rAF: el foco nunca queda un fotograma en un texto fundido
+    addEventListener('focusin', () => { S.focoT = performance.now(); if (S.modo !== 'fijos') capas(); pedir(); }); // ya, sin esperar al rAF: el foco nunca queda un fotograma en un texto fundido
     addEventListener('focusout', pedir);
     addEventListener('resize', () => { medir(); pedir(); });
     if (window.ResizeObserver) new ResizeObserver(() => { medir(); pedir(); }).observe(S.seccion);
@@ -204,14 +204,16 @@
   function capas() {
     const G = S.geo, sy = window.scrollY, A = G.alto || 1, ult = G.banners.length - 1;
     // Con el foco del teclado en un texto cuyo banner está sobre el escenario, ese texto se ve entero y los demás no:
-    // el foco nunca queda en un texto fundido y nunca hay dos textos a la vez.
+    // el foco nunca queda en un texto fundido y nunca hay dos textos a la vez. Justo tras el focusin vale aunque el
+    // banner aún no esté: WebKit desplaza al foco después del evento y el texto quedaba oculto (sin clics) un momento.
     const foco = document.activeElement;
     let iFoco = -1;
     if (S.fundible && foco && foco !== document.body) {
+      const reciente = performance.now() - S.focoT < 800;
       iFoco = S.textos.findIndex((t, i) => {
         if (!t || !t.contains(foco)) return false;
         const arriba = G.banners[i].top - sy;
-        return arriba < G.top + A && arriba + G.banners[i].h > G.top;
+        return reciente || (arriba < G.top + A && arriba + G.banners[i].h > G.top);
       });
     }
     G.banners.forEach((b, i) => {

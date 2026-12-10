@@ -837,12 +837,15 @@ test('la Didone solo en los títulos (las palabras de fondo son sus contornos), 
   expect(r.titulos).toEqual([true, true, true, true]);
   expect(r.fuera).toEqual([]);
   expect(pedidas.length).toBe(1);
-  // Otra página con fonts.css: la @font-face no se usa, así que no se descarga.
-  pedidas.length = 0;
-  await page.goto('/bebidas-frias.html');
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
-  expect(pedidas).toEqual([]);
+  // Otra página con fonts.css (en una pestaña nueva: WebKit avisa tarde de peticiones de la página anterior): la
+  // @font-face no se usa, así que no se descarga.
+  const otra = await page.context().newPage();
+  const enOtra = [];
+  otra.on('request', (r) => { if (/bodoni/.test(r.url())) enOtra.push(r.url()); });
+  await otra.goto('/bebidas-frias.html');
+  await otra.evaluate(() => document.fonts.ready);
+  await otra.waitForTimeout(300);
+  expect(enOtra).toEqual([]);
 });
 
 test('títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra de fondo, y la animación no tapa más de la mitad', async ({ page }) => {
@@ -973,9 +976,11 @@ for (const vp of [null, { width: 375, height: 667 }]) {
     test.skip(!!vp && info.project.name !== 'movil', 'el celular bajo, solo en el proyecto móvil');
     if (vp) await page.setViewportSize(vp);
     await abrir(page);
+    // Terminada la entrada CSS del banner 01 (sube 1,5rem desde abajo, con retraso escalonado).
+    await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished')));
     for (const k of [1, 2, 3, 4]) {
       await irReposo(page, k);
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(200);
       const r = await page.evaluate((k) => {
         const b = document.querySelector(`#banner-${k}`);
         const caja = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
