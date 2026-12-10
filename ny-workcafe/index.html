@@ -21,8 +21,9 @@
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- La Didone de los títulos gigantes de los banners (solo la home): el h1 la usa en la primera pantalla. -->
-  <link rel="preload" href="assets/fonts/bodoni-moda-display-600.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- La Didone de los títulos gigantes de los banners (solo la home): el h1 la usa en la primera pantalla. Prioridad
+       baja: no compite con el fotograma 0 (el LCP); el cambio de fuente no mueve nada (líneas fijas, probado). -->
+  <link rel="preload" href="assets/fonts/bodoni-moda-display-600.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
   <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar):
        así los banners se pintan ya con su maqueta final y no saltan cuando corre motion.js (CLS). -->
   <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
