@@ -275,7 +275,8 @@ def _shadow_mix(m, shader_out, paso):
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
 
 
-VAHO = (0.03, 0.24)   # cobertura del vaho (mín, máx en parches): sobre letras oscuras se leía como vidrio esmerilado (antes 0,06-0,42)
+VAHO = (0.012, 0.11)  # cobertura del vaho (mín, máx en parches): sobre las letras más oscuras se leía como parches lechosos
+                      # (antes 0,06-0,42 y luego 0,03-0,24)
 ICE_VELO = 2.0        # velo lechoso del hielo: menos que en latte.py (aquí se ven 3-4 capas de cubos a la vez)
 
 
@@ -436,6 +437,7 @@ def materiales_banners(M):
     ntf.links.new(gr.outputs["Result"], mulf.inputs[1])
     ntf.links.new(mulf.outputs[0], bf.inputs["Emission Strength"])
     M["latte_g"] = mat_latte("latte_g")
+    M["espresso_vaso"] = mat_espresso("espresso_vaso")
     M["latte_final"] = mat_latte("latte_final")
     paleta(M["latte_final"], 1.0, NIVEL_LLENO)
     return M
@@ -445,8 +447,10 @@ LATTE_VISTA = 0.10    # fracción de rayos de cámara/transmisión que atraviesa
                       # transparente también deja pasar algo de la página: menos que antes, 0,16)
 PAL_FINAL = ["#eee5d6", "#e6d8c4", "#cdb294", "#a8835f", "#7d5233", "#55301a", "#5e361e"]
 POS_FINAL = [0.0, 0.24, 0.42, 0.58, 0.72, 0.88, 1.0]
-PAL_INICIO = ["#2a1408", "#33190b", "#40200f", "#55301a", "#6e4428", "#5e3920", "#4a2a16"]
-POS_INICIO = [0.0, 0.18, 0.34, 0.52, 0.70, 0.86, 1.0]
+# el café recién servido (= espresso_vaso): café rico, más oscuro abajo, y la crema tostada bajo la superficie
+PAL_INICIO = ["#341a0d", "#3c1f10", "#462614", "#512d18", "#5d361e", "#7a5232", "#9a7350"]
+POS_INICIO = [0.0, 0.25, 0.50, 0.72, 0.87, 0.95, 1.0]
+ESPRESSO_VISTA = 0.05   # como LATTE_VISTA, para el espresso: casi opaco (más se leía aguado)
 
 
 def mat_marmol():
@@ -570,6 +574,32 @@ def mat_latte(nombre):
     nt.links.new(tr.outputs[0], mx.inputs[2])
     nt.links.new(mx.outputs[0], out.inputs["Surface"])
     return m
+
+
+def mat_espresso(nombre):
+    """Espresso dentro del vaso G (tramos 01-02). Con el vidrio transparente un líquido que solo absorbe salía casi negro
+    (la luz que lo cruza va al alfa sin su tinte): aquí es café opaco con subsuperficie rojiza (la luz entra y vuelve a
+    salir: brilla ámbar en los bordes y bajo los brillos) y la crema tostada bajo la superficie. Mismas capas por altura
+    que el latte (PAL_INICIO, coordenadas del vacío derecho), así el paso al latte en F_LLENA no salta."""
+    m = mat_latte(nombre)
+    nt = m.node_tree
+    b = nodo(m, "BSDF_PRINCIPLED")
+    ajustar(b, rough=0.05, coat=0.4, coat_rough=0.03, sss=0.35, sss_escala=0.004, sss_radio=(1.0, 0.55, 0.30),
+            spec=0.55, ior=1.34)
+    vista = next(n for n in nt.nodes if n.type == "MATH" and n.operation == "MULTIPLY"
+                 and abs(n.inputs[1].default_value - LATTE_VISTA) < 1e-6)
+    vista.inputs[1].default_value = ESPRESSO_VISTA
+    paleta(m, 0.0, NIVEL_CAFE[0])
+    nt.nodes["vetas"].inputs["To Min"].default_value = -0.025
+    nt.nodes["vetas"].inputs["To Max"].default_value = 0.025
+    return m
+
+
+def nivel_ref(t, nivel):
+    """Altura del líquido del vaso G (en su centro) en coordenadas del vacío derecho ref_latte_G: con el vaso inclinado
+    es algo menor que 'nivel' (coordenadas del vaso); así la crema y la capa de arriba quedan justo bajo la superficie."""
+    o = a_mundo(t, (0, 0, 0))
+    return z_liquido_mundo(t, nivel, o.x, o.y) - o.z
 
 
 def paleta(m, p, nivel):
@@ -1142,7 +1172,7 @@ def suelo_receptor(col, M):
     o.location.z = 0.00008
     o.is_shadow_catcher = True
     o.visible_glossy = False
-    o.visible_transmission = False
+    o.visible_transmission = SOMBRA_RECEPTOR_VIDRIO
     return o
 
 
@@ -1158,8 +1188,10 @@ def luces(col, producto, receptor=None):
         o.rotation_euler = (Vector(mira) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
         if receptor_ is not None:
             o.light_linking.receiver_collection = receptor_
-        elif solo_producto:
-            o.light_linking.receiver_collection = producto
+        else:
+            if solo_producto:
+                o.light_linking.receiver_collection = producto
+            o.light_linking.blocker_collection = producto      # el disco de sombra de la mesa no oscurece el producto
         return o
     calida, neutra = (1.0, 0.965, 0.92), (1.0, 0.985, 0.97)     # cálido neutro (no naranja)
     area("luz_principal", (-1.15, -1.0, 0.85), (0, 0, 0.16), 1.1, 1.1, 22.0, color=calida)
@@ -1214,6 +1246,184 @@ def luces(col, producto, receptor=None):
 SOMBRA = {"contacto": (0.35, 5.0), "ambiente": (1.20, 4.0), "clave": (0.35, 6.0)}   # (lado m, W) de las luces que solo
 # ven la mesa: la de contacto (pequeña, arriba) oscurece bajo el vaso; la clave, baja desde adelante-izquierda (como la
 # principal), tira la sombra hacia atrás-derecha, donde se ve junto al fondo del vaso con la cámara casi a ras de la mesa
+# Sombra en la mesa según la altura del fondo del vaso G (SOMBRA_CERCA, m): las luces de contacto y clave del receptor
+# van de SOMBRA_VUELO (vaso alto) a 1 (en la mesa); la ambiente (muy grande: sombra tenue y difusa) no cambia. En m la
+# sombra del vaso que flota casi no existe: caería bajo la UI pequeña de abajo. Además, un disco que solo proyecta
+# sombra en la mesa (SOMBRA_PROXY: el fondo macizo del vaso, que con el vidrio de sombra suave casi no la daba) aparece
+# en los últimos centímetros: la sombra de contacto crece y se aprieta al posarse.
+SOMBRA_VUELO = {"d": 0.55, "m": 0.0}
+SOMBRA_CERCA = {"d": 0.07, "m": 0.045}
+SOMBRA_PROXY = dict(opacidad=0.85, cerca=0.03, radio=0.0305, z=(0.0008, 0.014))
+# Sombra de contacto que se lee con la cámara casi a ras de la mesa: un disco plano en la mesa (solo cámara y
+# transmisión: también se ve a través del vidrio) con caída suave tipo oclusión alrededor del fondo, algo corrida hacia
+# atrás-derecha (la luz principal viene de adelante-izquierda). Aparece en los últimos 'cerca' m de la bajada, se
+# aprieta y oscurece al tocar; M y P la llevan siempre (entran deslizando sobre la mesa).
+SOMBRA_DECAL = dict(opacidad=0.50, cerca=0.05, radio=0.0300, caida=0.0095, abre=0.55, corre=(0.004, 0.010),
+                    color="#1c110a", lado=0.10)
+SOMBRA_CUBO = dict(opacidad=0.30, cerca=0.03, radio=0.010, caida=0.0045, lado=0.04)   # bajo los cubos que caen a la mesa
+SOMBRA_RECEPTOR_VIDRIO = True   # la mesa se ve a través del vidrio (la sombra bajo el fondo grueso no queda tapada)
+
+
+def altura_fondo(t):
+    """Altura sobre la mesa del punto más bajo del aro de apoyo del vaso G."""
+    M = pose_vaso(t)
+    return M.translation.z + _bajo(M.to_3x3())
+
+
+def sombra_mesa(f, enc):
+    """Luces del receptor y opacidad del disco de sombra del vaso G en el fotograma f."""
+    h = altura_fondo(f)
+    c = 1.0 - suave(h / SOMBRA_CERCA[enc])
+    k = SOMBRA_VUELO[enc] + (1.0 - SOMBRA_VUELO[enc]) * c
+    for clave in ("contacto", "clave"):
+        bpy.data.lights["sombra_" + clave].energy = SOMBRA[clave][1] * k
+    dc = bpy.data.objects.get("sombra_decal_G")
+    if dc is not None:
+        _key3(dc, f, lambda ff: setattr(dc, "location", (a_mundo(ff, (0, 0, 0)).x, a_mundo(ff, (0, 0, 0)).y, 0.00015)),
+              "location")
+        nt = dc.active_material.node_tree
+        nt.nodes["opacidad"].outputs[0].default_value = SOMBRA_DECAL["opacidad"] * (1.0 - suave(h / SOMBRA_DECAL["cerca"]))
+        nt.nodes["caida"].outputs[0].default_value = SOMBRA_DECAL["caida"] + SOMBRA_DECAL["abre"] * h
+    mp = bpy.data.materials.get("sombra_proxy_G")
+    if mp is not None:
+        mp.node_tree.nodes["opacidad"].outputs[0].default_value = SOMBRA_PROXY["opacidad"] * (
+            1.0 - suave(h / SOMBRA_PROXY["cerca"]))
+    return c
+
+
+def _mat_decal(nombre, radio, caida, opacidad, corre, lado):
+    """Negro cálido con alfa = opacidad * exp(-(r - radio) / caida) (r desde el centro corrido 'corre'), sin borde en
+    'lado'. Los nodos 'opacidad' y 'caida' se cambian por fotograma."""
+    m = bpy.data.materials.new(nombre)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(n)
+
+    def val(nom, v):
+        n = nt.nodes.new("ShaderNodeValue")
+        n.name = n.label = nom
+        n.outputs[0].default_value = v
+        return n.outputs[0]
+
+    def op(tipo, a, b_):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = tipo
+        for k, v in enumerate((a, b_)):
+            if isinstance(v, (int, float)):
+                n.inputs[k].default_value = v
+            else:
+                nt.links.new(v, n.inputs[k])
+        return n.outputs[0]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sub = nt.nodes.new("ShaderNodeVectorMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = (corre[0], corre[1], 0.0)
+    nt.links.new(tc.outputs["Object"], sub.inputs[0])
+    ln = nt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    nt.links.new(sub.outputs[0], ln.inputs[0])
+    r = ln.outputs["Value"]
+    x = op("MAXIMUM", op("DIVIDE", op("SUBTRACT", r, radio), val("caida", caida)), 0.0)
+    a = op("MULTIPLY", op("EXPONENT", op("MULTIPLY", x, -1.0), 0.0), val("opacidad", opacidad))
+    a = op("MULTIPLY", a, op("SUBTRACT", 1.0, op("POWER", op("MINIMUM", op("DIVIDE", r, lado), 1.0), 6.0)))
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = lin(SOMBRA_DECAL["color"])
+    em.inputs["Strength"].default_value = 1.0
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(op("MAXIMUM", a, 0.0), mx.inputs["Fac"])
+    nt.links.new(tr.outputs[0], mx.inputs[1])
+    nt.links.new(em.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], nodo(m, "OUTPUT_MATERIAL").inputs["Surface"])
+    return m
+
+
+def _disco(nombre, lado, mat, col, padre=None):
+    bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=96, radius=lado)
+    me = bpy.data.meshes.new(nombre)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    o = objeto(nombre, me, col, padre)
+    o.location.z = 0.00015
+    o.visible_diffuse = o.visible_glossy = o.visible_shadow = o.visible_volume_scatter = False
+    o.visible_camera = o.visible_transmission = True
+    return o
+
+
+def sombra_decal(col):
+    """Discos de sombra de contacto (ver SOMBRA_DECAL) bajo G, M y P, y uno pequeño bajo cada cubo que cae a la mesa."""
+    D = SOMBRA_DECAL
+    for clave in ("G", "M", "P"):
+        m = _mat_decal("sombra_decal_" + clave, D["radio"], D["caida"], D["opacidad"], D["corre"], D["lado"])
+        _disco("sombra_decal_" + clave, D["lado"], m, col, None if clave == "G" else bpy.data.objects["vaso_" + clave])
+    C = SOMBRA_CUBO
+    for i in range(len(ORBITA_SUELTA)):
+        m = _mat_decal(f"sombra_decal_cubo_{i}", C["radio"], C["caida"], 0.0, (0.002, 0.004), C["lado"])
+        _disco(f"sombra_decal_cubo_{i}", C["lado"], m, col)
+
+
+def sombra_cubos(f):
+    """Los discos de los cubos de la órbita siguen al cubo (x, y) y se oscurecen al acercarse a la mesa."""
+    C = SOMBRA_CUBO
+    for i in range(len(ORBITA_SUELTA)):
+        dc = bpy.data.objects.get(f"sombra_decal_cubo_{i}")
+        cubo = bpy.data.objects.get(f"hielo_orbita_{i}")
+        if dc is None or cubo is None:
+            continue
+        mw = cubo.matrix_world
+        pts = [mw @ Vector(c) for c in cubo.bound_box]
+        zmin = min(p.z for p in pts)
+        cen = sum(pts, Vector()) / 8
+        dc.location = (cen.x, cen.y, 0.00015)
+        vis = f >= ORBITA_SUELTA[i] and not cubo.hide_render
+        op_ = C["opacidad"] * (1.0 - suave(zmin / C["cerca"])) if vis else 0.0
+        dc.hide_render = op_ <= 0.002
+        dc.active_material.node_tree.nodes["opacidad"].outputs[0].default_value = op_
+
+
+def sombra_proxy(col):
+    """Discos invisibles (solo rayos de sombra) en el fondo macizo de cada vaso: sombra de contacto en la mesa. Las luces
+    del producto tienen como bloqueadores solo la colección 'producto', así el disco no oscurece el vaso."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=SOMBRA_PROXY["radio"], radius2=SOMBRA_PROXY["radio"],
+                          depth=SOMBRA_PROXY["z"][1] - SOMBRA_PROXY["z"][0])
+    for v in bm.verts:
+        v.co.z += (SOMBRA_PROXY["z"][0] + SOMBRA_PROXY["z"][1]) / 2
+    me = bpy.data.meshes.new("sombra_proxy")
+    bm.to_mesh(me)
+    bm.free()
+    for clave in ("G", "MP"):
+        m = bpy.data.materials.new("sombra_proxy_" + clave)
+        m.use_nodes = True
+        nt = m.node_tree
+        for n in list(nt.nodes):
+            if n.type != "OUTPUT_MATERIAL":
+                nt.nodes.remove(n)
+        dif = nt.nodes.new("ShaderNodeBsdfDiffuse")
+        dif.inputs["Color"].default_value = (0, 0, 0, 1)
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mx = nt.nodes.new("ShaderNodeMixShader")
+        op = nt.nodes.new("ShaderNodeValue")
+        op.name = op.label = "opacidad"
+        op.outputs[0].default_value = SOMBRA_PROXY["opacidad"]
+        nt.links.new(op.outputs[0], mx.inputs["Fac"])
+        nt.links.new(tr.outputs[0], mx.inputs[1])
+        nt.links.new(dif.outputs[0], mx.inputs[2])
+        nt.links.new(mx.outputs[0], nodo(m, "OUTPUT_MATERIAL").inputs["Surface"])
+    for clave in ("G", "M", "P"):
+        me_ = me if clave == "G" else me.copy()
+        me_.materials.clear()
+        me_.materials.append(bpy.data.materials["sombra_proxy_" + ("G" if clave == "G" else "MP")])
+        o = objeto("sombra_proxy_" + clave, me_, col, bpy.data.objects["vaso_" + clave])
+        o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+        o.visible_volume_scatter = False
+        o.visible_shadow = True
+
+
 TRANSP_RUGOSIDAD = 0.16    # hasta esta rugosidad el vidrio/hielo es "transparente" (alfa); más rugoso (vaho, escarcha) tapa
 # (fotograma, x, z de mira, distancia, elevación°, shift x, shift y). Tramos 01-03: la cámara casi quieta y el vaso
 # cruza el cuadro (baja y pasa por la zona del título, a la izquierda/centro en d y por el centro en m); 04 igual que
@@ -1308,8 +1518,11 @@ def construir():
     for clave in ("G", "M", "P"):
         hacer_vaso(clave, vasos, M, mallas)
     animar_vaso(bpy.data.objects["vaso_G"])
+    sombra_proxy(coleccion("sombra_proxy", raiz))
+    sombra_decal(coleccion("sombra_decal", raiz))
     ref = objeto("ref_latte_G", None, vasos)          # derecho, sigue al fondo del vaso G: capas del latte horizontales
     M["latte_g"].node_tree.nodes["coords"].object = ref
+    M["espresso_vaso"].node_tree.nodes["coords"].object = ref
     # grupo + portafiltro (solo esa parte de la Nuova Simonelli)
     colg = coleccion("grupo", prod)
     Mq = L.materiales_maquina()
@@ -2088,7 +2301,7 @@ def poner(f, enc):
     sc = bpy.context.scene
     sc.frame_set(SF(f))
     Mn = bpy.data.materials
-    M = {"espresso": Mn["espresso"], "hilo": Mn["espresso_hilo"], "marmol": Mn["marmol"], "gota_latte": Mn["gota_latte"], "cinta_cafe": Mn["cinta_cafe"], "leche": Mn["leche"],
+    M = {"espresso_vaso": Mn["espresso_vaso"], "hilo": Mn["espresso_hilo"], "marmol": Mn["marmol"], "gota_latte": Mn["gota_latte"], "cinta_cafe": Mn["cinta_cafe"], "leche": Mn["leche"],
          "latte_g": Mn["latte_g"], "corona": Mn["corona"], "pitillo_uv": Mn["pitillo_uv"]}
     col = _limpiar_dinamico()
     IMPACTO[:] = list(sc["impacto"])
@@ -2099,6 +2312,8 @@ def poner(f, enc):
         rinv = o.parent.matrix_world.to_3x3().inverted()
         _key3(o, f, lambda ff, o=o, rinv=rinv: setattr(o, "location", rinv @ Vector((0, 0, flota(ff)))), "location")
     poner_camara(f, enc)
+    sombra_mesa(f, enc)
+    sombra_cubos(f)
     # los cubos del primer plano acaban en el piso cerca de la cámara (fuera de cuadro en 01-02): se apagan antes de que
     # la cámara baje en 03
     for o in bpy.data.collections["hielo_frente"].objects:
@@ -2141,9 +2356,12 @@ def poner(f, enc):
     nivel = nivel_g(f)
     liq = objeto("liquido_G", malla_liquido_g("liquido_G", f, nivel), col, bpy.data.objects["vaso_G"])
     if f < F_LLENA[0]:
-        liq.data.materials.append(M["espresso"])
+        paleta(M["espresso_vaso"], 0.0, nivel_ref(f, nivel))
+        M["espresso_vaso"].node_tree.nodes["vetas"].inputs["To Min"].default_value = -0.025
+        M["espresso_vaso"].node_tree.nodes["vetas"].inputs["To Max"].default_value = 0.025
+        liq.data.materials.append(M["espresso_vaso"])
     else:
-        paleta(M["latte_g"], (f - F_LLENA[0]) / (F_LLENA[1] + 6 - F_LLENA[0]), nivel)
+        paleta(M["latte_g"], (f - F_LLENA[0]) / (F_LLENA[1] + 6 - F_LLENA[0]), nivel_ref(f, nivel))
         liq.data.materials.append(M["latte_g"])
     b = liq.modifiers.new("hielo", "BOOLEAN")
     enum(b, "operation", "DIFFERENCE")
