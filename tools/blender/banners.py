@@ -1,13 +1,18 @@
 """Home de NY Workcafe: animación continua de los 4 banners (secuencia de fotogramas guiada por el scroll).
 
+Fondo TRANSPARENTE (película transparente + vidrio transparente + suelo receptor de sombras): la página pone el crema y
+los títulos gigantes detrás del lienzo; el vidrio deja ver las letras, la sombra de contacto va en el alfa.
+
 Historia (fotogramas 0-215 a 24 fps, cámara lenta x4):
-  01 El ritual      0-53    solo el grupo + portafiltro (maneral) entrando por arriba; dos hilos de espresso caen al
-                            vaso de vidrio; 3 cubos caen al café (sobre 3 que ya estaban) y 5 cruzan en primer plano, desenfocados
-                            (cuerpos rígidos: chocan, rebotan y se asientan).
-  02 Café y leche   54-107  el portafiltro sale por arriba; café y leche bajan enroscados en espiral; cuatro cubos
-                            orbitan alrededor (cinemáticos).
-  03 El espacio     108-161 la cuerda cae al vaso y salpica; el vaso se llena de latte en capas; los cubos que
-                            orbitaban se sueltan y caen con física al piso, junto al vaso G.
+  01 El ritual      0-53    el grupo + portafiltro arriba; el vaso G flota inclinado (~15°) bajo él, con un leve vaivén,
+                            y dos hilos de espresso caen dentro; 3 cubos caen al café (sobre 3 que ya estaban) y 5 cruzan
+                            en primer plano, desenfocados (cuerpos rígidos; el vaso es un colisionador cinemático que se mueve).
+  02 Café y leche   54-107  el portafiltro sale por arriba; el vaso deriva hacia la zona del título y baja; una cuerda de
+                            café y leche entra desde la izquierda, se enrosca alrededor del vaso (hélice) y entra por la
+                            boca; cuatro cubos orbitan (cinemáticos).
+  03 El espacio     108-161 la cola de la cuerda entra y salpica (corona); el vaso se llena de latte en capas, se endereza,
+                            baja y se posa en una mesa imaginaria (toca en T_C, se mece amortiguado); la sombra de contacto
+                            crece; los cubos que orbitaban caen a la mesa junto al vaso.
   04 Latte Frío     162-215 la cámara se abre; M y P entran deslizando; cae un pitillo verde dentro de cada vaso.
 
 Uso (un render por proceso: Metal tumba Blender 5.3 en el tercero de una misma sesión):
@@ -56,13 +61,36 @@ ESCALAS = {"G": 1.0, "M": 0.885, "P": 0.78}
 POS_X = {"G": 0.0, "M": -0.0955, "P": -0.182}      # P, M, G de izquierda a derecha
 HIELO_LADO = 0.028
 NIVEL_LLENO = 0.120
+NIVEL_CAFE = (0.064, 0.080)   # espresso en el vaso durante el tramo 1 (sube con los hilos) y hasta que entra la cuerda
 FLOTA = 0.030                 # al llenarse el vaso el hielo sube (flota) y asoma sobre el latte
-F_FLOTA = (150, 176)
+F_FLOTA = (144, 170)
 LOGO_Z, LOGO_ANCHO = 0.079, 0.054
 
 # --- grupo + portafiltro -------------------------------------------------------------------------------
-Z_BOQUILLA = 0.235            # punta de las boquillas
+Z_BOQUILLA = 0.340            # punta de las boquillas (el vaso flota debajo, alto: luego baja a la mesa)
 PF_GIRO = -35.0               # el maneral apunta adelante-izquierda (se lee el mango)
+
+# --- vuelo del vaso G (flota inclinado, baja y se posa) ---------------------------------------------------
+# El vaso G se mueve como un sólido: matriz pose_vaso(t). Sus coordenadas locales son las de siempre (fondo en el
+# origen, eje Z); el hielo es física con el vaso como colisionador cinemático; líquido, cuerda y salpicaduras se arman
+# en coordenadas del vaso y se llevan al mundo. Al final (t >= T_C) queda derecho en el origen: el tramo 04 no cambia.
+PIV = H / 2                   # el vaso gira alrededor de su centro
+R_APOYO = 0.0300              # radio del aro de apoyo del fondo (toca la mesa con un punto de este aro)
+T_C = 148                     # fotograma en que toca la mesa imaginaria
+BOCA0 = Vector((-0.012, 0.0, Z_BOQUILLA - 0.068))     # centro de la boca en el fotograma 0 (los hilos caen dentro)
+# (f, bx, by, h, inclinación lateral°, hacia la cámara°, giro propio°): bx, by = centro del fondo; h = altura del punto
+# más bajo del fondo sobre la mesa. Inclinación negativa: la boca se inclina a la izquierda. "boca" = se calcula para
+# que el centro de la boca quede en BOCA0 + (dx, dy, dz).
+VUELO = [
+    (0, "boca", (0.0, 0.0, 0.0), -15.0, 6.0, 0.0),
+    (30, "boca", (-0.002, 0.0, -0.010), -15.5, 6.0, -4.0),
+    (54, "boca", (-0.020, 0.004, -0.032), -16.0, 5.0, -10.0),
+    (82, -0.100, 0.012, 0.085, -11.0, 4.0, -26.0),
+    (108, -0.066, 0.008, 0.062, -8.0, 3.0, -20.0),
+    (130, -0.020, 0.002, 0.026, -5.0, 1.5, -6.0),
+    (T_C, 0.0, 0.0, 0.0, -2.6, 0.8, 0.0),
+]
+ASIENTA = dict(periodo=10.0, tau=6.0, bote=0.0007)     # vaivén amortiguado sobre el canto del fondo al posarse
 
 CREMA = L.CREMA
 lin, nodo, material, ajustar, objeto, coleccion, enum = L.lin, L.nodo, L.material, L.ajustar, L.objeto, L.coleccion, L.enum
@@ -91,6 +119,145 @@ def sale(x):
     return 1 - (1 - x) ** 3
 
 
+def hermite(claves, t, i):
+    """Interpolación cúbica (Catmull-Rom no uniforme) del campo i de claves [(f, ...)]: velocidad continua en las
+    claves (un vaso que flota no se detiene en cada clave). Los extremos usan la pendiente de un lado."""
+    ts = [k[0] for k in claves]
+    if t <= ts[0]:
+        return claves[0][i]
+    if t >= ts[-1]:
+        return claves[-1][i]
+    j = max(q for q in range(len(ts) - 1) if ts[q] <= t)
+
+    def m(q):
+        a_, b_ = max(q - 1, 0), min(q + 1, len(ts) - 1)
+        return (claves[b_][i] - claves[a_][i]) / (ts[b_] - ts[a_])
+    t0, t1 = ts[j], ts[j + 1]
+    dt = t1 - t0
+    u = (t - t0) / dt
+    p0, p1 = claves[j][i], claves[j + 1][i]
+    return ((2 * u ** 3 - 3 * u ** 2 + 1) * p0 + (u ** 3 - 2 * u ** 2 + u) * dt * m(j) +
+            (-2 * u ** 3 + 3 * u ** 2) * p1 + (u ** 3 - u ** 2) * dt * m(j + 1))
+
+
+def _rot(a, b, sp):
+    """Inclinación lateral a (eje Y; negativa = boca a la izquierda), hacia la cámara b (eje X), giro propio sp (eje Z)."""
+    return (Matrix.Rotation(math.radians(a), 3, "Y") @ Matrix.Rotation(math.radians(b), 3, "X") @
+            Matrix.Rotation(math.radians(sp), 3, "Z"))
+
+
+def _bajo(R):
+    """Altura (negativa) del punto más bajo del aro de apoyo respecto del centro del fondo."""
+    return -R_APOYO * math.hypot(R[2][0], R[2][1])
+
+
+def _matriz(bx, by, h, a, b, sp):
+    R = _rot(a, b, sp)
+    return Matrix.Translation((bx, by, h - _bajo(R))) @ R.to_4x4()
+
+
+def _vuelo():
+    """VUELO con las claves 'boca' resueltas a (f, bx, by, h, a, b, sp)."""
+    out = []
+    for k in VUELO:
+        if k[1] == "boca":
+            f, _, d, a, b, sp = k
+            R = _rot(a, b, sp)
+            base = BOCA0 + Vector(d) - R @ Vector((0, 0, H))
+            out.append((f, base.x, base.y, base.z + _bajo(R), a, b, sp))
+        else:
+            out.append(k)
+    return out
+
+
+_POSE = {}
+
+
+def pose_vaso(t):
+    """Matriz de mundo del vaso G en el instante t (fotograma de la historia, admite fracciones)."""
+    t = round(t, 4)
+    if t in _POSE:
+        return _POSE[t]
+    V = _vuelo()
+    if t < T_C:
+        bx, by, h, a, b, sp = [hermite(V, t, i) for i in range(1, 7)]
+        w = 1.0 - suave((t - 96) / 40)                       # vaivén de flotación (se apaga antes de posarse)
+        h += 0.0028 * math.sin(2 * math.pi * t / 40) * w
+        a += 1.1 * math.sin(2 * math.pi * t / 52 + 0.7) * w
+        b += 0.8 * math.sin(2 * math.pi * t / 46 + 2.0) * w
+        bx += 0.0018 * math.sin(2 * math.pi * t / 58 + 1.3) * w
+        h = max(h, 0.0)
+        M = _matriz(bx, by, h, a, b, sp)
+    else:
+        # posado: se mece sobre el canto del fondo (oscilador amortiguado desde la inclinación y la velocidad con que
+        # llega) y da un bote mínimo; el centro del fondo no se mueve
+        u = t - T_C
+        w_ = 2 * math.pi / ASIENTA["periodo"]
+        z_ = 1.0 / ASIENTA["tau"]
+        _, bx, by, _, a0, b0, sp = V[-1]
+        va = (hermite(V, T_C, 4) - hermite(V, T_C - 1, 4))
+        vb = (hermite(V, T_C, 5) - hermite(V, T_C - 1, 5))
+        e = math.exp(-z_ * u)
+        a = e * (a0 * math.cos(w_ * u) + (va + z_ * a0) / w_ * math.sin(w_ * u))
+        b = e * (b0 * math.cos(w_ * u) + (vb + z_ * b0) / w_ * math.sin(w_ * u))
+        h = ASIENTA["bote"] * max(0.0, math.sin(math.pi * u / 6)) * (u < 6)
+        M = _matriz(bx, by, h, a, b, sp)
+    _POSE[t] = M
+    return M
+
+
+def a_mundo(t, p):
+    return pose_vaso(t) @ Vector(p)
+
+
+def a_local(t, p):
+    return pose_vaso(t).inverted() @ Vector(p)
+
+
+_OLA = {}
+OLA = dict(periodo=24.0, amort=0.45, escala=0.30, tope=6.0)   # vaivén propio del líquido (fotogramas), cuánto sigue a la
+                                                              # aceleración (un anuncio: más calmo que la física) y tope°
+
+
+def normal_liquido(t):
+    """Normal (mundo) de la superficie del líquido del vaso G: sigue la gravedad efectiva (g menos la aceleración del
+    vaso, a escala de la cámara lenta) con un retardo oscilante amortiguado: el café se mece cuando el vaso acelera, gira
+    o se posa."""
+    if not _OLA:
+        paso = 0.25
+        w = 2 * math.pi / OLA["periodo"]
+        z = OLA["amort"]
+        th = Vector((0.0, 0.0))
+        vel = Vector((0.0, 0.0))
+        k = 1.0 / (24.0 / TS) ** 2           # (fotograma)^-2 -> s^-2 reales: la física corre a TS
+        tt = -24.0
+        while tt <= N_FOTOGRAMAS + 2:
+            p = [pose_vaso(tt + d) @ Vector((0, 0, PIV)) for d in (-1, 0, 1)]
+            acc = (p[2] - 2 * p[1] + p[0]) / k
+            obj = Vector((math.atan2(acc.x, 9.81 + acc.z), math.atan2(acc.y, 9.81 + acc.z))) * OLA["escala"]
+            vel += (w * w * (obj - th) - 2 * z * w * vel) * paso
+            th += vel * paso
+            _OLA[round(tt, 2)] = th.copy()
+            tt += paso
+    t4 = math.floor(t * 4) / 4
+    a_ = _OLA.get(round(t4, 2), Vector((0, 0)))
+    b_ = _OLA.get(round(t4 + 0.25, 2), a_)
+    th = a_.lerp(b_, (t - t4) / 0.25)
+    tope = math.radians(OLA["tope"])
+    tx, ty = max(-tope, min(tope, th.x)), max(-tope, min(tope, th.y))
+    return Vector((math.tan(tx), math.tan(ty), 1.0)).normalized()
+
+
+def normal_local(t):
+    return (pose_vaso(t).to_3x3().transposed() @ normal_liquido(t)).normalized()
+
+
+def z_sup(t, nivel, x, y):
+    """Altura local de la superficie del líquido en (x, y) local: plano por (0, 0, nivel) con la normal del líquido."""
+    n = normal_local(t)
+    return nivel - (n.x * x + n.y * y) / n.z
+
+
 # --- materiales nuevos ---------------------------------------------------------------------------------
 def _shadow_mix(m, shader_out, paso):
     nt = m.node_tree
@@ -108,6 +275,7 @@ def _shadow_mix(m, shader_out, paso):
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
 
 
+VAHO = (0.03, 0.24)   # cobertura del vaho (mín, máx en parches): sobre letras oscuras se leía como vidrio esmerilado (antes 0,06-0,42)
 ICE_VELO = 2.0        # velo lechoso del hielo: menos que en latte.py (aquí se ven 3-4 capas de cubos a la vez)
 
 
@@ -188,7 +356,7 @@ def materiales_banners(M):
     nt.links.new(tc.outputs["Object"], ru.inputs["Vector"])
     mr = nt.nodes.new("ShaderNodeMapRange")
     mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.40, 0.62
-    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.06, 0.42
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = VAHO
     nt.links.new(ru.outputs["Fac"], mr.inputs["Value"])
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Object"], sep.inputs[0])
@@ -273,6 +441,8 @@ def materiales_banners(M):
     return M
 
 
+LATTE_VISTA = 0.10    # fracción de rayos de cámara/transmisión que atraviesan el latte (se entrevé el hielo; con fondo
+                      # transparente también deja pasar algo de la página: menos que antes, 0,16)
 PAL_FINAL = ["#eee5d6", "#e6d8c4", "#cdb294", "#a8835f", "#7d5233", "#55301a", "#5e361e"]
 POS_FINAL = [0.0, 0.24, 0.42, 0.58, 0.72, 0.88, 1.0]
 PAL_INICIO = ["#2a1408", "#33190b", "#40200f", "#55301a", "#6e4428", "#5e3920", "#4a2a16"]
@@ -338,10 +508,12 @@ def mat_marmol():
 
 
 def mat_latte(nombre):
-    """Latte en capas por altura (coordenadas del objeto) con vetas; deja entrever el hielo sumergido."""
+    """Latte en capas por altura (coordenadas del objeto, o de un vacío derecho que sigue al vaso G: las capas quedan
+    horizontales aunque el vaso se incline) con vetas; deja entrever el hielo sumergido."""
     m, nt, b = material(nombre)
     ajustar(b, rough=0.10, sss=0.25, sss_escala=0.004, ior=1.36, sss_radio=(1.0, 0.75, 0.55))
     tc = nt.nodes.new("ShaderNodeTexCoord")
+    tc.name = "coords"
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     niv = nt.nodes.new("ShaderNodeValue")
     niv.name = niv.label = "nivel"
@@ -389,7 +561,7 @@ def mat_latte(nombre):
     nt.links.new(lp.outputs["Is Transmission Ray"], vis.inputs[1])
     mul = nt.nodes.new("ShaderNodeMath")
     mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = 0.16
+    mul.inputs[1].default_value = LATTE_VISTA
     nt.links.new(vis.outputs[0], mul.inputs[0])
     mx = nt.nodes.new("ShaderNodeMixShader")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
@@ -675,18 +847,11 @@ def hacer_vaso(clave, col, M, mallas, colrb=None):
     raiz.empty_display_size = 0.05
     raiz.scale = (s, s, s)
     raiz.location.x = POS_X[clave]
-    padre = None if clave == "G" else raiz
-    v = objeto("vidrio_" + clave, mallas["vidrio"], col, padre)
-    if clave == "G":
-        v.location = raiz.location
+    objeto("vidrio_" + clave, mallas["vidrio"], col, raiz)       # G también cuelga de su raíz: el vaso vuela
     objeto("vaho_" + clave, mallas["vaho"], col, raiz)
     objeto("gotas_" + clave, mallas["gotas"], col, raiz)
     objeto("logo_" + clave, mallas["logo"], col, raiz)
-    c = objeto("caustica_" + clave, mallas["caustica"], col, raiz)
-    c.data = mallas["caustica"].copy() if clave == "G" else mallas["caustica"]
-    c.visible_shadow = False
-    c.visible_diffuse = False
-    c.visible_glossy = False
+    # (la cáustica falsa sobre el piso crema ya no va: con fondo transparente solo se puede oscurecer la página)
     return raiz
 
 
@@ -715,13 +880,16 @@ def malla_pitillo():
 
 
 # --- hielo con física -----------------------------------------------------------------------------------
-CAEN = [(0.004, -0.020, 0.172), (-0.006, 0.022, 0.190), (0.010, -0.020, 0.222)]
-FONDO = [(0.008, 0.006, 0.06), (-0.008, -0.006, 0.10), (0.0, 0.004, 0.14)]
-FRENTE = [(0.030, -0.33, 0.52, 0.45, 0.6, 0.3), (-0.045, -0.40, 0.60, 0.47, 0.5, 0.4),
-          (0.085, -0.30, 0.70, 0.49, 0.4, -0.6), (-0.005, -0.46, 0.80, 0.51, 0.6, -0.3),
-          (0.050, -0.52, 0.92, 0.53, 0.5, 0.5)]
-ORBITA_SUELTA = [112, 118, 124, 130]     # fotograma en que cada cubo deja de orbitar y cae
-ORBITA_DESTINO = [(0.105, 0.035, 0.20), (0.075, 0.10, 0.23), (0.135, -0.025, 0.25), (0.05, 0.14, 0.27)]
+# cubos que caen en el tramo 1: (dx, dy, dz) sobre el centro de la boca en el fotograma 0 (mundo)
+CAEN = [(0.004, -0.020, 0.022), (-0.006, 0.022, 0.040), (0.010, -0.020, 0.072)]
+FONDO = [(0.008, 0.006, 0.06), (-0.008, -0.006, 0.10), (0.0, 0.004, 0.14)]     # coordenadas del vaso
+# primer plano (mundo): cruzan la zona del título, delante de todo y desenfocados
+FRENTE = [(-0.090, -0.20, 0.62, 0.55, 0.6, 0.3), (-0.165, -0.24, 0.70, 0.57, 0.5, 0.4),
+          (-0.035, -0.18, 0.80, 0.59, 0.4, -0.6), (-0.125, -0.28, 0.90, 0.61, 0.6, -0.3),
+          (-0.070, -0.31, 1.02, 0.63, 0.5, 0.5)]
+F_FRENTE_FUERA = 64
+ORBITA_SUELTA = [112, 116, 120, 124]     # fotograma en que cada cubo deja de orbitar y cae a la mesa
+ORBITA_DESTINO = [(0.105, 0.035, 0.20), (0.075, 0.10, 0.23), (0.135, -0.025, 0.25), (0.05, 0.14, 0.27)]   # mundo
 ORBITA_INICIO = 54
 
 
@@ -747,14 +915,15 @@ def _rb(o, tipo, forma, margen=0.0004, masa=0.011, friccion=0.3, rebote=0.2):
 
 
 def orbita(i, f):
-    """Posición y giro (cinemáticos) del cubo i que orbita la espiral (tramo 2) hasta soltarse a un lado del
-    vaso: al soltarse cae con física al piso crema, rebota y queda junto al vaso G (lejos de M y P)."""
+    """Posición y giro (cinemáticos) del cubo i que orbita alrededor del vaso con la cuerda (tramo 2; coordenadas del
+    vaso, que se mueve) hasta soltarse a un lado: cae con física a la mesa imaginaria, rebota y queda junto al sitio
+    donde se posa el vaso G (lejos de M y P)."""
     f1 = ORBITA_SUELTA[i]
     u = min(1.0, max(0.0, (f - ORBITA_INICIO) / (f1 - ORBITA_INICIO)))
-    a = math.radians(40 + 90 * i) + 2 * math.pi * 1.1 * u
-    R = 0.55 + (0.15 - 0.55) * sale(u / 0.22) if u < 0.22 else 0.15 + 0.01 * math.sin(u * 9 + i)
-    z = 0.56 - 0.02 * i + (0.30 - 0.56 + 0.02 * i) * sale(u / 0.7) + 0.012 * math.sin(2 * math.pi * 1.4 * u + i)
-    p = Vector((R * math.cos(a), R * math.sin(a), z))
+    a = math.radians(40 + 90 * i) + 2 * math.pi * 1.0 * u
+    R = 0.45 + (0.125 - 0.45) * sale(u / 0.25) if u < 0.25 else 0.125 + 0.012 * math.sin(u * 9 + i)
+    z = 0.40 - 0.02 * i + (0.10 + 0.03 * i - 0.40 + 0.02 * i) * sale(u / 0.7) + 0.012 * math.sin(2 * math.pi * 1.4 * u + i)
+    p = a_mundo(f, (R * math.cos(a), R * math.sin(a), z))
     p = p.lerp(Vector(ORBITA_DESTINO[i]), suave((u - 0.72) / 0.28))
     w = sale(u)    # el giro frena al soltarse (la física no hereda la velocidad)
     rot = Euler((0.4 * i + 2 * math.pi * 0.7 * w, 1.1 * i + 2 * math.pi * 0.45 * w, 0.6 + 2 * math.pi * 0.3 * w))
@@ -845,6 +1014,8 @@ def montar_fisica(colhielo, colnucleo, M, vidrio):
     col_v.hide_render = True
     col_v.display_type = "WIRE"
     _rb(col_v, "PASSIVE", "MESH", margen=0.0002, friccion=0.3, rebote=0.3)
+    col_v.rigid_body.kinematic = True          # se mueve con el vuelo (las claves se ponen tras asentar el fondo)
+    col_v.matrix_world = pose_vaso(0)
     # piso para cubos que reboten fuera
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1.5)
@@ -859,7 +1030,7 @@ def montar_fisica(colhielo, colnucleo, M, vidrio):
     fondo = []
     for i, p in enumerate(FONDO):
         o = hacer_hielo_rb(colhielo, colnucleo, M, f"hielo_fondo_{i}", 700 + i)
-        o.location = p
+        o.location = a_mundo(0, p)
         o.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
         _rb(o, "ACTIVE", "CONVEX_HULL")
         fondo.append(o)
@@ -871,10 +1042,11 @@ def montar_fisica(colhielo, colnucleo, M, vidrio):
     for o, mw in zip(fondo, quietos):
         o.matrix_world = mw
     rw.time_scale = TS
-    # 2) los que caen (en el aire en el fotograma 0)
+    animar_vaso(col_v)
+    # 2) los que caen (en el aire en el fotograma 0, sobre la boca)
     for i, p in enumerate(CAEN):
         o = hacer_hielo_rb(colhielo, colnucleo, M, f"hielo_cae_{i}", 800 + i)
-        o.location = p
+        o.location = BOCA0 + Vector(p)
         o.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
         _rb(o, "ACTIVE", "CONVEX_HULL")
     # 2b) primer plano: deflector invisible + cubo que cae sobre él y sale girando
@@ -916,6 +1088,23 @@ def montar_fisica(colhielo, colnucleo, M, vidrio):
     sc.frame_set(SF(0))
 
 
+def animar_vaso(*obs):
+    """Claves de la pose del vaso G en cada fotograma (y uno antes y después: desenfoque de movimiento)."""
+    for o in obs:
+        o.rotation_mode = "XYZ"
+        prev = None
+        for f in range(-1, N_FOTOGRAMAS + 1):
+            loc, rot, _ = pose_vaso(f).decompose()
+            e = rot.to_euler("XYZ", prev) if prev is not None else rot.to_euler("XYZ")
+            o.location, o.rotation_euler = loc, e
+            prev = e
+            o.keyframe_insert("location", frame=SF(f))
+            o.keyframe_insert("rotation_euler", frame=SF(f))
+        for fc in _fcurves(o):
+            for k in fc.keyframe_points:
+                k.interpolation = "LINEAR"
+
+
 def _fcurves(o):
     act = o.animation_data.action
     if hasattr(act, "fcurves") and len(getattr(act, "fcurves", [])):
@@ -939,8 +1128,26 @@ def hornear():
 
 
 # --- luces, cámara ------------------------------------------------------------------------------------
-def luces(col, producto):
-    def area(nombre, pos, mira, w, h, energia, solo_producto=True, color=(1.0, 0.985, 0.96)):
+def suelo_receptor(col, M):
+    """Mesa imaginaria: plano que solo recoge sombras (shadow catcher). No se ve; su sombra queda en el alfa."""
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 2.4, v.co.y * 1.08 - 0.06, 0.0))      # y de -0,60 a 0,48: no pasa de donde el ciclorama sube
+    me = bpy.data.meshes.new("suelo_receptor")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(M["fondo"])
+    o = objeto("suelo_receptor", me, col)
+    o.location.z = 0.00008
+    o.is_shadow_catcher = True
+    o.visible_glossy = False
+    o.visible_transmission = False
+    return o
+
+
+def luces(col, producto, receptor=None):
+    def area(nombre, pos, mira, w, h, energia, solo_producto=True, color=(1.0, 0.985, 0.96), receptor_=None):
         l = bpy.data.lights.new(nombre, "AREA")
         enum(l, "shape", "RECTANGLE")
         l.size, l.size_y = w, h
@@ -949,7 +1156,9 @@ def luces(col, producto):
         o = objeto(nombre, l, col)
         o.location = pos
         o.rotation_euler = (Vector(mira) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-        if solo_producto:
+        if receptor_ is not None:
+            o.light_linking.receiver_collection = receptor_
+        elif solo_producto:
             o.light_linking.receiver_collection = producto
         return o
     calida, neutra = (1.0, 0.965, 0.92), (1.0, 0.985, 0.97)     # cálido neutro (no naranja)
@@ -961,6 +1170,15 @@ def luces(col, producto):
     area("rim_alto", (0.25, 0.45, 0.75), (0, 0, 0.18), 0.5, 0.12, 14.0, color=calida)
     area("chispa", (-0.35, -0.55, 0.30), (0, 0, 0.10), 0.05, 0.05, 1.6, color=neutra)   # brillo puntual en las gotas
     area("luz_cenital", (0.0, -0.1, 1.2), (0, 0, 0.0), 1.0, 1.0, 2.2, solo_producto=False)
+    if receptor is not None:
+        # solo para la mesa imaginaria: la sombra de contacto (arriba, suave) y una sombra hacia atrás-derecha que
+        # coincide con la luz principal (adelante-izquierda). No iluminan el producto.
+        area("sombra_contacto", (0.0, -0.06, 0.65), (0, 0, 0), SOMBRA["contacto"][0], SOMBRA["contacto"][0],
+             SOMBRA["contacto"][1], receptor_=receptor)
+        area("sombra_clave", (-0.55, -0.32, 0.30), (0, 0, 0), SOMBRA["clave"][0], SOMBRA["clave"][0],
+             SOMBRA["clave"][1], receptor_=receptor)
+        area("sombra_ambiente", (0.0, 0.05, 0.75), (0, 0, 0), SOMBRA["ambiente"][0], SOMBRA["ambiente"][0],
+             SOMBRA["ambiente"][1], receptor_=receptor)
     # banderas negras fuera de cuadro: dan el filo oscuro del vidrio grueso (técnica de producto)
     m, nt, b = material("bandera")
     ajustar(b, color=(0.004, 0.004, 0.004, 1), rough=0.9)
@@ -993,17 +1211,26 @@ def luces(col, producto):
     o.visible_diffuse = False
 
 
-# (fotograma, x, z de mira, distancia, elevación°)
+SOMBRA = {"contacto": (0.35, 5.0), "ambiente": (1.20, 4.0), "clave": (0.35, 6.0)}   # (lado m, W) de las luces que solo
+# ven la mesa: la de contacto (pequeña, arriba) oscurece bajo el vaso; la clave, baja desde adelante-izquierda (como la
+# principal), tira la sombra hacia atrás-derecha, donde se ve junto al fondo del vaso con la cámara casi a ras de la mesa
+TRANSP_RUGOSIDAD = 0.16    # hasta esta rugosidad el vidrio/hielo es "transparente" (alfa); más rugoso (vaho, escarcha) tapa
+# (fotograma, x, z de mira, distancia, elevación°, shift x, shift y). Tramos 01-03: la cámara casi quieta y el vaso
+# cruza el cuadro (baja y pasa por la zona del título, a la izquierda/centro en d y por el centro en m); 04 igual que
+# antes (los tres vasos a la derecha en d, arriba en m).
 CAM = {
-    "d": dict(lente=85, shift=(-0.14, 0.0), f=4.0, res=(1280, 720), claves=[
-        (0, 0.0, 0.137, 1.22, 4.0), (40, 0.0, 0.137, 1.20, 4.0), (72, 0.0, 0.158, 1.40, 5.0),
-        (104, 0.0, 0.160, 1.40, 5.0), (126, 0.0, 0.112, 0.98, 6.0), (160, 0.0, 0.108, 0.94, 6.0),
-        (168, 0.0, 0.108, 0.94, 6.0), (196, -0.100, 0.112, 1.07, 6.5), (215, -0.100, 0.112, 1.05, 6.5)]),
-    # 'm': la acción vive en el ~45 % superior del cuadro (el texto de la home cubre la mitad inferior)
-    "m": dict(lente=85, shift=(0.0, -0.12), f=4.0, res=(720, 1080), claves=[
-        (0, 0.0, 0.053, 1.30, 4.0), (40, 0.0, 0.053, 1.27, 4.0), (72, 0.0, 0.056, 1.21, 5.0),
-        (104, 0.0, 0.057, 1.21, 5.0), (126, 0.0, 0.040, 1.04, 6.0), (160, 0.0, 0.039, 1.02, 6.0),
-        (168, 0.0, 0.039, 1.02, 6.0), (196, -0.087, 0.058, 1.21, 6.5), (215, -0.087, 0.058, 1.19, 6.5)]),
+    "d": dict(lente=85, f=4.0, res=(1280, 720), claves=[
+        (0, -0.005, 0.236, 1.46, 4.0, -0.12, 0.0), (44, -0.010, 0.230, 1.45, 4.0, -0.12, 0.0),
+        (82, -0.030, 0.196, 1.42, 4.5, -0.12, 0.0), (112, -0.020, 0.164, 1.32, 5.0, -0.12, 0.0),
+        (136, -0.006, 0.130, 1.18, 5.5, -0.12, 0.0), (161, 0.0, 0.112, 1.10, 6.0, -0.13, 0.0),
+        (170, 0.0, 0.110, 1.08, 6.0, -0.14, 0.0), (196, -0.100, 0.112, 1.07, 6.5, -0.14, 0.0),
+        (215, -0.100, 0.112, 1.05, 6.5, -0.14, 0.0)]),
+    "m": dict(lente=85, f=4.0, res=(720, 1080), claves=[
+        (0, 0.000, 0.238, 1.26, 4.0, 0.0, 0.0), (44, -0.004, 0.232, 1.25, 4.0, 0.0, 0.0),
+        (82, -0.060, 0.190, 1.16, 4.5, 0.0, 0.0), (112, -0.045, 0.158, 1.10, 5.0, 0.0, 0.0),
+        (136, -0.012, 0.122, 1.07, 5.5, 0.0, 0.0), (161, 0.0, 0.090, 1.06, 6.0, 0.0, 0.0),
+        (172, 0.0, 0.080, 1.10, 6.0, 0.0, -0.06), (196, -0.087, 0.058, 1.21, 6.5, 0.0, -0.12),
+        (215, -0.087, 0.058, 1.19, 6.5, 0.0, -0.12)]),
 }
 
 
@@ -1020,15 +1247,7 @@ def camara(col):
 
 def poner_camara(f, enc):
     cfg = CAM[enc]
-    ks = cfg["claves"]
-    a = ks[0]
-    b = ks[-1]
-    for k0, k1 in zip(ks, ks[1:]):
-        if k0[0] <= f <= k1[0]:
-            a, b = k0, k1
-            break
-    u = suave2((f - a[0]) / max(1, b[0] - a[0])) if a is not b else 0.0
-    x, z, d, e = [a[i] + (b[i] - a[i]) * u for i in (1, 2, 3, 4)]
+    x, z, d, e, sx, sy = [hermite(cfg["claves"], f, i) for i in range(1, 7)]
     o = bpy.data.objects["camara"]
     c = o.data
     mira = Vector((x, 0.0, z))
@@ -1036,9 +1255,10 @@ def poner_camara(f, enc):
     o.location = mira + Vector((0, -math.cos(el), math.sin(el))) * d
     o.rotation_euler = (mira - o.location).to_track_quat("-Z", "Y").to_euler()
     c.lens = cfg["lente"]
-    c.shift_x, c.shift_y = cfg["shift"]
+    c.shift_x, c.shift_y = sx, sy
     c.dof.aperture_fstop = cfg["f"]
-    c.dof.focus_distance = (Vector((x, -0.025, min(z, 0.13))) - o.location).length
+    foco = a_mundo(f, (0, -0.025, PIV)) if f < 162 else Vector((x, -0.025, min(z, 0.13)))
+    c.dof.focus_distance = (foco - o.location).dot((mira - o.location).normalized())
     sc = bpy.context.scene
     sc.render.resolution_x, sc.render.resolution_y = cfg["res"]
 
@@ -1054,6 +1274,12 @@ def render_base():
     sc.cycles.samples = 160
     sc.cycles.adaptive_threshold = 0.012
     sc.render.resolution_x, sc.render.resolution_y = CAM["d"]["res"]
+    # fondo transparente: la página pone el crema y los títulos detrás. "Vidrio transparente": lo que se ve a través
+    # del vidrio, el hielo y las gotas sale en el alfa (las letras se ven por el vaso); brillos y reflejos quedan.
+    sc.render.film_transparent = True
+    sc.cycles.film_transparent_glass = True
+    sc.cycles.film_transparent_roughness = TRANSP_RUGOSIDAD
+    enum(sc.render.image_settings, "color_mode", "RGBA")
 
 
 def construir():
@@ -1063,21 +1289,27 @@ def construir():
     est = coleccion("estudio", raiz)
     M = L.materiales()
     materiales_banners(M)
-    L.fondo(est, M)
+    fon = L.fondo(est, M)
+    fon.visible_camera = False           # el crema lo pone la página
+    fon.visible_transmission = False     # a través del vidrio se ve la página (alfa), no el ciclorama
+    fon.visible_shadow = False           # la sombra va solo al suelo receptor
     prod = coleccion("producto", raiz)
-    luces(est, prod)
+    recep = coleccion("receptor", raiz)
+    suelo_receptor(recep, M)
+    luces(est, prod, recep)
     camara(est)
     vasos = coleccion("vasos", prod)
     nucleo = coleccion("nucleo", prod)            # burbujas del hielo y piso de física
-    mallas = {"vidrio": malla_vaso(), "vaho": malla_vaho(), "gotas": malla_gotas(), "logo": malla_logo(),
-              "caustica": malla_caustica()}
-    mallas["caustica"].materials.append(M["caustica_ambar"])
+    mallas = {"vidrio": malla_vaso(), "vaho": malla_vaho(), "gotas": malla_gotas(), "logo": malla_logo()}
     mallas["vidrio"].materials.append(M["vidrio"])
     mallas["vaho"].materials.append(M["vaho"])
     mallas["gotas"].materials.append(M["gota"])
     mallas["logo"].materials.append(M["sticker"])
     for clave in ("G", "M", "P"):
         hacer_vaso(clave, vasos, M, mallas)
+    animar_vaso(bpy.data.objects["vaso_G"])
+    ref = objeto("ref_latte_G", None, vasos)          # derecho, sigue al fondo del vaso G: capas del latte horizontales
+    M["latte_g"].node_tree.nodes["coords"].object = ref
     # grupo + portafiltro (solo esa parte de la Nuova Simonelli)
     colg = coleccion("grupo", prod)
     Mq = L.materiales_maquina()
@@ -1145,8 +1377,11 @@ def copiar_hielo_mp(vasos, nucleo):
     sc.frame_set(SF(0))
 
 
-def dentro_vaso(o):
-    p = o.matrix_world.translation
+def dentro_vaso(o, f=None):
+    """¿El cubo está dentro del vaso G (en sus coordenadas, en el fotograma f; por defecto el actual)?"""
+    if f is None:
+        f = bpy.context.scene.frame_current - 1
+    p = a_local(f, o.matrix_world.translation)
     return p.xy.length < r_in(min(max(p.z, BASE), H)) and 0 < p.z < H + 0.01
 
 
@@ -1160,7 +1395,7 @@ def eventos_hielo():
         sc.frame_set(SF(f))
         lv = nivel_g(f)
         for o in obs:
-            p = o.matrix_world.translation.copy()
+            p = a_local(f, o.matrix_world.translation)
             if o.name in prev:
                 q = prev[o.name]
                 fondo_ = p.z - HIELO_LADO * 0.45
@@ -1176,7 +1411,8 @@ def punto_impacto():
     """Donde cae la cuerda: el hueco del hielo asentado con la superficie del café más a la vista."""
     sc = bpy.context.scene
     sc.frame_set(SF(100))
-    hielos = [o.matrix_world.translation.copy() for o in bpy.data.collections["hielo_G"].objects if dentro_vaso(o)]
+    hielos = [a_local(100, o.matrix_world.translation) for o in bpy.data.collections["hielo_G"].objects
+              if dentro_vaso(o, 100)]
     mejor = None
     for i in range(-9, 10):
         for j in range(-9, 10):
@@ -1282,17 +1518,17 @@ def _limpiar_dinamico():
 
 def nivel_g(f):
     if f <= 50:
-        return 0.050 + 0.012 * suave(f / 50)
-    if f < 112:
-        return 0.062
-    return 0.062 + (NIVEL_LLENO - 0.062) * suave2((f - 112) / 38)
+        return NIVEL_CAFE[0] + (NIVEL_CAFE[1] - NIVEL_CAFE[0]) * suave(f / 50)
+    if f < F_LLENA[0]:
+        return NIVEL_CAFE[1]
+    return NIVEL_CAFE[1] + (NIVEL_LLENO - NIVEL_CAFE[1]) * suave2((f - F_LLENA[0]) / (F_LLENA[1] - F_LLENA[0]))
 
 
 def flota(f):
     return FLOTA * suave((f - F_FLOTA[0]) / (F_FLOTA[1] - F_FLOTA[0]))
 
 
-def _rayo_abajo(x, y, z0, excluir=()):
+def _rayo_abajo(x, y, z0, t):
     sc = bpy.context.scene
     dg = bpy.context.evaluated_depsgraph_get()
     o = Vector((x, y, z0))
@@ -1300,7 +1536,7 @@ def _rayo_abajo(x, y, z0, excluir=()):
         hit, loc, nrm, idx, ob, _m = sc.ray_cast(dg, o, Vector((0, 0, -1)))
         if not hit:
             return None
-        if loc.z < H + 0.004 and ob.name.startswith(("hielo", "rb_hielo")) or ob.name in ("vidrio_G", "rb_vidrio"):
+        if a_local(t, loc).z < H + 0.004 and ob.name.startswith(("hielo", "rb_hielo")) or ob.name in ("vidrio_G", "rb_vidrio"):
             return loc.z
         o = loc + Vector((0, 0, -1e-4))
     return None
@@ -1426,39 +1662,94 @@ def gen_chorro(i, sx, xy, z_bot):
     return gen
 
 
+def z_liquido_mundo(t, nivel, x, y):
+    """Altura de mundo de la superficie del café del vaso G bajo (x, y) de mundo (plano horizontal que se mece)."""
+    c = a_mundo(t, (0, 0, nivel))
+    n = normal_liquido(t)
+    return c.z - (n.x * (x - c.x) + n.y * (y - c.y)) / n.z
+
+
+def malla_liquido_g(nombre, t, nivel):
+    """Líquido del vaso G en coordenadas del vaso: la superficie es el plano del líquido (horizontal en el mundo, se
+    mece), no la tapa del torno. Derecho y quieto -> el torno de siempre, con menisco."""
+    n = normal_local(t)
+    if n.z > math.cos(math.radians(0.25)):
+        return malla_liquido(nombre, nivel)
+    me = malla_liquido(nombre, min(H - 0.004, nivel + 0.035))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, nivel),
+                                 plane_no=n, clear_outer=True)
+    bordes = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+    tapa = bmesh.ops.holes_fill(bm, edges=bordes, sides=0)["faces"]
+    if tapa:
+        # menisco: el líquido sube un poco contra la pared
+        ins = bmesh.ops.inset_region(bm, faces=tapa, thickness=0.0035, depth=0.0)
+        for v in {v for f_ in ins["faces"] for v in f_.verts} - {v for f_ in tapa for v in f_.verts}:
+            v.co += n * 0.0007
+        bmesh.ops.triangulate(bm, faces=tapa)
+    for f_ in bm.faces:
+        f_.smooth = True
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
 def chorros(col, M, f):
     """Dos hilos de espresso de las boquillas al hielo o al café; al irse el portafiltro, el hilo se corta y cae."""
     pf = bpy.data.objects["portafiltro_izq"]
     nivel = nivel_g(f)
     for i, sx in enumerate((-1, 1)):
         p = pf.matrix_world @ Vector((sx * L.SEP_BOQUILLA, 0.0, L.MAQ_Z_BOQUILLA))
-        zh = _rayo_abajo(p.x, p.y, p.z - 0.001)
-        z_bot = max(nivel, zh if zh is not None else nivel)
+        zh = _rayo_abajo(p.x, p.y, p.z - 0.001, f)
+        zl = z_liquido_mundo(f, nivel, p.x, p.y)
+        z_bot = max(zl, zh if zh is not None else zl)
         g = gen_chorro(i, sx, (p.x, p.y), z_bot)
         malla_mb(f"chorro_{i}", g, f, col, M["hilo"])
 
 
 # cuerda de café y leche -----------------------------------------------------------------------------
-ESP_Z0 = 0.42
-IMPACTO = [0.0, 0.0, 0.0]       # (x, y, tope del hielo) donde cae la cuerda; lo fija poner() desde la escena
+IMPACTO = [0.0, 0.0, 0.0]       # (x, y, tope del hielo) en coordenadas del vaso donde cae la cuerda; lo fija poner()
 N_CUERDA, SEG_CUERDA = 420, 28
+F_CABEZA = (56, 100)             # la cabeza de la cuerda entra por la izquierda y llega a la boca
+F_COLA = (106, 128)              # la cola se enrosca hacia la boca y cae dentro (corona en F_IMPACTO)
+F_LLENA = (102, 140)             # el vaso se llena de latte
+HEL = dict(a0=math.radians(172), sentido=-1, vueltas=2.4, giro=0.030, s1=0.30, s2=0.84, r_ext=0.42, r_hel=0.060, z_in=0.100,
+           z_hel=0.030)          # la cuerda llega desde la izquierda a media altura (cruza el título), pasa primero por detrás del
+                                 # vaso (se ve a través del vidrio) y se enrosca; nunca barre la esquina de la UI
 
 
 def camino(s, t, z_imp):
-    """Centro de la cuerda: baja enroscada (~2 vueltas), se cierra hacia la boca y cae al vaso como un chorro."""
-    a = math.radians(200) + 2 * math.pi * 2.0 * s + 0.045 * (t - ORBITA_INICIO)
-    R = (0.112 - 0.012 * suave(s / 0.4)) * (1 - suave((s - 0.5) / 0.45))
-    z = ESP_Z0 + (z_imp - ESP_Z0) * (0.85 * s + 0.15 * s * s)
-    k = suave((s - 0.45) / 0.45)                       # el chorro final entra donde el café está a la vista
-    return Vector((R * math.cos(a) + IMPACTO[0] * k, R * math.sin(a) + IMPACTO[1] * k, z))
+    """Centro de la cuerda (mundo). En coordenadas del vaso: s = 0 es el extremo de fuera (llega desde la izquierda,
+    por delante del título, en espiral que se cierra), s1-s2 una hélice que envuelve el vaso subiendo por fuera, y desde
+    s2 pasa sobre el borde y cae en el líquido (IMPACTO). La hélice gira despacio alrededor del vaso."""
+    a = HEL["a0"] + HEL["sentido"] * (2 * math.pi * HEL["vueltas"] * s + HEL["giro"] * (t - F_CABEZA[0]))
+    s1, s2 = HEL["s1"], HEL["s2"]
+    k = 0.0
+    if s < s1:
+        v = s / s1
+        r = HEL["r_hel"] + (HEL["r_ext"] - HEL["r_hel"]) * (1 - v) ** 2.5
+        z = HEL["z_in"] + (HEL["z_hel"] - HEL["z_in"]) * suave(v)
+    elif s < s2:
+        v = (s - s1) / (s2 - s1)
+        r = HEL["r_hel"] - 0.004 * v
+        z = HEL["z_hel"] + (H + 0.018 - HEL["z_hel"]) * v
+    else:
+        v = (s - s2) / (1 - s2)
+        k = suave(v / 0.6)
+        r = (HEL["r_hel"] - 0.004) * (1 - k)
+        kz = suave((v - 0.25) / 0.75)
+        z = (1 - kz) * (H + 0.018 + 0.030 * v) + kz * z_imp
+    p = (r * math.cos(a) + IMPACTO[0] * k, r * math.sin(a) + IMPACTO[1] * k, z)
+    return a_mundo(t, p)
 
 
 def tramo_espiral(t):
-    """(s_cola, s_cabeza) visibles de la espiral en el instante t."""
-    if t < 56 or t > 152:
+    """(s_cola, s_cabeza) visibles de la cuerda en el instante t."""
+    if t < F_CABEZA[0] or t > F_COLA[1] + 2:
         return None
-    sh = min(1.0, ((t - 56) / 60) ** 0.85)
-    st = 0.0 if t < 126 else suave((t - 126) / 26)
+    sh = min(1.0, ((t - F_CABEZA[0]) / (F_CABEZA[1] - F_CABEZA[0])) ** 0.85)
+    st = 0.0 if t < F_COLA[0] else suave((t - F_COLA[0]) / (F_COLA[1] - F_COLA[0]))
     if sh - st < 0.004:
         return None
     return st, sh
@@ -1478,13 +1769,13 @@ def _cuerda_geo(t, z_imp):
     marcos, nn = [], n0
     for i in range(N):
         nn = (nn - ts[i] * nn.dot(ts[i])).normalized()
-        phi = 2 * math.pi * 1.2 * ss[i] + 0.10 * (t - 56)       # la cuerda gira sobre sí misma (marmolado)
+        phi = 2 * math.pi * 1.2 * ss[i] + 0.10 * (t - F_CABEZA[0])   # la cuerda gira sobre sí misma (marmolado)
         b = ts[i].cross(nn)
         marcos.append((nn * math.cos(phi) + b * math.sin(phi), -nn * math.sin(phi) + b * math.cos(phi)))
     rs = []
     for i, s in enumerate(ss):
         estira = 1.0 + 0.22 * noise.noise(Vector((s * 7.0, t * 0.03, 1.7))) + 0.10 * math.sin(s * 21 + t * 0.07)
-        r = 0.0088 * (1 - 0.48 * suave((s - 0.55) / 0.45)) * max(0.6, estira)
+        r = 0.0086 * (1 - 0.32 * suave((s - 0.5) / 0.5)) * max(0.6, estira)
         if sh < 0.999 and s > sh - 0.03:                         # cabeza redondeada
             r *= math.sqrt(max(0.0, 1 - ((s - (sh - 0.03)) / 0.03) ** 2)) * 0.85 + 0.15
         if st > 0.0 and s < st + 0.08:                          # la cola se adelgaza a un hilo
@@ -1559,11 +1850,23 @@ def gen_ramales(z_imp):
 
 
 # corona de la salpicadura ------------------------------------------------------------------------------
-F_IMPACTO = 144          # la cola de la cuerda cae en el latte ya alto: corona sobre la superficie líquida
+F_IMPACTO = F_COLA[1]    # la cola de la cuerda cae en el latte ya alto: corona sobre la superficie líquida
 
 
 def _nivel_vis(t):
     return nivel_g(t)
+
+
+def _mundo(gen):
+    """Generador en coordenadas del vaso G -> mundo (con la pose del vaso en ese instante, también en t±0,25)."""
+    def g(t):
+        r = gen(t)
+        if r is None:
+            return None
+        co, fa, uv = r
+        M = pose_vaso(t)
+        return [M @ Vector(c) for c in co], fa, uv
+    return g
 
 
 def gen_corona():
@@ -1598,7 +1901,7 @@ def gen_corona():
 
     def gen(t):
         tc = t - F_IMPACTO
-        z0 = _nivel_vis(t)
+        z0 = z_sup(t, _nivel_vis(t), cx, cy)
         c0 = Vector((cx, cy, z0))
         partes = []
         # corona (lámina); UV.y = altura relativa -> borde translúcido en el material
@@ -1689,11 +1992,11 @@ def gen_corona():
 
 
 def gen_salpicadura(z_imp):
-    """Primer contacto de la cuerda (f 116+): gotitas que saltan del hielo/café. Topología fija."""
+    """Primer contacto de la cuerda (al llegar la cabeza a la boca): gotitas que saltan del hielo/café. Topología fija."""
     rnd = random.Random(77)
     G = []
     for i in range(50):
-        G.append((rnd.uniform(117, 140), rnd.uniform(0.25, 0.65), rnd.uniform(0.02, 0.12), rnd.uniform(0, 2 * math.pi),
+        G.append((rnd.uniform(F_CABEZA[1] + 1, F_CABEZA[1] + 24), rnd.uniform(0.25, 0.65), rnd.uniform(0.02, 0.12), rnd.uniform(0, 2 * math.pi),
                   rnd.uniform(0.0004, 0.0011)))
 
     def gen(t):
@@ -1726,13 +2029,15 @@ def gen_salpicadura_hielo(eventos):
         partes = []
         for (fe, x, y, ang, vz, vh, r) in gotas:
             tt = (t - fe) / 24 * TS
-            lv = nivel_g(fe)
-            p0 = Vector((x + 0.010 * math.cos(ang), y + 0.010 * math.sin(ang), lv))
+            px, py = x + 0.010 * math.cos(ang), y + 0.010 * math.sin(ang)
+            lv = z_sup(fe, nivel_g(fe), px, py)
+            p0 = Vector((px, py, lv))
             ok = 0 < tt < 0.12
             if ok:
+                g_l = pose_vaso(fe).to_3x3().transposed() @ Vector((0, 0, -1))    # gravedad en coordenadas del vaso
                 v = Vector((vh * math.cos(ang), vh * math.sin(ang), vz))
-                p = p0 + v * tt + Vector((0, 0, -4.905 * tt * tt))
-                if p.z < lv or p.xy.length > r_in(min(max(p.z, BASE), H)) - r:
+                p = p0 + v * tt + g_l * (4.905 * tt * tt)
+                if p.z < z_sup(t, nivel_g(t), p.x, p.y) or p.xy.length > r_in(min(max(p.z, BASE), H)) - r:
                     ok = False
             c, fa = _esfera(p, r, sub=2) if ok else _esfera(p0, 1e-6)
             partes.append((c, fa, None))
@@ -1746,9 +2051,9 @@ def liquidos(col, M, f, z_imp):
         malla_mb("ramales", gen_ramales(z_imp), f, col, M["marmol"])
     gc, viva = gen_corona()
     if viva(f):
-        malla_mb("corona", gc, f, col, M["corona"], solidificar=0.0005)
-    if 117 <= f <= 146:
-        malla_mb("salpicadura", gen_salpicadura(z_imp), f, col, M["gota_latte"])
+        malla_mb("corona", _mundo(gc), f, col, M["corona"], solidificar=0.0005)
+    if F_CABEZA[1] + 1 <= f <= F_CABEZA[1] + 30:
+        malla_mb("salpicadura", _mundo(gen_salpicadura(z_imp)), f, col, M["gota_latte"])
 
 
 def gen_pitillo(clave, B, d, q0, eje_cab):
@@ -1794,6 +2099,11 @@ def poner(f, enc):
         rinv = o.parent.matrix_world.to_3x3().inverted()
         _key3(o, f, lambda ff, o=o, rinv=rinv: setattr(o, "location", rinv @ Vector((0, 0, flota(ff)))), "location")
     poner_camara(f, enc)
+    # los cubos del primer plano acaban en el piso cerca de la cámara (fuera de cuadro en 01-02): se apagan antes de que
+    # la cámara baje en 03
+    for o in bpy.data.collections["hielo_frente"].objects:
+        for x in [o] + list(o.children_recursive):
+            x.hide_render = f >= F_FRENTE_FUERA
     # grupo: sale por arriba al empezar el tramo 2
     gr = bpy.data.objects["grupo_raiz"]
     _key3(gr, f, lambda ff: setattr(gr.location, "z", pose_grupo(ff)), "location")
@@ -1818,23 +2128,22 @@ def poner(f, enc):
         if pose_pitillo(clave, f) is not None:
             malla_mb("pitillo_mb_" + clave, gen_pitillo(clave, B, d, q0, eje_cab), f, col, M["pitillo_uv"],
                      solidificar=0.00045)
-    # cáustica del vaso G: clara con el vaso vacío, ámbar cuando tiene latte
-    cg = bpy.data.objects.get("caustica_G")
-    if cg:
-        cg.data.materials[0] = bpy.data.materials["caustica_ambar" if f >= 128 else "caustica_clara"]
+    # vacío derecho que sigue al fondo del vaso G: coordenadas de las capas del latte
+    ref = bpy.data.objects["ref_latte_G"]
+    _key3(ref, f, lambda ff: setattr(ref, "location", a_mundo(ff, (0, 0, 0))), "location")
     bpy.context.view_layer.update()
     # chorros de espresso (antes del líquido: el rayo busca el hielo)
     if f < 66:
         chorros(col, M, f)
     if f <= 70 and len(sc.get("eventos", [])):
-        malla_mb("salpica_hielo", gen_salpicadura_hielo([tuple(e) for e in sc["eventos"]]), f, col, M["hilo"])
-    # líquido del vaso G
+        malla_mb("salpica_hielo", _mundo(gen_salpicadura_hielo([tuple(e) for e in sc["eventos"]])), f, col, M["hilo"])
+    # líquido del vaso G (en coordenadas del vaso: cuelga de su raíz, que lleva el desenfoque de movimiento)
     nivel = nivel_g(f)
-    liq = objeto("liquido_G", malla_liquido("liquido_G", nivel), col)
-    if f < 114:
+    liq = objeto("liquido_G", malla_liquido_g("liquido_G", f, nivel), col, bpy.data.objects["vaso_G"])
+    if f < F_LLENA[0]:
         liq.data.materials.append(M["espresso"])
     else:
-        paleta(M["latte_g"], (f - 114) / 42, nivel)
+        paleta(M["latte_g"], (f - F_LLENA[0]) / (F_LLENA[1] + 6 - F_LLENA[0]), nivel)
         liq.data.materials.append(M["latte_g"])
     b = liq.modifiers.new("hielo", "BOOLEAN")
     enum(b, "operation", "DIFFERENCE")
@@ -1843,7 +2152,7 @@ def poner(f, enc):
     enum(b, "solver", "MANIFOLD", "FLOAT")
     # cuerda, corona y salpicaduras: caen en el hueco del hielo donde el café está a la vista
     if 54 <= f <= 190:
-        z_imp = max(nivel, IMPACTO[2] if nivel < IMPACTO[2] else nivel)
+        z_imp = max(z_sup(f, nivel, IMPACTO[0], IMPACTO[1]), IMPACTO[2])
         liquidos(col, M, f, z_imp)
     bpy.context.view_layer.update()
 
@@ -1851,6 +2160,25 @@ def poner(f, enc):
 # --- render ----------------------------------------------------------------------------------------------
 CALIDAD = {"final": dict(spp=160, umbral=0.012, rebotes=24, pct=100),
            "animatic": dict(spp=20, umbral=0.05, rebotes=12, pct=50)}
+
+
+def limpiar_alfa(ruta, umbral=0.03):
+    """El suelo receptor deja un velo de alfa (<3 %) por ruido y rebote: se resta solo en píxeles de sombra pura
+    (RGB ~0), así no queda un rectángulo tenue sobre el crema de la página."""
+    import numpy as np
+    im = bpy.data.images.load(ruta, check_existing=False)
+    w, h = im.size
+    px = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    pura = px[..., :3].max(axis=2) < 0.004
+    a = px[..., 3]
+    px[..., 3] = np.where(pura, np.clip((a - umbral) / (1 - umbral), 0, 1), a)
+    im.pixels.foreach_set(px.ravel())
+    im.filepath_raw = ruta
+    im.file_format = "PNG"
+    im.save()
+    bpy.data.images.remove(im)
 
 
 def render_fotograma(f, enc, calidad, salida, pct=None, spp=None):
@@ -1863,11 +2191,17 @@ def render_fotograma(f, enc, calidad, salida, pct=None, spp=None):
     cy.adaptive_threshold = q["umbral"]
     cy.transmission_bounces = cy.max_bounces = q["rebotes"]
     sc.render.resolution_percentage = pct or q["pct"]
+    sc.render.film_transparent = True
+    enum(sc.render.image_settings, "color_mode", "RGBA")
     os.makedirs(salida, exist_ok=True)
     ruta = os.path.join(salida, f"f-{f:03d}.png")
-    sc.render.filepath = ruta
+    # se renderiza y limpia con otro nombre: un proceso que muere a medias no deja un PNG que --rango daría por bueno
+    tmp = os.path.join(salida, f"f-{f:03d}.tmp.png")
+    sc.render.filepath = tmp
     t1 = time.time()
     bpy.ops.render.render(write_still=True)
+    limpiar_alfa(tmp)
+    os.replace(tmp, ruta)
     t2 = time.time()
     linea = f"f {f:3d} [{enc}/{calidad}] pose {t1 - t0:.1f} s, render {t2 - t1:.1f} s -> {ruta}"
     print("RENDER", linea)
@@ -1893,12 +2227,13 @@ def _arg(args, clave, n=1, defecto=None):
     return args[j + 1] if n == 1 else args[j + 1:j + 1 + n]
 
 
-def rango(a, b, enc, calidad, salida, extra, forzar=False):
-    """Un proceso de Blender por fotograma (Metal se cae en el tercer render de una sesión)."""
+def rango(a, b, enc, calidad, salida, extra, forzar=False, paso=1):
+    """Un proceso de Blender por fotograma (Metal se cae en el tercer render de una sesión). paso 2: uno de cada dos
+    (la secuencia m de la página usa los pares)."""
     t = time.time()
     if not os.path.exists(BLEND):
         sys.exit(f"falta {BLEND}: ejecuta primero --construir")
-    for f in range(a, b + 1):
+    for f in range(a, b + 1, paso):
         ruta = os.path.join(salida, f"f-{f:03d}.png")
         if os.path.exists(ruta) and not forzar:
             continue
@@ -1934,13 +2269,15 @@ if __name__ == "__main__" and "--" in sys.argv:
     if "--prueba" in args:
         pct, spp = [int(x) for x in _arg(args, "--prueba", 2)]
         extra = ["--prueba", str(pct), str(spp)]
+    paso = int(_arg(args, "--paso", defecto="1"))
     if "--animatic" in args:
-        salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, "animatic")))
-        rango(0, N_FOTOGRAMAS - 1, "d", "animatic", salida, extra, "--forzar" in args)
+        defecto = os.path.join(CRUDO, "animatic" if enc == "d" else "animatic-m")
+        salida = os.path.abspath(_arg(args, "--salida", defecto=defecto))
+        rango(0, N_FOTOGRAMAS - 1, enc, "animatic", salida, extra, "--forzar" in args, paso=2 if enc == "m" else paso)
     elif "--rango" in args:
         a, b = [int(x) for x in _arg(args, "--rango", 2)]
         salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, enc)))
-        rango(a, b, enc, calidad, salida, extra, "--forzar" in args)
+        rango(a, b, enc, calidad, salida, extra, "--forzar" in args, paso=paso)
     elif "--frame" in args:
         _abrir()
         salida = os.path.abspath(_arg(args, "--salida", defecto=os.path.join(CRUDO, enc)))
