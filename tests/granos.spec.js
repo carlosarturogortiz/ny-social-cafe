@@ -558,7 +558,7 @@ test('costuras: el primer fotograma de T1 y el del impacto casan con la foto 1, 
     expect(d.media, `fotograma ${f}: diferencia media`).toBeLessThanOrEqual(f === M.t1[0] ? 0.5 : 7);
     expect(d.malos, `fotograma ${f}: píxeles muy distintos`).toBeLessThan(f === M.t1[0] ? 0.0005 : 0.02);
   }
-  // La foto 3 justo al terminar T2: con la intro de 3 pantallas (2026-12-06) la costura de abajo (carbón, 0,42
+  // La foto 3 justo al terminar T2: desde la intro de 3 pantallas (2026-12-06; la pausa sigue en 0,6) la costura de abajo (carbón, 0,42
   // escenarios) ya cubre parte del escenario a mitad de la pausa y la captura no sería la foto sola.
   await irA(page, 'foto3', 0.1);
   await expect.poll(() => fotosVistas(page)).toEqual([{ n: 3, lista: true }]);
@@ -1060,9 +1060,10 @@ test('la página usa la secuencia final (assets/img/granos/) y nada apunta al bo
   await expect.poll(() => page.evaluate(() => window.NYWGranos && NYWGranos.estado().manifest)).toMatch(/\/assets\/img\/granos\/manifest\.json$/);
 });
 
-// Banners 3D (spec 2026-12-06): "debo hacer mucho scroll para ver la animación de los granos". La intro pasa de 4,3 a
-// 3 pantallas de recorrido y sigue mostrando cada fase (las tres fotos en reposo y las dos transiciones).
-test('recorrido de la intro de unas 3 pantallas (antes 4,3), con las cinco fases alcanzables en orden', async ({ page }) => {
+// Banners 3D (spec 2026-12-06): "debo hacer mucho scroll para ver la animación de los granos": la intro pasó de 4,3 a
+// 3 pantallas. Intro natural (2026-12-11): "que pasen un poco más despacio": las dos transiciones con ~60 % más de
+// scroll (0,8 → ~1,3), las pausas iguales; unas 4 pantallas y sigue mostrando cada fase en orden.
+test('recorrido de la intro de unas 4 pantallas (transiciones ~1,3), con las cinco fases alcanzables en orden', async ({ page }) => {
   test.setTimeout(90000); // ~150 posiciones: en WebKit con la máquina cargada pasaba de 30 s
   await abrir(page);
   const { T, D, esc, vh } = await page.evaluate(() => {
@@ -1071,12 +1072,15 @@ test('recorrido de la intro de unas 3 pantallas (antes 4,3), con las cinco fases
     return { T: NYWGranos.estado().tramos, D: sec.offsetHeight - e.offsetHeight, esc: e.offsetHeight, vh: innerHeight };
   });
   const total = T.reduce((a, b) => a + b, 0);
-  expect(total).toBeGreaterThan(2.7);
-  expect(total).toBeLessThanOrEqual(3.2);
+  expect(total).toBeGreaterThan(3.8);
+  expect(total).toBeLessThanOrEqual(4.3);
   expect(D / esc).toBeCloseTo(total, 1); // el recorrido real del sticky = la suma de los tramos, en escenarios
-  expect(D / vh).toBeLessThanOrEqual(3.2);
-  // Las pausas en las fotos siguen existiendo y las transiciones son las más largas.
-  expect(Math.min(T[0], T[2], T[4])).toBeGreaterThanOrEqual(0.25);
+  expect(D / vh).toBeLessThanOrEqual(4.3);
+  // Más despacio: cada transición ~60 % más larga que antes (0,8), entre 1,25 y 1,4 pantallas.
+  for (const t of [T[1], T[3]]) { expect(t).toBeGreaterThanOrEqual(1.25); expect(t).toBeLessThanOrEqual(1.4); }
+  // Las pausas en las fotos siguen como estaban (la de la foto 2 puede crecer) y las transiciones son las más largas.
+  expect([T[0], T[4]]).toEqual([0.5, 0.6]);
+  expect(T[2]).toBeGreaterThanOrEqual(0.4);
   expect(Math.min(T[1], T[3])).toBeGreaterThan(Math.max(T[0], T[2], T[4]));
   // Bajando de a poco se pasa por las cinco fases en orden, y dentro de T1 y T2 por casi todos los fotogramas.
   const { M } = await manifest(page);
