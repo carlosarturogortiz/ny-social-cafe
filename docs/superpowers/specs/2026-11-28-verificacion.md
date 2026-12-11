@@ -423,7 +423,7 @@ Spec `docs/superpowers/specs/2026-12-06-banners-3d-design.md`, plan `docs/superp
 | `... npx playwright test --project webkit` | 325 pasan, 25 omitidas, 0 fallos (antes: 320 / 23) |
 | `... npx playwright test tests/banners.spec.js --project webkit`, 3 ejecuciones | 42 pasan, 11 omitidas, 0 fallos, 0 inestables (3 de 3) |
 
-Pruebas nuevas de la ola de arreglos (todas fallan con el CSS anterior): la fuente de los títulos tardía en 9 tamaños (1440×900, 1366×657, 1024×600, 1024×1366, 1080×1920, 820×1180, 390×844, 360×740, 844×390) con y sin reduced motion, en Chromium y WebKit (mismos renglones y alto, ninguna línea más ancha que con la Didone ni fuera de la pantalla, CLS ≤ 0,01); "sin solapes" y "los CTA del banner 01 enteros al cargar y en reposo, el h1 bajo el header" a 1366×657, 1280×640 y 1024×600; la cobertura y el AA de los títulos en reposo también a 1280×640 y 844×390.
+Pruebas nuevas de la ola de arreglos (las de la fuente y las de escritorios bajos fallan con el CSS anterior; comprobado): la fuente de los títulos tardía en 9 tamaños (1440×900, 1366×657, 1024×600, 1024×1366, 1080×1920, 820×1180, 390×844, 360×740, 844×390) con y sin reduced motion, en Chromium y WebKit (mismos renglones y alto, ninguna línea más ancha que con la Didone ni fuera de la pantalla, CLS ≤ 0,01); "sin solapes" y "los CTA del banner 01 enteros al cargar y en reposo, el h1 bajo el header" a 1366×657, 1280×640 y 1024×600; además, la cobertura y el AA de los títulos en reposo también a 1280×640 y 844×390 (cobertura nueva, no un fallo arreglado).
 
 ### 12b. LCP, CLS y bytes (`tools/medicion/lcp.mjs`, 5 cargas, perfil estricto; rama y `main` en la misma sesión)
 
