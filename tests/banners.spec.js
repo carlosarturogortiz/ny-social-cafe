@@ -851,79 +851,84 @@ test('la Didone solo en los títulos (las palabras de fondo son sus contornos), 
   expect(enOtra).toEqual([]);
 });
 
-test('títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra de fondo, y la animación no tapa más de la mitad', async ({ page }) => {
-  await abrir(page);
-  await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
-  const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-  const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
-  let medidos = 0;
-  for (const k of [1, 2, 3, 4]) {
-    await irReposo(page, k);
-    await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
-    await page.waitForTimeout(600); // fin de la entrada CSS del banner 01
-    const lineas = page.locator(`#banner-${k} .banner__titulo :is(.banner__l, .banner__sub)`);
-    const n = await lineas.count();
-    // Opaco en reposo (no es una columna quieta: los demás títulos se funden lejos de su reposo, ver abajo).
-    expect(Math.min(...await page.locator(`#banner-${k} .banner__titulo > *`).evaluateAll((l) => l.map((e) => +getComputedStyle(e).opacity))), `banner ${k} opacidad`).toBeGreaterThanOrEqual(0.99);
-    // Cuánto de cada línea tapa la animación (alfa del canvas en una malla sobre la caja de la línea).
-    const tapado = await lineas.evaluateAll((ls) => {
-      const c = document.querySelector('.banners__lienzo');
-      const cr = c.getBoundingClientRect();
-      const x = c.getContext('2d');
-      return ls.map((l) => {
-        const r = l.getBoundingClientRect();
-        let t = 0, n = 0;
-        for (let i = 0; i < 24; i++) for (let j = 0; j < 6; j++) {
-          const px = r.left + ((i + 0.5) / 24) * r.width, py = r.top + ((j + 0.5) / 6) * r.height;
-          if (px < cr.left || px >= cr.right || py < cr.top || py >= cr.bottom) continue;
-          n++;
-          // "Tapado": más de ~40 % opaco (el vaso, el líquido, el hielo); un brillo o una sombra suave no esconde la letra.
-          if (x.getImageData(Math.floor(((px - cr.left) / cr.width) * c.width), Math.floor(((py - cr.top) / cr.height) * c.height), 1, 1).data[3] > 100) t++;
-        }
-        return n ? t / n : 0;
-      });
-    });
-    // Las líneas gigantes pueden quedar tapadas hasta la mitad; la coletilla del h1 ("en el centro de Manizales", más
-    // pequeña) casi nada (revisión M-1).
-    // Una línea DELANTE del escenario (z ≥ 3: la coletilla en vertical, con su velo) no se tapa: se mide su contraste
-    // con el escenario visible.
-    const esSub = await lineas.evaluateAll((ls) => ls.map((l) => l.classList.contains('banner__sub')));
-    const delante = await lineas.evaluateAll((ls) => ls.map((l) => +getComputedStyle(l).zIndex >= 3));
-    for (const [i, t] of tapado.entries()) if (!delante[i]) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
-    // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
-    // el crema y la palabra de fondo.
-    const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
-    const ocultar = '.banner__titulo, .banner__titulo * { color: transparent !important; } .banner__texto { visibility: hidden !important; }';
-    for (const pasada of [true, false]) { // primero las líneas delante del escenario (con él visible), luego las de detrás (sin él)
-    const estilo = await page.addStyleTag({ content: (pasada ? '' : '.banners__escenario { visibility: hidden !important; } ') + ocultar });
-    for (let i = 0; i < n; i++) {
-      if (delante[i] !== pasada) continue;
-      const png = (await lineas.nth(i).screenshot({ animations: 'disabled' })).toString('base64');
-      const extremos = await page.evaluate(async (b64) => {
-        const img = new Image();
-        img.src = 'data:image/png;base64,' + b64;
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = img.width; c.height = img.height;
+// También en un escritorio bajo y en un celular apaisado (revisión final M-2; en el apaisado nada se funde: S.fundible).
+for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }]) {
+  test(`títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra de fondo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
+    if (vp) test.skip(info.project.name !== (vp.height < 480 ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
+    if (vp) await page.setViewportSize(vp);
+    await abrir(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
+    const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
+    let medidos = 0;
+    for (const k of [1, 2, 3, 4]) {
+      await irReposo(page, k);
+      await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
+      await page.waitForTimeout(600); // fin de la entrada CSS del banner 01
+      const lineas = page.locator(`#banner-${k} .banner__titulo :is(.banner__l, .banner__sub)`);
+      const n = await lineas.count();
+      // Opaco en reposo (no es una columna quieta: los demás títulos se funden lejos de su reposo, ver abajo).
+      expect(Math.min(...await page.locator(`#banner-${k} .banner__titulo > *`).evaluateAll((l) => l.map((e) => +getComputedStyle(e).opacity))), `banner ${k} opacidad`).toBeGreaterThanOrEqual(0.99);
+      // Cuánto de cada línea tapa la animación (alfa del canvas en una malla sobre la caja de la línea).
+      const tapado = await lineas.evaluateAll((ls) => {
+        const c = document.querySelector('.banners__lienzo');
+        const cr = c.getBoundingClientRect();
         const x = c.getContext('2d');
-        x.drawImage(img, 0, 0);
-        const d = x.getImageData(0, 0, c.width, c.height).data;
-        const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-        let lo = 1, hi = 0;
-        for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
-        return [lo, hi];
-      }, png);
-      const lt = L(items[i].c);
-      const peor = Math.min(...extremos.map((lb) => (Math.max(lb, lt) + 0.05) / (Math.min(lb, lt) + 0.05)));
-      const grande = items[i].px >= 24 || (items[i].px >= 18.66 && items[i].peso >= 700);
-      expect(peor, `banner ${k} línea ${i} (${items[i].px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
-      medidos++;
+        return ls.map((l) => {
+          const r = l.getBoundingClientRect();
+          let t = 0, n = 0;
+          for (let i = 0; i < 24; i++) for (let j = 0; j < 6; j++) {
+            const px = r.left + ((i + 0.5) / 24) * r.width, py = r.top + ((j + 0.5) / 6) * r.height;
+            if (px < cr.left || px >= cr.right || py < cr.top || py >= cr.bottom) continue;
+            n++;
+            // "Tapado": más de ~40 % opaco (el vaso, el líquido, el hielo); un brillo o una sombra suave no esconde la letra.
+            if (x.getImageData(Math.floor(((px - cr.left) / cr.width) * c.width), Math.floor(((py - cr.top) / cr.height) * c.height), 1, 1).data[3] > 100) t++;
+          }
+          return n ? t / n : 0;
+        });
+      });
+      // Las líneas gigantes pueden quedar tapadas hasta la mitad; la coletilla del h1 ("en el centro de Manizales", más
+      // pequeña) casi nada (revisión M-1).
+      // Una línea DELANTE del escenario (z ≥ 3: la coletilla en vertical, con su velo) no se tapa: se mide su contraste
+      // con el escenario visible.
+      const esSub = await lineas.evaluateAll((ls) => ls.map((l) => l.classList.contains('banner__sub')));
+      const delante = await lineas.evaluateAll((ls) => ls.map((l) => +getComputedStyle(l).zIndex >= 3));
+      for (const [i, t] of tapado.entries()) if (!delante[i]) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
+      // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
+      // el crema y la palabra de fondo.
+      const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
+      const ocultar = '.banner__titulo, .banner__titulo * { color: transparent !important; } .banner__texto { visibility: hidden !important; }';
+      for (const pasada of [true, false]) { // primero las líneas delante del escenario (con él visible), luego las de detrás (sin él)
+      const estilo = await page.addStyleTag({ content: (pasada ? '' : '.banners__escenario { visibility: hidden !important; } ') + ocultar });
+      for (let i = 0; i < n; i++) {
+        if (delante[i] !== pasada) continue;
+        const png = (await lineas.nth(i).screenshot({ animations: 'disabled' })).toString('base64');
+        const extremos = await page.evaluate(async (b64) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + b64;
+          await img.decode();
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          const x = c.getContext('2d');
+          x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+          let lo = 1, hi = 0;
+          for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+          return [lo, hi];
+        }, png);
+        const lt = L(items[i].c);
+        const peor = Math.min(...extremos.map((lb) => (Math.max(lb, lt) + 0.05) / (Math.min(lb, lt) + 0.05)));
+        const grande = items[i].px >= 24 || (items[i].px >= 18.66 && items[i].peso >= 700);
+        expect(peor, `banner ${k} línea ${i} (${items[i].px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+        medidos++;
+      }
+      await estilo.evaluate((e) => e.remove());
+      }
     }
-    await estilo.evaluate((e) => e.remove());
-    }
-  }
-  expect(medidos).toBeGreaterThanOrEqual(9);
-});
+    expect(medidos).toBeGreaterThanOrEqual(9);
+  });
+}
 
 test('en reposo solo se ve el título de ese banner; lejos de su reposo los demás títulos y textos se funden', async ({ page }) => {
   await abrir(page);
@@ -988,9 +993,14 @@ test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo a
   }
 });
 
-for (const vp of [null, { width: 375, height: 667 }]) {
+// Escritorios bajos (revisión final I-2): portátiles con la barra del navegador, donde el banner 01 crecía más que el
+// escenario y sus CTA quedaban en el borde o debajo.
+const escritoriosBajos = [{ width: 1366, height: 657 }, { width: 1280, height: 640 }, { width: 1024, height: 600 }];
+for (const vp of [null, { width: 375, height: 667 }, ...escritoriosBajos]) {
   test(`sin solapes: título, texto pequeño y grupo flotante en cada reposo${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
-    test.skip(!!vp && info.project.name !== 'movil', 'el celular bajo, solo en el proyecto móvil');
+    const deEscritorio = !!vp && vp.width > vp.height;
+    test.skip(!!vp && !deEscritorio && info.project.name !== 'movil', 'el celular bajo, solo en el proyecto móvil');
+    test.skip(deEscritorio && info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'escritorio bajo: en los proyectos de escritorio');
     if (vp) await page.setViewportSize(vp);
     await abrir(page);
     // Terminada la entrada CSS del banner 01 (sube 1,5rem desde abajo, con retraso escalonado).
@@ -1017,6 +1027,41 @@ for (const vp of [null, { width: 375, height: 667 }]) {
     }
   });
 }
+
+test('escritorios bajos: los CTA del banner 01 se ven enteros al cargar y en su reposo, y el h1 empieza bajo el header', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'tamaños de escritorio');
+  for (const vp of escritoriosBajos) {
+    await page.setViewportSize(vp);
+    await abrir(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished')));
+    const medir = () => page.evaluate(() => {
+      const caja = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+      const fg = document.querySelector('.float-group');
+      return {
+        ctas: [...document.querySelectorAll('#banner-1 .acciones a')].map(caja),
+        h1: caja(document.querySelector('#banner-1 h1')),
+        hdr: document.getElementById('site-header').getBoundingClientRect().bottom,
+        fg: fg ? caja(fg) : null,
+        op: +getComputedStyle(document.querySelector('#banner-1 .banner__texto')).opacity,
+        vh: innerHeight,
+      };
+    });
+    const tag = `${vp.width}×${vp.height}`;
+    for (const [donde, y] of [['al cargar', 0], ['en reposo', (await estado(page)).reposos[0]]]) {
+      await irY(page, y);
+      await dosRaf(page);
+      const r = await medir();
+      expect(r.op, `${tag} ${donde}: texto del 01 visible`).toBeGreaterThanOrEqual(0.99);
+      expect(r.ctas.length).toBe(2);
+      for (const c of r.ctas) {
+        expect(c.bottom, `${tag} ${donde}: CTA dentro de la pantalla`).toBeLessThanOrEqual(r.vh - 8);
+        expect(c.top, `${tag} ${donde}: CTA bajo el header`).toBeGreaterThanOrEqual(r.hdr);
+        if (r.fg) expect(corta(c, r.fg), `${tag} ${donde}: CTA bajo el grupo flotante`).toBe(false);
+      }
+      expect(r.h1.top, `${tag} ${donde}: h1 bajo el header`).toBeGreaterThanOrEqual(r.hdr - 1);
+    }
+  }
+});
 
 test('la secuencia y sus imágenes del HTML (precargas, LCP, fijos) salen de la misma carpeta que el manifest', async ({ page }) => {
   await abrir(page);

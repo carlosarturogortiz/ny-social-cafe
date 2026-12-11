@@ -204,6 +204,19 @@
 }
 :root[data-motion]:not([data-motion="reduced"]) .banner__texto.is-oculto { pointer-events: none; }
 
+/* Escritorios bajos (≤ 46rem de alto: portátiles de 1366×657, 1280×640, 1024×600 con la barra del navegador): el banner
+   01 cabe en un escenario y su CTA se ve entera al cargar y en su reposo (antes el título a 21svh lo hacía más alto que
+   el escenario y los botones quedaban en el borde o debajo; revisión final I-2). Título a 19svh, menos aire, el texto
+   pequeño algo más ancho (los dos CTA del 01 en una fila) y la entradilla al tamaño del texto corrido. */
+@media (min-width: 48rem) and (min-aspect-ratio: 1/1) and (max-height: 46rem) {
+  :root[data-motion]:not([data-motion="reduced"]) .banner { gap: var(--s-4); padding-block: var(--s-4); }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__titulo { font-size: min(12vw, 19svh, 11rem, var(--bn-ancho) / var(--bn-em)); }
+  :root[data-motion]:not([data-motion="reduced"]) #banner-4 .banner__titulo { font-size: min(14vw, 22svh, 13rem); }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: min(30rem, 46vw); }
+  :root[data-motion]:not([data-motion="reduced"]) .banner .lede { font-size: var(--t-2); }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__texto > .acciones, :root[data-motion]:not([data-motion="reduced"]) .banner__texto > .add { margin-top: var(--s-4); }
+}
+
 /* Vertical (móvil, tablet en vertical): fotograma 2:3 a pantalla completa; el título arriba, donde pasa el vaso, y el
    texto pequeño abajo sobre un velo crema (con sitio debajo para el grupo flotante de WhatsApp y carrito). */
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) { /* el complemento exacto de la query ancha: sin franja en ningún tamaño ni proporción */
