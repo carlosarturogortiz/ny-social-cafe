@@ -179,3 +179,17 @@ máscara de la abertura por fotograma).
 Número de fotogramas por transición, proporción exacta de los marcos y puntos de foco, número de granos del mosaico,
 técnica del alfa/sombras, forma de exportar la máscara del portal, si se generaliza el motor de `banners.js` o se crea
 uno nuevo (`granos.js`), y la maqueta exacta sin movimiento — dentro de los presupuestos de arriba.
+
+## Revisión 2026-12-11: más despacio y un portal más natural (aprobada por el dueño)
+
+El dueño: "que el efecto de los granos de café en las imágenes … pasen un poco más despacio, la inmersión se vea más
+natural y real cuando la imagen sale del grano de café".
+
+- **Más despacio**: las dos transiciones con ~60 % más de scroll (tramos `[0.5, 1.3, 0.4, 1.35, 0.6]`, eran
+  `[0.5, 0.8, 0.3, 0.8, 0.6]`); la sección pasa de ~3 a ~4,15 pantallas de recorrido; lo de antes de la sección no cambia.
+- **Portal natural (T2)**: la abertura es una máscara de borde suave (lentes concéntricas en un SVG, la del medio es la
+  del manifest; unos px de difuminado a cada lado) en vez de un `clip-path` duro; mientras se abre, la foto 3 sale de
+  dentro del grano: algo más cerca (escala extra 1,10), más oscura (brillo 0,75) y un poco desenfocada (2,5 px), con un
+  borde de luz cálida que sigue la lente; todo con una curva suave (lento, acelera, se posa) que termina cuando la lente
+  cubre la caja: desde ahí, y en el reposo de la foto 3, nada de esto queda (la costura con la foto 3 sigue exacta).
+- Sin cambios: reduced motion, sin JS, pantallas bajas, la carga y las lecciones de los banners.
