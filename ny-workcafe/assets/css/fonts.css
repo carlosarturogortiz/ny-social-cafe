@@ -5,7 +5,11 @@
    Bodoni Moda (solo los títulos gigantes de los banners de la home y sus palabras de fondo): instancia estática
    opsz 96 / wght 600 (el corte Didone de alto contraste para tamaños de display) de @fontsource-variable/bodoni-moda
    5.3.0, subconjunto latino, hecha con fontTools varLib.instancer. SIL OFL 1.1, The Bodoni Moda Project Authors:
-   ../fonts/OFL-bodoni-moda.txt. */
+   ../fonts/OFL-bodoni-moda.txt.
+   Mientras llega la Didone, los títulos usan Georgia (o Times New Roman) ajustada a sus medidas: size-adjust para que
+   ninguna línea de título sea más ancha que en la Didone (Georgia sin ajustar mide un 10-14 % más y cortaba líneas y
+   cambiaba renglones: CLS) y ascent/descent-override con las de la Didone (1,125 / 0,4 em, divididas por size-adjust)
+   para que la línea base caiga en el mismo sitio. Solo fuentes locales: nunca se descargan. */
 
 @font-face {
   font-family: 'Instrument Serif';
@@ -42,4 +46,26 @@
   font-display: swap;
   src: url('../fonts/bodoni-moda-display-600.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bodoni NYW Georgia';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Georgia Bold'), local('Georgia-Bold');
+  size-adjust: 87%;
+  ascent-override: 129.31%;
+  descent-override: 45.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Bodoni NYW Times';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'), local('LiberationSerif-Bold');
+  size-adjust: 96%;
+  ascent-override: 117.19%;
+  descent-override: 41.67%;
+  line-gap-override: 0%;
 }

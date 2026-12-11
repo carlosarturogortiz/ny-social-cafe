@@ -23,7 +23,7 @@
   --bn-boton: #3b2418;
   --bn-boton-hover: #2b1a12;
   --bn-boton-texto: #fbf3e6;
-  --f-titulo: 'Bodoni Moda NYW', Georgia, 'Times New Roman', serif; /* solo los títulos y las palabras de fondo */
+  --f-titulo: 'Bodoni Moda NYW', 'Bodoni NYW Georgia', 'Bodoni NYW Times', Georgia, 'Times New Roman', serif; /* solo los títulos; las de reserva, ajustadas a la Didone en fonts.css */
   --esc-h: max(32rem, calc(100svh - var(--header-h)));
   --bn-paso: calc(var(--esc-h) * 0.7); /* recorrido de los banners 02 y 03 (el 01 y el 04 miden un escenario) */
   --bn-ancho: min(100vw - 2 * var(--gutter), 84rem); /* ancho útil de los títulos */
@@ -40,12 +40,18 @@
   background: var(--bn-fondo);
   color: var(--bn-tinta);
 }
-/* La línea más ancha de cada título, en em de la Didone (las de reserva, Georgia/Times, miden un 1-4 % menos): con ella
-   el tamaño se ajusta para que quepa sin cortar ni cambiar de renglón al llegar la fuente (sin CLS). */
-#banner-1 { --bn-em: 6.7; }
-#banner-2 { --bn-em: 7.5; }
-#banner-3 { --bn-em: 10.3; }
-#banner-4 { --bn-em: 3.3; }
+/* La línea más ancha de cada título, en em de la Didone, con un 2-6 % de holgura (las de reserva, 'Bodoni NYW Georgia'
+   / 'Bodoni NYW Times' de fonts.css, nunca miden más que la Didone en ninguna línea; probado): con ella el tamaño se
+   ajusta para que quepa sin cortar ni cambiar de renglón al llegar la fuente (sin CLS).
+   --bn-em-m: en vertical, el ancho del renglón en em. Cada línea es una caja de ese ancho y parte en palabras dentro de
+   ella, no en el ancho de la pantalla: los renglones son los mismos con cualquier fuente y en cualquier tamaño (01:
+   CAFÉ / ESTILO / NUEVA / YORK, o dos renglones en pantallas bajas o de 60rem o más; 02: CAFÉ Y / LECHE, / SIN PRISA.;
+   03: una palabra por renglón). El renglón más ancho (SIN PRISA., 5,12 em) cabe con holgura; la línea siguiente
+   (CAFÉ Y LECHE, 7,26 em) nunca. */
+#banner-1 { --bn-em: 6.7; --bn-em-m: 4.6; }
+#banner-2 { --bn-em: 7.5; --bn-em-m: 5.3; }
+#banner-3 { --bn-em: 10.3; --bn-em-m: 5.2; }
+#banner-4 { --bn-em: 3.3; --bn-em-m: 3.4; }
 
 /* ---- Maqueta estática (sin JS o con reduced motion): título grande, texto y fotograma fijo, apilados ---- */
 .banners__escenario { display: none; }
@@ -202,11 +208,11 @@
    texto pequeño abajo sobre un velo crema (con sitio debajo para el grupo flotante de WhatsApp y carrito). */
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) { /* el complemento exacto de la query ancha: sin franja en ningún tamaño ni proporción */
   .banners__lcp { object-position: 50% 50%; }
-  .banner__titulo { font-size: min(16vw, 8.5rem); }
-  .banner__l { white-space: normal; } /* una palabra por renglón donde no cabe la línea: a 16vw ninguna de las líneas largas cabe en ninguna fuente */
+  .banner__titulo { font-size: min(16vw, 8.5rem, var(--bn-ancho) / var(--bn-em-m)); }
+  .banner__l { max-width: calc(var(--bn-em-m) * 1em); white-space: normal; } /* parte en palabras dentro de --bn-em-m em, no en el ancho de la pantalla: mismos renglones con cualquier fuente */
   :root[data-motion]:not([data-motion="reduced"]) .banner { justify-content: flex-start; gap: 0; padding: 0; }
   :root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-4) .banner__titulo { margin-block: 0 auto; }
-  :root[data-motion]:not([data-motion="reduced"]) .banner__titulo { padding: var(--s-5) var(--gutter) 0; font-size: min(16vw, 8.5rem); }
+  :root[data-motion]:not([data-motion="reduced"]) .banner__titulo { padding: var(--s-5) var(--gutter) 0; font-size: min(16vw, 8.5rem, var(--bn-ancho) / var(--bn-em-m)); }
   :root[data-motion]:not([data-motion="reduced"]) #banner-4 .banner__titulo { font-size: min(20vw, 10rem); }
   /* "en el centro de Manizales" baja hasta justo encima del texto pequeño (el h1 ocupa el hueco y la coletilla va al
      pie, sacada del flujo, en el mismo orden del DOM), a 0,4 em (texto grande), y va DELANTE del escenario como el texto
@@ -235,14 +241,18 @@
   .banner__texto > * + * { margin-top: var(--s-3); }
   .banner__datos { gap: var(--s-1); font-size: var(--t-2); }
 }
+/* Tablets grandes en vertical (60rem o más, p. ej. 1024×1366): el h1 en dos renglones, como ya los ponía la Didone. */
+@media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+  @media (min-width: 60rem) { #banner-1 { --bn-em-m: 6.7; } }
+}
 /* Celulares bajos en vertical (≤ 760 px de alto, p. ej. 375×667 o 360×740): texto más compacto. */
 @media not all and (min-width: 48rem) and (min-aspect-ratio: 1/1) {
   @media (max-height: 47.5rem) {
     :root[data-motion]:not([data-motion="reduced"]) .banner__texto { padding-top: 2.5rem; padding-bottom: 5.5rem; }
-    /* El h1 en dos renglones (no cuatro): a 13vw "CAFÉ ESTILO" y "NUEVA YORK" caben enteras en cualquier fuente, y el
-       banner 01 cabe en la primera pantalla con su texto y el grupo flotante debajo. */
+    /* El h1 en dos renglones (no cuatro): a 13vw "CAFÉ ESTILO" y "NUEVA YORK" (6,5 em) caben enteras en su caja de 6,7 em
+       con cualquier fuente, y el banner 01 cabe en la primera pantalla con su texto y el grupo flotante debajo. */
+    :root[data-motion]:not([data-motion="reduced"]) #banner-1 { --bn-em-m: 6.7; }
     :root[data-motion]:not([data-motion="reduced"]) #banner-1 .banner__titulo { font-size: 13vw; }
-    :root[data-motion]:not([data-motion="reduced"]) #banner-1 .banner__l { white-space: nowrap; }
     .banner__kicker { margin-bottom: var(--s-2); }
     .banner .lede, .banner__datos { font-size: var(--t-1); }
     .banner__texto > .acciones, .banner__texto > .add { margin-top: var(--s-4); }

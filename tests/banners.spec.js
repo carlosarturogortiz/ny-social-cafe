@@ -1046,6 +1046,62 @@ test('con la fuente de los títulos tardía no hay salto de diseño (CLS < 0,1) 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+// Revisión final I-1: Georgia sin ajustar medía un 10-14 % más que la Didone (cortaba líneas a 1440×900 y cambiaba
+// renglones en vertical: CLS 0,149 a 1024×1366 con reduced motion). Con la reserva ajustada (fonts.css) y los renglones
+// en cajas de --bn-em-m em (home.css), los cuatro títulos miden lo mismo con las dos fuentes: mismos renglones, mismo
+// alto, ninguna línea más ancha que en la Didone ni fuera de la pantalla, en todos los banners (también los de abajo,
+// por si se baja antes de que llegue la fuente).
+const tamanosFuente = [[1440, 900], [1366, 657], [1024, 600], [1024, 1366], [1080, 1920], [820, 1180], [390, 844], [360, 740], [844, 390]];
+test('con la fuente tardía, en escritorio, escritorio bajo, tablet y celular (con y sin reduced motion): mismos renglones y alto, ninguna línea más ancha que con la Didone, CLS ≈ 0', async ({ browser, browserName }, info) => {
+  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'recorre sus propios tamaños: una vez por motor');
+  test.setTimeout(150000);
+  const medir = (p) => p.evaluate(() => [...document.querySelectorAll('.banner__titulo')].map((t) => ({
+    alto: t.getBoundingClientRect().height,
+    lineas: [...t.querySelectorAll('.banner__l')].map((l) => {
+      const rg = document.createRange();
+      rg.selectNodeContents(l);
+      const rs = [...rg.getClientRects()].filter((r) => r.width > 0);
+      return { ancho: Math.max(...rs.map((r) => r.right)) - Math.min(...rs.map((r) => r.left)), derecha: Math.max(...rs.map((r) => r.right)), renglones: new Set(rs.map((r) => Math.round(r.top))).size };
+    }),
+  })));
+  for (const [w, h] of tamanosFuente) for (const reducedMotion of ['no-preference', 'reduce']) {
+    const vertical = w < h;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion, hasTouch: vertical, isMobile: vertical && w < 600 && browserName === 'chromium', baseURL: info.project.use.baseURL });
+    const p = await ctx.newPage();
+    const tag = `${w}×${h} ${reducedMotion}`;
+    let soltar;
+    const llega = new Promise((r) => { soltar = r; });
+    await p.route(/bodoni-moda-display-600\.woff2$/, async (r) => { await llega; await r.continue().catch(() => {}); });
+    await p.addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await p.goto('/index.html', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(500);
+    const didoneLista = () => p.evaluate(() => [...document.fonts].some((f) => /Bodoni Moda NYW/.test(f.family) && f.status === 'loaded')); // fonts.check() da true antes de tiempo en WebKit
+    expect(await didoneLista(), `${tag}: aún con la de reserva`).toBe(false);
+    const reserva = await medir(p);
+    const anchoVista = await p.evaluate(() => innerWidth);
+    soltar();
+    await expect.poll(didoneLista).toBe(true);
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(500);
+    const didone = await medir(p);
+    didone.forEach((t, i) => {
+      expect(Math.abs(reserva[i].alto - t.alto), `${tag} banner ${i + 1}: alto del título`).toBeLessThanOrEqual(1);
+      t.lineas.forEach((l, j) => {
+        const r = reserva[i].lineas[j];
+        expect(r.renglones, `${tag} banner ${i + 1} línea ${j}: renglones`).toBe(l.renglones);
+        expect(r.ancho, `${tag} banner ${i + 1} línea ${j}: más ancha con la de reserva`).toBeLessThanOrEqual(l.ancho + 1);
+        expect(r.derecha, `${tag} banner ${i + 1} línea ${j}: cortada con la de reserva`).toBeLessThanOrEqual(anchoVista);
+      });
+    });
+    expect(await p.evaluate(() => window.__cls), `${tag}: CLS`).toBeLessThanOrEqual(0.01);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: scroll horizontal`).toBe(true);
+    await ctx.close();
+  }
+});
+
 test.describe('reduced motion: títulos grandes', () => {
   test.use({ reducedMotion: 'reduce' });
   test('títulos grandes en la Didone sobre el crema, sin palabras de fondo ni estilos de movimiento', async ({ page }) => {
