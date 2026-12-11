@@ -113,7 +113,7 @@
     const est = S.escenario ? getComputedStyle(S.escenario) : null;
     const els = [...S.seccion.querySelectorAll('.banner')];
     S.textos = els.map((b) => b.querySelector('.banner__texto'));
-    S.titulos = els.map((b) => b.querySelector('.banner__titulo'));
+    S.titulos = els.map((b) => [...b.querySelectorAll('.banner__titulo > *')]); // cada línea: el h1 no es un contexto de apilamiento
     S.fondos = els.map((b) => b.querySelector('.banner__fondo'));
     S.fundible = matchMedia(ALTO_FUNDIDO).matches;
     const top = est ? parseFloat(est.top) || 0 : 0; // el `top` del sticky: el alto del header
@@ -242,7 +242,7 @@
       }
       poner(S.textos[i], oT);
       if (S.textos[i]) S.textos[i].classList.toggle('is-oculto', oT < 0.05);
-      poner(S.titulos[i], oL, yL);
+      S.titulos[i].forEach((l) => poner(l, oL, yL));
       poner(S.fondos[i], oF, yF);
     });
   }

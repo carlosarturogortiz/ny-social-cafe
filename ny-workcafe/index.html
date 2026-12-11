@@ -34,8 +34,8 @@
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 
   <!-- LCP: el fotograma 0 de la secuencia (img.banners__lcp), uno por encuadre: 16:9 en pantalla apaisada y 2:3 en vertical. -->
-  <link rel="preload" as="image" href="assets/img/banners-alfa/d/f-000.webp" media="(prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-width: 48rem) and (min-aspect-ratio: 1/1)" fetchpriority="high">
-  <link rel="preload" as="image" href="assets/img/banners-alfa/m/f-000.webp" media="(prefers-reduced-motion: no-preference) and (scripting: enabled) and (not ((min-width: 48rem) and (min-aspect-ratio: 1/1)))" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/banners/d/f-000.webp" media="(prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-width: 48rem) and (min-aspect-ratio: 1/1)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/banners/m/f-000.webp" media="(prefers-reduced-motion: no-preference) and (scripting: enabled) and (not ((min-width: 48rem) and (min-aspect-ratio: 1/1)))" fetchpriority="high">
 
   <style>
     /* HOME: una historia en 7 secciones. Componentes compartidos en styles.css. */
@@ -175,14 +175,13 @@
          Didone (texto real), el escenario sticky y aria-hidden con la secuencia de fondo transparente (el fotograma 0 es
          el LCP, img; el canvas lo reemplaza cuando hay fotogramas) y delante el texto pequeño (kicker, párrafo, CTA, .add).
          Sin JS o con reduced motion no hay escenario: cada banner lleva su fotograma fijo (los "fijos" del manifest).
-         La carpeta de la secuencia (aquí y en el init de abajo) es una sola: assets/img/banners-alfa/ es el sustituto
-         local con el crema quitado (gitignored) hasta que llegue la secuencia con alfa definitiva a assets/img/banners/. -->
+         La carpeta de la secuencia (assets/img/banners/) es la misma aquí y en el init de abajo (un test lo comprueba). -->
     <section class="banners" data-section="banners">
       <div class="banners__escenario" aria-hidden="true">
         <picture>
           <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-          <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners-alfa/m/f-000.webp" width="720" height="1080">
-          <img class="banners__lcp" src="assets/img/banners-alfa/d/f-000.webp" width="1280" height="720" fetchpriority="high" alt="">
+          <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-000.webp" width="640" height="960">
+          <img class="banners__lcp" src="assets/img/banners/d/f-000.webp" width="960" height="540" fetchpriority="high" alt="">
         </picture>
         <canvas class="banners__lienzo"></canvas>
       </div>
@@ -202,8 +201,8 @@
         </div>
           <picture class="banner__fijo">
             <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners-alfa/m/f-015.webp" width="720" height="1080">
-            <img src="assets/img/banners-alfa/d/f-030.webp" width="1280" height="720" fetchpriority="high" alt="Portafiltro de una máquina de espresso sirviendo dos chorros de café en un vaso de vidrio de NY Workcafe, con hielo cayendo">
+            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-015.webp" width="640" height="960">
+            <img src="assets/img/banners/d/f-030.webp" width="960" height="540" fetchpriority="high" alt="Portafiltro de una máquina de espresso sirviendo dos chorros de café en un vaso de vidrio de NY Workcafe, con hielo cayendo">
           </picture>
       </section>
 
@@ -216,8 +215,8 @@
         </div>
           <picture class="banner__fijo">
             <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners-alfa/m/f-050.webp" width="720" height="1080">
-            <img src="assets/img/banners-alfa/d/f-100.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Un chorro de café y leche que se enrosca en espiral con cubos de hielo girando">
+            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-040.webp" width="640" height="960">
+            <img src="assets/img/banners/d/f-080.webp" width="960" height="540" loading="lazy" decoding="async" alt="Un chorro de café y leche que se enrosca en espiral con cubos de hielo girando">
           </picture>
       </section>
 
@@ -238,8 +237,8 @@
         </div>
           <picture class="banner__fijo">
             <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners-alfa/m/f-075.webp" width="720" height="1080">
-            <img src="assets/img/banners-alfa/d/f-150.webp" width="1280" height="720" loading="lazy" decoding="async" alt="El café y la leche caen en un vaso de vidrio con el logo de NY Workcafe, con hielo">
+            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-067.webp" width="640" height="960">
+            <img src="assets/img/banners/d/f-134.webp" width="960" height="540" loading="lazy" decoding="async" alt="El café y la leche caen en un vaso de vidrio con el logo de NY Workcafe, con hielo">
           </picture>
       </section>
 
@@ -259,8 +258,8 @@
         </div>
           <picture class="banner__fijo">
             <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners-alfa/m/f-106.webp" width="720" height="1080">
-            <img src="assets/img/banners-alfa/d/f-212.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Tres vasos de Latte Frío de NY Workcafe, de menor a mayor: P, M y G, cada uno con su pitillo verde">
+            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-106.webp" width="640" height="960">
+            <img src="assets/img/banners/d/f-212.webp" width="960" height="540" loading="lazy" decoding="async" alt="Tres vasos de Latte Frío de NY Workcafe, de menor a mayor: P, M y G, cada uno con su pitillo verde">
           </picture>
       </section>
     </section>
@@ -554,12 +553,11 @@
   <script src="assets/js/banners.js"></script>
   <script>
     // La animación: los fotogramas de la secuencia (d = 16:9, m = 2:3, fondo transparente) los lista el manifest. La
-    // carpeta es la misma en los <picture>/preloads de arriba (un test lo comprueba): al llegar la secuencia final se
-    // cambia assets/img/banners-alfa/ por assets/img/banners/ en todo este archivo.
+    // carpeta es la misma en los <picture>/preloads de arriba (un test lo comprueba).
     NYWBanners.init({
       seccion: document.querySelector('[data-section="banners"]'),
       canvas: document.querySelector('.banners__lienzo'),
-      manifest: 'assets/img/banners-alfa/manifest.json',
+      manifest: 'assets/img/banners/manifest.json',
     });
   </script>
   <!-- defer: la intro está a más de tres pantallas; su motor no compite con el fotograma 0 de los banners (el LCP). -->

@@ -12,7 +12,3 @@ ny-workcafe/.taste-skill/
 __pycache__/
 .worktrees/
 ny-workcafe/assets/img/banners-borrador/
-
-# Sustituto local de la secuencia de los banners con fondo transparente (Task 3 de banners-3d): fotogramas actuales
-# con el crema quitado; se reemplaza por la secuencia final en assets/img/banners/.
-ny-workcafe/assets/img/banners-alfa/
