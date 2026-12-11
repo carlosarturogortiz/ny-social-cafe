@@ -168,6 +168,10 @@ test('estructura: escenario con el texto de siempre, tres fotos reales con su al
     expect(await fuente.getAttribute('srcset')).toBe(`assets/img/v2/${f.archivo}-640.webp 640w, assets/img/v2/${f.archivo}-1280.webp 1280w`);
   }
   await expect(sec.locator('.intro__marco > canvas.intro__granos')).toHaveAttribute('aria-hidden', 'true');
+  // El borde de luz del portal: bajo el canvas (justo antes), sin contenido.
+  await expect(sec.locator('.intro__marco > .intro__borde + canvas.intro__granos')).toHaveCount(1);
+  await expect(sec.locator('.intro__borde')).toHaveAttribute('aria-hidden', 'true');
+  await expect(sec.locator('.intro__borde')).toBeEmpty();
   await expect(sec.locator('.intro__puntos')).toHaveAttribute('aria-hidden', 'true');
   await expect(sec.locator('.intro__puntos > span')).toHaveCount(3);
   await expect(sec.locator('.intro__puntos a, .intro__puntos button')).toHaveCount(0);
@@ -488,14 +492,15 @@ test('girar o redimensionar d ↔ m a mitad de T2: otra secuencia, el lienzo y l
   await page.setViewportSize({ width: 1280, height: 720 });
   await abrir(page);
   const { M } = await manifest(page);
-  await irA(page, 't2', 0.75);
+  await irA(page, 't2', 0.6); // la lente a medio abrir (con máscara)
   await llego(page);
   expect((await estado(page)).seq).toBe('d');
-  const antes = await page.locator('.intro__foto[data-foto="3"]').evaluate((f) => f.style.clipPath);
+  const antes = await mascaraDe(page);
+  expect(antes).not.toBe('');
   for (const [vp, seq] of [[{ width: 480, height: 900 }, 'm'], [{ width: 1280, height: 720 }, 'd']]) {
     await page.setViewportSize(vp);
     await expect.poll(async () => (await estado(page)).seq).toBe(seq);
-    await irA(page, 't2', 0.75);
+    await irA(page, 't2', 0.6);
     await expect.poll(async () => { const s = await estado(page); return s.fase === 't2' && s.dibujado >= 0 && s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
     const c = await page.locator('.intro__granos').evaluate((c) => ({ w: c.width, h: c.height, cw: c.clientWidth, ch: c.clientHeight }));
     expect([c.w, c.h]).toEqual([M[seq].w, M[seq].h]);
@@ -503,7 +508,7 @@ test('girar o redimensionar d ↔ m a mitad de T2: otra secuencia, el lienzo y l
     expect(await lienzoPintado(page)).toBe(true);
     await comprobarLente(page, M, seq);
   }
-  expect(await page.locator('.intro__foto[data-foto="3"]').evaluate((f) => f.style.clipPath)).toBe(antes); // misma caja, misma lente
+  expect(await mascaraDe(page)).toBe(antes); // misma caja, misma lente
 });
 
 test('llegar con el scroll restaurado a mitad de la sección pinta la fase correcta', async ({ page }) => {
@@ -571,25 +576,57 @@ test('costuras: el primer fotograma de T1 y el del impacto casan con la foto 1, 
   expect(d.malos).toBeLessThan(0.0005);
 });
 
-// La lente de la foto 3 (clip-path en sus coordenadas + su transform) llevada a px de la caja debe ser la del manifest:
-// centro, cuerda, giro y radio de los arcos.
+// La máscara de la foto 3 (mask-image: un SVG de lentes concéntricas en sus coordenadas propias, -webkit- en Safari).
+const mascaraDe = (page) => page.locator('.intro__foto[data-foto="3"]').evaluate((f) => f.style.maskImage || f.style.webkitMaskImage || '');
+// Las lentes del SVG de la máscara: [{ x0, y0, R, x1, y1, a }] de fuera hacia dentro (a = fill-opacity).
+function lentesDe(mascara) {
+  const svg = decodeURIComponent(mascara.replace(/^url\("?data:image\/svg\+xml,/, '').replace(/"?\)$/, ''));
+  return [...svg.matchAll(/<path[^>]*fill-opacity="([\d.]+)"[^>]*d="([^"]+)"/g)].map((m) => {
+    const n = m[2].match(/-?\d+(\.\d+)?/g).map(Number);
+    return { a: +m[1], x0: n[0], y0: n[1], R: n[2], x1: n[7], y1: n[8] };
+  });
+}
+
+// ¿La lente del manifest cubre las cuatro esquinas de una caja W x H? (Como cubre() de granos.js.)
+function lenteCubre(L, W, H, m = 0) {
+  const w2 = (L.w * W) / 2, sg = (Math.min(L.h, L.w) * W) / 2, R = (w2 * w2 + sg * sg) / (2 * sg), rot = (L.rot * Math.PI) / 180;
+  const d = R - sg, nx = -Math.sin(rot) * d, ny = Math.cos(rot) * d;
+  return [[0, 0], [W, 0], [0, H], [W, H]].every(([x, y]) => [1, -1].every((k) => Math.hypot(x - (L.cx * W + k * nx), y - (L.cy * H + k * ny)) <= R - m));
+}
+
+// La lente de la foto 3 (la capa del medio de su máscara, en sus coordenadas, + su transform) llevada a px de la caja
+// debe ser la del manifest: centro, cuerda, giro y radio de los arcos; las demás capas, la misma lente desplazada unos
+// px hacia fuera y hacia dentro (el borde suave). Sin máscara, la lente cubre toda la caja.
 async function comprobarLente(page, M, seq) {
   const s = await estado(page);
   const i = s.dibujado - M.t2[0];
   const L = M.portal[seq][i];
   const g = await page.locator('.intro__foto[data-foto="3"]').evaluate((f) => ({
-    clip: f.style.clipPath, t: getComputedStyle(f).transform, vista: getComputedStyle(f).visibility,
+    mascara: f.style.maskImage || f.style.webkitMaskImage || '', t: getComputedStyle(f).transform, vista: getComputedStyle(f).visibility,
     W: f.closest('.intro__marco').offsetWidth, H: f.closest('.intro__marco').offsetHeight,
   }));
   if (!(L.w > 0 && L.h > 0)) { expect(g.vista).toBe('hidden'); return false; }
   expect(g.vista).toBe('visible');
-  const n = g.clip.match(/-?\d+(\.\d+)?/g).map(Number);
-  const [x0, y0, R, , , , , x1, y1] = n.slice(0, 9);
   const m = g.t.match(/-?\d+(\.\d+)?(e-?\d+)?/g).map(Number); // matrix(a, b, c, d, e, f)
   const K = m[0], tx = m[4], ty = m[5];
-  const P = (x, y) => [tx + K * x, ty + K * y];
-  const [a0, b0] = P(x0, y0), [a1, b1] = P(x1, y1);
+  // La foto 3: escala s del portal por la de la cámara, y la escala extra de la profundidad (1 cuando ya llenó).
+  const cam = M.camara[seq][s.dibujado];
+  const E = s.portal.cerca;
+  expect(E).toBeGreaterThanOrEqual(1);
+  expect(E).toBeLessThanOrEqual(1.12);
+  expect(Math.abs(K - E * L.s * cam.s)).toBeLessThan(0.002);
   const { W, H } = g;
+  if (!g.mascara) {
+    expect(s.portal.mascara).toBe(false);
+    expect(lenteCubre(L, W, H, 1), `fotograma ${s.dibujado}: sin máscara la lente cubre la caja`).toBe(true);
+    return true;
+  }
+  const capas = lentesDe(g.mascara);
+  expect(capas.length).toBeGreaterThanOrEqual(5);
+  expect(capas.length % 2).toBe(1);
+  const medio = capas[(capas.length - 1) / 2];
+  const P = (x, y) => [tx + K * x, ty + K * y];
+  const [a0, b0] = P(medio.x0, medio.y0), [a1, b1] = P(medio.x1, medio.y1);
   const cx = L.cx * W, cy = L.cy * H, w2 = (L.w * W) / 2, rot = (L.rot * Math.PI) / 180;
   const tol = 1.5;
   expect(Math.abs((a0 + a1) / 2 - cx), 'centro x').toBeLessThan(tol);
@@ -597,24 +634,157 @@ async function comprobarLente(page, M, seq) {
   expect(Math.abs(Math.hypot(a1 - a0, b1 - b0) / 2 - w2), 'media cuerda').toBeLessThan(tol);
   expect(Math.abs(Math.atan2(b1 - b0, a1 - a0) - rot), 'giro').toBeLessThan(0.01);
   const sg = (Math.min(L.h, L.w) * W) / 2;
-  expect(Math.abs(R * K - (w2 * w2 + sg * sg) / (2 * sg)), 'radio').toBeLessThan(tol);
-  // La foto 3: escala s del portal por la de la cámara.
-  const cam = M.camara[seq][s.dibujado];
-  expect(Math.abs(K - L.s * cam.s)).toBeLessThan(0.002);
+  expect(Math.abs(medio.R * K - (w2 * w2 + sg * sg) / (2 * sg)), 'radio').toBeLessThan(tol);
+  // Borde suave: las capas van de R + p a R - p (p = estado().portal.pluma px de pantalla, entre 1 y 8), con el alfa
+  // acumulado en rampa (la de dentro opaca).
+  const p = s.portal.pluma;
+  expect(p).toBeGreaterThanOrEqual(1);
+  expect(p).toBeLessThanOrEqual(8);
+  expect(Math.abs((capas[0].R - medio.R) * K - p), 'difuminado hacia fuera').toBeLessThan(0.05);
+  expect(Math.abs((medio.R - capas[capas.length - 1].R) * K - p), 'difuminado hacia dentro').toBeLessThan(0.05);
+  expect(capas[capas.length - 1].a).toBe(1);
+  expect(capas.every((c) => c.a > 0 && c.a <= 1)).toBe(true);
   return true;
 }
 
-test('la lente del portal (clip-path de la foto 3) sigue al manifest en cada fotograma de T2', async ({ page }) => {
+test('la lente del portal (máscara de la foto 3) sigue al manifest en cada fotograma de T2', async ({ page }) => {
   await abrir(page);
   const { M } = await manifest(page);
   const seq = (await estado(page)).seq;
-  let abiertas = 0;
-  for (let f = M.t2[0]; f <= M.t2[1]; f += 3) {
+  let abiertas = 0, conMascara = 0;
+  for (let f = M.t2[0]; f <= M.t2[1]; f += 2) {
     await irAFotograma(page, M, f);
     await expect.poll(async () => (await estado(page)).dibujado, { timeout: 10000 }).toBe(f);
     if (await comprobarLente(page, M, seq)) abiertas++;
+    if (await mascaraDe(page)) conMascara++;
   }
-  expect(abiertas).toBeGreaterThan(3);
+  expect(abiertas).toBeGreaterThan(5);
+  expect(conMascara).toBeGreaterThan(3);
+});
+
+// La máscara pintada: a lo largo de la normal de la lente, el alfa pasa de opaco a transparente en una rampa de unos px
+// (varios valores intermedios), no de golpe; la mitad, en la lente del manifest.
+test('el borde de la abertura es suave: la máscara pasa de opaca a transparente en unos px, centrada en la lente', async ({ page }) => {
+  await abrir(page);
+  const { M } = await manifest(page);
+  const s0 = await estado(page);
+  let medidos = 0;
+  for (const u of [0.25, 0.5, 0.8]) { // del tramo de la abertura (a → b): ranura, a medias, casi llena
+    const f = M.t2[0] + Math.round(s0.abre.a + u * (s0.abre.b - s0.abre.a));
+    await irAFotograma(page, M, f);
+    await expect.poll(async () => (await estado(page)).dibujado, { timeout: 10000 }).toBe(f);
+    const mascara = await mascaraDe(page);
+    expect(mascara, `fotograma ${f}`).not.toBe('');
+    const r = await page.locator('.intro__foto[data-foto="3"]').evaluate(async (f, capas) => {
+      const W = f.offsetWidth, H = f.offsetHeight, K = new DOMMatrix(getComputedStyle(f).transform).a;
+      const url = (f.style.maskImage || f.style.webkitMaskImage).replace(/^url\("?/, '').replace(/"?\)$/, '');
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, W, H);
+      // La capa del medio (la lente): centro de la cuerda, normal y sagita; se muestrea en px de pantalla (÷ K).
+      const L = capas[(capas.length - 1) / 2];
+      const mx = (L.x0 + L.x1) / 2, my = (L.y0 + L.y1) / 2, hx = (L.x1 - L.x0) / 2, hy = (L.y1 - L.y0) / 2;
+      const w2 = Math.hypot(hx, hy), sg = L.R - Math.sqrt(L.R * L.R - w2 * w2);
+      const nx = -hy / w2, ny = hx / w2;
+      const alfa = (d, k) => { // a d px de pantalla del borde, hacia fuera (+) o dentro (-), por la normal (lado k = ±1)
+        const t = k * (sg + d / K), px = Math.round(mx + nx * t), py = Math.round(my + ny * t);
+        if (px < 0 || py < 0 || px >= W || py >= H) return null;
+        return x.getImageData(px, py, 1, 1).data[3];
+      };
+      const v = [];
+      for (let d = -14; d <= 14; d += 1) v.push([d, alfa(d, 1), alfa(d, -1)]);
+      return v;
+    }, lentesDe(mascara));
+    // Cada lado (+n, -n) que cae dentro de la caja: de dentro a fuera, opaco → transparente, con rampa.
+    for (const lado of [1, 2]) {
+      const v = r.map((x) => [x[0], x[lado]]).filter((x) => x[1] !== null);
+      if (v.length < 29) continue;
+      const lejos = v.filter(([d]) => Math.abs(d) >= 12);
+      expect(lejos.filter(([d]) => d < 0).every(([, a]) => a >= 250), 'dentro opaco').toBe(true);
+      expect(lejos.filter(([d]) => d > 0).every(([, a]) => a <= 5), 'fuera transparente').toBe(true);
+      const medio = v.filter(([, a]) => a > 20 && a < 235);
+      expect(medio.length, `fotograma ${f}: valores intermedios en el borde`).toBeGreaterThanOrEqual(2);
+      const borde = v.find(([d]) => d === 0)[1];
+      expect(borde, 'en la lente, alrededor de la mitad').toBeGreaterThan(70);
+      expect(borde).toBeLessThan(185);
+      medidos++;
+    }
+  }
+  expect(medidos).toBeGreaterThanOrEqual(2);
+});
+
+// La foto 3 sale "de dentro del grano": al abrirse, más cerca, más oscura y algo desenfocada, con un borde de luz; todo
+// se va con una curva suave (lento, acelera, se posa) y no queda nada cuando la lente llena la caja ni en la foto 3.
+test('profundidad del portal: escala, brillo, desenfoque y borde de luz con curva suave, y nada queda en la foto 3', async ({ page }) => {
+  await abrir(page);
+  const { M } = await manifest(page);
+  const s0 = await estado(page);
+  const { a, b } = s0.abre;
+  expect(b - a).toBeGreaterThanOrEqual(6);
+  const r = [];
+  for (let k = a; k <= b; k++) {
+    const f = M.t2[0] + k;
+    await irAFotograma(page, M, f);
+    await expect.poll(async () => (await estado(page)).dibujado, { timeout: 10000 }).toBe(f);
+    const s = await estado(page);
+    const dom = await page.evaluate(() => {
+      const f = document.querySelector('.intro__foto[data-foto="3"]'), bo = document.querySelector('.intro__borde');
+      return { filtro: f.style.filter, borde: +getComputedStyle(bo).opacity, fondo: bo.style.backgroundImage, vis: getComputedStyle(bo).display };
+    });
+    r.push({ k, ...s.portal, ...dom });
+  }
+  const [ini, fin] = [r[0], r[r.length - 1]];
+  // Al abrirse: más cerca (escala extra 1,08-1,12), más oscura (brillo ~0,75), algo desenfocada (≤ 3 px) y con luz.
+  expect(ini.q).toBeGreaterThan(0.95);
+  expect(ini.cerca).toBeGreaterThanOrEqual(1.08);
+  expect(ini.cerca).toBeLessThanOrEqual(1.12);
+  expect(ini.brillo).toBeGreaterThanOrEqual(0.7);
+  expect(ini.brillo).toBeLessThanOrEqual(0.8);
+  expect(ini.blur).toBeGreaterThan(1.5);
+  expect(ini.blur).toBeLessThanOrEqual(3);
+  expect(ini.filtro).toMatch(/brightness\(0\.7\d*\) blur\([\d.]+px\)/);
+  const r1 = r[1];
+  expect(r1.borde).toBeGreaterThan(0.3);
+  expect(r1.vis).toBe('block');
+  expect(r1.fondo).toMatch(/^url\(/);
+  // Con curva suave: q baja siempre, despacio al principio y al final y más rápido en el medio.
+  const dq = r.slice(1).map((x, i) => r[i].q - x.q);
+  expect(dq.every((d) => d >= 0)).toBe(true);
+  const mitad = Math.max(...dq.slice(Math.floor(dq.length / 3), Math.ceil((2 * dq.length) / 3)));
+  expect(dq[0]).toBeLessThan(mitad / 2);
+  expect(dq[dq.length - 1]).toBeLessThan(mitad / 2);
+  // Cuando la lente cubre la caja: escala, brillo y desenfoque neutros, sin filtro ni borde de luz.
+  expect([fin.q, fin.cerca, fin.brillo, fin.blur, fin.borde]).toEqual([0, 1, 1, 0, 0]);
+  expect(fin.filtro).toBe('');
+  expect(fin.fondo).toBe('');
+  // El último fotograma de T2 y la foto 3 en reposo: la foto sin máscara, filtro ni transform; el borde fuera.
+  for (const ir of [() => irAFotograma(page, M, M.t2[1]), () => irA(page, 'foto3', 0.5)]) {
+    await ir();
+    await expect.poll(async () => { const s = await estado(page); return s.fase === 'foto3' ? s.dibujado : s.dibujado === M.t2[1]; }, { timeout: 10000 }).toBeTruthy();
+    const s = await estado(page);
+    const dom = await page.evaluate(() => {
+      const f = document.querySelector('.intro__foto[data-foto="3"]'), bo = document.querySelector('.intro__borde'), cs = getComputedStyle(f);
+      return {
+        mascara: f.style.maskImage || f.style.webkitMaskImage || '', filtro: cs.filter,
+        mascaraCalc: cs.maskImage || cs.webkitMaskImage || 'none', borde: getComputedStyle(bo).display === 'none' || +getComputedStyle(bo).opacity === 0,
+        fondo: bo.style.backgroundImage, transform: cs.transform, capa: f.style.willChange,
+      };
+    });
+    expect(dom.mascara, s.fase).toBe('');
+    expect(dom.mascaraCalc, s.fase).toBe('none');
+    expect(dom.filtro, s.fase).toBe('none');
+    expect(dom.borde, s.fase).toBe(true);
+    expect(dom.fondo, s.fase).toBe('');
+    expect(dom.capa, s.fase).toBe(''); // la capa propia (will-change) solo mientras hay filtro
+    if (s.fase === 'foto3') {
+      expect(dom.transform).toBe('none');
+      expect(s.portal).toBeNull();
+    } else expect(s.portal.q).toBe(0);
+  }
 });
 
 /* ---------- Contraste y foco ---------- */
@@ -974,19 +1144,21 @@ for (const vp of [{ width: 844, height: 390 }, { width: 667, height: 375 }, { wi
 test('girar de alto a bajo y de vuelta: el escenario se suelta y se rehace (lienzo, fotos y velos)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await abrir(page);
-  await irA(page, 't2', 0.75);
+  await irA(page, 't2', 0.6);
   await llego(page);
-  expect(await page.locator('.intro__foto[data-foto="3"]').evaluate((f) => f.style.clipPath)).not.toBe('');
+  expect(await mascaraDe(page)).not.toBe('');
+  expect(await page.locator('.intro__foto[data-foto="3"]').evaluate((f) => f.style.filter)).not.toBe('');
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(async () => (await estado(page)).bajo).toBe(true);
   await dos(page);
   const r = await page.evaluate(() => ({
     pos: getComputedStyle(document.querySelector('.intro__escenario')).position,
-    estilos: [...document.querySelectorAll('.intro__foto')].map((f) => f.style.transform + f.style.clipPath),
+    estilos: [...document.querySelectorAll('.intro__foto')].map((f) => f.style.transform + f.style.filter + (f.style.maskImage || f.style.webkitMaskImage || '')),
+    borde: document.querySelector('.intro__borde').style.backgroundImage + document.querySelector('.intro__borde').style.opacity,
     velados: document.querySelectorAll('.intro .is-velado').length,
     fase: document.querySelector('.intro').dataset.fase || '',
   }));
-  expect(r).toEqual({ pos: 'static', estilos: ['', '', ''], velados: 0, fase: '' });
+  expect(r).toEqual({ pos: 'static', estilos: ['', '', ''], borde: '', velados: 0, fase: '' });
   const s = await estado(page);
   expect([s.dibujado, s.enVuelo, s.retenidos]).toEqual([-1, 0, 0]);
   expect(await lienzoPintado(page)).toBe(false);

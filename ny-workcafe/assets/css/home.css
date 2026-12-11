@@ -328,7 +328,7 @@
 /* El <picture> es la caja (reserva el alto aunque la foto aún esté escondida por data-lejos, ver abajo). */
 .intro__cuadro { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-2); }
 .intro__foto { display: block; width: 100%; height: 100%; object-fit: cover; }
-.intro__granos, .intro__puntos { display: none; }
+.intro__granos, .intro__puntos, .intro__borde { display: none; }
 @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
   .intro__marco { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .intro__cuadro { aspect-ratio: 3 / 2; }
@@ -405,6 +405,28 @@
     transform-origin: 0 0;
   }
   :root[data-motion]:not([data-motion="reduced"]) .intro__foto:not(.is-vista) { visibility: hidden; }
+  /* El portal (T2): la foto 3 se ve por la abertura del grano con una máscara de borde suave (un SVG del tamaño de la
+     caja que granos.js rehace por fotograma; -webkit- para Safari) y, mientras se abre, con filtro (más oscura y algo
+     desenfocada). En reposo granos.js quita máscara y filtro. */
+  :root[data-motion]:not([data-motion="reduced"]) .intro__foto[data-foto="3"] {
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+  /* Borde de luz cálida en la abertura (un anillo que sigue la lente, fondo SVG por fotograma), sobre las fotos y bajo
+     los granos; se funde (screen) con la foto 3 y se apaga cuando la lente llena la caja. Solo en T2. */
+  :root[data-motion]:not([data-motion="reduced"]) .intro[data-fase="t2"] .intro__borde {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: no-repeat 0 0 / 100% 100%;
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+  }
   :root[data-motion]:not([data-motion="reduced"]) .intro__granos {
     display: block;
     position: absolute;
