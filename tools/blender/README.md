@@ -226,7 +226,7 @@ node tools/media/banners-animatic.cjs <carpeta-png> d|m <salida>        # animat
 ## Animatic sobre la maqueta de la página (`tools/media/banners-animatic.cjs`)
 
 Chromium (Playwright del repo) compone cada fotograma con alfa sobre una maqueta: crema, palabra fantasma gigante muy
-clara por banner ("Ritual", "Leche", "Espacio"), título Didone en dos colores (café `#2b1a12` + caramelo `#a0622d`)
+clara por banner ("Ritual", "Leche", "Espacio"), título Didone en dos colores (café `#2b1a12` + caramelo `#a0622d`; la página usa `#a35a2c`)
 detrás del lienzo y UI pequeña delante (abajo a la izquierda en d, abajo en m). Simula un scroll a velocidad constante
 con el mapeo de `banners.js` (pausas en el centro de cada banner). Letra: `ny-workcafe/assets/fonts/bodoni-moda-display-600.woff2`
 si existe, si no la Didot de macOS. Es una maqueta: las medidas reales son de la página.
@@ -249,14 +249,17 @@ bash tools/media/banners-export.sh tools/media/crudo/banners/m ny-workcafe/asset
 ```
 
 - Presupuesto (dic. 2026): d 960×540 = 3,80 MB (primera pasada, cada 4º: 0,95 MB; fotograma 0: 15,6 KB; el más
-  pesado, del tramo 04: 31 KB); m 640×960 = 2,02 MB (0,50 MB; 20,1 KB). Límites: ≤ 4 MB d, ≤ 2,5 MB m, primera pasada
-  ≤ 1 MB, f-000 ≤ 25 KB (LCP).
+  pesado, del tramo 04: 31 KB); m 640×960, con el encuadre vertical aprobado el 2026-12-11 = 1,46 MB (0,36 MB; 13,4
+  KB; el más pesado 25 KB). Límites: ≤ 4 MB d, ≤ 2,5 MB m, primera pasada ≤ 1 MB, f-000 ≤ 25 KB (LCP).
 - **Alfa**: el alfa con pérdida de libwebp (`-alpha_q` < 100) cuantiza a pocos niveles por k-medias y la sombra suave
   (y el hielo desenfocado) salía en anillos duros, incluso con `-alpha_q 70`; sin pérdida pesaba el doble. El script
   reduce con alfa premultiplicado, cuantiza el alfa a `NIVELES` fijos (10, más densos abajo) con tramado Bayer 4×4
   solo donde el alfa es un degradado suave (`SUAVE`) y deja que cwebp lo guarde sin pérdida (paleta). Necesita numpy:
   usa el Python que trae Blender (`BLENDER_PY`). RGB: `-q 50 -sns 80 -m 6 -sharp_yuv`.
-- `FIJOS` (por defecto `30,80,134,212`, uno dentro de cada tramo de d; en m se dividen por el paso).
+- `FIJOS` (uno dentro de cada tramo de d; en m se dividen por el paso): si no se da, se conservan los del manifiesto,
+  así una exportación de m no deshace los de una de d; sin manifiesto, `30,80,160,212` (el 160: el vaso del banner 03 ya
+  posado, para movimiento reducido; antes 134, el vaso aún en el aire). El número de fotogramas y los tramos los lee
+  el script de `banners.py` (`N_FOTOGRAMAS`, `TRAMOS`).
 
 ## Resto (igual que antes)
 

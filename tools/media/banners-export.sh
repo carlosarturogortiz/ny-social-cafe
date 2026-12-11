@@ -14,12 +14,15 @@
 # cuantiza el alfa a NIVELES fijos (más densos abajo, donde viven las sombras) con tramado Bayer 4x4 donde el alfa es
 # un degradado suave (gradiente < SUAVE por píxel) y al nivel más cercano en lo demás; borra el RGB bajo alfa 0. cwebp
 # guarda ese alfa sin pérdida (paleta de pocos niveles: pesa poco y no hace bandas). RGB: -q, -sns 80, -m 6, -sharp_yuv.
-# FIJOS (fotogramas de d, uno dentro de cada tramo: los reposos de movimiento reducido; por defecto "30,80,134,212"),
-# NIVELES, SUAVE y BLENDER_PY se cambian con variables de entorno.
+# El número de fotogramas y los tramos se leen de tools/blender/banners.py (N_FOTOGRAMAS, TRAMOS; otro archivo con
+# BANNERS_PY), no se repiten aquí. FIJOS (fotogramas de d, uno dentro de cada tramo: los reposos de movimiento reducido,
+# p. ej. "30,80,160,212"): si no se da, se conservan los del manifiesto (una exportación de m no deshace los de una de
+# d); sin manifiesto, 30,80,160,212. NIVELES, SUAVE y BLENDER_PY se cambian con variables de entorno.
 set -euo pipefail
 [ $# -ge 3 ] || { echo "uso: $0 <carpeta-png> <carpeta-salida> <d|m> [q] [paso] [ancho]" >&2; exit 2; }
 ENT="$1"; SAL="$2"; ENC="$3"; Q="${4:-50}"; PASO="${5:-1}"; ANCHO="${6:-0}"
-FIJOS="${FIJOS:-30,80,134,212}"
+FIJOS="${FIJOS:-}"
+ESCENA="${BANNERS_PY:-$(cd "$(dirname "$0")/../blender" && pwd)/banners.py}"
 NIVELES="${NIVELES:-0,10,22,36,54,78,110,150,200,255}"
 SUAVE="${SUAVE:-8}"
 BPY="${BLENDER_PY:-$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.* 2>/dev/null | head -1)}"
@@ -27,6 +30,16 @@ command -v cwebp >/dev/null || { echo "falta cwebp (brew install webp)" >&2; exi
 command -v ffmpeg >/dev/null || { echo "falta ffmpeg" >&2; exit 1; }
 [ -x "$BPY" ] && "$BPY" -I -c "import numpy" 2>/dev/null || { echo "falta un python con numpy (BLENDER_PY)" >&2; exit 1; }
 case "$ENC" in d|m) ;; *) echo "encuadre: d o m" >&2; exit 2 ;; esac
+# N_FOTOGRAMAS y TRAMOS de la escena (literales: se leen con ast, sin importar bpy).
+LEE='import ast, json, sys
+v = {}
+for n in ast.parse(open(sys.argv[1], encoding="utf-8").read()).body:
+    if isinstance(n, ast.Assign) and len(n.targets) == 1 and getattr(n.targets[0], "id", None) in ("N_FOTOGRAMAS", "TRAMOS"):
+        v[n.targets[0].id] = ast.literal_eval(n.value)
+print(v["N_FOTOGRAMAS"], json.dumps({str(k): list(t) for k, t in v["TRAMOS"].items()}, separators=(",", ":")))'
+LEIDO="$(python3 -I -c "$LEE" "$ESCENA")"
+NFOT="${LEIDO%% *}"; TRAMOS="${LEIDO#* }"
+[ -n "$NFOT" ] && [ -n "$TRAMOS" ] || { echo "no se pudieron leer N_FOTOGRAMAS y TRAMOS de $ESCENA" >&2; exit 1; }
 mkdir -p "$SAL"
 SAL="$(cd "$SAL" && pwd)"
 TMP="$(mktemp -d "$SAL.tmp.XXXXXX")"
@@ -59,7 +72,7 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rg
                 "-frames:v", "1", sal], input=px.tobytes(), check=True)
 PY
 i=0
-for f in $(seq 0 "$PASO" 215); do
+for f in $(seq 0 "$PASO" $((NFOT - 1))); do
   src="$(printf "%s/f-%03d.png" "$ENT" "$f")"
   [ -f "$src" ] || { echo "falta $src" >&2; exit 1; }
   "$BPY" -I "$TMP/alfa.py" "$src" "$TMP/p.png" "$ANCHO" "$NIVELES" "$SUAVE"
@@ -68,10 +81,12 @@ for f in $(seq 0 "$PASO" 215); do
   i=$((i+1))
 done
 rm -f "$TMP/p.png" "$TMP/alfa.py"
-python3 - "$TMP" "$SAL" "$ENC" "$PASO" "$Q" "$FIJOS" <<'PY'
+python3 - "$TMP" "$SAL" "$ENC" "$PASO" "$Q" "$FIJOS" "$NFOT" "$TRAMOS" <<'PY'
 import json, os, sys, glob
 tmp, sal, enc, paso, q, fijos = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5], sys.argv[6]
+nfot, T = int(sys.argv[7]), json.loads(sys.argv[8])
 fr = sorted(glob.glob(os.path.join(tmp, "f-*.webp")))
+assert len(fr) == len(range(0, nfot, paso)), f"{len(fr)} fotogramas, se esperaban {len(range(0, nfot, paso))}"
 
 
 def lienzo(p):                      # VP8X (cwebp lo escribe siempre con alfa): ancho-1 y alto-1 en 24 bits
@@ -87,8 +102,13 @@ first = sum(os.path.getsize(x) for x in fr[::4])
 mf = os.path.join(os.path.dirname(sal), "manifest.json")
 m = json.load(open(mf)) if os.path.exists(mf) else {}
 m[enc] = {"n": len(fr), "w": w, "h": h, "bytes": tot}
-T = {"1": [0, 53], "2": [54, 107], "3": [108, 161], "4": [162, 215]}
-F = dict(zip("1234", (int(x) for x in fijos.split(","))))
+if fijos:
+    F = dict(zip(sorted(T), (int(x) for x in fijos.split(","))))
+elif "fijos" in m:                  # sin FIJOS: los del manifiesto (no deshace los de una exportación anterior)
+    F = {k: int(v) for k, v in m["fijos"].items()}
+else:
+    F = dict(zip(sorted(T), (30, 80, 160, 212)))
+assert sorted(F) == sorted(T), f"un fijo por tramo: {F}"
 for k, v in F.items():
     assert T[k][0] <= v <= T[k][1], f"fijo {k}={v} fuera de su tramo {T[k]}"
 m["tramos"] = T
