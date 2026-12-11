@@ -19,7 +19,13 @@
      T1  antes del impacto la foto 1 (el render solo trae el grano que entra); desde el impacto la foto 2 debajo, con
          el empuje de cámara del render (camara[f]: escala s alrededor del ancla ax, ay de la caja).
      T2  la foto 2 con la cámara; la foto 3 por la abertura del grano (una lente de dos arcos, portal[f]) con su propia
-         escala/desplazamiento y luego la cámara; el clip-path se calcula en px de la caja en cada fotograma.
+         escala/desplazamiento y luego la cámara. La abertura es una máscara (mask-image: un SVG de lentes concéntricas
+         con alfa creciente, en las coordenadas propias de la foto 3) con el borde suave: la línea del 50 % es la lente
+         del manifest y el difuminado va unos px hacia dentro y hacia fuera. Mientras se abre, la foto 3 sale "de dentro
+         del grano": algo más cerca (escala extra), más oscura y un poco desenfocada, con un borde de luz cálida
+         (.intro__borde, un anillo que sigue la lente); todo eso se va con una curva suave (lento, acelera, se posa) y
+         desaparece cuando la lente cubre la caja: desde ahí la foto 3 va sin máscara ni filtro, idéntica a la foto 3
+         quieta. Solo se escriben transform, filter, mask-image y opacity (nada que mueva el layout).
    Carga: nada (ni el manifest ni las fotos: data-lejos en la sección las esconde con display: none, y una <img> perezosa
    escondida no se pide) hasta que la sección está a ~1,5 pantallas; entonces se quita data-lejos y las fotos se piden ya
    (loading = eager); antes de `load` solo el fotograma que hace
@@ -40,10 +46,11 @@
   const SUELTA = 20; // se sueltan los de más allá (histéresis)
   const CERCA = 1.5; // pantallas antes de la sección desde las que se pide el manifest y la secuencia
   // Tramos del recorrido (pantallas de scroll, se reparten sobre el recorrido real de la sección): foto 1, T1, foto 2,
-  // T2, foto 3. Las pausas de arriba y abajo incluyen las costuras (0,42 pantallas de degradado). Tres pantallas en
-  // total (eran 4,3: el dueño pidió menos scroll hasta los granos); home.css da a la sección 1 + 3 escenarios.
-  // La pausa de la foto 3 es algo más larga: la costura de abajo (0,42) la cubre al final.
-  const TRAMOS = [0.5, 0.8, 0.3, 0.8, 0.6];
+  // T2, foto 3. Las pausas de arriba y abajo incluyen las costuras (0,42 pantallas de degradado). 4,15 pantallas en
+  // total: las transiciones tienen ~60 % más de scroll que en la versión de 3 pantallas (0,8 → 1,3 y 1,35; el dueño,
+  // 2026-12-11: "que pasen un poco más despacio"), las pausas quedan (la de la foto 2 crece a 0,4); home.css da a la
+  // sección 1 + 4,15 escenarios. La pausa de la foto 3 es algo más larga: la costura de abajo (0,42) la cubre al final.
+  const TRAMOS = [0.5, 1.3, 0.4, 1.35, 0.6];
   // Costuras (los degradados crema y carbón de home.css, encima del escenario): un texto se vela (se funde fuera) si la
   // costura lo cubre con más alfa que esto en su borde: con más, tiñe el texto y el fondo y el contraste baja de AA.
   // El h2 es texto grande (AA 3:1) y aguanta más.
@@ -53,6 +60,16 @@
   // Como en home.css: más bajo, el escenario (mín. 32rem) y el header (4,5rem) no caben y el texto, centrado o abajo en
   // el escenario, quedaría fuera de la pantalla todo el recorrido: maqueta estática (sin escenario ni canvas).
   const ALTO = '(min-height: 36.5rem)';
+  // El portal (T2) "natural": la foto 3 sale de dentro del grano. q = 1 al abrirse la lente y 0 cuando cubre la caja,
+  // con una curva suave (smootherstep): escala extra CERCA_P alrededor del centro de la lente, brillo 1 - SOMBRA_P,
+  // desenfoque BLUR_P px de pantalla, borde de luz BORDE_P de opacidad. El borde de la máscara: PLUMA px de pantalla
+  // como máximo a cada lado de la lente (menos en una ranura fina), en CAPAS lentes concéntricas.
+  const CERCA_P = 0.1;
+  const SOMBRA_P = 0.25;
+  const BLUR_P = 2.5;
+  const BORDE_P = 0.7;
+  const PLUMA = 8;
+  const CAPAS = 7;
 
   const S = {
     seccion: null, escenario: null, marco: null, canvas: null, ctx: null, fotos: {}, puntos: [],
@@ -62,6 +79,7 @@
     textos: [], sondaIntentos: 0, sondasRendidas: 0,
     fase: 'foto1', u: 0, objetivo: -1, centro: 0, dibujado: -1, pintado: false,
     geo: { top: 0, D: 1, stTop: 0, alto: 0 }, caja: { w: 0, h: 0 }, vista: '', raf: 0, sondaCtx: null,
+    borde: null, abre: null, portal: null,
   };
 
   const NYWGranos = { init, estado };
@@ -78,6 +96,7 @@
     S.marco = S.seccion.querySelector('.intro__marco');
     S.seccion.querySelectorAll('.intro__foto').forEach((f) => { S.fotos[f.dataset.foto] = f; });
     S.puntos = [...S.seccion.querySelectorAll('.intro__puntos > span')];
+    S.borde = S.seccion.querySelector('.intro__borde');
     S.url = new URL(o.manifest, document.baseURI).href;
     S.base = S.url.slice(0, S.url.lastIndexOf('/') + 1);
     const reducido = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -312,6 +331,7 @@
     S.canvas.width = M[S.seq].w;
     S.canvas.height = M[S.seq].h;
     // El punto de foco de cada foto, el del render (home.css trae los mismos valores; una prueba los compara).
+    S.abre = tramoPortal();
     const pos = M.fotos && M.fotos[S.seq];
     if (pos) Object.keys(S.fotos).forEach((k) => { if (pos[k]) S.fotos[k].style.objectPosition = pos[k]; });
     S.vista = '';
@@ -330,7 +350,9 @@
     S.n = 0;
     limpiar();
     if (S.bajo) {
-      for (const f of Object.values(S.fotos)) { f.style.transform = ''; f.style.clipPath = ''; }
+      for (const f of Object.values(S.fotos)) { f.style.transform = ''; f.style.filter = ''; f.style.willChange = ''; ponerMascara(f, ''); }
+      if (S.borde) { S.borde.style.opacity = ''; S.borde.style.backgroundImage = ''; }
+      S.portal = null;
       for (const t of S.textos) { t.velado = false; t.el.classList.remove('is-velado'); }
       delete S.seccion.dataset.fase;
     }
@@ -536,8 +558,87 @@
     const M = S.M;
     const cam = M.camara && M.camara[S.seq] && M.camara[S.seq][i];
     if (i <= M.t1[1]) return mostrar({ foto: i < M.impacto ? 1 : 2, cam });
-    const lente = M.portal && M.portal[S.seq] && M.portal[S.seq][i - M.t2[0]];
-    return mostrar({ foto: 2, cam, lente });
+    const k = i - M.t2[0];
+    const lente = M.portal && M.portal[S.seq] && M.portal[S.seq][k];
+    return mostrar({ foto: 2, cam, lente, k });
+  }
+
+  /* ---- El portal: la lente, su máscara suave y la foto 3 que sale del grano ---- */
+  // La lente en px de un espacio de W x H (cx, cy relativos; w, h en anchos de caja; rot en grados, horario): centro,
+  // media cuerda w2, sagita sg (media altura), radio R de los arcos y la dirección de la cuerda.
+  function geoLente(L, W, H) {
+    const w2 = (L.w * W) / 2, sg = (Math.min(L.h, L.w) * W) / 2;
+    const rot = (L.rot * Math.PI) / 180;
+    return { cx: L.cx * W, cy: L.cy * H, w2, sg, R: (w2 * w2 + sg * sg) / (2 * sg), c: Math.cos(rot), s: Math.sin(rot) };
+  }
+
+  // ¿La lente (achicada m px) cubre las cuatro esquinas de la caja? La lente es la intersección de dos círculos de
+  // radio R con el centro a R - sg de la cuerda, uno a cada lado.
+  function cubre(g, W, H, m) {
+    const d = g.R - g.sg, nx = -g.s * d, ny = g.c * d, r2 = (g.R - m) * (g.R - m);
+    for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) {
+      for (const k of [1, -1]) {
+        const dx = x - (g.cx + k * nx), dy = y - (g.cy + k * ny);
+        if (dx * dx + dy * dy > r2) return false;
+      }
+    }
+    return true;
+  }
+
+  // El tramo de T2 en que la lente se abre: del primer fotograma con lente (a) al primero en que cubre la caja (b),
+  // en índices de portal[]. Las sensaciones de profundidad van de a (q = 1) a b (q = 0).
+  function tramoPortal() {
+    const M = S.M, P = M && M.portal && M.portal[S.seq];
+    if (!P) return null;
+    const W = M[S.seq].w, H = M[S.seq].h;
+    let a = -1;
+    for (let k = 0; k < P.length; k++) {
+      const L = P[k];
+      if (!(L.w > 0 && L.h > 0)) continue;
+      if (a < 0) a = k;
+      if (cubre(geoLente(L, W, H), W, H, 0)) return { a, b: k };
+    }
+    return a < 0 ? null : { a, b: P.length - 1 };
+  }
+
+  // Lento al empezar, acelera y se posa (smootherstep).
+  const suave = (p) => p * p * p * (p * (p * 6 - 15) + 10);
+
+  // El contorno de la lente desplazado t px hacia fuera (t < 0: hacia dentro): los mismos centros, radio R + t.
+  function lentePath(g, t) {
+    const d = g.R - g.sg, Rt = g.R + t, w = Math.sqrt(Math.max(0, Rt * Rt - d * d));
+    const n = (v) => v.toFixed(2);
+    const x0 = g.cx - w * g.c, y0 = g.cy - w * g.s, x1 = g.cx + w * g.c, y1 = g.cy + w * g.s;
+    return `M ${n(x0)} ${n(y0)} A ${n(Rt)} ${n(Rt)} 0 0 1 ${n(x1)} ${n(y1)} A ${n(Rt)} ${n(Rt)} 0 0 1 ${n(x0)} ${n(y0)} Z`;
+  }
+
+  const svgUrl = (W, H, cuerpo) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(2)}" height="${H.toFixed(2)}" viewBox="0 0 ${W.toFixed(2)} ${H.toFixed(2)}">${cuerpo}</svg>`)}")`;
+
+  // La máscara de la foto 3 (en sus coordenadas): CAPAS lentes de +p a -p; cada una suma alfa hasta 1 en la de dentro,
+  // así el alfa sube en rampa a través del borde y es 0,5 justo en la lente del manifest (la capa del medio).
+  function mascaraLente(g, p, W, H) {
+    let cuerpo = '', prev = 0;
+    for (let k = 0; k < CAPAS; k++) {
+      const c = (k + 1) / CAPAS;
+      const a = k === CAPAS - 1 ? 1 : (c - prev) / (1 - prev);
+      prev = c;
+      cuerpo += `<path fill="#fff" fill-opacity="${a.toFixed(4)}" d="${lentePath(g, p * (1 - (2 * k) / (CAPAS - 1)))}"/>`;
+    }
+    return svgUrl(W, H, cuerpo);
+  }
+
+  // El borde de luz (en px de la caja): trazos cálidos de la lente, recortados por dentro, más intensos en el borde.
+  function bordeLuz(g, W, H) {
+    const b = clamp(0.12 * g.sg, 5, 26);
+    const d = lentePath(g, 0);
+    let cuerpo = `<clipPath id="l"><path d="${d}"/></clipPath><g clip-path="url(#l)" fill="none" stroke="#ffc489">`;
+    for (const [w, o] of [[2, 0.18], [1.2, 0.24], [0.6, 0.34], [0.2, 0.5]]) cuerpo += `<path stroke-width="${(w * b).toFixed(2)}" stroke-opacity="${o}" d="${d}"/>`;
+    return svgUrl(W, H, cuerpo + '</g>');
+  }
+
+  function ponerMascara(el, m) {
+    if (el.style.maskImage !== undefined) el.style.maskImage = m;
+    if (el.style.webkitMaskImage !== undefined) el.style.webkitMaskImage = m;
   }
 
   const lista = (k) => { const f = S.fotos[k]; return !!f && f.complete && f.naturalWidth > 0; };
@@ -552,27 +653,39 @@
     // Cámara: P = A + s (L - A), con A el ancla en px de la caja.
     const cs = cam.s, axp = cam.ax * W, ayp = cam.ay * H;
     const base = cs === 1 ? 'none' : `matrix(${cs},0,0,${cs},${(axp * (1 - cs)).toFixed(2)},${(ayp * (1 - cs)).toFixed(2)})`;
-    let f3 = { vista: false, transform: 'none', clip: 'none' };
+    let f3 = { vista: false, transform: 'none', mascara: '', filtro: '', borde: '', bordeA: 0 };
     const L = v.lente;
-    if (L && L.w > 0 && L.h > 0 && lista('3')) {
-      // Foto 3: primero su escala ps alrededor del centro desplazado (dx, dy), luego la cámara.
-      const ps = L.s, K = cs * ps;
-      const tx = axp * (1 - cs) + cs * ((0.5 + L.dx) * W - ps * 0.5 * W);
-      const ty = ayp * (1 - cs) + cs * ((0.5 + L.dy) * H - ps * 0.5 * H);
-      // La lente está en px de la caja (ya incluye la cámara): se pasa a las coordenadas propias de la foto 3.
-      const cx = (L.cx * W - tx) / K, cy = (L.cy * H - ty) / K;
-      const w2 = (L.w * W) / 2 / K, sg = (Math.min(L.h, L.w) * W) / 2 / K;
-      const R = (w2 * w2 + sg * sg) / (2 * sg);
-      const rot = (L.rot * Math.PI) / 180, c = Math.cos(rot), s = Math.sin(rot);
-      const x0 = cx - w2 * c, y0 = cy - w2 * s, x1 = cx + w2 * c, y1 = cy + w2 * s;
+    if (L && L.w > 0 && L.h > 0 && lista('3') && W > 0) {
+      // Cuánto falta para que la lente cubra la caja: q = 1 al abrirse, 0 desde que la cubre (curva suave).
+      const A = S.abre, k = v.k;
+      const p = A && k < A.b ? clamp((k - A.a) / Math.max(1, A.b - A.a), 0, 1) : 1;
+      const q = p >= 1 ? 0 : 1 - suave(p);
+      // Foto 3: primero su escala ps alrededor del centro desplazado (dx, dy), luego la cámara, y encima la escala
+      // extra E (más cerca al abrirse) alrededor del centro de la lente, que así no se mueve.
+      const ps = L.s, E = 1 + CERCA_P * q;
+      const tx0 = axp * (1 - cs) + cs * ((0.5 + L.dx) * W - ps * 0.5 * W);
+      const ty0 = ayp * (1 - cs) + cs * ((0.5 + L.dy) * H - ps * 0.5 * H);
+      const g = geoLente(L, W, H); // en px de la caja (ya incluye la cámara)
+      const K = E * cs * ps, tx = g.cx + E * (tx0 - g.cx), ty = g.cy + E * (ty0 - g.cy);
+      // El difuminado del borde (px de pantalla a cada lado): pocos px, menos en una ranura fina.
+      const pl = Math.min(PLUMA, 0.3 * g.sg, 2.5 + 0.02 * g.sg);
+      // La lente en las coordenadas propias de la foto 3 (la máscara se aplica antes de su transform).
+      const gl = { cx: (g.cx - tx) / K, cy: (g.cy - ty) / K, w2: g.w2 / K, sg: g.sg / K, R: g.R / K, c: g.c, s: g.s };
       const n = (v) => v.toFixed(2);
+      const blur = (BLUR_P * q) / K;
       f3 = {
         vista: true,
         transform: `matrix(${K},0,0,${K},${n(tx)},${n(ty)})`,
-        clip: `path('M ${n(x0)} ${n(y0)} A ${n(R)} ${n(R)} 0 0 1 ${n(x1)} ${n(y1)} A ${n(R)} ${n(R)} 0 0 1 ${n(x0)} ${n(y0)} Z')`,
+        // Cuando la lente (achicada por el difuminado) cubre toda la caja, sin máscara: la foto 3 tal cual.
+        mascara: cubre(g, W, H, pl + 1) ? '' : mascaraLente(gl, pl / K, W, H),
+        filtro: q > 0.002 ? `brightness(${(1 - SOMBRA_P * q).toFixed(3)})${blur >= 0.05 ? ` blur(${blur.toFixed(2)}px)` : ''}` : '',
+        borde: q > 0.002 ? bordeLuz(g, W, H) : '',
+        // El borde de luz entra en el primer fotograma y medio de la abertura (sin destello) y se va con q.
+        bordeA: q > 0.002 ? BORDE_P * q * clamp((k - (A ? A.a : 0) + 1) / 2, 0, 1) : 0,
       };
-    }
-    const clave = `${v.foto}|${base}|${f3.vista}|${f3.transform}|${f3.clip}`;
+      S.portal = { k, p, q, cerca: E, brillo: 1 - SOMBRA_P * q, blur: BLUR_P * q, borde: f3.bordeA, pluma: f3.mascara ? pl : 0, mascara: !!f3.mascara };
+    } else S.portal = null;
+    const clave = `${v.foto}|${base}|${f3.vista}|${f3.transform}|${f3.mascara}|${f3.filtro}|${f3.borde}|${f3.bordeA}`;
     if (clave === S.vista) return;
     S.vista = clave;
     for (const k of ['1', '2', '3']) {
@@ -583,8 +696,19 @@
       el.classList.toggle('is-vista', vista);
       const t = esBase ? base : k === '3' && f3.vista ? f3.transform : 'none';
       el.style.transform = t === 'none' ? '' : t;
-      const clip = k === '3' && f3.vista && !esBase ? f3.clip : '';
-      if (el.style.clipPath !== clip) el.style.clipPath = clip;
+      if (k === '3') {
+        const lente = f3.vista && !esBase;
+        ponerMascara(el, lente ? f3.mascara : '');
+        el.style.filter = lente ? f3.filtro : '';
+        // Con filtro, la foto 3 va en su propia capa: sin ella WebKit pinta el desenfoque en CPU (60-110 ms por
+        // fotograma a 1440×900). Solo mientras dura el filtro: compuesta, Chromium la remuestrea un poco distinto y el
+        // final de T2 ya no casaría píxel a píxel con la foto 3 quieta.
+        el.style.willChange = lente && f3.filtro ? 'transform, filter' : '';
+      }
+    }
+    if (S.borde) {
+      S.borde.style.backgroundImage = f3.borde ? f3.borde : '';
+      S.borde.style.opacity = f3.bordeA ? f3.bordeA.toFixed(3) : '';
     }
     // Indicador: la foto que domina (la de la lente cuando ya cubre casi todo).
     const activo = f3.vista && L.s >= 0.9 ? 3 : v.foto;
@@ -600,6 +724,7 @@
       limite: 2 * SUELTA + 2, enVuelo: S.vuelo, pedidos: S.pedidos, manifestListo: !!S.M,
       manifestFallos: S.manifestFallos, sondasRendidas: S.sondasRendidas, velados: S.textos.filter((t) => t.velado).length,
       fotos: vista, caja: { w: S.caja.w, h: S.caja.h }, tramos: TRAMOS.slice(),
+      abre: S.abre && { a: S.abre.a, b: S.abre.b }, portal: S.portal && { ...S.portal },
     };
   }
 })();
