@@ -1143,12 +1143,9 @@ test('la página usa la secuencia final (assets/img/banners/) y nada apunta al s
 });
 
 // El vaso no pasa por detrás del texto pequeño de los banners 02 y 03 en su reposo (spec: "en una esquina que el vaso no
-// cruza"). Con la secuencia final se cumple en 16:9; en el encuadre 2:3 el vaso baja hasta la zona del texto (lo tapa el
-// velo crema y el AA se mantiene, pero el velo corta el vaso): pendiente de decisión del dueño, marcado como fallo
-// conocido para que avise cuando se arregle.
+// cruza"), en 16:9 y en 2:3 (el encuadre vertical se reencuadró para esto; aprobado por el dueño el 2026-12-11).
 test('en reposo el vaso no pasa por detrás del texto pequeño de los banners 02 y 03', async ({ page }) => {
   await abrir(page);
-  if ((await estado(page)).seq === 'm') test.fail(true, 'encuadre 2:3: el vaso de 02/03 baja tras el velo del texto (pendiente del dueño)');
   for (const k of [2, 3]) {
     await irReposo(page, k);
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
