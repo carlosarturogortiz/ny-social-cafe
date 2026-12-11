@@ -410,3 +410,86 @@ Pruebas tras la ola: `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` 929 p
   fotos al cargar y sí al acercarse. Sin JS sigue la carga perezosa normal.
 - Las dos pruebas nuevas fallan con el JS/CSS anterior. Resultado: 932 pasadas (Chromium), WebKit 304 (2 corridas), LCP
   1,62 / 1,61 s, CLS 0.
+
+## 12. Banners 3D: títulos gigantes detrás de la animación, vaso flotante y menos scroll (2026-12-11, rama `banners-3d`)
+
+Spec `docs/superpowers/specs/2026-12-06-banners-3d-design.md`, plan `docs/superpowers/plans/2026-12-06-banners-3d.md`; registro de la ejecución en `.superpowers/sdd/2026-12-06-banners-3d/` (`progress.md`, `final-review.md`, `fix-wave-report.md`). Los títulos de los cuatro banners pasan a ser tipografía Didone gigante (Bodoni Moda NYW) detrás de una secuencia nueva de Blender con fondo transparente (el vaso entra inclinado y flotando, baja con los chorros y se posa), con una palabra de fondo muy clara por banner (RITUAL, LECHE, ESPACIO, HIELO, contornos SVG) y unos 70 svh de scroll entre reposos (antes 100); la intro de granos pasa de 4,3 a 3 pantallas.
+
+### 12a. Pruebas automáticas (servidor de la rama en `:8098`)
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8098 npx playwright test` (escritorio, móvil, tablet) | 988 pasan, 62 omitidas, 0 fallos (antes de la ola de arreglos: 981 / 48) |
+| `... npx playwright test --project webkit` | 325 pasan, 25 omitidas, 0 fallos (antes: 320 / 23) |
+| `... npx playwright test tests/banners.spec.js --project webkit`, 3 ejecuciones | 42 pasan, 11 omitidas, 0 fallos, 0 inestables (3 de 3) |
+
+Pruebas nuevas de la ola de arreglos (las de la fuente y las de escritorios bajos fallan con el CSS anterior; comprobado): la fuente de los títulos tardía en 9 tamaños (1440×900, 1366×657, 1024×600, 1024×1366, 1080×1920, 820×1180, 390×844, 360×740, 844×390) con y sin reduced motion, en Chromium y WebKit (mismos renglones y alto, ninguna línea más ancha que con la Didone ni fuera de la pantalla, CLS ≤ 0,01); "sin solapes" y "los CTA del banner 01 enteros al cargar y en reposo, el h1 bajo el header" a 1366×657, 1280×640 y 1024×600; además, la cobertura y el AA de los títulos en reposo también a 1280×640 y 844×390 (cobertura nueva, no un fallo arreglado).
+
+### 12b. LCP, CLS y bytes (`tools/medicion/lcp.mjs`, 5 cargas, perfil estricto; rama y `main` en la misma sesión)
+
+| Marco | LCP rama | LCP `main` | CLS máx. (rama / main) | Elemento LCP |
+|---|---|---|---|---|
+| Móvil (390x844) | 1,62 s | 1,62 s | 0,003 / 0 | `m/f-000.webp` (banner 01) |
+| Escritorio (1440x900) | 1,63 s | 1,60 s | 0 / 0 | `d/f-000.webp` (banner 01) |
+
+(Medianas de 5 cargas. El 0,003 de móvil es el grupo flotante de WhatsApp/carrito, ya en la rama antes de la ola: 0,003 en la revisión final; no viene de los títulos. La revisión final midió 1,59 s móvil / 1,62 s escritorio tras el reencuadre m.)
+
+CLS con la Didone retrasada (1,5 s en el script de la revisión; en la prueba, hasta que se suelta tras medir), Chromium, con movimiento / reduced motion:
+
+| Tamaño | Antes (revisión final) | Después |
+|---|---|---|
+| 1440×900 | 0 / — (líneas 3 y 5 cortadas por el borde) | 0 / 0 |
+| 1366×657, 1280×640, 1024×600 | — | 0 / 0 |
+| 1024×1366 | 0,039 / **0,149** | 0 / 0 |
+| 1080×1920 | — / 0,054 | 0 / 0 |
+| 820×1180, 390×844, 360×740, 375×667, 844×390 | — (a 390 y 360 "SIN PRISA." partía distinto) | 0 / 0 |
+
+| Secuencia (fondo transparente, WebP con alfa) | Total | Primera pasada (cada 4º) | Fotograma 0 (LCP) | El más pesado | Fijos |
+|---|---|---|---|---|---|
+| d, 216 fotogramas 960x540 | 3.802.498 B | 945.368 B | 15.642 B | 31.182 B | 30, 80, 160, 212 |
+| m, 108 fotogramas 640x960 (reencuadre del 2026-12-11) | 1.455.494 B | 360.528 B | 13.398 B | 25.356 B | 15, 40, 80, 106 |
+
+Presupuestos probados sobre los archivos reales: d ≤ 4 MB, m ≤ 2,5 MB, primera pasada ≤ 1 MB, fotograma 0 ≤ 25 KB. La fuente de los títulos pesa 15 KB (woff2, latín) y solo la pide la home, con `fetchpriority="low"` (con prioridad normal el LCP de escritorio subía 0,14 s).
+
+### 12c. Revisión (estilo `web-design-guidelines`) de los banners
+
+- Los títulos siguen siendo texto real con el mismo nombre accesible (`h1` en el banner 01, `h2` en los demás; probado); las palabras de fondo y el escenario son `aria-hidden`; cada fijo de reduced motion / sin JS lleva `alt` (el del 03 se reescribió para el vaso posado).
+- Capas en un solo contexto de apilamiento (palabra de fondo < título < escenario < texto pequeño; probado con z-index, `elementsFromPoint` y sin contextos intermedios).
+- AA: texto pequeño 4,5:1 contra el píxel más oscuro detrás en cada reposo; líneas de título 3:1 (texto grande) contra el crema y la palabra de fondo, y la animación tapa como mucho la mitad de cada línea (también a 1280×640 y 844×390).
+- Foco: solo `:focus-visible` fuerza el texto de su banner (un clic de ratón ya no lo deja visible al volver); el foco se ve entero también en WebKit, que desplaza tras el `focusin`.
+- Sin scroll horizontal (las palabras de fondo se recortan en su caja, `overflow: hidden`, por Safari < 16), sin `transition: all` ni `outline: none`.
+- Fuente: la reserva de la Didone es local y ajustada a sus medidas (`size-adjust`, `ascent/descent-override`): no hay salto de diseño al llegar la fuente en ningún tamaño probado; solo cambia el dibujo de las letras (ver 12f).
+
+### 12d. Decisiones del dueño
+
+- Títulos detrás de la animación (opción B, "que parezca animación 3D por delante del texto"), mucho más grandes; vaso inclinado y flotando que se posa; menos scroll hasta los granos (2026-12-06, spec aprobado con la segunda referencia).
+- Animatic aprobado e instalación de `cwebp` (libwebp 1.6.0, Homebrew) para el alfa con pérdida controlada (2026-12-10, punto de control 1).
+- Secuencia final aprobada (2026-12-10, punto de control 2).
+- Reencuadre vertical (m): el dueño eligió volver a renderizar m para que el portafiltro no tapara el h1 y el vaso no pasara detrás del texto pequeño; aprobado el 2026-12-11 (punto de control 2b). Con él la prueba que marcaba ese fallo como conocido pasa y se quitó la marca.
+- La página en local: el dueño la vio en capturas de d y m, incluidos los reposos del banner 04 con su título gigante "LATTE / FRÍO" y la palabra HIELO (más allá del spec; ver 12g); el punto de control 3 se dio por cumplido con la aprobación del reencuadre.
+
+### 12e. Dictámenes (de `.superpowers/sdd/2026-12-06-banners-3d/progress.md`)
+
+- Ruling: las tareas 1 (Blender) y 3 (sitio) en paralelo, la 3 sobre un sustituto con el crema quitado de los fotogramas de entonces (`banners-alfa/`, ignorado por git) — coste si fallaba: rehacer el cambio por la secuencia final (se hizo en `517f628`; una prueba exige que nada apunte ya al sustituto).
+- Ruling: `banners.js` solo cambia en el orden de capas, los largos de tramo y el movimiento de los títulos; sus pruebas siguen pasando o se adaptan con motivo — coste: regresiones, que detecta `banners.spec.js`.
+- Ruling: paradas duras del dueño tras T1, T2 y T3.
+- Ruling: el dueño ya vio la página real en local por capturas de d y m (el punto de control 3 queda cumplido con la aprobación del reencuadre m); la tarea 4 (verificación y documentos) pasa a la ola final de arreglos — coste: una pasada más de documentos.
+
+### 12f. Desviaciones aceptadas
+
+- **Resolución más baja** para caber en el presupuesto con alfa: d 960 de ancho (antes 1280) y m 640 (antes 720); en un teléfono de DPR 3 m se escala ~1,8×, algo más blando.
+- **Sombra de contacto falsa controlada** (discos sobre una mesa invisible, sin bloqueadores de luz: el render tardaba ~3×).
+- **Las letras vistas a través del vaso no se refractan** (aceptado en el spec: el vaso es una capa sobre el texto HTML).
+- **El fijo del banner 03 pasa de 134 a 160** (d; m 67 → 80): con reduced motion el vaso se ve ya posado, no a 2 cm de la mesa.
+- **La entradilla del banner 01 en escritorios bajos (≤ 46rem) baja a `--t-2` y los títulos a 19svh** para que el banner 01 quepa en un escenario con sus CTA a la vista.
+- **`scripting` en los preloads** (Safari < 17 no hace el preload) y **reduced motion leído al iniciar**: como en §10.
+- **Safari < 17** no aplica `size-adjust`: ahí la reserva sigue siendo Georgia sin ajustar (más ancha) hasta que llega la Didone. Android no tiene Georgia ni Times New Roman: usa su serif del sistema sin ajustar (no medido).
+
+### 12g. Pendiente para el dueño
+
+1. **El h1 a 13vw en celulares bajos** (≤ 47,5rem de alto, p. ej. 360×740): mide ~47 px frente a los ~58 px de los otros títulos (el spec pedía 14-18vw), y la cabeza del grupo tapa ~26 % de "CAFÉ ESTILO" en el reposo 1 (se lee "ES…LO"). Captura de la revisión: `chromium-motion-m360-0.png`.
+2. **Cambio de Georgia a Bodoni**: con el perfil estricto la Didone llega ~0,55 s después del primer pintado; durante ese tiempo el h1 se ve en la reserva. Ya no hay salto de diseño (misma caja y mismos renglones), pero sí cambia el dibujo de las letras. Precargarla con prioridad normal costaba +0,14 s de LCP en escritorio.
+3. **La pausa de la foto 2 de la intro: 0,3 pantallas** (`granos.js`; la prueba exige ≥ 0,25). Confirmar que se sigue leyendo.
+4. **El banner 04 con título gigante "LATTE / FRÍO" y la palabra HIELO** va más allá del spec (que no cambiaba el banner 04); es coherente con los otros tres y el dueño aprobó la página con capturas que lo incluyen. Que quede explícito.
+5. **Riesgo en Safari de un escenario en blanco si un fotograma posterior no pinta**: cada dibujo limpia el lienzo y solo el primero sobre un lienzo limpio se comprueba con la sonda. Bajo (se dibuja tras `decode()`); `banners.spec.js` en WebKit pasó 3 de 3 (ver 12a).
+6. Probar en un iPhone/Android real (barra del navegador escondida y visible; Android con su serif de reserva).

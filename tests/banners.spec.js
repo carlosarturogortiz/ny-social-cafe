@@ -55,11 +55,12 @@ test('una sola secuencia por tamaño y proporción (sin franja entre d y m), igu
   }
 });
 
-// Los píxeles del canvas: ¿hay algo pintado (alfa > 0) en una malla de puntos?
+// Los píxeles del canvas: ¿hay algo pintado (alfa > 0)? La secuencia tiene fondo transparente: el vaso puede no caer
+// en una malla gruesa, así que se mira el lienzo entero (cada 4 píxeles).
 const lienzoPintado = (page) => page.evaluate(() => {
   const c = document.querySelector('.banners__lienzo');
-  const x = c.getContext('2d');
-  for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) if (x.getImageData(Math.floor((c.width * i) / 6), Math.floor((c.height * j) / 6), 1, 1).data[3] > 0) return true;
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  for (let i = 3; i < d.length; i += 16) if (d[i] > 0) return true;
   return false;
 });
 
@@ -219,10 +220,18 @@ test('con la red lenta nunca queda el escenario en blanco: imagen LCP o el fotog
   await irA(page, 3);
   const vistos = [];
   for (let i = 0; i < 12; i++) {
-    const s = await estado(page);
-    const hayLcp = await page.locator('img.banners__lcp').evaluate((e) => e.complete && e.naturalWidth > 0 && getComputedStyle(e).visibility === 'visible');
-    // O hay un fotograma dibujado (con píxeles) o se ve la imagen LCP bajo el canvas transparente.
-    const visible = s.dibujado >= 0 ? await lienzoPintado(page) : hayLcp;
+    // O hay un fotograma dibujado (con píxeles) o se ve la imagen LCP bajo el canvas transparente. En una sola lectura:
+    // entre dos evaluate el canvas podía pintar y esconder la imagen LCP (falso "en blanco" con la máquina cargada).
+    const [s, visible] = await page.evaluate(() => {
+      const s = NYWBanners.estado();
+      const e = document.querySelector('img.banners__lcp');
+      const hayLcp = e.complete && e.naturalWidth > 0 && getComputedStyle(e).visibility === 'visible';
+      if (s.dibujado < 0) return [s, hayLcp];
+      const c = document.querySelector('.banners__lienzo');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < d.length; i += 16) if (d[i] > 0) return [s, true];
+      return [s, false];
+    });
     vistos.push(visible);
     if (s.dibujado === s.objetivo) break;
     await page.waitForTimeout(250);
@@ -492,11 +501,12 @@ test('peso de la secuencia dentro del presupuesto: ≤ 4 MB escritorio, ≤ 2,5 
   }
 });
 
-// Contraste AA del texto de cada banner contra lo más oscuro que queda detrás (fotograma + velo): se oculta el
-// texto, se captura la caja del elemento y se mide.
+// Contraste AA del texto pequeño de cada banner (delante del escenario) contra lo más oscuro que queda detrás
+// (fotograma + velo): se oculta el texto, se captura la caja del elemento y se mide. Los títulos van detrás de la
+// animación y se miden aparte (texto grande, 3:1 donde la animación no los tapa).
 test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo', async ({ page }) => {
   await abrir(page);
-  const SEL = ['.banner__kicker', 'h1', 'h2', '.lede', '.banner__datos li', '.banner__wa', '.add__price', '.size-picker__opt', '.btn-add', '.acciones .link-u'];
+  const SEL = ['.banner__kicker', '.lede', '.banner__datos li', '.banner__wa', '.add__price', '.size-picker__opt', '.btn-add', '.acciones .link-u'];
   const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
   let medidos = 0;
@@ -533,7 +543,7 @@ test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo
     }
     await estilo.evaluate((e) => e.remove());
   }
-  expect(medidos).toBeGreaterThanOrEqual(20);
+  expect(medidos).toBeGreaterThanOrEqual(18); // sin los 4 títulos, que se miden en su propia prueba
   // El texto del botón principal sobre su fondo café (estático; tras la transición de color al quitar el estilo de prueba).
   await page.waitForTimeout(500);
   const [fg, bg] = await page.locator('.banner .btn--primary').first().evaluate((e) => { const s = getComputedStyle(e); return [s.color, s.backgroundColor].map((c) => c.match(/\d+/g).slice(0, 3).map(Number)); });
@@ -731,4 +741,531 @@ test('si el primer dibujo sobre el lienzo limpio no pinta (Safari al arrancar), 
   await irA(page, 2);
   await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 8000 }).toBe(true);
   expect(await lienzoPintado(page)).toBe(true);
+});
+
+/* ---------- Banners 3D: títulos gigantes detrás de la animación, palabras de fondo y menos recorrido ---------- */
+// Spec docs/superpowers/specs/2026-12-06-banners-3d-design.md. Capas, de atrás adelante: crema, palabra de fondo,
+// título Didone (texto real), escenario (secuencia con fondo transparente) y texto pequeño delante.
+
+const irY = (page, y) => page.evaluate((y) => (window.NYWMotion && NYWMotion.lenis ? NYWMotion.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y)), y);
+const dosRaf = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+async function irReposo(page, k) {
+  const R = (await estado(page)).reposos;
+  await irY(page, R[k - 1]);
+  await dosRaf(page);
+  return R;
+}
+const corta = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+
+test('textos de los títulos y nombres accesibles sin cambios; la segunda parte en caramelo y una palabra de fondo aria-hidden por banner', async ({ page }) => {
+  await page.goto('/index.html');
+  const nombres = ['Café estilo Nueva York en el centro de Manizales', 'Café y leche, sin prisa.', 'Trabaja, reúnete, quédate.', 'Latte Frío'];
+  for (const [i, n] of nombres.entries()) {
+    const h = page.getByRole('heading', { level: i === 0 ? 1 : 2, name: n, exact: true });
+    await expect(h, n).toHaveCount(1);
+    await expect(h).toHaveClass(/banner__titulo/);
+    // Dos colores: la primera parte café oscuro y la segunda caramelo.
+    const [c1, c2] = await h.evaluate((e) => [getComputedStyle(e.querySelector('.banner__l')).color, getComputedStyle(e.querySelector('.banner__acento')).color]);
+    expect(c1).toBe('rgb(43, 26, 18)');
+    expect(c2).toBe('rgb(163, 90, 44)');
+  }
+  // La palabra de fondo: los contornos de la Didone en un <svg aria-hidden> (un <path>, sin nodo de texto: como texto
+  // de 30vw era el candidato a LCP y le ganaba al fotograma 0).
+  const fondos = page.locator('.banner > svg.banner__fondo');
+  await expect(fondos).toHaveCount(4);
+  for (const f of await fondos.all()) {
+    await expect(f).toHaveAttribute('aria-hidden', 'true');
+    expect(await f.evaluate((e) => ({ texto: e.textContent.trim(), trazo: (e.querySelector('path')?.getAttribute('d') || '').length > 500 }))).toEqual({ texto: '', trazo: true });
+  }
+  // La palabra de fondo no llega al árbol de accesibilidad: el banner se sigue nombrando por su título.
+  await expect(page.getByRole('region', { name: 'Café y leche, sin prisa.', exact: true })).toHaveCount(1);
+});
+
+test('las capas: palabra de fondo < título < escenario < texto pequeño, en un solo contexto de apilamiento', async ({ page }) => {
+  await abrir(page);
+  for (const k of [1, 2, 3, 4]) {
+    await irReposo(page, k);
+    await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
+    const r = await page.evaluate((k) => {
+      const sec = document.querySelector('.banners');
+      const b = document.querySelector(`#banner-${k}`);
+      const titulo = b.querySelector('.banner__titulo'), texto = b.querySelector('.banner__texto'), fondo = b.querySelector('.banner__fondo');
+      const esc = document.querySelector('.banners__escenario');
+      const z = (e) => getComputedStyle(e).zIndex;
+      // Ningún elemento entre la capa y .banners crea su propio contexto (si no, el título no podría ir bajo el escenario).
+      const crea = (e) => { const c = getComputedStyle(e); return c.zIndex !== 'auto' || c.opacity !== '1' || c.transform !== 'none' || c.filter !== 'none' || c.isolation === 'isolate' || /sticky|fixed/.test(c.position) || c.willChange !== 'auto' || c.contain !== 'none'; };
+      const contextos = [titulo, texto, fondo].flatMap((e) => { const l = []; for (let p = e.parentElement; p && p !== sec; p = p.parentElement) if (crea(p)) l.push(p.className); return l; });
+      // En el centro de la primera línea del título, de arriba abajo: el escenario (canvas) va antes que el título.
+      const l = titulo.querySelector('.banner__l').getBoundingClientRect();
+      const pila = document.elementsFromPoint(l.left + l.width / 2, l.top + l.height / 2);
+      const iEsc = pila.findIndex((e) => esc.contains(e));
+      const iTit = pila.findIndex((e) => titulo.contains(e));
+      // El texto pequeño queda delante de todo.
+      const kr = b.querySelector('.banner__kicker').getBoundingClientRect();
+      const arriba = document.elementFromPoint(kr.left + 4, kr.top + kr.height / 2);
+      return {
+        aislado: getComputedStyle(sec).isolation, contextos,
+        z: [z(fondo), z(titulo.querySelector('.banner__l')), z(esc), z(texto)].map(Number),
+        h1Contexto: crea(titulo),
+        iEsc, iTit, kicker: !!arriba && texto.contains(arriba),
+      };
+    }, k);
+    expect(r.aislado, `banner ${k}`).toBe('isolate');
+    expect(r.contextos, `banner ${k}: contextos intermedios`).toEqual([]);
+    expect(r.h1Contexto, `banner ${k}: el h1 no crea contexto (cada línea va bajo el escenario)`).toBe(false);
+    expect(r.z[0], `banner ${k} z fondo < título`).toBeLessThan(r.z[1]);
+    expect(r.z[1], `banner ${k} z título < escenario`).toBeLessThan(r.z[2]);
+    expect(r.z[2], `banner ${k} z escenario < texto`).toBeLessThan(r.z[3]);
+    expect(r.iEsc, `banner ${k}: el escenario en la pila`).toBeGreaterThanOrEqual(0);
+    expect(r.iTit, `banner ${k}: el título en la pila`).toBeGreaterThan(r.iEsc);
+    expect(r.kicker, `banner ${k}: el kicker delante del escenario`).toBe(true);
+  }
+});
+
+test('la Didone solo en los títulos (las palabras de fondo son sus contornos), precargada en la home y sin pedirse en las demás páginas', async ({ page }) => {
+  const pedidas = [];
+  page.on('request', (r) => { if (/bodoni/.test(r.url())) pedidas.push(r.url()); });
+  await page.goto('/index.html');
+  await listo(page);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('600 64px "Bodoni Moda NYW"'))).toBe(true);
+  await expect(page.locator('head link[rel="preload"][as="font"][href$="bodoni-moda-display-600.woff2"][crossorigin]')).toHaveCount(1);
+  const r = await page.evaluate(() => {
+    const usa = (e) => /Bodoni Moda NYW/.test(getComputedStyle(e).fontFamily);
+    const titulos = [...document.querySelectorAll('.banner__titulo')];
+    // Elementos con texto propio que usan la Didone fuera de los títulos (un <svg> la hereda sin usarla: sin texto).
+    const fuera = [...document.querySelectorAll('body *')].filter((e) => usa(e) && !titulos.some((t) => t.contains(e)) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    return { titulos: titulos.map(usa), fuera: fuera.map((e) => e.tagName + '.' + e.className) };
+  });
+  expect(r.titulos).toEqual([true, true, true, true]);
+  expect(r.fuera).toEqual([]);
+  expect(pedidas.length).toBe(1);
+  // Otra página con fonts.css (en una pestaña nueva: WebKit avisa tarde de peticiones de la página anterior): la
+  // @font-face no se usa, así que no se descarga.
+  const otra = await page.context().newPage();
+  const enOtra = [];
+  otra.on('request', (r) => { if (/bodoni/.test(r.url())) enOtra.push(r.url()); });
+  await otra.goto('/bebidas-frias.html');
+  await otra.evaluate(() => document.fonts.ready);
+  await otra.waitForTimeout(300);
+  expect(enOtra).toEqual([]);
+});
+
+// También en un escritorio bajo y en un celular apaisado (revisión final M-2; en el apaisado nada se funde: S.fundible).
+for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }]) {
+  test(`títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra de fondo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
+    if (vp) test.skip(info.project.name !== (vp.height < 480 ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
+    if (vp) await page.setViewportSize(vp);
+    await abrir(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
+    const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
+    let medidos = 0;
+    for (const k of [1, 2, 3, 4]) {
+      await irReposo(page, k);
+      await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
+      await page.waitForTimeout(600); // fin de la entrada CSS del banner 01
+      const lineas = page.locator(`#banner-${k} .banner__titulo :is(.banner__l, .banner__sub)`);
+      const n = await lineas.count();
+      // Opaco en reposo (no es una columna quieta: los demás títulos se funden lejos de su reposo, ver abajo).
+      expect(Math.min(...await page.locator(`#banner-${k} .banner__titulo > *`).evaluateAll((l) => l.map((e) => +getComputedStyle(e).opacity))), `banner ${k} opacidad`).toBeGreaterThanOrEqual(0.99);
+      // Cuánto de cada línea tapa la animación (alfa del canvas en una malla sobre la caja de la línea).
+      const tapado = await lineas.evaluateAll((ls) => {
+        const c = document.querySelector('.banners__lienzo');
+        const cr = c.getBoundingClientRect();
+        const x = c.getContext('2d');
+        return ls.map((l) => {
+          const r = l.getBoundingClientRect();
+          let t = 0, n = 0;
+          for (let i = 0; i < 24; i++) for (let j = 0; j < 6; j++) {
+            const px = r.left + ((i + 0.5) / 24) * r.width, py = r.top + ((j + 0.5) / 6) * r.height;
+            if (px < cr.left || px >= cr.right || py < cr.top || py >= cr.bottom) continue;
+            n++;
+            // "Tapado": más de ~40 % opaco (el vaso, el líquido, el hielo); un brillo o una sombra suave no esconde la letra.
+            if (x.getImageData(Math.floor(((px - cr.left) / cr.width) * c.width), Math.floor(((py - cr.top) / cr.height) * c.height), 1, 1).data[3] > 100) t++;
+          }
+          return n ? t / n : 0;
+        });
+      });
+      // Las líneas gigantes pueden quedar tapadas hasta la mitad; la coletilla del h1 ("en el centro de Manizales", más
+      // pequeña) casi nada (revisión M-1).
+      // Una línea DELANTE del escenario (z ≥ 3: la coletilla en vertical, con su velo) no se tapa: se mide su contraste
+      // con el escenario visible.
+      const esSub = await lineas.evaluateAll((ls) => ls.map((l) => l.classList.contains('banner__sub')));
+      const delante = await lineas.evaluateAll((ls) => ls.map((l) => +getComputedStyle(l).zIndex >= 3));
+      for (const [i, t] of tapado.entries()) if (!delante[i]) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
+      // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
+      // el crema y la palabra de fondo.
+      const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
+      const ocultar = '.banner__titulo, .banner__titulo * { color: transparent !important; } .banner__texto { visibility: hidden !important; }';
+      for (const pasada of [true, false]) { // primero las líneas delante del escenario (con él visible), luego las de detrás (sin él)
+      const estilo = await page.addStyleTag({ content: (pasada ? '' : '.banners__escenario { visibility: hidden !important; } ') + ocultar });
+      for (let i = 0; i < n; i++) {
+        if (delante[i] !== pasada) continue;
+        const png = (await lineas.nth(i).screenshot({ animations: 'disabled' })).toString('base64');
+        const extremos = await page.evaluate(async (b64) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + b64;
+          await img.decode();
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          const x = c.getContext('2d');
+          x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+          let lo = 1, hi = 0;
+          for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+          return [lo, hi];
+        }, png);
+        const lt = L(items[i].c);
+        const peor = Math.min(...extremos.map((lb) => (Math.max(lb, lt) + 0.05) / (Math.min(lb, lt) + 0.05)));
+        const grande = items[i].px >= 24 || (items[i].px >= 18.66 && items[i].peso >= 700);
+        expect(peor, `banner ${k} línea ${i} (${items[i].px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+        medidos++;
+      }
+      await estilo.evaluate((e) => e.remove());
+      }
+    }
+    expect(medidos).toBeGreaterThanOrEqual(9);
+  });
+}
+
+test('en reposo solo se ve el título de ese banner; lejos de su reposo los demás títulos y textos se funden', async ({ page }) => {
+  await abrir(page);
+  await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
+  for (const k of [1, 2, 3, 4]) {
+    await irReposo(page, k);
+    const r = await page.evaluate(() => [...document.querySelectorAll('.banner')].map((b) => {
+      const vis = (e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? +getComputedStyle(e).opacity : 0; };
+      return { t: vis(b.querySelector('.banner__titulo .banner__l')), x: vis(b.querySelector('.banner__texto')) };
+    }));
+    r.forEach((o, i) => {
+      if (i === k - 1) { expect(o.t, `reposo ${k}: su título`).toBeGreaterThanOrEqual(0.99); expect(o.x, `reposo ${k}: su texto`).toBeGreaterThanOrEqual(0.99); }
+      else { expect(o.t, `reposo ${k}: título ${i + 1}`).toBeLessThanOrEqual(0.25); expect(o.x, `reposo ${k}: texto ${i + 1}`).toBeLessThanOrEqual(0.05); }
+    });
+  }
+});
+
+test('la palabra de fondo va más lenta que el título y el título algo más lento que el scroll', async ({ page }) => {
+  await abrir(page);
+  const R = await irReposo(page, 2);
+  const medir = () => page.evaluate(() => ['.banner__fondo', '.banner__titulo .banner__l', '.banner__texto'].map((s) => document.querySelector(`#banner-2 ${s}`).getBoundingClientRect().top));
+  const a = await medir();
+  await irY(page, R[1] + 120);
+  await dosRaf(page);
+  const b = await medir();
+  const [dF, dT, dX] = a.map((v, i) => v - b[i]); // cuánto subió cada capa con 120 px de scroll
+  expect(dX).toBeCloseTo(120, 0); // el texto pequeño va con el scroll
+  expect(dT).toBeLessThan(dX - 5);
+  expect(dT).toBeGreaterThan(dX * 0.7);
+  expect(dF).toBeLessThan(dT - 15);
+  expect(dF).toBeGreaterThan(0);
+});
+
+test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo alcanzable con su pausa', async ({ page }) => {
+  test.setTimeout(90000); // ~330 pasos de scroll: en WebKit con la máquina cargada pasaba de 30 s
+  await abrir(page);
+  const { M } = await manifest(page);
+  const { R, vh, esc } = await page.evaluate(() => ({ R: NYWBanners.estado().reposos, vh: innerHeight, esc: document.querySelector('.banners__escenario').clientHeight }));
+  const pasos = R.slice(1).map((r, i) => (r - R[i]) / vh);
+  for (const p of pasos) { expect(p).toBeGreaterThan(0.55); expect(p).toBeLessThan(0.9); }
+  const media = pasos.reduce((a, b) => a + b, 0) / pasos.length;
+  expect(media, `pasos ${pasos.map((p) => p.toFixed(2))}`).toBeGreaterThan(0.6);
+  expect(media).toBeLessThan(0.8);
+  // El sticky entero: 2,4 escenarios (antes 3).
+  expect((R[3] - R[0]) / esc).toBeLessThanOrEqual(2.45);
+  // En cada reposo el fotograma está en su tramo; el 01 en el 0 y el 04 en el último; entre reposos pasa por todos.
+  const fr = [];
+  for (const r of R) { await irY(page, r); fr.push((await estado(page)).frame); }
+  expect(fr[0]).toBe(0);
+  expect(fr[3]).toBe(M.tramos[4][1]);
+  for (const k of [2, 3]) expect(enTramo(fr[k - 1], M.tramos[k]), `reposo ${k}: ${fr[k - 1]}`).toBe(true);
+  const vistos = new Set();
+  for (let y = 0; y <= R[3]; y += 6) { await irY(page, y); vistos.add((await estado(page)).frame); }
+  const faltan = [];
+  for (let f = 0; f <= M.tramos[4][1]; f++) if (![...vistos].some((v) => Math.abs(v - f) <= 3)) faltan.push(f);
+  expect(faltan, 'fotogramas sin alcanzar (a 6 px por paso)').toEqual([]);
+  // Pausa en el reposo de los banners del medio: el fotograma casi no se mueve 20 px arriba y abajo.
+  for (const k of [2, 3]) {
+    await irY(page, R[k - 1] - 20); const f0 = (await estado(page)).frame;
+    await irY(page, R[k - 1] + 20); const f1 = (await estado(page)).frame;
+    expect(Math.abs(f1 - f0), `pausa ${k}`).toBeLessThanOrEqual(3);
+  }
+});
+
+// Escritorios bajos (revisión final I-2): portátiles con la barra del navegador, donde el banner 01 crecía más que el
+// escenario y sus CTA quedaban en el borde o debajo.
+const escritoriosBajos = [{ width: 1366, height: 657 }, { width: 1280, height: 640 }, { width: 1024, height: 600 }];
+for (const vp of [null, { width: 375, height: 667 }, ...escritoriosBajos]) {
+  test(`sin solapes: título, texto pequeño y grupo flotante en cada reposo${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
+    const deEscritorio = !!vp && vp.width > vp.height;
+    test.skip(!!vp && !deEscritorio && info.project.name !== 'movil', 'el celular bajo, solo en el proyecto móvil');
+    test.skip(deEscritorio && info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'escritorio bajo: en los proyectos de escritorio');
+    if (vp) await page.setViewportSize(vp);
+    await abrir(page);
+    // Terminada la entrada CSS del banner 01 (sube 1,5rem desde abajo, con retraso escalonado).
+    await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished')));
+    for (const k of [1, 2, 3, 4]) {
+      await irReposo(page, k);
+      await page.waitForTimeout(200);
+      const r = await page.evaluate((k) => {
+        const b = document.querySelector(`#banner-${k}`);
+        const caja = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+        const tit = [...b.querySelectorAll('.banner__titulo :is(.banner__l, .banner__sub)')].flatMap((l) => [...l.getClientRects()].map((x) => ({ left: x.left, right: x.right, top: x.top, bottom: x.bottom })));
+        const ui = [...b.querySelector('.banner__texto').children].map(caja);
+        const fg = document.querySelector('.float-group');
+        const hdr = document.getElementById('site-header').getBoundingClientRect().bottom;
+        return { tit, ui, fg: fg ? caja(fg) : null, hdr, vh: innerHeight };
+      }, k);
+      for (const t of r.tit) for (const u of r.ui) expect(corta(t, u), `banner ${k}: título y texto pequeño se cortan`).toBe(false);
+      if (r.fg) {
+        for (const u of r.ui) expect(corta(u, r.fg), `banner ${k}: texto pequeño bajo el grupo flotante`).toBe(false);
+        for (const t of r.tit) expect(corta(t, r.fg), `banner ${k}: título bajo el grupo flotante`).toBe(false);
+      }
+      // Todo el texto pequeño a la vista en reposo (bajo el header y dentro de la pantalla).
+      for (const u of r.ui) { expect(u.top, `banner ${k}`).toBeGreaterThanOrEqual(r.hdr - 1); expect(u.bottom, `banner ${k}`).toBeLessThanOrEqual(r.vh + 1); }
+    }
+  });
+}
+
+test('escritorios bajos: los CTA del banner 01 se ven enteros al cargar y en su reposo, y el h1 empieza bajo el header', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'tamaños de escritorio');
+  for (const vp of escritoriosBajos) {
+    await page.setViewportSize(vp);
+    await abrir(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished')));
+    const medir = () => page.evaluate(() => {
+      const caja = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+      const fg = document.querySelector('.float-group');
+      return {
+        ctas: [...document.querySelectorAll('#banner-1 .acciones a')].map(caja),
+        h1: caja(document.querySelector('#banner-1 h1')),
+        hdr: document.getElementById('site-header').getBoundingClientRect().bottom,
+        fg: fg ? caja(fg) : null,
+        op: +getComputedStyle(document.querySelector('#banner-1 .banner__texto')).opacity,
+        vh: innerHeight,
+      };
+    });
+    const tag = `${vp.width}×${vp.height}`;
+    for (const [donde, y] of [['al cargar', 0], ['en reposo', (await estado(page)).reposos[0]]]) {
+      await irY(page, y);
+      await dosRaf(page);
+      const r = await medir();
+      expect(r.op, `${tag} ${donde}: texto del 01 visible`).toBeGreaterThanOrEqual(0.99);
+      expect(r.ctas.length).toBe(2);
+      for (const c of r.ctas) {
+        expect(c.bottom, `${tag} ${donde}: CTA dentro de la pantalla`).toBeLessThanOrEqual(r.vh - 8);
+        expect(c.top, `${tag} ${donde}: CTA bajo el header`).toBeGreaterThanOrEqual(r.hdr);
+        if (r.fg) expect(corta(c, r.fg), `${tag} ${donde}: CTA bajo el grupo flotante`).toBe(false);
+      }
+      expect(r.h1.top, `${tag} ${donde}: h1 bajo el header`).toBeGreaterThanOrEqual(r.hdr - 1);
+    }
+  }
+});
+
+test('la secuencia y sus imágenes del HTML (precargas, LCP, fijos) salen de la misma carpeta que el manifest', async ({ page }) => {
+  await abrir(page);
+  const { base } = await manifest(page);
+  const urls = await page.evaluate(() => [
+    ...[...document.querySelectorAll('head link[rel="preload"][as="image"]')].map((l) => l.href),
+    ...[...document.querySelectorAll('.banners source[srcset]:not([srcset^="data:"])')].map((s) => new URL(s.getAttribute('srcset'), document.baseURI).href),
+    ...[...document.querySelectorAll('.banners img')].map((i) => new URL(i.getAttribute('src'), document.baseURI).href),
+  ]);
+  expect(urls.length).toBeGreaterThanOrEqual(2 + 1 + 4 + 1 + 4);
+  for (const u of urls) expect(u.startsWith(base), u).toBe(true);
+});
+
+test('con la fuente de los títulos tardía no hay salto de diseño (CLS < 0,1) y el título se ve con la de reserva', async ({ page }) => {
+  await page.route(/bodoni-moda-display-600\.woff2$/, async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.continue().catch(() => {}); });
+  await page.addInitScript(() => {
+    window.__cls = 0;
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await page.goto('/index.html');
+  await page.waitForTimeout(400);
+  expect(await page.locator('h1').evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThan(100); // ya pintado, con la de reserva
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.fonts.check('600 64px "Bodoni Moda NYW"'))).toBe(true);
+  expect(await page.evaluate(() => window.__cls)).toBeLessThan(0.1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+// Revisión final I-1: Georgia sin ajustar medía un 10-14 % más que la Didone (cortaba líneas a 1440×900 y cambiaba
+// renglones en vertical: CLS 0,149 a 1024×1366 con reduced motion). Con la reserva ajustada (fonts.css) y los renglones
+// en cajas de --bn-em-m em (home.css), los cuatro títulos miden lo mismo con las dos fuentes: mismos renglones, mismo
+// alto, ninguna línea más ancha que en la Didone ni fuera de la pantalla, en todos los banners (también los de abajo,
+// por si se baja antes de que llegue la fuente).
+const tamanosFuente = [[1440, 900], [1366, 657], [1024, 600], [1024, 1366], [1080, 1920], [820, 1180], [390, 844], [360, 740], [844, 390]];
+test('con la fuente tardía, en escritorio, escritorio bajo, tablet y celular (con y sin reduced motion): mismos renglones y alto, ninguna línea más ancha que con la Didone, CLS ≈ 0', async ({ browser, browserName }, info) => {
+  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'recorre sus propios tamaños: una vez por motor');
+  test.setTimeout(150000);
+  const medir = (p) => p.evaluate(() => [...document.querySelectorAll('.banner__titulo')].map((t) => ({
+    alto: t.getBoundingClientRect().height,
+    lineas: [...t.querySelectorAll('.banner__l')].map((l) => {
+      const rg = document.createRange();
+      rg.selectNodeContents(l);
+      const rs = [...rg.getClientRects()].filter((r) => r.width > 0);
+      return { ancho: Math.max(...rs.map((r) => r.right)) - Math.min(...rs.map((r) => r.left)), derecha: Math.max(...rs.map((r) => r.right)), renglones: new Set(rs.map((r) => Math.round(r.top))).size };
+    }),
+  })));
+  for (const [w, h] of tamanosFuente) for (const reducedMotion of ['no-preference', 'reduce']) {
+    const vertical = w < h;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion, hasTouch: vertical, isMobile: vertical && w < 600 && browserName === 'chromium', baseURL: info.project.use.baseURL });
+    const p = await ctx.newPage();
+    const tag = `${w}×${h} ${reducedMotion}`;
+    let soltar;
+    const llega = new Promise((r) => { soltar = r; });
+    await p.route(/bodoni-moda-display-600\.woff2$/, async (r) => { await llega; await r.continue().catch(() => {}); });
+    await p.addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await p.goto('/index.html', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(500);
+    const didoneLista = () => p.evaluate(() => [...document.fonts].some((f) => /Bodoni Moda NYW/.test(f.family) && f.status === 'loaded')); // fonts.check() da true antes de tiempo en WebKit
+    expect(await didoneLista(), `${tag}: aún con la de reserva`).toBe(false);
+    const reserva = await medir(p);
+    const anchoVista = await p.evaluate(() => innerWidth);
+    soltar();
+    await expect.poll(didoneLista).toBe(true);
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(500);
+    const didone = await medir(p);
+    didone.forEach((t, i) => {
+      expect(Math.abs(reserva[i].alto - t.alto), `${tag} banner ${i + 1}: alto del título`).toBeLessThanOrEqual(1);
+      t.lineas.forEach((l, j) => {
+        const r = reserva[i].lineas[j];
+        expect(r.renglones, `${tag} banner ${i + 1} línea ${j}: renglones`).toBe(l.renglones);
+        expect(r.ancho, `${tag} banner ${i + 1} línea ${j}: más ancha con la de reserva`).toBeLessThanOrEqual(l.ancho + 1);
+        expect(r.derecha, `${tag} banner ${i + 1} línea ${j}: cortada con la de reserva`).toBeLessThanOrEqual(anchoVista);
+      });
+    });
+    expect(await p.evaluate(() => window.__cls), `${tag}: CLS`).toBeLessThanOrEqual(0.01);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: scroll horizontal`).toBe(true);
+    await ctx.close();
+  }
+});
+
+test.describe('reduced motion: títulos grandes', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('títulos grandes en la Didone sobre el crema, sin palabras de fondo ni estilos de movimiento', async ({ page }) => {
+    await page.goto('/index.html');
+    await listo(page);
+    for (const k of [1, 2, 3, 4]) {
+      const t = page.locator(`#banner-${k} .banner__titulo`);
+      await t.scrollIntoViewIfNeeded();
+      const r = await t.evaluate((e) => ({ px: parseFloat(getComputedStyle(e).fontSize), f: getComputedStyle(e).fontFamily, op: e.style.opacity, tr: e.style.transform }));
+      expect(r.px, `banner ${k}`).toBeGreaterThanOrEqual(40);
+      expect(r.f).toMatch(/Bodoni Moda NYW/);
+      expect([r.op, r.tr]).toEqual(['', '']);
+      await expect(page.locator(`#banner-${k} .banner__fondo`)).toBeHidden();
+    }
+  });
+});
+
+// Revisión de Task 3 (I-1): el foco que deja un clic de ratón (p. ej. en "Agregar") no debe forzar el texto de su
+// banner ni esconder los demás; solo el foco del teclado (:focus-visible) lo hace.
+test('tras un clic en "Agregar" del banner 04, al volver al reposo del 03 su texto se ve y se puede pulsar', async ({ page, browserName }, info) => {
+  test.skip(info.project.name === 'tablet', 'en 1440×900 (escritorio, webkit) y 390×844 (móvil)');
+  await abrir(page);
+  await irReposo(page, 4);
+  await page.waitForTimeout(300);
+  await page.locator('#banner-4 .btn-add').click();
+  // Safari no enfoca un botón al pulsarlo (ahí el fallo no se daba): en WebKit solo se comprueba el resultado.
+  if (browserName !== 'webkit') expect(await page.evaluate(() => document.activeElement.matches('#banner-4 .btn-add'))).toBe(true);
+  expect(await page.evaluate(() => document.activeElement.matches(':focus-visible')), 'foco de ratón').toBe(false); // (una tecla lo volvería :focus-visible)
+  const R = (await estado(page)).reposos;
+  await irY(page, R[2]);
+  await dosRaf(page);
+  await page.waitForTimeout(100);
+  const r = await page.evaluate(() => {
+    const t = document.querySelector('#banner-3 .banner__texto');
+    const a = t.querySelector('.btn--primary');
+    const b = a.getBoundingClientRect();
+    const arriba = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return { o: +getComputedStyle(t).opacity, oculto: t.classList.contains('is-oculto'), libre: !!arriba && a.contains(arriba) };
+  });
+  expect(r.o, 'opacidad del texto del banner 03').toBeGreaterThanOrEqual(0.99);
+  expect(r.oculto).toBe(false);
+  expect(r.libre, '"Brunch privados" recibe el clic').toBe(true);
+});
+
+// Revisión de Task 3 (I-2): el fotograma 0 es la imagen LCP y con alfa pesa más; el de la secuencia que se publica
+// (assets/img/banners/, no el sustituto local) no puede pasar de 25 KB (con 64 KB el LCP de escritorio llegaba a 2,43 s).
+test('LCP: el fotograma 0 publicado (assets/img/banners/{d,m}/f-000.webp) pesa ≤ 25 KB', async ({}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'archivos, una vez');
+  const base = new URL('../ny-workcafe/assets/img/banners/', import.meta.url);
+  expect(existsSync(new URL('manifest.json', base)), 'manifest de assets/img/banners/').toBe(true);
+  for (const seq of ['d', 'm']) {
+    const bytes = readFileSync(new URL(`${seq}/f-000.webp`, base)).length;
+    expect(bytes, `${seq}/f-000.webp (secuencia final con alfa de Task 2)`).toBeLessThanOrEqual(25_000);
+  }
+});
+
+// Revisión de Task 3 (M-2, M-4): en todo el recorrido, un texto pequeño que ya se ve (opacidad ≥ 0,5) no pasa bajo el
+// grupo flotante de WhatsApp y carrito, y las palabras de fondo se recortan en la pantalla (sin overflow-x: clip, en
+// Safari < 16, daban scroll horizontal).
+test('en todo el recorrido: el texto que se ve no pasa bajo el grupo flotante y las palabras de fondo no salen de la pantalla', async ({ page }) => {
+  test.setTimeout(90000);
+  await abrir(page);
+  const r = await page.evaluate(async () => {
+    const R = NYWBanners.estado().reposos;
+    const fg = document.querySelector('.float-group').getBoundingClientRect();
+    const corta = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    const malos = [];
+    let fuera = 0;
+    for (let y = 0; y <= R[3]; y += 16) {
+      window.scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      document.querySelectorAll('.banner__texto').forEach((t, i) => {
+        if (+getComputedStyle(t).opacity < 0.5) return;
+        // Lo que se pinta: los renglones de texto (no la caja de bloque, que ocupa todo el ancho) y los controles.
+        const cajas = [...t.querySelectorAll('a, button, .add__price')].map((c) => c.getBoundingClientRect());
+        for (const p of t.querySelectorAll('p, li')) { const rg = document.createRange(); rg.selectNodeContents(p); cajas.push(...rg.getClientRects()); }
+        if (cajas.some((c) => corta(c, fg))) malos.push(`y ${y} banner ${i + 1}`);
+      });
+      document.querySelectorAll('.banner__fondo').forEach((s) => { const b = s.getBoundingClientRect(); if (b.left < -1 || b.right > innerWidth + 1) fuera++; });
+    }
+    return { malos, fuera };
+  });
+  expect(r.malos).toEqual([]);
+  expect(r.fuera, 'palabras de fondo fuera de la pantalla').toBe(0);
+});
+
+// La secuencia final con fondo transparente (aprobada por el dueño) está en assets/img/banners/; nada apunta al sustituto
+// local con el crema quitado (assets/img/banners-alfa/, retirado).
+test('la página usa la secuencia final (assets/img/banners/) y nada apunta al sustituto', async ({ page }) => {
+  const html = readFileSync(new URL('../ny-workcafe/index.html', import.meta.url), 'utf8');
+  expect(html).not.toContain('banners-alfa');
+  expect(existsSync(new URL('../ny-workcafe/assets/img/banners/manifest.json', import.meta.url))).toBe(true);
+  await abrir(page);
+  expect((await estado(page)).manifest).toMatch(/\/assets\/img\/banners\/manifest\.json$/);
+});
+
+// El vaso no pasa por detrás del texto pequeño de los banners 02 y 03 en su reposo (spec: "en una esquina que el vaso no
+// cruza"), en 16:9 y en 2:3 (el encuadre vertical se reencuadró para esto; aprobado por el dueño el 2026-12-11).
+test('en reposo el vaso no pasa por detrás del texto pequeño de los banners 02 y 03', async ({ page }) => {
+  await abrir(page);
+  for (const k of [2, 3]) {
+    await irReposo(page, k);
+    await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
+    const peor = await page.evaluate((k) => {
+      const c = document.querySelector('.banners__lienzo'), cr = c.getBoundingClientRect(), x = c.getContext('2d');
+      let m = 0;
+      for (const e of document.querySelectorAll(`#banner-${k} .banner__texto :is(p, li, a, button)`)) {
+        const r = e.getBoundingClientRect();
+        let t = 0, n = 0;
+        for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) {
+          const px = r.left + ((i + 0.5) / 16) * r.width, py = r.top + ((j + 0.5) / 4) * r.height;
+          if (px < cr.left || px >= cr.right || py < cr.top || py >= cr.bottom) continue;
+          n++;
+          if (x.getImageData(Math.floor(((px - cr.left) / cr.width) * c.width), Math.floor(((py - cr.top) / cr.height) * c.height), 1, 1).data[3] > 100) t++;
+        }
+        if (n) m = Math.max(m, t / n);
+      }
+      return m;
+    }, k);
+    expect(peor, `banner ${k}: fracción del texto pequeño con el vaso detrás`).toBeLessThanOrEqual(0.05);
+  }
 });

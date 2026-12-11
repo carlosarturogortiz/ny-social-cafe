@@ -149,55 +149,133 @@ un velo de alfa <3,5 % para que no quede un rectángulo tenue. Las tazas llevan 
 # Banners de la home (`banners.py`)
 
 Animación continua guiada por el scroll detrás de los 4 banners de la home: **216 fotogramas** (24 fps, cámara lenta
-x4) en dos encuadres, `d` (16:9, 1280×720, el vaso a la derecha: el texto va a la izquierda) y `m` (2:3, 720×1080, el
-vaso en los dos tercios de arriba: el texto va abajo). Importa `latte.py` sin tocarlo (hielo latte3, espresso, cintas
-de café y leche, pitillo, sticker NY, ciclorama crema y el grupo de la Nuova Simonelli con sus materiales).
+x4) en dos encuadres, `d` (16:9, 1280×720) y `m` (2:3, 720×1080; la página usa los pares: 108). **Fondo transparente**
+(desde la versión "banners 3D", 2026-12): la página pone el crema `#f1e2d0` y los títulos gigantes (HTML) entre el fondo
+y el lienzo, así el vaso, la cuerda y el hielo pasan **por delante** de las letras. Importa `latte.py` sin tocarlo (hielo
+latte3, espresso, cintas, pitillo, sticker NY, ciclorama y el grupo de la Nuova Simonelli con sus materiales).
 
 | Tramo (`TRAMOS`) | Fotogramas | Animación |
 |---|---|---|
-| 01 · El ritual | 0–53 | Solo el grupo + portafiltro (maneral) entrando por arriba; dos hilos de espresso que se tuercen un poco al caer; 3 cubos grandes (2,8 cm) caen al café sobre 3 que ya estaban (el que entra en el café salpica gotas de espresso) y 5 cruzan en primer plano, desenfocados, girando tras chocar con deflectores invisibles fuera de cuadro (todo cuerpos rígidos) |
-| 02 · Café y leche | 54–107 | El portafiltro sale por arriba y el hilo se corta y cae; una cuerda redonda y viscosa de café y leche marmoleados baja enroscada, con hilos secundarios y gotas que se desprenden; 4 cubos orbitan (cinemáticos) |
-| 03 · El espacio | 108–161 | La cuerda cae como un chorro en el hueco del hielo (`punto_impacto`); al caer la cola, sobre la superficie del latte se abre una corona de pared fina con borde translúcido, gotas en los dedos y satélites, y luego sube el chorro de rebote con su gota; al llenarse, el hielo flota y sube 3 cm (`FLOTA`); el vaso se llena de latte (de café oscuro a capas: leche abajo, café arriba); los 4 cubos se sueltan a un lado y caen con física al piso, rebotan y quedan junto al vaso |
-| 04 · Latte Frío | 162–215 | La cámara se abre; M y P (0,885 / 0,78) entran deslizando; cae un pitillo verde dentro de P, M y G, rebota y se asienta |
+| 01 · El ritual | 0–53 | El grupo + portafiltro arriba (nunca la máquina entera). El vaso G **flota inclinado** (~15° a la izquierda, 6° hacia la cámara) bajo las boquillas con un vaivén leve, y baja un poco mientras caen los dos hilos de espresso dentro; 3 cubos caen al café (el que entra salpica) sobre 3 que ya estaban y 5 cruzan en primer plano por la zona del título (cuerpos rígidos; el vaso es un colisionador **cinemático** que se mueve) |
+| 02 · Café y leche | 54–107 | El portafiltro sale por arriba y el hilo se corta y cae; el vaso deriva hacia la zona del título (centro-izquierda en d) y baja; una cuerda de café y leche marmoleados entra desde la izquierda a la altura del título, pasa por detrás del vaso y **se enrosca alrededor** (hélice que lo envuelve, sube por fuera y entra por la boca, `HEL`); 4 cubos orbitan (cinemáticos) |
+| 03 · El espacio | 108–161 | La cola de la cuerda se enrosca hacia la boca y cae (corona en `F_IMPACTO`); el vaso se llena de latte en capas (horizontales en el mundo aunque el vaso esté inclinado), se endereza, baja y **se posa** en la mesa imaginaria en `T_C` (148): toca con un canto del fondo, se mece amortiguado (`ASIENTA`) y la **sombra de contacto** crece; el hielo flota y sube; los 4 cubos de la órbita caen a la mesa junto al vaso |
+| 04 · Latte Frío | 162–215 | Igual que antes: la cámara se abre; M y P entran deslizando; cae un pitillo verde dentro de P, M y G |
 
 ```sh
 cd "Sitio web Ny Workcafe"
 B=/Applications/Blender.app/Contents/MacOS/Blender
-$B -b --python tools/blender/banners.py -- --construir                  # arma la escena, hornea el hielo, guarda el .blend
-$B -b --python tools/blender/banners.py -- --frame 0 --encuadre d       # un fotograma final -> crudo/banners/d/f-000.png
-$B -b --python tools/blender/banners.py -- --rango 0 215 --encuadre m   # lanza un proceso por fotograma (reanuda)
-$B -b --python tools/blender/banners.py -- --animatic                   # (solo escritorio) 640x360, 20 spp, escritorio -> crudo/banners/animatic/
+$B -b --python tools/blender/banners.py -- --construir                  # arma la escena, hornea el hielo, guarda el .blend (~25 s)
+$B -b --python tools/blender/banners.py -- --frame 0 --encuadre d       # un fotograma final -> crudo/banners/d/f-000.png (RGBA)
+$B -b --python tools/blender/banners.py -- --rango 0 215 --encuadre m --paso 2   # un proceso por fotograma (reanuda)
+$B -b --python tools/blender/banners.py -- --animatic [--encuadre m]    # 50 %, 20 spp -> crudo/banners/animatic[-m]/ (m: los pares)
+node tools/media/banners-animatic.cjs <carpeta-png> d|m <salida>        # animatic sobre una maqueta de la página (ver abajo)
 ```
 
 - `--construir` hornea la física **una vez** y guarda `tools/media/crudo/banners/cache/banners.blend` (carpeta ignorada
-  por git; la caché de cuerpos rígidos va dentro del .blend). Cada render abre ese .blend; lo que cambia por fotograma
-  (cámara, chorros, nivel y color del latte, espiral, gotas de la salpicadura, pitillos, M/P) lo arma `poner(f, enc)`.
-- `--rango`/`--animatic` saltan los PNG que ya existen (`--forzar` los repite) y anotan tiempos en `tiempos.log`.
-- Otras flags: `--calidad final|animatic`, `--prueba PCT SPP`, `--salida CARPETA`.
-- Física: escala de tiempo 0,25, 40 subpasos, márgenes de colisión de 0,2–0,4 mm (los 4 cm por defecto de Bullet
-  dejan el hielo flotando), el vaso es colisionador de malla pasivo. Los 6 cubos del fondo se pre-asientan antes del
-  horneado; M y P copian el hielo asentado de G. El eje del pitillo se elige entre ese hielo (`elegir_pitillo`).
-- Vaso: highball de vidrio grueso (IOR 1,52, fondo macizo de 15 mm, borde redondeado), película de vaho en parches,
-  ~1.800 gotas de condensación (agua IOR 1,333; menos sobre el logo) y el sticker NY de `latte.py`.
-- Luz: principal cálida, tiras de contraluz y un rim alto para los filos del vidrio y el brillo de las gotas; banderas negras
-  fuera de cuadro dibujan el filo oscuro del vidrio; *light linking* al producto. Sombra de contacto: oclusión ambiental
-  que oscurece la emisión del ciclorama bajo los vasos. Desenfoque de movimiento (obturador 0,5) y profundidad de campo f/4.
-- Cada cubo con física es un casco convexo de 48 vértices (oculto) del que cuelga el cubo visible: con la malla completa
-  el horneado pasaba de 40 min; así tarda ~35 s.
-- Tiempos en el M3: ~20–35 s por fotograma final 1280×720 (160 spp), ~5–8 s por fotograma del animatic (+ ~10 s de
-  arranque del proceso). El primer render tras cambiar materiales compila kernels de Metal (4–7 min).
-- Sin volúmenes con ruido (en Metal hacían inviables los fotogramas); el líquido son mallas animadas, no simulación.
-- Desenfoque de movimiento del líquido: cada malla de líquido (hilos, cuerda, ramales, corona, gotas) tiene topología fija
-  y dos claves de forma (t−0,25 y t+0,25) animadas en subfotogramas (`malla_mb`), así Cycles desenfoca la deformación.
-- Hielo (`retocar_hielo`): escarcha en aristas por curvatura (pointiness), los planos de fractura de latte.py con un
-  material plateado fino (de canto salían como rayas negras) y un núcleo de ~46 burbujas finas por cubo; velo interior
-  2,0/m. Techo y banderas negros fuera de cuadro dan el contraste de refracción. 13 cubos pre-asentados + 4 que caen:
-  en los vasos terminados varios cubos asoman sobre el latte (`NIVEL_LLENO` 11,2 cm) y tocan la pared.
-- Vidrio: fondo macizo de 22 mm; el ciclorama tiene un degradado suave de luz para que la refracción se lea; bajo cada vaso
-  una cáustica falsa (elipse con filo de color, `mat_caustica`), clara con el vaso vacío y ámbar con latte; 7 regueros de
-  condensación (gota grande con estela). Pitillos como malla por fotograma, desplazados y algo más anchos bajo el nivel
-  del latte (refracción). Latte terminado en degradado suave (el café se desangra en la leche).
-- Color: café marrón profundo (paletas `PAL_*`, espresso 1.100/m de absorción), luz principal cálida neutra.
+  por git; la caché de cuerpos rígidos va dentro del .blend). `--frame` abre ese .blend y **falla** si la caché no está
+  horneada. Lo que cambia por fotograma (cámara, chorros, líquido, cuerda, gotas, pitillos, M/P) lo arma `poner(f, enc)`.
+- `--rango`/`--animatic` saltan los PNG que ya existen (`--forzar` los repite) y anotan tiempos en `tiempos.log`; cada
+  fotograma se escribe como `f-NNN.tmp.png`, se limpia el velo de alfa y solo entonces pasa a `f-NNN.png`.
+- Otras flags: `--calidad final|animatic`, `--prueba PCT SPP`, `--salida CARPETA`, `--paso N`.
+
+## Fondo transparente
+
+- Película transparente + **vidrio transparente** (`film_transparent_glass`, rugosidad hasta `TRANSP_RUGOSIDAD` 0,16): lo
+  que se ve a través del vidrio, el hielo y las gotas sale en el alfa (la página y sus letras se ven por el vaso, sin la
+  refracción exacta); brillos, reflejos, filos oscuros (banderas negras) y vaho quedan. El latte deja pasar `LATTE_VISTA`
+  (0,10) de los rayos de cámara: se entrevé el hielo sumergido (y un poco la página).
+- **Espresso del vaso G** (tramos 01–02, `espresso_vaso`): un líquido que solo absorbe sale casi negro con vidrio
+  transparente (la luz que lo cruza va al alfa sin su tinte), así que es café opaco con subsuperficie cálida, capas por
+  altura (`PAL_INICIO`: más oscuro abajo, crema tostada bajo la superficie, en las coordenadas de `ref_latte_G` con el
+  nivel corregido por la inclinación, `nivel_ref`) y deja pasar `ESPRESSO_VISTA` (0,05). El latte de 03 parte de la misma
+  paleta: el cambio de material en `F_LLENA` no salta.
+- El ciclorama crema existe solo para la luz y los reflejos: invisible a cámara, transmisión y sombras.
+- **Mesa imaginaria**: `suelo_receptor` (shadow catcher) en z = 0 (y de −0,60 a 0,48) con tres luces que solo lo ven a él
+  (`SOMBRA`: una pequeña arriba para el contacto, una caja grande que aclara la sombra del vaso que flota y una baja
+  desde adelante-izquierda, como la principal, que tira la sombra hacia atrás-derecha). `sombra_mesa(f, enc)` escala
+  la de contacto y la clave con la altura del fondo del vaso G (`altura_fondo`): de `SOMBRA_VUELO` (d 0,55; **m 0**: la
+  sombra del vaso que flota caería bajo la UI pequeña de abajo) a 1 desde `SOMBRA_CERCA`. `SOMBRA_RECEPTOR_VIDRIO`
+  (False) haría el receptor visible a través del vidrio: más lento y ya no hace falta. `limpiar_alfa` resta el velo de alfa < 3 % en píxeles de sombra pura. Ya no hay
+  cáustica falsa (con alfa solo se puede oscurecer la página, no aclararla).
+- **Sombra de contacto** (con la cámara casi a ras de la mesa, la del receptor queda tapada por el fondo del vaso):
+  discos planos en la mesa (`SOMBRA_DECAL`, colección `sombra_decal`; solo cámara y transmisión, también se ven a través
+  del vidrio) con alfa = opacidad · exp(−(r − radio)/caída), algo corridos hacia atrás-derecha. El de G aparece en los
+  últimos 5 cm de la bajada, ancho y tenue, y se aprieta y oscurece al tocar (T_C); M y P lo llevan siempre (entran
+  deslizando sobre la mesa); los cubos que caen junto al vaso llevan uno pequeño (`SOMBRA_CUBO`). Se probó un disco
+  invisible que solo daba sombra con bloqueadores (*shadow linking*) en las luces del producto: el render tardaba ~3x.
+- Salida RGBA 8 bit. Vista Standard (el color del producto no cambia).
+
+## Vuelo del vaso
+
+- `pose_vaso(t)` (matriz de mundo del vaso G; admite fracciones para el desenfoque): claves `VUELO` (centro del fondo,
+  altura del punto más bajo sobre la mesa, inclinación lateral, hacia la cámara, giro propio) interpoladas con
+  `hermite` (Catmull-Rom: velocidad continua, no se detiene en cada clave) + vaivén de flotación que se apaga antes de
+  posarse. Las claves "boca" ponen el centro de la boca bajo las boquillas (`BOCA0`) en el tramo 01. Desde `T_C` el vaso
+  se mece sobre el canto del fondo (oscilador amortiguado desde la inclinación y velocidad con que llega) con un bote
+  de 0,7 mm; el centro del fondo no se mueve. Después de ~160 queda derecho en el origen: el tramo 04 no cambia.
+- La raíz `vaso_G` y el colisionador `rb_vidrio` llevan claves en todos los fotogramas (`animar_vaso`); el hielo del
+  fondo se pre-asienta con el vaso quieto en la pose 0.
+- Líquido del vaso G: malla en coordenadas del vaso (hija de su raíz) cortada por el plano del líquido
+  (`malla_liquido_g`: horizontal en el mundo, con menisco); la normal (`normal_liquido`) sigue la gravedad efectiva (g
+  menos la aceleración del vaso, a escala de la cámara lenta, `OLA["escala"]`) con un retardo oscilante amortiguado: el
+  café se mece al acelerar, girar o posarse. Las capas del latte usan las coordenadas del vacío `ref_latte_G` (derecho,
+  sigue al fondo del vaso).
+- Cuerda, corona y salpicaduras se arman en coordenadas del vaso y se llevan al mundo (`_mundo`, `camino`); los hilos de
+  espresso caen en vertical desde las boquillas hasta el hielo o la superficie inclinada del café.
+
+## Animatic sobre la maqueta de la página (`tools/media/banners-animatic.cjs`)
+
+Chromium (Playwright del repo) compone cada fotograma con alfa sobre una maqueta: crema, palabra fantasma gigante muy
+clara por banner ("Ritual", "Leche", "Espacio"), título Didone en dos colores (café `#2b1a12` + caramelo `#a0622d`; la página usa `#a35a2c`)
+detrás del lienzo y UI pequeña delante (abajo a la izquierda en d, abajo en m). Simula un scroll a velocidad constante
+con el mapeo de `banners.js` (pausas en el centro de cada banner). Letra: `ny-workcafe/assets/fonts/bodoni-moda-display-600.woff2`
+si existe, si no la Didot de macOS. Es una maqueta: las medidas reales son de la página.
+
+```sh
+node tools/media/banners-animatic.cjs tools/media/crudo/banners/animatic d /tmp/anim-d [--seg 2.4] [--fps 30]
+ffmpeg -framerate 30 -i /tmp/anim-d/v-%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 animatic.mp4
+node tools/media/banners-animatic.cjs <carpeta> d <salida> --cuadros 0,82,134     # revisar fotogramas sueltos
+```
+
+## Exportar a la página (`tools/media/banners-export.sh`)
+
+WebP con alfa con `cwebp` (libwebp ≥ 1.6, `brew install webp`); reemplaza los fotogramas de
+`ny-workcafe/assets/img/banners/{d,m}/` y actualiza `manifest.json` (`d`, `m`: `n, w, h, bytes`; `tramos`, `fijos`,
+`tramos_m`, `fijos_m`). Codifica en una carpeta temporal y solo reemplaza si todo salió bien.
+
+```sh
+bash tools/media/banners-export.sh tools/media/crudo/banners/d ny-workcafe/assets/img/banners/d d 50 1 960
+bash tools/media/banners-export.sh tools/media/crudo/banners/m ny-workcafe/assets/img/banners/m m 50 2 640
+```
+
+- Presupuesto (dic. 2026): d 960×540 = 3,80 MB (primera pasada, cada 4º: 0,95 MB; fotograma 0: 15,6 KB; el más
+  pesado, del tramo 04: 31 KB); m 640×960, con el encuadre vertical aprobado el 2026-12-11 = 1,46 MB (0,36 MB; 13,4
+  KB; el más pesado 25 KB). Límites: ≤ 4 MB d, ≤ 2,5 MB m, primera pasada ≤ 1 MB, f-000 ≤ 25 KB (LCP).
+- **Alfa**: el alfa con pérdida de libwebp (`-alpha_q` < 100) cuantiza a pocos niveles por k-medias y la sombra suave
+  (y el hielo desenfocado) salía en anillos duros, incluso con `-alpha_q 70`; sin pérdida pesaba el doble. El script
+  reduce con alfa premultiplicado, cuantiza el alfa a `NIVELES` fijos (10, más densos abajo) con tramado Bayer 4×4
+  solo donde el alfa es un degradado suave (`SUAVE`) y deja que cwebp lo guarde sin pérdida (paleta). Necesita numpy:
+  usa el Python que trae Blender (`BLENDER_PY`). RGB: `-q 50 -sns 80 -m 6 -sharp_yuv`.
+- `FIJOS` (uno dentro de cada tramo de d; en m se dividen por el paso): si no se da, se conservan los del manifiesto,
+  así una exportación de m no deshace los de una de d; sin manifiesto, `30,80,160,212` (el 160: el vaso del banner 03 ya
+  posado, para movimiento reducido; antes 134, el vaso aún en el aire). El número de fotogramas y los tramos los lee
+  el script de `banners.py` (`N_FOTOGRAMAS`, `TRAMOS`).
+
+## Resto (igual que antes)
+
+- Física: escala de tiempo 0,25, 30 subpasos, márgenes de colisión de 0,2–0,4 mm. Los cubos del fondo se pre-asientan;
+  M y P copian el hielo asentado de G. El eje del pitillo se elige entre ese hielo (`elegir_pitillo`). Los cubos del
+  primer plano se apagan desde `F_FRENTE_FUERA` (acaban en el piso cerca de la cámara).
+- Vaso: highball de vidrio grueso (IOR 1,52, fondo macizo de 22 mm), vaho en parches (`VAHO` 0,012–0,11: sobre las
+  letras más oscuras se leía como parches lechosos), ~1.800 gotas de condensación, 7 regueros y el sticker NY.
+- Luz: principal cálida, tiras de contraluz, rim alto; banderas negras fuera de cuadro para el filo oscuro del vidrio;
+  *light linking* al producto. Desenfoque de movimiento (obturador 0,5) y profundidad de campo f/4 con el foco en el vaso.
+- Cada cubo con física es un casco convexo de 48 vértices (oculto) del que cuelga el cubo visible.
+- Sin volúmenes con ruido; el líquido son mallas animadas con topología fija y claves de forma t±0,25 (`malla_mb`).
+- Tiempos en el M3 (dic. 2026, secuencia final con d y m en paralelo y el equipo cargado): mediana 61 s (d) y 72 s
+  (m) por fotograma, 31–140 s, salvo pausas del sistema que coincidieron en ambos procesos (~16 min); d 6,3 h y m 4,4 h
+  en total. Un fotograma solo: ~28–60 s; animatic (50 %, 20 spp): ~5–8 s + ~3 s de arranque por proceso; el
+  primer render tras cambiar materiales compila kernels de Metal (hasta ~15 min). `--construir`: ~25 s (horneado ~13 s).
 
 # Granos de la intro (`granos.py`)
 

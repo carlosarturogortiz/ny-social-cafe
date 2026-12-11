@@ -40,8 +40,10 @@
   const SUELTA = 20; // se sueltan los de más allá (histéresis)
   const CERCA = 1.5; // pantallas antes de la sección desde las que se pide el manifest y la secuencia
   // Tramos del recorrido (pantallas de scroll, se reparten sobre el recorrido real de la sección): foto 1, T1, foto 2,
-  // T2, foto 3. Las pausas de arriba y abajo incluyen las costuras (0,42 pantallas de degradado).
-  const TRAMOS = [0.7, 1.2, 0.5, 1.2, 0.7];
+  // T2, foto 3. Las pausas de arriba y abajo incluyen las costuras (0,42 pantallas de degradado). Tres pantallas en
+  // total (eran 4,3: el dueño pidió menos scroll hasta los granos); home.css da a la sección 1 + 3 escenarios.
+  // La pausa de la foto 3 es algo más larga: la costura de abajo (0,42) la cubre al final.
+  const TRAMOS = [0.5, 0.8, 0.3, 0.8, 0.6];
   // Costuras (los degradados crema y carbón de home.css, encima del escenario): un texto se vela (se funde fuera) si la
   // costura lo cubre con más alfa que esto en su borde: con más, tiñe el texto y el fondo y el contraste baja de AA.
   // El h2 es texto grande (AA 3:1) y aguanta más.
