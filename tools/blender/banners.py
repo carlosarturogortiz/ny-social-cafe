@@ -69,6 +69,7 @@ LOGO_Z, LOGO_ANCHO = 0.079, 0.054
 # --- grupo + portafiltro -------------------------------------------------------------------------------
 Z_BOQUILLA = 0.340            # punta de las boquillas (el vaso flota debajo, alto: luego baja a la mesa)
 PF_GIRO = -35.0               # el maneral apunta adelante-izquierda (se lee el mango)
+PF_GIRO_M = -10.0             # m: el maneral mira casi a la cámara (no cruza el título gigante)
 
 # --- vuelo del vaso G (flota inclinado, baja y se posa) ---------------------------------------------------
 # El vaso G se mueve como un sólido: matriz pose_vaso(t). Sus coordenadas locales son las de siempre (fondo en el
@@ -1387,10 +1388,14 @@ CAM = {
         (136, -0.006, 0.130, 1.18, 5.5, -0.12, 0.0), (161, 0.0, 0.112, 1.10, 6.0, -0.13, 0.0),
         (170, 0.0, 0.110, 1.08, 6.0, -0.14, 0.0), (196, -0.100, 0.112, 1.07, 6.5, -0.14, 0.0),
         (215, -0.100, 0.112, 1.05, 6.5, -0.14, 0.0)]),
+    # m (2:3): en la página el título gigante ocupa el tercio de arriba y el texto pequeño empieza hacia la mitad
+    # (03: justo bajo el título). En 01-03 la cámara se aleja (~0,7-0,8) y sube la acción a la derecha: en 01 el grupo
+    # queda casi todo sobre el borde de arriba (solo tapa el pie de la primera línea) y el maneral mira a la cámara
+    # (PF_GIRO_M); el vaso no baja al texto pequeño en ningún reposo (medido en la página a 390x844 y 360x740).
     "m": dict(lente=85, f=4.0, res=(720, 1080), claves=[
-        (0, 0.000, 0.238, 1.26, 4.0, 0.0, 0.0), (44, -0.004, 0.232, 1.25, 4.0, 0.0, 0.0),
-        (82, -0.060, 0.190, 1.16, 4.5, 0.0, 0.0), (112, -0.045, 0.158, 1.10, 5.0, 0.0, 0.0),
-        (136, -0.012, 0.122, 1.07, 5.5, 0.0, 0.0), (161, 0.0, 0.090, 1.06, 6.0, 0.0, 0.0),
+        (0, 0.000, 0.238, 1.575, 4.0, -0.079, -0.22), (44, -0.004, 0.232, 1.5625, 4.0, -0.079, -0.22),
+        (82, -0.060, 0.190, 1.706, 4.5, -0.246, -0.103), (112, -0.045, 0.158, 1.70, 5.0, -0.19, -0.20),
+        (136, -0.012, 0.122, 1.726, 5.5, -0.153, -0.288), (161, 0.0, 0.090, 1.47, 6.0, -0.08, -0.25),
         (172, 0.0, 0.080, 1.10, 6.0, 0.0, -0.06), (196, -0.087, 0.058, 1.21, 6.5, 0.0, -0.12),
         (215, -0.087, 0.058, 1.19, 6.5, 0.0, -0.12)]),
 }
@@ -2263,6 +2268,7 @@ def poner(f, enc):
         rinv = o.parent.matrix_world.to_3x3().inverted()
         _key3(o, f, lambda ff, o=o, rinv=rinv: setattr(o, "location", rinv @ Vector((0, 0, flota(ff)))), "location")
     poner_camara(f, enc)
+    bpy.data.objects["portafiltro_izq"].rotation_euler.z = math.radians(PF_GIRO_M if enc == "m" else PF_GIRO)
     sombra_mesa(f, enc)
     sombra_cubos(f)
     # los cubos del primer plano acaban en el piso cerca de la cámara (fuera de cuadro en 01-02): se apagan antes de que
