@@ -184,13 +184,25 @@ node tools/media/banners-animatic.cjs <carpeta-png> d|m <salida>        # animat
   que se ve a través del vidrio, el hielo y las gotas sale en el alfa (la página y sus letras se ven por el vaso, sin la
   refracción exacta); brillos, reflejos, filos oscuros (banderas negras) y vaho quedan. El latte deja pasar `LATTE_VISTA`
   (0,10) de los rayos de cámara: se entrevé el hielo sumergido (y un poco la página).
+- **Espresso del vaso G** (tramos 01–02, `espresso_vaso`): un líquido que solo absorbe sale casi negro con vidrio
+  transparente (la luz que lo cruza va al alfa sin su tinte), así que es café opaco con subsuperficie cálida, capas por
+  altura (`PAL_INICIO`: más oscuro abajo, crema tostada bajo la superficie, en las coordenadas de `ref_latte_G` con el
+  nivel corregido por la inclinación, `nivel_ref`) y deja pasar `ESPRESSO_VISTA` (0,05). El latte de 03 parte de la misma
+  paleta: el cambio de material en `F_LLENA` no salta.
 - El ciclorama crema existe solo para la luz y los reflejos: invisible a cámara, transmisión y sombras.
 - **Mesa imaginaria**: `suelo_receptor` (shadow catcher) en z = 0 (y de −0,60 a 0,48) con tres luces que solo lo ven a él
   (`SOMBRA`: una pequeña arriba para el contacto, una caja grande que aclara la sombra del vaso que flota y una baja
-  desde adelante-izquierda, como la principal, que tira la sombra hacia atrás-derecha: con la cámara casi a ras de la
-  mesa es la que se ve junto al fondo del vaso). La sombra del vaso flotando es tenue y grande; al posarse se aprieta
-  junto al fondo. `limpiar_alfa` resta el velo de alfa < 3 % en píxeles de sombra pura. Ya no hay cáustica
-  falsa (con alfa solo se puede oscurecer la página, no aclararla).
+  desde adelante-izquierda, como la principal, que tira la sombra hacia atrás-derecha). `sombra_mesa(f, enc)` escala
+  la de contacto y la clave con la altura del fondo del vaso G (`altura_fondo`): de `SOMBRA_VUELO` (d 0,55; **m 0**: la
+  sombra del vaso que flota caería bajo la UI pequeña de abajo) a 1 desde `SOMBRA_CERCA`. `SOMBRA_RECEPTOR_VIDRIO`
+  (False) haría el receptor visible a través del vidrio: más lento y ya no hace falta. `limpiar_alfa` resta el velo de alfa < 3 % en píxeles de sombra pura. Ya no hay
+  cáustica falsa (con alfa solo se puede oscurecer la página, no aclararla).
+- **Sombra de contacto** (con la cámara casi a ras de la mesa, la del receptor queda tapada por el fondo del vaso):
+  discos planos en la mesa (`SOMBRA_DECAL`, colección `sombra_decal`; solo cámara y transmisión, también se ven a través
+  del vidrio) con alfa = opacidad · exp(−(r − radio)/caída), algo corridos hacia atrás-derecha. El de G aparece en los
+  últimos 5 cm de la bajada, ancho y tenue, y se aprieta y oscurece al tocar (T_C); M y P lo llevan siempre (entran
+  deslizando sobre la mesa); los cubos que caen junto al vaso llevan uno pequeño (`SOMBRA_CUBO`). Se probó un disco
+  invisible que solo daba sombra con bloqueadores (*shadow linking*) en las luces del producto: el render tardaba ~3x.
 - Salida RGBA 8 bit. Vista Standard (el color del producto no cambia).
 
 ## Vuelo del vaso
@@ -225,19 +237,41 @@ ffmpeg -framerate 30 -i /tmp/anim-d/v-%04d.png -c:v libx264 -pix_fmt yuv420p -cr
 node tools/media/banners-animatic.cjs <carpeta> d <salida> --cuadros 0,82,134     # revisar fotogramas sueltos
 ```
 
+## Exportar a la página (`tools/media/banners-export.sh`)
+
+WebP con alfa con `cwebp` (libwebp ≥ 1.6, `brew install webp`); reemplaza los fotogramas de
+`ny-workcafe/assets/img/banners/{d,m}/` y actualiza `manifest.json` (`d`, `m`: `n, w, h, bytes`; `tramos`, `fijos`,
+`tramos_m`, `fijos_m`). Codifica en una carpeta temporal y solo reemplaza si todo salió bien.
+
+```sh
+bash tools/media/banners-export.sh tools/media/crudo/banners/d ny-workcafe/assets/img/banners/d d 50 1 960
+bash tools/media/banners-export.sh tools/media/crudo/banners/m ny-workcafe/assets/img/banners/m m 50 2 640
+```
+
+- Presupuesto (dic. 2026): d 960×540 = 3,80 MB (primera pasada, cada 4º: 0,95 MB; fotograma 0: 15,6 KB; el más
+  pesado, del tramo 04: 31 KB); m 640×960 = 2,02 MB (0,50 MB; 20,1 KB). Límites: ≤ 4 MB d, ≤ 2,5 MB m, primera pasada
+  ≤ 1 MB, f-000 ≤ 25 KB (LCP).
+- **Alfa**: el alfa con pérdida de libwebp (`-alpha_q` < 100) cuantiza a pocos niveles por k-medias y la sombra suave
+  (y el hielo desenfocado) salía en anillos duros, incluso con `-alpha_q 70`; sin pérdida pesaba el doble. El script
+  reduce con alfa premultiplicado, cuantiza el alfa a `NIVELES` fijos (10, más densos abajo) con tramado Bayer 4×4
+  solo donde el alfa es un degradado suave (`SUAVE`) y deja que cwebp lo guarde sin pérdida (paleta). Necesita numpy:
+  usa el Python que trae Blender (`BLENDER_PY`). RGB: `-q 50 -sns 80 -m 6 -sharp_yuv`.
+- `FIJOS` (por defecto `30,80,134,212`, uno dentro de cada tramo de d; en m se dividen por el paso).
+
 ## Resto (igual que antes)
 
 - Física: escala de tiempo 0,25, 30 subpasos, márgenes de colisión de 0,2–0,4 mm. Los cubos del fondo se pre-asientan;
   M y P copian el hielo asentado de G. El eje del pitillo se elige entre ese hielo (`elegir_pitillo`). Los cubos del
   primer plano se apagan desde `F_FRENTE_FUERA` (acaban en el piso cerca de la cámara).
-- Vaso: highball de vidrio grueso (IOR 1,52, fondo macizo de 22 mm), vaho en parches (`VAHO`, más tenue que antes: sobre
-  letras oscuras se leía esmerilado), ~1.800 gotas de condensación, 7 regueros y el sticker NY.
+- Vaso: highball de vidrio grueso (IOR 1,52, fondo macizo de 22 mm), vaho en parches (`VAHO` 0,012–0,11: sobre las
+  letras más oscuras se leía como parches lechosos), ~1.800 gotas de condensación, 7 regueros y el sticker NY.
 - Luz: principal cálida, tiras de contraluz, rim alto; banderas negras fuera de cuadro para el filo oscuro del vidrio;
   *light linking* al producto. Desenfoque de movimiento (obturador 0,5) y profundidad de campo f/4 con el foco en el vaso.
 - Cada cubo con física es un casco convexo de 48 vértices (oculto) del que cuelga el cubo visible.
 - Sin volúmenes con ruido; el líquido son mallas animadas con topología fija y claves de forma t±0,25 (`malla_mb`).
-- Tiempos en el M3 (dic. 2026, con fondo transparente): fotograma final 1280×720 / 720×1080 a 160 spp: 26–81 s (los
-  del tramo 04, con tres vasos, son los lentos); animatic (50 %, 20 spp): ~5–8 s + ~3 s de arranque por proceso; el
+- Tiempos en el M3 (dic. 2026, secuencia final con d y m en paralelo y el equipo cargado): mediana 61 s (d) y 72 s
+  (m) por fotograma, 31–140 s, salvo pausas del sistema que coincidieron en ambos procesos (~16 min); d 6,3 h y m 4,4 h
+  en total. Un fotograma solo: ~28–60 s; animatic (50 %, 20 spp): ~5–8 s + ~3 s de arranque por proceso; el
   primer render tras cambiar materiales compila kernels de Metal (hasta ~15 min). `--construir`: ~25 s (horneado ~13 s).
 
 # Granos de la intro (`granos.py`)
