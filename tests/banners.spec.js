@@ -1368,6 +1368,11 @@ test.describe('fotos de fondo con reduced motion', () => {
     await page.goto('/index.html');
     await listo(page);
     await expect(page.locator('.banners__fotos')).toBeHidden();
+    // Sin movimiento la foto del 01 es el LCP: sin lazy y con prioridad alta (perezosa llegaba a 2,65 s con el perfil
+    // estricto); las demás, perezosas.
+    await expect(page.locator('#banner-1 .banner__foto img')).toHaveAttribute('fetchpriority', 'high');
+    expect(await page.locator('#banner-1 .banner__foto img').getAttribute('loading')).toBeNull();
+    for (const k of [2, 3]) await expect(page.locator(`#banner-${k} .banner__foto img`)).toHaveAttribute('loading', 'lazy');
     const seq = secuenciaDe(page.viewportSize());
     for (const k of [1, 2, 3]) {
       const img = page.locator(`#banner-${k} .banner__foto img`);
