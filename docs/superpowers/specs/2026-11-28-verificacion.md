@@ -493,3 +493,45 @@ Presupuestos probados sobre los archivos reales: d ≤ 4 MB, m ≤ 2,5 MB, prime
 4. **El banner 04 con título gigante "LATTE / FRÍO" y la palabra HIELO** va más allá del spec (que no cambiaba el banner 04); es coherente con los otros tres y el dueño aprobó la página con capturas que lo incluyen. Que quede explícito.
 5. **Riesgo en Safari de un escenario en blanco si un fotograma posterior no pinta**: cada dibujo limpia el lienzo y solo el primero sobre un lienzo limpio se comprueba con la sonda. Bajo (se dibuja tras `decode()`); `banners.spec.js` en WebKit pasó 3 de 3 (ver 12a).
 6. Probar en un iPhone/Android real (barra del navegador escondida y visible; Android con su serif de reserva).
+
+## 13. Fotos de Nueva York de fondo y fuera el banner 04 (2026-12-11, rama `fondos-ny`)
+
+Pedido del dueño: "quiero que utilices tres imágenes … que las integres a la página web, como de fondo. Donde se vea una idea muy clara que es un Café newyorkino, elimina por favor la parte en la que aparecen los tres lattes y les cae el pitillo" y "quiero que uses estas imágenes detrás de los banners y en otras partes de las páginas". Diseño aprobado el 2026-12-11: una foto por banner (01 pasarela del puente de Brooklyn, 02 el puente desde abajo, 03 Dumbo con el puente de Manhattan) en tonos crema/café suaves, fundido entre fotos y zoom lento; el Empire State detrás de "La carta" y la pasarela de noche en el cierre; fuera el banner 04 (tres vasos de Latte Frío con pitillo, LATTE FRÍO, HIELO y su `.add`). Detalle técnico en `CLAUDE.md` (**Home NY photos**).
+
+### 13a. Pruebas automáticas (servidor de la rama en `:8097`)
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` (escritorio, móvil, tablet) | 1001 pasan, 66 omitidas; 4 fallos ajenos: `fundacion` "SEO conservado", `base` "el fixture…", `contenido` "el blog conserva…" (agotan los 30 s cargando `blog.html` del sitio viejo en `:8081`, que pide imágenes externas de `lh3.googleusercontent.com`; el sitio viejo no cambia en esta rama). Repetidas con 3 workers: 147 pasan, 3 fallan por lo mismo |
+| `... npx playwright test --project webkit` | 330 pasan, 27 omitidas, 0 fallos |
+| Tras el último cambio (foto del 01 sin lazy en reduced motion): `banners`, `home`, `motion` (3 proyectos) / `banners`, `home` en WebKit | 188 pasan, 40 omitidas / 51 pasan, 13 omitidas, 0 fallos |
+| `python3 -m unittest tools/media/test_realzar.py` | 29 pasan |
+
+Pruebas nuevas o reforzadas: el contraste de las líneas de título (3:1) y del texto pequeño (4,5:1) se mide ahora con la foto de cada banner pintada y entera; la foto se pide tras `load`, una por banner, del tamaño justo y sin pedir los `<picture>` quietos; en cada reposo solo la de ese banner, fundido entre dos reposos, zoom ≤ 6 % que crece con el scroll y el borde de abajo fundido en el crema; con reduced motion cada banner muestra su foto quieta (sin canvas, zoom ni fundido) y la del 01 es prioritaria; los `srcset` listan todos los anchos del disco y Dumbo no pasa de 937 px; el LCP sigue siendo el fotograma 0 después de pintarse la foto; La carta y el cierre: imagen decorativa y perezosa (nada se pide arriba del todo) y cada texto delante (h2, entradilla, botón fantasma, `dt`) contra el píxel más claro detrás. Las de cuatro banners pasan a tres con el mismo propósito (el clic de ratón en "Agregar" del 04 se cambió por uno en "Conoce el local" del 03, con la navegación cancelada).
+
+### 13b. LCP, CLS y bytes (`tools/medicion/lcp.mjs`, 5 cargas, perfil estricto; rama y `main` en la misma sesión)
+
+| Marco | LCP rama | LCP `main` | CLS máx. (rama / main) | Elemento LCP |
+|---|---|---|---|---|
+| Móvil (390x844) | 1,65 s | 1,63 s | 0,003 / 0,003 | `m/f-000.webp` |
+| Escritorio (1440x900) | 1,68 s | 1,64 s | 0 / 0 | `d/f-000.webp` |
+| Móvil, reduced motion (3 cargas) | 1,69 s | 1,61 s | 0,003 / 0,003 | la foto del 01 (`brooklyn-pasarela-m-1024.webp`; en main el fijo `m/f-015.webp`) |
+| Escritorio, reduced motion (3 cargas) | 1,66 s | 1,62 s | 0 / 0 | la foto del 01 (`brooklyn-pasarela-1600.webp`; en main `d/f-030.webp`) |
+
+Con reduced motion la foto del 01 perezosa era el LCP a 2,65-2,68 s: pasó a `fetchpriority="high"` sin lazy. Con movimiento las fotos van en un canvas (no es candidato a LCP) y se piden tras `load`.
+
+Bytes: la secuencia baja de 3.802.498 a 2.397.222 B (d, 162 fotogramas) y de 1.455.494 a 895.508 B (m, 81). Las fotos (`assets/img/ny/`, 18 WebP, 544.138 B en disco) que pide cada pantalla: escritorio 1440x900 DPR 1, unos 153 KB (banners 1600/1600/937: 49 KB; Empire 1600: 51 KB; cierre 1600: 53 KB); móvil DPR 3, unos 232 KB (recortes 2:3 de 1024 y Dumbo 450: 48 KB; Empire y cierre de 2400: 88 + 96 KB, perezosas). HTML +3,4 KB (+0,4 KB con gzip), `banners.js` +10 KB (+3,2 KB con gzip), `home.css` +1,7 KB.
+
+### 13c. Revisión
+
+- Las fotos son decorativas: canvas `aria-hidden` (con movimiento) o `<img alt="">` (sin movimiento, La carta, cierre); los títulos siguen siendo texto real y los nombres accesibles no cambian.
+- AA medido con la foto detrás en cada reposo, en los tres proyectos y WebKit (títulos 3:1, texto pequeño 4,5:1) y en La carta y el cierre (4,5:1, 3:1 los títulos grandes). La sombra de las fotos claras (#ddc9b4, luminancia ≥ 0,57 tras WebP) es lo que deja el caramelo a 3:1: cambiar el tono en `tools/media/ny-fondos.sh` obliga a volver a pasar las pruebas.
+- Sin movimiento nada se anima (foto quieta); con movimiento el zoom solo avanza con el scroll (nada se mueve solo).
+- Dumbo (937×677, con personas pequeñas al fondo) se usa tal cual, sin pasar por ningún servicio generativo ni agrandarse, con más suavizado y un velo crema del 18 %.
+
+### 13d. Pendiente para el dueño
+
+1. Ver la home en local: el tono y la intensidad de las fotos (suaves a propósito por el contraste del caramelo), el fundido y el zoom, y las palabras de fondo como letras de vidrio esmerilado sobre la foto.
+2. En el reposo del 03 el vaso ya posado (último fotograma) tapa parte de "REÚNETE," (dentro del límite probado: ≤ 50 % de cada línea).
+3. `tools/blender/banners.py` sigue con los cuatro tramos: una nueva exportación traería de vuelta los fotogramas del 04 (recortar a d 0-161 / m 0-80).
+4. Los cuatro fallos del sitio viejo (`blog.html` en `:8081`) son de red, no de esta rama.
