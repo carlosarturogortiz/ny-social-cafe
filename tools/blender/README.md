@@ -156,7 +156,7 @@ latte3, espresso, cintas, pitillo, sticker NY, ciclorama y el grupo de la Nuova 
 
 | Tramo (`TRAMOS`) | Fotogramas | Animación |
 |---|---|---|
-| 01 · El ritual | 0–53 | El grupo + portafiltro arriba (nunca la máquina entera). El vaso G **flota inclinado** (~15° a la izquierda, 6° hacia la cámara) bajo las boquillas con un vaivén leve, y baja un poco mientras caen los dos hilos de espresso dentro; 3 cubos caen al café (el que entra salpica) sobre 3 que ya estaban y 5 cruzan en primer plano por la zona del título (cuerpos rígidos; el vaso es un colisionador **cinemático** que se mueve) |
+| 01 · El ritual | 0–53 | El grupo + portafiltro arriba (nunca la máquina entera), **solo en parte** (dueño 2026-12-12): más alto y ladeado (`GRUPO_T1`), el borde de arriba corta el maneral; se ven las boquillas, la cesta y el arranque del mango. El vaso G **flota inclinado** (~15° a la izquierda, 6° hacia la cámara) bajo las boquillas con un vaivén leve, y baja un poco mientras caen los dos hilos de espresso dentro; 3 cubos caen al café (el que entra salpica) sobre 3 que ya estaban y 5 cruzan en primer plano por la zona del título (cuerpos rígidos; el vaso es un colisionador **cinemático** que se mueve) |
 | 02 · Café y leche | 54–107 | El portafiltro sale por arriba y el hilo se corta y cae; el vaso deriva hacia la zona del título (centro-izquierda en d) y baja; una cuerda de café y leche marmoleados entra desde la izquierda a la altura del título, pasa por detrás del vaso y **se enrosca alrededor** (hélice que lo envuelve, sube por fuera y entra por la boca, `HEL`); 4 cubos orbitan (cinemáticos) |
 | 03 · El espacio | 108–161 | La cola de la cuerda se enrosca hacia la boca y cae (corona en `F_IMPACTO`); el vaso se llena de latte en capas (horizontales en el mundo aunque el vaso esté inclinado), se endereza, baja y **se posa** en la mesa imaginaria en `T_C` (148): toca con un canto del fondo, se mece amortiguado (`ASIENTA`) y la **sombra de contacto** crece; el hielo flota y sube; los 4 cubos de la órbita caen a la mesa junto al vaso |
 | 04 · Latte Frío | 162–215 | Igual que antes: la cámara se abre; M y P entran deslizando; cae un pitillo verde dentro de P, M y G |
@@ -236,6 +236,38 @@ node tools/media/banners-animatic.cjs tools/media/crudo/banners/animatic d /tmp/
 ffmpeg -framerate 30 -i /tmp/anim-d/v-%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 animatic.mp4
 node tools/media/banners-animatic.cjs <carpeta> d <salida> --cuadros 0,82,134     # revisar fotogramas sueltos
 ```
+
+## Grupo del tramo 01 (`GRUPO_T1`, `GRUPO_SUELTA`)
+
+El dueño pidió (2026-12-11) que la manopla no se viera completa. En 0–53 `matriz_grupo(t, enc)` sube el grupo `dz` y
+lo ladea `inclina` grados alrededor del centro de las boquillas (eje Y del mundo, en el plano de la cámara; > 0 sube el
+lado izquierdo, el del maneral): d 8 mm / 16°, m 18 mm / 18°. El maneral sale por el borde de arriba (d: se ve el
+cuello cromado y el arranque de la empuñadura; m, con el maneral hacia la cámara `PF_GIRO_M`, el arranque de la
+empuñadura en escorzo). Los hilos caen en vertical desde cada boquilla (`boquilla(t, enc, sx)`, analítica: vale para las
+claves de desenfoque) y se cortan desde donde estaban. Entre `GRUPO_SUELTA` (46–53), mientras el grupo sube y sale,
+la pose vuelve a la de siempre; ya en 53 (la clave de desenfoque de 54) es la anterior, así que **desde 54 todo es
+idéntico** (comprobado: f54 d y m con este código y con el anterior difieren lo mismo que dos renders del anterior, ruido
+de GPU). Por eso un cambio en el tramo 01 solo pide re-renderizar 0–53.
+
+## Re-renderizar un tramo sin re-exportar toda la secuencia
+
+La secuencia publicada tiene **3 tramos** (162 fotogramas d / 81 m) y `banners.py` sigue definiendo 4: una exportación
+completa volvería a traer el banner 04. Para cambiar un tramo, renderizar solo sus fotogramas en otra carpeta y
+re-codificar solo esos con `PARCIAL` (mismos ajustes; solo cambia `bytes` del manifiesto):
+
+```sh
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --python tools/blender/banners.py -- --rango 0 53 --encuadre d --salida tools/media/crudo/banners/t1/d
+$B -b --python tools/blender/banners.py -- --rango 0 52 --encuadre m --paso 2 --salida tools/media/crudo/banners/t1/m
+PARCIAL=0-53 bash tools/media/banners-export.sh tools/media/crudo/banners/t1/d ny-workcafe/assets/img/banners/d d 50 1 960
+PARCIAL=0-52 bash tools/media/banners-export.sh tools/media/crudo/banners/t1/m ny-workcafe/assets/img/banners/m m 50 2 640
+```
+
+Comprobar después la costura (el último fotograma nuevo contra el primero viejo, compuestos sobre el crema) y que el
+fotograma 0 siga ≤ 25 KB. `PARCIAL` se comprobó re-codificando fotogramas aprobados: salen idénticos byte a byte.
+Así se hizo el 2026-12-12 (tramo 01, `GRUPO_T1`): d 2 379 172 bytes (fotograma 0 15 170), m 897 626 (13 638); costura
+53→54 en d 2,534 de diferencia media contra 2,536 antes, 52→54 en m 6,710 / 6,749. Render en el M3 sin otra carga:
+mediana 19 s por fotograma en d y 30 s en m.
 
 ## Exportar a la página (`tools/media/banners-export.sh`)
 
