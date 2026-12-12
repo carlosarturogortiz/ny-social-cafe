@@ -25,7 +25,14 @@
    También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él.
    Capas (capas()): según la distancia de cada banner a su reposo, el título Didone y la palabra de fondo se funden y
    se desplazan un poco (van más lentos que el scroll: la palabra de fondo, más), y el texto pequeño aparece al llegar
-   y se va enseguida al pasar (uno tras otro: nunca dos a la vez, nunca sobre la acción del fotograma m, arriba). */
+   y se va enseguida al pasar (uno tras otro: nunca dos a la vez, nunca sobre la acción del fotograma m, arriba).
+   Fotos de Nueva York (fotos*): detrás de todo, un segundo canvas sticky (.banners__ciudad, mismo alto que el escenario)
+   pinta la foto de cada banner (los archivos se leen de su <picture class="banner__foto">, que con movimiento no se
+   pide: su <source> pasa a un GIF vacío). Se piden tras `load` (la del banner a la vista primero, de una en una) y el
+   tamaño según el canvas; entran con un fundido, se funden entre sí entre dos reposos y hacen un zoom lento con el
+   scroll (Ken Burns), con los bordes de arriba y abajo fundidos en el crema. Un canvas no es candidato a LCP: una foto
+   a pantalla completa (<img> o background) le ganaba al fotograma 0. Con reduced motion no hay canvas: cada banner
+   muestra su foto quieta (CSS). */
 (function () {
   'use strict';
 
@@ -45,6 +52,12 @@
   const FONDO = [0.12, 0.32]; // la palabra de fondo solo cerca del reposo: dos a la vez se enredan
   const LENTO_T = 0.12, LENTO_F = 0.45; // el título va un 12 % más lento que el scroll y la palabra de fondo un 45 %
   const SONDA_MAX = 4; // rAF que se reintenta un primer dibujo que no pintó antes de darlo por bueno
+  // Las fotos de fondo.
+  const FOTO_RES = 1.5; // densidad máxima del canvas de las fotos (son suaves: más no se nota y pesa)
+  const FOTO_ZOOM = 0.06; // el zoom lento de cada foto entre el reposo anterior y el siguiente (de 1 a 1,06)
+  const FOTO_FUNDE = [0.3, 0.7]; // el fundido entre dos fotos, en fracción del camino entre sus reposos
+  const FOTO_ENTRA = 700; // ms del fundido de entrada cuando llega una foto
+  const FOTO_BORDE = { d: [0.06, 0.24], m: [0.05, 0.42] }; // alto (fracción del canvas) del fundido en el crema arriba y abajo; en vertical el texto pequeño ocupa la parte de abajo (bajo su velo) y por debajo de un banner corto no debe asomar el borde de la foto
 
   const S = {
     seccion: null, canvas: null, ctx: null, escenario: null, lcp: null, header: null,
@@ -53,6 +66,10 @@
     objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
     textos: [], titulos: [], fondos: [], fundible: false, focoT: -1e9, lcpVisto: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
   };
+
+  // Fotos: el canvas, una entrada por banner ({ d, m: [[ancho, url]…], ar, pos, velo, img, url, t0 }), su tamaño en
+  // píxeles y la clave del último pintado (no se repinta si nada cambió).
+  const F = { canvas: null, ctx: null, fotos: [], cw: 0, ch: 0, crema: '#f1e2d0', cremaRgb: '241, 226, 208', listo: false, clave: '', pintado: [] };
 
   const NYWBanners = { init, frame, estado };
   window.NYWBanners = NYWBanners;
@@ -89,6 +106,7 @@
 
     const mq = matchMedia(ANCHO);
     S.seq = mq.matches ? 'd' : 'm';
+    iniciarFotos();
     mq.addEventListener('change', (e) => { cambiarSeq(e.matches ? 'd' : 'm'); });
     addEventListener('online', () => { // vuelve la red: los fallidos se pueden pedir ya (y la espera vuelve a empezar)
       S.reintentos.forEach((id) => clearTimeout(id));
@@ -131,7 +149,7 @@
       alto,
       hh: S.header ? S.header.offsetHeight : 0,
     };
-    if (S.modo === 'animado' || S.modo === 'sin-manifest') ajustarLienzo();
+    if (S.modo === 'animado' || S.modo === 'sin-manifest') { ajustarLienzo(); ajustarFotos(); }
   }
 
   function ajustarLienzo() {
@@ -146,6 +164,160 @@
       S.ch = S.canvas.height = h; // cambiar el tamaño borra el lienzo
       vaciado();
     }
+  }
+
+  /* ---- Fotos de Nueva York (canvas .banners__ciudad, detrás de las palabras de fondo) ---- */
+  function iniciarFotos() {
+    F.canvas = S.seccion.querySelector('.banners__ciudad');
+    F.ctx = F.canvas ? F.canvas.getContext('2d') : null;
+    if (!F.ctx) return;
+    F.crema = getComputedStyle(S.seccion).getPropertyValue('--bn-fondo').trim() || F.crema;
+    const hx = /^#([0-9a-f]{6})$/i.exec(F.crema);
+    F.cremaRgb = hx ? [0, 2, 4].map((j) => parseInt(hx[1].slice(j, j + 2), 16)).join(', ') : '241, 226, 208';
+    const lista = (el) => (el && el.getAttribute('srcset') || '').split(',')
+      .map((x) => x.trim().split(/\s+/)).filter((x) => x[0])
+      .map(([u, w]) => [parseInt(w, 10) || 0, new URL(u, document.baseURI).href])
+      .sort((a, b) => a[0] - b[0]);
+    const ar = (el) => (el && +el.getAttribute('width') && +el.getAttribute('height') ? +el.getAttribute('width') / +el.getAttribute('height') : 16 / 9);
+    F.fotos = [...S.seccion.querySelectorAll('.banner')].map((b) => {
+      const pic = b.querySelector('.banner__foto');
+      const img = pic && pic.querySelector('img');
+      if (!img) return null;
+      const m = pic.querySelector('source[srcset]:not([srcset^="data:"])');
+      return { pic, el: img, d: lista(img), m: lista(m), ar: { d: ar(img), m: ar(m) }, pos: [0.5, 0.5], velo: 0, img: null, url: '', t0: 0, cargando: false, esperando: false, fallos: 0 };
+    });
+    ajustarFotos();
+    // Tras `load` (y dos cuadros): las fotos nunca compiten con el fotograma 0, el LCP.
+    const empezar = () => requestAnimationFrame(() => requestAnimationFrame(() => { F.listo = true; cargarFotos(); }));
+    if (document.readyState === 'complete') empezar();
+    else addEventListener('load', empezar, { once: true });
+    addEventListener('online', () => { F.fotos.forEach((f) => { if (f) f.fallos = 0; }); cargarFotos(); });
+  }
+
+  // Tamaño del canvas y, de la CSS, el encuadre (object-position) y el velo (--velo) de cada foto.
+  function ajustarFotos() {
+    if (!F.ctx) return;
+    const k = Math.min(window.devicePixelRatio || 1, FOTO_RES);
+    const w = Math.round(F.canvas.clientWidth * k), h = Math.round(F.canvas.clientHeight * k);
+    for (const f of F.fotos) {
+      if (!f) continue;
+      const p = (getComputedStyle(f.el).objectPosition || '50% 50%').split(' ').map((v) => parseFloat(v) / 100);
+      f.pos = [Number.isFinite(p[0]) ? p[0] : 0.5, Number.isFinite(p[1]) ? p[1] : 0.5];
+      f.velo = clamp(parseFloat(getComputedStyle(f.pic).getPropertyValue('--velo')) || 0, 0, 1);
+    }
+    if (w && h && (w !== F.cw || h !== F.ch)) {
+      F.cw = F.canvas.width = w;
+      F.ch = F.canvas.height = h;
+      F.clave = '';
+      cargarFotos(); // un canvas más grande puede pedir un archivo mayor
+    }
+  }
+
+  // El archivo para el canvas de ahora: el más pequeño que cubre el canvas con el zoom (con un 15 % de margen: son
+  // suaves), o el mayor que haya. Uno mayor ya cargado vale (no se baja a uno menor).
+  function elegirFoto(f) {
+    const seq = S.seq === 'm' && f.m.length ? 'm' : 'd';
+    const l = f[seq];
+    if (!l.length) return '';
+    const hace = Math.max(F.cw, F.ch * f.ar[seq]) * (1 + FOTO_ZOOM) * 0.85;
+    const cargada = l.find(([, u]) => u === f.url);
+    if (f.img && cargada && cargada[0] >= hace) return f.url;
+    const e = l.find(([w]) => w >= hace) || l[l.length - 1];
+    return e[1];
+  }
+
+  // De una en una: primero la del banner más cercano al scroll, luego las demás.
+  function cargarFotos() {
+    if (!F.listo || !F.ctx || !F.cw || F.fotos.some((f) => f && f.cargando)) return;
+    const R = S.geo ? S.geo.reposo : [];
+    const sy = window.scrollY;
+    const orden = F.fotos.map((f, i) => i).sort((a, b) => Math.abs((R[a] || 0) - sy) - Math.abs((R[b] || 0) - sy));
+    for (const i of orden) {
+      const f = F.fotos[i];
+      if (!f || f.esperando) continue;
+      const url = elegirFoto(f);
+      if (url && url !== f.url) { pedirFoto(f, url); return; }
+    }
+  }
+
+  function pedirFoto(f, url) {
+    const img = new Image();
+    f.cargando = true;
+    img.onload = () => {
+      (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => {
+        f.cargando = false;
+        if (!f.img) f.t0 = performance.now(); // la primera vez entra con un fundido; un cambio de archivo, directo
+        f.img = img; f.url = url; f.fallos = 0;
+        F.clave = '';
+        pedir();
+        cargarFotos();
+      });
+    };
+    img.onerror = () => {
+      f.cargando = false;
+      f.esperando = true; // reintento con espera creciente, como los fotogramas
+      setTimeout(() => { f.esperando = false; cargarFotos(); }, Math.min(30000, 1500 * Math.pow(4, f.fallos++)));
+      cargarFotos();
+    };
+    img.src = url;
+  }
+
+  const suave = (t) => t * t * (3 - 2 * t);
+
+  function pintarFotos() {
+    if (!F.ctx || !F.cw || !S.geo) return;
+    const R = S.geo.reposo, n = R.length, sy = window.scrollY, ahora = performance.now();
+    if (!n) return;
+    // Qué fotos y con qué peso: la del reposo anterior entera y, entre dos reposos, la siguiente encima con un fundido.
+    let k = 0, t = 0;
+    if (sy >= R[n - 1]) k = n - 1;
+    else if (sy > R[0]) {
+      while (k < n - 2 && sy >= R[k + 1]) k++;
+      t = suave(rampa((sy - R[k]) / Math.max(1, R[k + 1] - R[k]), FOTO_FUNDE[0], FOTO_FUNDE[1]));
+      if (t >= 1) { k++; t = 0; } // ya entera: la de debajo no se pinta
+    }
+    const paso = n > 1 ? (R[n - 1] - R[0]) / (n - 1) : 1;
+    let animando = false;
+    const capasF = [];
+    for (const [i, w] of [[k, 1], [k + 1, t]]) {
+      const f = F.fotos[i];
+      if (!f || !f.img || w <= 0) continue;
+      const entra = clamp((ahora - f.t0) / FOTO_ENTRA, 0, 1);
+      if (entra < 1) animando = true;
+      // Zoom lento: de 1 a 1 + FOTO_ZOOM entre el reposo anterior y el siguiente de esta foto.
+      const a = i > 0 ? R[i - 1] : R[0] - paso, b = i < n - 1 ? R[i + 1] : R[n - 1] + paso;
+      capasF.push([i, w * suave(entra), 1 + FOTO_ZOOM * clamp((sy - a) / Math.max(1, b - a), 0, 1)]);
+    }
+    if (animando) pedir();
+    const clave = S.seq + F.cw + 'x' + F.ch + '|' + capasF.map((c) => c[0] + ':' + c[1].toFixed(3) + ':' + c[2].toFixed(4) + ':' + F.fotos[c[0]].url).join('|');
+    if (clave === F.clave) return;
+    F.clave = clave;
+    const x = F.ctx, cw = F.cw, ch = F.ch;
+    x.clearRect(0, 0, cw, ch);
+    for (const [i, a, z] of capasF) {
+      const f = F.fotos[i], img = f.img;
+      const esc = Math.max(cw / img.naturalWidth, ch / img.naturalHeight) * z; // cover, con el zoom alrededor del encuadre
+      const w = img.naturalWidth * esc, h = img.naturalHeight * esc;
+      x.globalAlpha = a;
+      x.drawImage(img, (cw - w) * f.pos[0], (ch - h) * f.pos[1], w, h);
+      if (f.velo) { x.globalAlpha = a * f.velo; x.fillStyle = F.crema; x.fillRect(0, 0, cw, ch); }
+    }
+    x.globalAlpha = 1;
+    F.pintado = capasF.map(([i, a, z]) => [i, +a.toFixed(3), +z.toFixed(4)]);
+    if (!capasF.length) return;
+    // Bordes fundidos en el crema: arriba (bajo el header claro) y abajo (el "suelo" donde se posa el vaso y la costura
+    // con la intro cuando se suelta el escenario).
+    // (de crema transparente a crema, con curva suave: un degradado desde 'transparent' = negro transparente pasaría por
+    // grises)
+    const borde = (y0, y1, sube) => {
+      const g = x.createLinearGradient(0, y0, 0, y1);
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) g.addColorStop(u, `rgba(${F.cremaRgb}, ${(sube ? suave(u) : 1 - suave(u)).toFixed(3)})`);
+      return g;
+    };
+    const [fa, fb] = FOTO_BORDE[S.seq] || FOTO_BORDE.d;
+    const arriba = ch * fa, abajo = ch * fb;
+    x.fillStyle = borde(0, arriba, false); x.fillRect(0, 0, cw, arriba);
+    x.fillStyle = borde(ch - abajo, ch, true); x.fillRect(0, ch - abajo, cw, abajo);
   }
 
   /* ---- Fotograma según el scroll ---- */
@@ -198,7 +370,7 @@
       const claro = window.scrollY + G.hh < G.fin; // los banners (crema) siguen bajo el header
       if (S.header.classList.contains('is-claro') !== claro) S.header.classList.toggle('is-claro', claro);
     }
-    if (S.modo !== 'fijos') capas();
+    if (S.modo !== 'fijos') { capas(); pintarFotos(); }
     if (!S.n) return;
     S.objetivo = clamp(aSeq(calcular()), 0, S.n - 1);
     if (recortar()) bombear();
@@ -295,6 +467,7 @@
     S.cw = S.ch = 0;
     if (S.M) empezar();
     medir();
+    cargarFotos(); // el recorte 2:3 (m) o el encuadre completo (d)
     pedir();
   }
 
@@ -471,6 +644,8 @@
       frame: frame(), objetivo: S.objetivo, dibujado: S.dibujado,
       cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max, limite: 2 * S.suelta + 1 + S.prot.size, enVuelo: S.vuelo,
       manifestListo: !!S.M, sondasRendidas: S.sondasRendidas,
+      fotos: F.fotos.map((f) => (f && f.img ? f.url : null)), // la foto cargada de cada banner (null: aún no)
+      fotosPintadas: F.pintado.slice(), // [banner (0-), alfa, zoom] de lo que hay ahora en el canvas de las fotos
       reposos: S.geo ? S.geo.reposo.slice() : [], // scrollY del reposo de cada banner
     };
   }

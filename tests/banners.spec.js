@@ -75,7 +75,11 @@ async function abrir(page, url = '/index.html') {
   await page.goto(url);
   await listo(page);
   await expect.poll(async () => (await estado(page)).manifestListo).toBe(true);
+  // Las fotos de Nueva York de fondo (se piden tras load): las pruebas de contraste miden con ellas pintadas.
+  await expect.poll(async () => (await estado(page)).fotos.every(Boolean), { timeout: 15000, message: 'fotos de fondo cargadas' }).toBe(true);
 }
+// En reposo, la foto de ese banner ya entera (terminó su fundido de entrada): el contraste se mide con ella.
+const fotoEntera = (page, k) => expect.poll(async () => JSON.stringify((await estado(page)).fotosPintadas.map(([i, a]) => [i, a])), { message: `foto del banner ${k}` }).toBe(JSON.stringify([[k - 1, 1]]));
 
 /* ---------- Estructura y datos ---------- */
 
@@ -128,7 +132,11 @@ test('el fotograma 0 es la imagen LCP: fetchpriority alto, en el encuadre que to
   const preloads = await page.locator('head link[rel="preload"][as="image"]').evaluateAll((l) => l.map((x) => [x.getAttribute('href'), x.getAttribute('fetchpriority')]));
   for (const s of ['d', 'm']) expect(preloads.map((p) => new URL(p[0], page.url()).href)).toContain(`${base}${s}/f-000.webp`);
   expect(preloads.every((p) => p[1] === 'high')).toBe(true);
-  // Y es el elemento que el navegador mide como LCP (Chromium: webkit no expone la API).
+  // Y es el elemento que el navegador mide como LCP (Chromium: webkit no expone la API), también después de que llega
+  // y se pinta la foto de fondo del banner 01 (en un canvas: una <img> a pantalla completa le ganaba).
+  if (browserName === 'chromium') expect(await page.evaluate(() => window.__lcpEl)).toContain('banners__lcp');
+  await expect.poll(async () => (await estado(page)).fotosPintadas.some(([i, a]) => i === 0 && a === 1), { timeout: 15000 }).toBe(true);
+  await page.waitForTimeout(300);
   if (browserName === 'chromium') expect(await page.evaluate(() => window.__lcpEl)).toContain('banners__lcp');
 });
 
@@ -501,7 +509,7 @@ test('peso de la secuencia dentro del presupuesto: ≤ 4 MB escritorio, ≤ 2,5 
 });
 
 // Contraste AA del texto pequeño de cada banner (delante del escenario) contra lo más oscuro que queda detrás
-// (fotograma + velo): se oculta el texto, se captura la caja del elemento y se mide. Los títulos van detrás de la
+// (fotograma + velo + la foto de Nueva York de fondo): se oculta el texto, se captura la caja del elemento y se mide. Los títulos van detrás de la
 // animación y se miden aparte (texto grande, 3:1 donde la animación no los tapa).
 test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo', async ({ page }) => {
   await abrir(page);
@@ -513,6 +521,7 @@ test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo
     await irA(page, k);
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
     await page.waitForTimeout(500); // fin de la entrada CSS del banner 01
+    await fotoEntera(page, k); // detrás, la foto de Nueva York del banner
     const banner = page.locator(`.banner[data-banner="${k}"]`);
     // Color real de cada texto, antes de ocultarlo.
     const items = await banner.evaluate((b, sels) => sels.flatMap((s) => [...b.querySelectorAll(s)].map((e, i) => {
@@ -864,6 +873,7 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
       await irReposo(page, k);
       await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
       await page.waitForTimeout(600); // fin de la entrada CSS del banner 01
+      await fotoEntera(page, k); // el contraste se mide con la foto de Nueva York detrás
       const lineas = page.locator(`#banner-${k} .banner__titulo :is(.banner__l, .banner__sub)`);
       const n = await lineas.count();
       // Opaco en reposo (no es una columna quieta: los demás títulos se funden lejos de su reposo, ver abajo).
@@ -894,7 +904,7 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
       const delante = await lineas.evaluateAll((ls) => ls.map((l) => +getComputedStyle(l).zIndex >= 3));
       for (const [i, t] of tapado.entries()) if (!delante[i]) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
       // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
-      // el crema y la palabra de fondo.
+      // la foto de Nueva York (canvas .banners__ciudad), el crema y la palabra de fondo.
       const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
       const ocultar = '.banner__titulo, .banner__titulo * { color: transparent !important; } .banner__texto { visibility: hidden !important; }';
       for (const pasada of [true, false]) { // primero las líneas delante del escenario (con él visible), luego las de detrás (sin él)
@@ -1273,4 +1283,126 @@ test('en reposo el vaso no pasa por detrás del texto pequeño de los banners 02
     }, k);
     expect(peor, `banner ${k}: fracción del texto pequeño con el vaso detrás`).toBeLessThanOrEqual(0.05);
   }
+});
+
+/* ---------- Fotos de Nueva York detrás de los banners (dueño, 2026-12-11) ---------- */
+// "Donde se vea una idea muy clara que es un café newyorkino": 01 la pasarela del puente de Brooklyn, 02 el puente desde
+// abajo, 03 Dumbo con el puente de Manhattan, en tonos crema/café suaves (tools/media/ny-fondos.sh). Con movimiento se
+// pintan en un canvas sticky detrás de todo (.banners__ciudad) tras load, con fundido y zoom lento; sin movimiento, cada
+// banner muestra su foto quieta (picture.banner__foto).
+
+const FOTOS = ['brooklyn-pasarela', 'brooklyn-bajo', 'dumbo'];
+
+test('fotos de fondo: un canvas aria-hidden detrás de la palabra de fondo, la foto de cada banner pedida tras load y del tamaño justo', async ({ page }) => {
+  const pedidas = [];
+  let cargada = false;
+  page.on('load', () => { cargada = true; });
+  page.on('request', (r) => { if (/\/assets\/img\/ny\//.test(r.url())) pedidas.push({ url: r.url(), antes: !cargada }); });
+  await abrir(page);
+  const capa = page.locator('.banners > .banners__fotos');
+  await expect(capa).toHaveAttribute('aria-hidden', 'true');
+  await expect(capa.locator('canvas.banners__ciudad')).toHaveCount(1);
+  // Detrás de la palabra de fondo (z 0) en el contexto aislado de .banners, sin recibir clics; sticky como el escenario.
+  const r = await page.evaluate(() => {
+    const c = document.querySelector('.banners__fotos'), v = document.querySelector('.banners__ciudad'), e = document.querySelector('.banners__escenario');
+    return { z: +getComputedStyle(c).zIndex, pe: getComputedStyle(c).pointerEvents, pos: getComputedStyle(v).position, top: getComputedStyle(v).top, alto: v.clientHeight, escTop: getComputedStyle(e).top, escAlto: e.clientHeight };
+  });
+  expect(r.z).toBeLessThan(0);
+  expect(r.pe).toBe('none');
+  expect([r.pos, r.top, r.alto]).toEqual(['sticky', r.escTop, r.escAlto]);
+  // Nada de assets/img/ny/ antes de load (no compite con el fotograma 0); una foto por banner, la del encuadre que toca.
+  expect(pedidas.filter((p) => p.antes)).toEqual([]);
+  const s = await estado(page);
+  const seq = secuenciaDe(page.viewportSize());
+  s.fotos.forEach((u, i) => expect(u, `banner ${i + 1}`).toMatch(new RegExp(`/assets/img/ny/${FOTOS[i]}-${seq === 'm' ? 'm-' : ''}\\d+\\.webp$`)));
+  // Del tamaño justo: cubre el canvas (con el zoom, 15 % de margen) o es el mayor que hay; y los <picture> quietos no se piden.
+  const dims = await page.evaluate(() => { const c = document.querySelector('.banners__ciudad'); return { w: c.width, h: c.height }; });
+  for (const [i, u] of s.fotos.entries()) {
+    const pic = page.locator(`#banner-${i + 1} .banner__foto`);
+    const lista = await pic.evaluate((p, m) => {
+      const el = m ? p.querySelector('source[srcset]:not([srcset^="data:"])') : p.querySelector('img');
+      return { ar: +el.getAttribute('width') / +el.getAttribute('height'), w: el.getAttribute('srcset').split(',').map((x) => parseInt(x.trim().split(/\s+/)[1], 10)) };
+    }, seq === 'm');
+    const ancho = +u.match(/-(\d+)\.webp$/)[1];
+    const hace = Math.max(dims.w, dims.h * lista.ar) * 1.06 * 0.85;
+    expect(ancho >= hace || ancho === Math.max(...lista.w), `banner ${i + 1}: ${ancho} px para ${Math.round(hace)}`).toBe(true);
+    const menores = lista.w.filter((w) => w < ancho);
+    if (menores.length) expect(Math.max(...menores), `banner ${i + 1}: uno menor ya bastaba`).toBeLessThan(hace);
+  }
+  await page.waitForTimeout(300);
+  expect(new Set(pedidas.map((p) => p.url)), 'solo las tres fotos del canvas (los <picture> quietos no se piden)').toEqual(new Set(s.fotos));
+});
+
+test('fotos de fondo: en cada reposo solo la de ese banner, entera; entre dos reposos se funden; zoom lento con el scroll', async ({ page }) => {
+  await abrir(page);
+  const R = (await estado(page)).reposos;
+  for (const k of [1, 2, 3]) { await irReposo(page, k); await fotoEntera(page, k); }
+  // A mitad de camino entre el 01 y el 02: las dos, la segunda a medio fundir.
+  await irY(page, (R[0] + R[1]) / 2);
+  await dosRaf(page);
+  const medio = (await estado(page)).fotosPintadas;
+  expect(medio.map((c) => c[0])).toEqual([0, 1]);
+  expect(medio[1][1]).toBeGreaterThan(0.2);
+  expect(medio[1][1]).toBeLessThan(0.8);
+  // Zoom: crece con el scroll, sutil (≤ 6 %).
+  await irY(page, R[1] - 40); await dosRaf(page);
+  const z0 = (await estado(page)).fotosPintadas.find((c) => c[0] === 1)[2];
+  await irY(page, R[1] + 40); await dosRaf(page);
+  const z1 = (await estado(page)).fotosPintadas.find((c) => c[0] === 1)[2];
+  expect(z1).toBeGreaterThan(z0);
+  expect(Math.max(z0, z1)).toBeLessThanOrEqual(1.06);
+  // El canvas tiene la foto pintada en el centro (alfa) y se funde en el crema abajo (la costura con la intro).
+  const px = await page.evaluate(() => {
+    const c = document.querySelector('.banners__ciudad'), x = c.getContext('2d');
+    const a = (u, v) => x.getImageData(Math.floor(c.width * u), Math.floor(c.height * v), 1, 1).data;
+    return { centro: a(0.5, 0.5)[3], abajo: [...a(0.5, 0.999)] };
+  });
+  expect(px.centro).toBe(255);
+  const [r0, g0, b0] = px.abajo;
+  expect(Math.abs(r0 - 0xf1) + Math.abs(g0 - 0xe2) + Math.abs(b0 - 0xd0)).toBeLessThanOrEqual(6);
+});
+
+test.describe('fotos de fondo con reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('cada banner muestra su foto quieta (sin canvas, sin zoom ni fundido), detrás del título', async ({ page }) => {
+    await page.goto('/index.html');
+    await listo(page);
+    await expect(page.locator('.banners__fotos')).toBeHidden();
+    const seq = secuenciaDe(page.viewportSize());
+    for (const k of [1, 2, 3]) {
+      const img = page.locator(`#banner-${k} .banner__foto img`);
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
+      const r = await img.evaluate((e) => {
+        const b = e.closest('.banner').getBoundingClientRect(), f = e.getBoundingClientRect();
+        return { src: e.currentSrc, alt: e.getAttribute('alt'), tr: getComputedStyle(e).transform, anim: e.getAnimations().length, cubre: f.top <= b.top + 1 && f.bottom >= b.bottom - 1 && f.left <= b.left && f.right >= b.right, z: +getComputedStyle(e.parentElement).zIndex };
+      });
+      expect(r.src, `banner ${k}`).toMatch(new RegExp(`/assets/img/ny/${FOTOS[k - 1]}-${seq === 'm' ? 'm-' : ''}\\d+\\.webp$`));
+      expect(r.alt).toBe('');
+      expect([r.tr, r.anim]).toEqual(['none', 0]);
+      expect(r.cubre, `banner ${k}: la foto cubre el banner`).toBe(true);
+      expect(r.z).toBeLessThan(0);
+    }
+  });
+});
+
+// Los archivos: cada srcset lista todos los anchos que hay en disco y Dumbo nunca pasa de su ancho nativo (937 px).
+test('fotos de Nueva York: srcset con todos los anchos del disco, Dumbo sin agrandar, todas en uso', async ({}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'archivos, una vez');
+  const { readdirSync } = await import('node:fs');
+  const html = readFileSync(new URL('../ny-workcafe/index.html', import.meta.url), 'utf8');
+  const enDisco = readdirSync(new URL('../ny-workcafe/assets/img/ny/', import.meta.url)).filter((f) => f.endsWith('.webp'));
+  for (const f of enDisco) expect(html, `${f} se usa en la home`).toContain(`assets/img/ny/${f}`);
+  const familias = new Set(enDisco.map((f) => f.replace(/-\d+\.webp$/, '')));
+  for (const fam of familias) {
+    const anchos = enDisco.filter((f) => f.replace(/-\d+\.webp$/, '') === fam).map((f) => +f.match(/-(\d+)\.webp$/)[1]).sort((a, b) => a - b);
+    for (const m of html.matchAll(/srcset="([^"]+)"/g)) {
+      const items = m[1].split(',').map((x) => x.trim()).filter((x) => x.includes(`assets/img/ny/${fam}-`) && new RegExp(`/${fam}-\\d+\\.webp`).test(x));
+      if (!items.length) continue;
+      expect(items.map((x) => +x.match(/-(\d+)\.webp\s+(\d+)w/)[2]).sort((a, b) => a - b), `${fam}: srcset`).toEqual(anchos);
+      for (const x of items) { const [, a, w] = x.match(/-(\d+)\.webp\s+(\d+)w/); expect(a, x).toBe(w); }
+    }
+  }
+  const dumbo = enDisco.filter((f) => f.startsWith('dumbo-') && !f.startsWith('dumbo-m-')).map((f) => +f.match(/-(\d+)\.webp$/)[1]);
+  expect(Math.max(...dumbo)).toBeLessThanOrEqual(937);
 });

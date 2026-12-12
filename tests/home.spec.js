@@ -85,3 +85,64 @@ test.describe('corte visual', () => {
     expect(razon).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+// Fotos de Nueva York de fondo en La carta (el Empire State) y en el cierre (la pasarela del puente de Brooklyn de
+// noche), tonos café oscuros con velos de carbón: cada texto contra el píxel más claro que queda detrás (se ocultan los
+// textos, se captura la caja y se mide; con color semitransparente, mezclado con ese píxel). Texto grande 3:1, el resto
+// 4,5:1. Decorativas (alt vacío), perezosas y sin pedirse al cargar la página.
+test('fotos de fondo de La carta y del cierre: decorativas, perezosas y con el texto en AA delante', async ({ page }) => {
+  const pedidas = [];
+  page.on('request', (r) => { if (/\/assets\/img\/ny\/(empire|brooklyn-pasarela-noche)-/.test(r.url())) pedidas.push(r.url()); });
+  await page.goto('/index.html');
+  await page.waitForLoadState('load');
+  expect(pedidas, 'nada se pide arriba del todo').toEqual([]);
+  const casos = [
+    ['.offer__foto', ['#carta-title', '#carta .section__head .lede']],
+    ['.invite__foto', ['#invite-title', '.invite .lede', '.invite .acciones .btn--ghost', '.invite__datos dt']],
+  ];
+  for (const [capa, textos] of casos) {
+    const img = page.locator(`${capa} > img`);
+    await expect(img).toHaveAttribute('alt', '');
+    await expect(img).toHaveAttribute('loading', 'lazy');
+    await page.locator(textos[0]).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0), { timeout: 10000 }).toBe(true);
+    await img.evaluate((e) => e.decode());
+    const z = await page.locator(capa).evaluate((e) => +getComputedStyle(e).zIndex);
+    expect(z).toBeLessThan(0);
+    for (const sel of textos) {
+      const els = page.locator(sel);
+      for (let i = 0; i < await els.count(); i++) {
+        const el = els.nth(i);
+        await el.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(700); // fin de la entrada (data-reveal)
+        const est = await el.evaluate((e) => { const c = getComputedStyle(e); return { c: c.color.match(/[\d.]+/g).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; });
+        const tapa = await page.addStyleTag({ content: `${sel}, ${sel} * { color: transparent !important; border-color: transparent !important; text-decoration-color: transparent !important; } ${sel} svg { visibility: hidden !important; }` });
+        const png = (await el.screenshot({ animations: 'disabled' })).toString('base64');
+        await tapa.evaluate((e) => e.remove());
+        const peor = await page.evaluate(async ([b64, c]) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + b64;
+          await img.decode();
+          const cv = document.createElement('canvas');
+          cv.width = img.width; cv.height = img.height;
+          const x = cv.getContext('2d');
+          x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, cv.width, cv.height).data;
+          const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+          const L = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+          const a = c.length > 3 ? c[3] : 1;
+          let m = 99;
+          for (let i = 0; i < d.length; i += 4) {
+            const fg = [0, 1, 2].map((k) => c[k] * a + d[i + k] * (1 - a));
+            const l1 = L(...fg), l2 = L(d[i], d[i + 1], d[i + 2]);
+            m = Math.min(m, (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
+          }
+          return m;
+        }, [png, est.c]);
+        const grande = est.px >= 24 || (est.px >= 18.66 && est.peso >= 700);
+        expect(peor, `${sel}[${i}] (${est.px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+      }
+    }
+  }
+});

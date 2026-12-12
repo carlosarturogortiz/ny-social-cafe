@@ -18,7 +18,7 @@
   --bn-fondo: #f1e2d0; /* el crema de la página bajo la secuencia (el fondo del render) */
   --bn-tinta: #2b1a12;
   --bn-acento: #a35a2c; /* caramelo de la segunda parte de los títulos: 4,08:1 sobre el crema, 3,63:1 sobre la palabra de fondo */
-  --bn-fantasma: #e9d5bd; /* la palabra gigante de fondo: casi marca de agua */
+  --bn-fantasma: rgb(251 245 236 / 0.6); /* la palabra gigante de fondo: casi marca de agua, letras de vidrio esmerilado sobre la foto (más claras que ella: el caramelo sigue a 3:1) */
   --bn-suave: #5b4538;
   --bn-boton: #3b2418;
   --bn-boton-hover: #2b1a12;
@@ -66,7 +66,34 @@
 .banner + .banner { border-top: 1px solid var(--c-linea); }
 .banner__fondo { display: none; }
 .banner__fijo { display: block; }
-.banner__fijo img { width: 100%; height: auto; border-radius: var(--r-2); background: var(--bn-fondo); }
+.banner__fijo img { width: 100%; height: auto; border-radius: var(--r-2); } /* fondo transparente: el vaso flota sobre la foto */
+
+/* La foto de Nueva York de cada banner (tools/media/ny-fondos.sh: tonos crema/café suaves; su sombra más oscura,
+   luminancia ≥ 0,57, deja el caramelo de los títulos a 3:1 y el texto pequeño a 4,5:1 sin velo). Sin JS o con reduced
+   motion: quieta, a sangre detrás de su banner y con los bordes fundidos en el crema. Con movimiento se esconde (no se
+   pide: su <source> pasa a un GIF vacío) y banners.js la pinta en el canvas .banners__ciudad, que lee de aquí el encuadre
+   (object-position) y el velo (--velo). */
+.banner { position: relative; isolation: isolate; } /* con movimiento, isolation: auto (ver abajo): las capas se ordenan con el escenario */
+.banner__foto {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw); /* a sangre: .banners recorta el sobrante (overflow-x: clip) */
+  display: block;
+  overflow: hidden;
+  opacity: calc(1 - var(--velo, 0));
+  pointer-events: none;
+}
+.banner__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+#banner-2 .banner__foto img { object-position: 60% 50%; } /* el pilar del puente, a la derecha */
+#banner-3 .banner__foto { --velo: 0.18; } /* Dumbo: 937 px de origen, más velo (además del suavizado de la exportación) */
 
 .banner__titulo {
   font-family: var(--f-titulo);
@@ -135,6 +162,15 @@
    --esc-h y el sticky se suelta justo cuando su borde inferior llega al final del banner 03 (con un margin-bottom
    negativo en el propio escenario seguía pegado una pantalla más y tapaba la sección siguiente). */
 :root[data-motion]:not([data-motion="reduced"]) .banners__escenario + .banner { margin-top: calc(-1 * var(--esc-h)); }
+/* Las fotos de Nueva York, con movimiento: un canvas sticky como el escenario (mismo alto y top, se suelta con él) dentro
+   de una capa absoluta que ocupa toda la sección (no ocupa sitio en el flujo), detrás de todo (z -1 en el contexto
+   aislado de .banners: sobre el crema, bajo la palabra de fondo). banners.js lo pinta tras `load` (un canvas no es
+   candidato a LCP: la foto a pantalla completa le ganaba al fotograma 0) con fundido entre fotos, zoom lento y los
+   bordes fundidos en el crema. */
+.banners__fotos { display: none; }
+:root[data-motion]:not([data-motion="reduced"]) .banners__fotos { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+:root[data-motion]:not([data-motion="reduced"]) .banners__ciudad { display: block; position: sticky; top: var(--header-h); width: 100%; height: var(--esc-h); }
+:root[data-motion]:not([data-motion="reduced"]) .banner__foto { display: none; }
 .banners__escenario picture, .banners__lcp, .banners__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .banners__lcp { object-fit: cover; object-position: 70% 40%; } /* el fotograma 16:9: el vaso queda a la derecha del centro */
 /* Con un fotograma ya en el canvas, la imagen LCP (el fotograma 0) no se ve debajo: con fondo transparente se vería
@@ -142,6 +178,7 @@
 .banners__escenario.is-pintado .banners__lcp { visibility: hidden; }
 :root[data-motion]:not([data-motion="reduced"]) .banner {
   position: relative; /* sin z-index: no crea contexto de apilamiento (las capas de dentro se ordenan con el escenario) */
+  isolation: auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
