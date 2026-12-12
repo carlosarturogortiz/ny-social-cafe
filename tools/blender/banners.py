@@ -4,7 +4,8 @@ Fondo TRANSPARENTE (película transparente + vidrio transparente + suelo recepto
 los títulos gigantes detrás del lienzo; el vidrio deja ver las letras, la sombra de contacto va en el alfa.
 
 Historia (fotogramas 0-215 a 24 fps, cámara lenta x4):
-  01 El ritual      0-53    el grupo + portafiltro arriba; el vaso G flota inclinado (~15°) bajo él, con un leve vaivén,
+  01 El ritual      0-53    el grupo + portafiltro arriba, ladeado y cortado por el borde (GRUPO_T1: solo boquillas, cesta y
+                            el arranque del maneral); el vaso G flota inclinado (~15°) bajo él, con un leve vaivén,
                             y dos hilos de espresso caen dentro; 3 cubos caen al café (sobre 3 que ya estaban) y 5 cruzan
                             en primer plano, desenfocados (cuerpos rígidos; el vaso es un colisionador cinemático que se mueve).
   02 Café y leche   54-107  el portafiltro sale por arriba; el vaso deriva hacia la zona del título y baja; una cuerda de
@@ -70,6 +71,14 @@ LOGO_Z, LOGO_ANCHO = 0.079, 0.054
 Z_BOQUILLA = 0.340            # punta de las boquillas (el vaso flota debajo, alto: luego baja a la mesa)
 PF_GIRO = -35.0               # el maneral apunta adelante-izquierda (se lee el mango)
 PF_GIRO_M = -10.0             # m: el maneral mira casi a la cámara (no cruza el título gigante)
+# Tramo 01 (dueño 2026-12-11: "la manopla ... no se vea completa sino parcialmente"): el grupo entra desde el borde de
+# arriba, más alto (dz) y ladeado (inclina: gira alrededor del centro de las boquillas, en el plano de la cámara; > 0 sube
+# el lado izquierdo, donde va el maneral), así el cuadro corta el maneral y se ven las boquillas, el fondo de la cesta y
+# el arranque del mango. Los hilos siguen cayendo en vertical desde cada boquilla. Mientras el grupo sube y sale
+# (GRUPO_SUELTA) la pose vuelve a la de siempre: ya en 53 (la clave de desenfoque de 54) y desde 54 todo es idéntico (el
+# tramo 02 no se re-renderiza).
+GRUPO_T1 = {"d": dict(dz=0.008, inclina=16.0), "m": dict(dz=0.018, inclina=18.0)}
+GRUPO_SUELTA = (46, 53)
 
 # --- vuelo del vaso G (flota inclinado, baja y se posa) ---------------------------------------------------
 # El vaso G se mueve como un sólido: matriz pose_vaso(t). Sus coordenadas locales son las de siempre (fondo en el
@@ -1643,6 +1652,30 @@ def pose_grupo(f):
     return Z_BOQUILLA - L.MAQ_Z_BOQUILLA + 0.36 * suave((f - 46) / 26)
 
 
+def peso_t1(t):
+    """1 en el tramo 01 (pose GRUPO_T1), 0 desde GRUPO_SUELTA[1] (la pose de siempre); suave entre medio."""
+    a, b = GRUPO_SUELTA
+    return 1.0 - suave((t - a) / (b - a))
+
+
+def matriz_grupo(t, enc):
+    """Matriz de mundo de grupo_raiz en t: la subida de siempre (pose_grupo) más la pose del tramo 01 (GRUPO_T1),
+    ladeada alrededor del centro de las boquillas."""
+    g, w = GRUPO_T1[enc], peso_t1(t)
+    z0 = pose_grupo(t)
+    piv = Vector((0.0, 0.0, z0 + L.MAQ_Z_BOQUILLA))
+    rot = Matrix.Rotation(math.radians(g["inclina"] * w), 4, "Y")
+    return (Matrix.Translation(piv + Vector((0.0, 0.0, g["dz"] * w))) @ rot @ Matrix.Translation(-piv) @
+            Matrix.Translation(Vector((L.MAQ_GRUPO_X, 0.0, z0))))
+
+
+def boquilla(t, enc, sx):
+    """Punta de la boquilla sx (-1, 1) en coordenadas de mundo en t (sin leer la escena: vale para t fraccionario)."""
+    giro = math.radians(PF_GIRO_M if enc == "m" else PF_GIRO)
+    return (matriz_grupo(t, enc) @ Matrix.Translation(Vector((-L.MAQ_GRUPO_X, 0.0, 0.0))) @
+            Matrix.Rotation(giro, 4, "Z") @ Vector((sx * L.SEP_BOQUILLA, 0.0, L.MAQ_Z_BOQUILLA)))
+
+
 def pose_vaso_x(clave, f):
     if clave == "G":
         return 0.0
@@ -1802,12 +1835,15 @@ def malla_mb(nombre, gen, f, col, mat, solidificar=0.0):
 
 
 # hilos de espresso ---------------------------------------------------------------------------------------
-def gen_chorro(i, sx, xy, z_bot):
+def gen_chorro(i, sx, xy, z_bot, enc):
+    z_t1 = boquilla(0, enc, sx).z      # la boquilla en la pose del tramo 01 (quieta hasta que el grupo sube)
+
     def gen(t):
-        z_sp = pose_grupo(t) + L.MAQ_Z_BOQUILLA
+        z_sp = boquilla(t, enc, sx).z
+        z_suelta = Z_BOQUILLA + (z_t1 - Z_BOQUILLA) * peso_t1(t)    # de donde se corta el hilo (desde 54: Z_BOQUILLA)
         if t >= 44:
             tt = (t - 44) / 24 * TS
-            z_top = Z_BOQUILLA + 0.0005 - (0.55 * tt + 4.9 * tt * tt)
+            z_top = z_suelta + 0.0005 - (0.55 * tt + 4.9 * tt * tt)
             z_top = min(z_top, z_sp)
         else:
             z_top = z_sp + 0.0005
@@ -1818,7 +1854,7 @@ def gen_chorro(i, sx, xy, z_bot):
         for k in range(n):
             u = k / (n - 1)
             z = z_top + (z_bot - z_top) * u
-            caida = max(0.0, Z_BOQUILLA - z)
+            caida = max(0.0, z_suelta - z)
             kk = min(1.0, caida / 0.03)
             ang = caida * 140 + t * 0.5 + i * 2.0
             w = 0.00028 * kk * math.cos(ang) + 0.00015 * noise.noise(Vector((caida * 40, t * 0.15, i * 7.0)))
@@ -1864,16 +1900,15 @@ def malla_liquido_g(nombre, t, nivel):
     return me
 
 
-def chorros(col, M, f):
+def chorros(col, M, f, enc):
     """Dos hilos de espresso de las boquillas al hielo o al café; al irse el portafiltro, el hilo se corta y cae."""
-    pf = bpy.data.objects["portafiltro_izq"]
     nivel = nivel_g(f)
     for i, sx in enumerate((-1, 1)):
-        p = pf.matrix_world @ Vector((sx * L.SEP_BOQUILLA, 0.0, L.MAQ_Z_BOQUILLA))
+        p = boquilla(f, enc, sx)
         zh = _rayo_abajo(p.x, p.y, p.z - 0.001, f)
         zl = z_liquido_mundo(f, nivel, p.x, p.y)
         z_bot = max(zl, zh if zh is not None else zl)
-        g = gen_chorro(i, sx, (p.x, p.y), z_bot)
+        g = gen_chorro(i, sx, (p.x, p.y), z_bot, enc)
         malla_mb(f"chorro_{i}", g, f, col, M["hilo"])
 
 
@@ -2276,9 +2311,15 @@ def poner(f, enc):
     for o in bpy.data.collections["hielo_frente"].objects:
         for x in [o] + list(o.children_recursive):
             x.hide_render = f >= F_FRENTE_FUERA
-    # grupo: sale por arriba al empezar el tramo 2
+    # grupo: entra cortado por el borde de arriba en el tramo 1 (GRUPO_T1) y sale por arriba al empezar el tramo 2
     gr = bpy.data.objects["grupo_raiz"]
-    _key3(gr, f, lambda ff: setattr(gr.location, "z", pose_grupo(ff)), "location")
+
+    def _pose_gr(ff):
+        loc, rot, _s = matriz_grupo(ff, enc).decompose()
+        gr.location = loc
+        gr.rotation_euler = rot.to_euler("XYZ")
+    _key3(gr, f, _pose_gr, "location")
+    _key3(gr, f, _pose_gr, "rotation_euler")
     vis_grupo = f < 76
     for o in [gr] + list(gr.children_recursive):
         o.hide_render = not vis_grupo
@@ -2306,7 +2347,7 @@ def poner(f, enc):
     bpy.context.view_layer.update()
     # chorros de espresso (antes del líquido: el rayo busca el hielo)
     if f < 66:
-        chorros(col, M, f)
+        chorros(col, M, f, enc)
     if f <= 70 and len(sc.get("eventos", [])):
         malla_mb("salpica_hielo", _mundo(gen_salpicadura_hielo([tuple(e) for e in sc["eventos"]])), f, col, M["hilo"])
     # líquido del vaso G (en coordenadas del vaso: cuelga de su raíz, que lleva el desenfoque de movimiento)

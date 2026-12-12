@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 
-// Home: los cuatro banners sobre la animación del Latte Frío que avanza con el scroll (NYWBanners, banners.js).
+// Home: los tres banners sobre la animación del Latte Frío que avanza con el scroll (NYWBanners, banners.js).
 // El manifest se lee de la propia página (NYWBanners.estado().manifest): estas pruebas valen igual con la secuencia
 // de borrador (assets/img/banners-borrador/) que con la final (assets/img/banners/).
 
@@ -19,6 +19,9 @@ const listo = (page) => page.evaluate(() => NYWMotion.ready);
 const estado = (page) => page.evaluate(() => NYWBanners.estado());
 const tab = (page, browserName) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 const enTramo = (f, [a, b]) => f >= a && f <= b;
+// Captura de la caja de un elemento SIN desplazar la página (locator.screenshot la desplaza si cree que hace falta, y con
+// el escenario sticky y Lenis eso cambiaba qué foto y qué fotograma quedaban detrás: se medía otro momento).
+const captura = async (page, loc) => { const b = await loc.boundingBox(); return page.screenshot({ clip: b, animations: 'disabled' }); };
 
 async function manifest(page) {
   const url = (await estado(page)).manifest;
@@ -75,11 +78,15 @@ async function abrir(page, url = '/index.html') {
   await page.goto(url);
   await listo(page);
   await expect.poll(async () => (await estado(page)).manifestListo).toBe(true);
+  // Las fotos de Nueva York de fondo (se piden tras load): las pruebas de contraste miden con ellas pintadas.
+  await expect.poll(async () => (await estado(page)).fotos.every(Boolean), { timeout: 15000, message: 'fotos de fondo cargadas' }).toBe(true);
 }
+// En reposo, la foto de ese banner ya entera (terminó su fundido de entrada): el contraste se mide con ella.
+const fotoEntera = (page, k) => expect.poll(async () => JSON.stringify((await estado(page)).fotosPintadas.map(([i, a]) => [i, a])), { message: `foto del banner ${k}` }).toBe(JSON.stringify([[k - 1, 1]]));
 
 /* ---------- Estructura y datos ---------- */
 
-test('cuatro banners en orden sobre un escenario aria-hidden', async ({ page }) => {
+test('tres banners en orden sobre un escenario aria-hidden (el 04 de los tres Latte Frío se retiró)', async ({ page }) => {
   await page.goto('/index.html');
   expect(await page.$$eval('main > section[data-section]', (s) => s.map((x) => x.dataset.section)))
     .toEqual(['banners', 'introduce', 'offer', 'ritual', 'space', 'private', 'invite']);
@@ -87,15 +94,18 @@ test('cuatro banners en orden sobre un escenario aria-hidden', async ({ page }) 
   await expect(sec.locator(':scope > .banners__escenario')).toHaveAttribute('aria-hidden', 'true');
   await expect(sec.locator('.banners__escenario > picture > img.banners__lcp')).toHaveCount(1);
   await expect(sec.locator('.banners__escenario > canvas')).toHaveCount(1);
-  expect(await sec.locator(':scope > section.banner').evaluateAll((l) => l.map((x) => x.dataset.banner))).toEqual(['1', '2', '3', '4']);
+  expect(await sec.locator(':scope > section.banner').evaluateAll((l) => l.map((x) => x.dataset.banner))).toEqual(['1', '2', '3']);
   // Kicker numerado, titular y texto reales en HTML (nada de texto en el canvas).
   const kickers = await sec.locator('.banner__kicker').allTextContents();
-  expect(kickers.map((t) => t.replace(/\s+/g, ' ').trim())).toEqual(['01 · El ritual', '02 · Café y leche', '03 · El espacio', '04 · Latte Frío']);
+  expect(kickers.map((t) => t.replace(/\s+/g, ' ').trim())).toEqual(['01 · El ritual', '02 · Café y leche', '03 · El espacio']);
   await expect(sec.locator('h1')).toHaveCount(1);
   await expect(sec.locator('.banner[data-banner="1"] h1')).toHaveText('Café estilo Nueva York en el centro de Manizales');
   await expect(sec.locator('.banner[data-banner="2"] h2')).toHaveText('Café y leche, sin prisa.');
   await expect(sec.locator('.banner[data-banner="3"] h2')).toHaveText('Trabaja, reúnete, quédate.');
-  await expect(sec.locator('.banner[data-banner="4"] h2')).toHaveText('Latte Frío');
+  // El banner 04 (tres vasos de Latte Frío con pitillo, título LATTE FRÍO, palabra HIELO y su .add P/M/G) ya no está.
+  await expect(page.locator('#banner-4, .banner[data-banner="4"]')).toHaveCount(0);
+  await expect(sec.locator('.add, .size-picker, .btn-add')).toHaveCount(0);
+  await expect(sec.getByRole('heading', { name: 'Latte Frío', exact: true })).toHaveCount(0);
   const b3 = (await sec.locator('.banner[data-banner="3"]').innerText()).toLowerCase();
   for (const dato of ['wifi', 'brunch', '7:30']) expect(b3).toContain(dato);
   // Títulos en mayúsculas grandes y botones café oscuro redondeados.
@@ -125,7 +135,11 @@ test('el fotograma 0 es la imagen LCP: fetchpriority alto, en el encuadre que to
   const preloads = await page.locator('head link[rel="preload"][as="image"]').evaluateAll((l) => l.map((x) => [x.getAttribute('href'), x.getAttribute('fetchpriority')]));
   for (const s of ['d', 'm']) expect(preloads.map((p) => new URL(p[0], page.url()).href)).toContain(`${base}${s}/f-000.webp`);
   expect(preloads.every((p) => p[1] === 'high')).toBe(true);
-  // Y es el elemento que el navegador mide como LCP (Chromium: webkit no expone la API).
+  // Y es el elemento que el navegador mide como LCP (Chromium: webkit no expone la API), también después de que llega
+  // y se pinta la foto de fondo del banner 01 (en un canvas: una <img> a pantalla completa le ganaba).
+  if (browserName === 'chromium') expect(await page.evaluate(() => window.__lcpEl)).toContain('banners__lcp');
+  await expect.poll(async () => (await estado(page)).fotosPintadas.some(([i, a]) => i === 0 && a === 1), { timeout: 15000 }).toBe(true);
+  await page.waitForTimeout(300);
   if (browserName === 'chromium') expect(await page.evaluate(() => window.__lcpEl)).toContain('banners__lcp');
 });
 
@@ -150,16 +164,18 @@ test('en reposo sobre cada banner el fotograma está dentro de su tramo, y se di
   const { M } = await manifest(page);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect((await estado(page)).frame).toBe(0); // arriba: el fotograma 0 (el de la imagen LCP)
-  for (const k of [1, 2, 3, 4]) {
+  expect(Object.keys(M.tramos)).toEqual(['1', '2', '3']);
+  for (const k of [1, 2, 3]) {
     await irA(page, k);
     await expect.poll(async () => enTramo((await estado(page)).frame, M.tramos[k]), { message: `banner ${k}` }).toBe(true);
     // Y el canvas llega a ese fotograma (la secuencia entera carga en local).
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
     expect(await lienzoPintado(page)).toBe(true);
   }
-  // El 01 arranca quieto en el fotograma 0 y el 04 termina quieto en el último.
-  await irA(page, 4, 0.75);
-  expect((await estado(page)).frame).toBe(M.tramos[4][1]);
+  // El 01 arranca quieto en el fotograma 0 y el 03 termina quieto en el último (el vaso posado).
+  await irA(page, 3, 0.75);
+  expect((await estado(page)).frame).toBe(M.tramos[3][1]);
+  expect(M.tramos[3][1]).toBe(M.d.n - 1);
   expect(e).toEqual([]);
 });
 
@@ -174,7 +190,6 @@ test('pausa corta con el texto centrado: el fotograma casi no se mueve en el cen
   const { M } = await manifest(page);
   expect(M.tramos[2][0]).toBe(M.tramos[1][1] + 1);
   expect(M.tramos[3][0]).toBe(M.tramos[2][1] + 1);
-  expect(M.tramos[4][0]).toBe(M.tramos[3][1] + 1);
 });
 
 test('un fling de arriba a abajo y de vuelta termina en el fotograma correcto, sin errores', async ({ page }) => {
@@ -194,7 +209,7 @@ test('un fling de arriba a abajo y de vuelta termina en el fotograma correcto, s
   await expect.poll(async () => { const s = await estado(page); return s.enVuelo === 0 && s.retenidos >= (s.limite - 1) / 4; }, { timeout: 12000 }).toBe(true);
   // La memoria queda acotada al límite calculado de la secuencia activa (2 * suelta + 1 + protegidos), nunca todos los fotogramas.
   const mem = await estado(page);
-  expect(mem.n).toBeGreaterThan(100);
+  expect(mem.n).toBeGreaterThan(60); // 162 en d, 81 en m
   expect(mem.cargados).toBeGreaterThan(0);
   expect(mem.maxRetenidos).toBeGreaterThan(0);
   expect(mem.limite).toBeLessThan(mem.n * 0.7);
@@ -290,7 +305,7 @@ test('llegar con #hash o con el scroll restaurado a mitad de los banners pinta e
   await expect.poll(async () => { const s = await estado(page); return enTramo(s.frame, M.tramos[2]) && s.dibujado >= 0 && Math.abs(s.dibujado - s.objetivo) <= 8; }, { timeout: 10000 }).toBe(true);
 });
 
-test('Tab por los CTA y los controles .add: foco visible, a la vista, por encima del escenario y fotograma en su tramo', async ({ page, browserName }) => {
+test('Tab por los CTA: foco visible, a la vista, por encima del escenario y fotograma en su tramo', async ({ page, browserName }) => {
   await abrir(page);
   const { M } = await manifest(page);
   const paradas = [];
@@ -325,8 +340,8 @@ test('Tab por los CTA y los controles .add: foco visible, a la vista, por encima
     if (r.fuera) break;
     if (r.dentro) paradas.push(r);
   }
-  // Banner 1: Ver la carta, WhatsApp; 2: nada; 3: dos enlaces; 4: grupo de tallas, Agregar y el enlace.
-  expect(paradas.length).toBeGreaterThanOrEqual(7);
+  // Banner 1: Ver la carta, WhatsApp; 2: nada; 3: dos enlaces.
+  expect(paradas.length).toBeGreaterThanOrEqual(4);
   for (const p of paradas) {
     expect(p.visible, `${p.nombre}: foco visible`).toBe(true);
     expect(p.aLaVista, `${p.nombre}: a la vista y bajo el header`).toBe(true);
@@ -334,8 +349,8 @@ test('Tab por los CTA y los controles .add: foco visible, a la vista, por encima
     expect(Math.abs(p.k - p.kCentro), `${p.nombre}: el banner del foco y el del centro`).toBeLessThanOrEqual(1);
     expect(enTramo(p.frame, M.tramos[p.kCentro]), `${p.nombre}: fotograma ${p.frame} en el tramo ${p.kCentro}`).toBe(true);
   }
-  // Se recorrieron los cuatro .add/CTA de los banners 1, 3 y 4.
-  expect(new Set(paradas.map((p) => p.k))).toEqual(new Set([1, 3, 4]));
+  // Se recorrieron los CTA de los banners 1 y 3.
+  expect(new Set(paradas.map((p) => p.k))).toEqual(new Set([1, 3]));
 });
 
 test('tras un salto largo el canvas se acerca al objetivo sin saltar a un fotograma lejano, y se piden ya los nuevos', async ({ page }) => {
@@ -384,7 +399,7 @@ test.describe('reduced motion', () => {
     await expect(page.locator('.banners__escenario')).toBeHidden();
     await expect(page.locator('.banners__lienzo')).toBeHidden();
     expect((await estado(page)).modo).toBe('fijos');
-    for (const k of [1, 2, 3, 4]) {
+    for (const k of [1, 2, 3]) {
       const img = page.locator(`.banner[data-banner="${k}"] .banner__fijo img`);
       await img.scrollIntoViewIfNeeded();
       await expect(img).toBeVisible();
@@ -392,9 +407,9 @@ test.describe('reduced motion', () => {
       expect(await img.evaluate((e) => e.currentSrc)).toBe(`${base}${seq}/f-${pad3(enSeq(M, seq, M.fijos[k]))}.webp`);
     }
     // Los fijos caen dentro de su tramo.
-    for (const k of [1, 2, 3, 4]) expect(enTramo(M.fijos[k], M.tramos[k]), `fijo ${k}`).toBe(true);
-    // Solo se pidieron los cuatro fijos de este encuadre (nada de la secuencia ni del fotograma 0 del escenario).
-    const permitidos = new Set([1, 2, 3, 4].map((k) => new URL(`${base}${seq}/f-${pad3(enSeq(M, seq, M.fijos[k]))}.webp`).pathname));
+    for (const k of [1, 2, 3]) expect(enTramo(M.fijos[k], M.tramos[k]), `fijo ${k}`).toBe(true);
+    // Solo se pidieron los tres fijos de este encuadre (nada de la secuencia ni del fotograma 0 del escenario).
+    const permitidos = new Set([1, 2, 3].map((k) => new URL(`${base}${seq}/f-${pad3(enSeq(M, seq, M.fijos[k]))}.webp`).pathname));
     // El emulador móvil de Playwright deja que el escáner de precarga evalúe el <picture> del primer fijo con la
     // pantalla de escritorio: su versión 16:9 (solo el fijo 01, nunca la secuencia) puede aparecer ahí.
     if (info.project.name === 'movil') permitidos.add(new URL(`${base}d/f-${pad3(M.fijos[1])}.webp`).pathname);
@@ -415,43 +430,38 @@ test.describe('sin JavaScript', () => {
     const base = new URL(href, page.url()).href.replace(/[dm]\/f-000\.webp$/, '');
     const M = await (await page.request.get(base + 'manifest.json')).json();
     await expect(page.locator('.banners__escenario')).toBeHidden();
-    for (const k of [1, 2, 3, 4]) {
+    for (const k of [1, 2, 3]) {
       const img = page.locator(`.banner[data-banner="${k}"] .banner__fijo img`);
       await expect(img).toBeVisible();
       expect(await img.getAttribute('src')).toMatch(new RegExp(`/d/f-${pad3(M.fijos[k])}\\.webp$`));
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
     }
-    const permitidos = new Set([1, 2, 3, 4].map((k) => new URL(`${base}d/f-${pad3(M.fijos[k])}.webp`).pathname));
+    const permitidos = new Set([1, 2, 3].map((k) => new URL(`${base}d/f-${pad3(M.fijos[k])}.webp`).pathname));
     expect(frames.filter((p) => !permitidos.has(p))).toEqual([]);
   });
 });
 
-/* ---------- Banner 04: los controles de la carta ---------- */
+/* ---------- El banner 04 se retiró (dueño, 2026-12-11) ---------- */
 
-test('banner 04: Latte Frío con los mismos datos que la carta, y .add agrega P, M y G con los precios de hoy', async ({ page }) => {
-  await page.goto('/bebidas-frias.html');
-  const enCarta = await page.locator('.add[data-product="Latte Frío"]').evaluate((e) => ({ producto: e.dataset.product, tallas: e.dataset.sizes }));
-  await page.goto('/index.html');
-  await listo(page);
-  const fila = page.locator('.banner[data-banner="4"] .add');
-  await expect(fila).toHaveCount(1);
-  expect(await fila.evaluate((e) => ({ producto: e.dataset.product, tallas: e.dataset.sizes }))).toEqual(enCarta);
-  expect(JSON.parse(enCarta.tallas)).toEqual(latte);
-  expect(latte).toEqual({ P: 7500, M: 8500, G: 10500 });
-  await expect(fila.getByRole('radio')).toHaveCount(3);
-  for (const talla of ['P', 'M', 'G']) {
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-    await listo(page);
-    const f = page.locator('.banner[data-banner="4"] .add');
-    await f.scrollIntoViewIfNeeded();
-    await f.getByRole('radio', { name: new RegExp(`tamaño ${talla},`) }).click();
-    await expect(f.locator('[data-price-out]')).toHaveText('$' + latte[talla].toLocaleString('de-DE'));
-    await f.getByRole('button', { name: /^Agregar/ }).click();
-    await expect(page.locator('#cart-badge')).toHaveText('1');
-    expect(await page.evaluate(() => NYWCart.getItems().map((i) => [i.name, i.price]))).toEqual([[`Latte Frío (${talla})`, latte[talla]]]);
+// "elimina por favor la parte en la que aparecen los tres lattes y les cae el pitillo": sin banner 04 ni sus
+// fotogramas (162-215 en d), la animación termina con el vaso posado al final del tramo 3. El Latte Frío sigue en la
+// carta de bebidas frías con sus precios de hoy.
+test('sin banner 04: la secuencia acaba en el tramo 3 y el Latte Frío sigue en la carta con P, M y G', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'archivos y una página de la carta: una vez');
+  const base = new URL('../ny-workcafe/assets/img/banners/', import.meta.url);
+  const M = JSON.parse(readFileSync(new URL('manifest.json', base), 'utf8'));
+  expect(Object.keys(M.tramos)).toEqual(['1', '2', '3']);
+  expect(Object.keys(M.fijos)).toEqual(['1', '2', '3']);
+  for (const seq of ['d', 'm']) {
+    expect(existsSync(new URL(`${seq}/f-${pad3(M[seq].n - 1)}.webp`, base)), `${seq}: el último fotograma`).toBe(true);
+    expect(existsSync(new URL(`${seq}/f-${pad3(M[seq].n)}.webp`, base)), `${seq}: nada después del último`).toBe(false);
   }
+  expect(M.tramos[3][1]).toBe(M.d.n - 1);
+  await page.goto('/bebidas-frias.html');
+  const enCarta = await page.locator('.add[data-product="Latte Frío"]').evaluate((e) => JSON.parse(e.dataset.sizes));
+  expect(enCarta).toEqual(latte);
+  expect(latte).toEqual({ P: 7500, M: 8500, G: 10500 });
 });
 
 /* ---------- Header, CLS, peso y contraste ---------- */
@@ -474,7 +484,7 @@ test('CLS bajo 0,1 al cargar y recorrer los banners, y sin scroll horizontal', a
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
   });
   await abrir(page);
-  for (const k of [1, 2, 3, 4]) { await irA(page, k); await page.waitForTimeout(150); }
+  for (const k of [1, 2, 3]) { await irA(page, k); await page.waitForTimeout(150); }
   await irArriba(page);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__cls)).toBeLessThan(0.1);
@@ -502,27 +512,28 @@ test('peso de la secuencia dentro del presupuesto: ≤ 4 MB escritorio, ≤ 2,5 
 });
 
 // Contraste AA del texto pequeño de cada banner (delante del escenario) contra lo más oscuro que queda detrás
-// (fotograma + velo): se oculta el texto, se captura la caja del elemento y se mide. Los títulos van detrás de la
+// (fotograma + velo + la foto de Nueva York de fondo): se oculta el texto, se captura la caja del elemento y se mide. Los títulos van detrás de la
 // animación y se miden aparte (texto grande, 3:1 donde la animación no los tapa).
 test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo', async ({ page }) => {
   await abrir(page);
-  const SEL = ['.banner__kicker', '.lede', '.banner__datos li', '.banner__wa', '.add__price', '.size-picker__opt', '.btn-add', '.acciones .link-u'];
+  const SEL = ['.banner__kicker', '.lede', '.banner__datos li', '.banner__wa', '.acciones .link-u'];
   const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
   let medidos = 0;
-  for (const k of [1, 2, 3, 4]) {
-    await irA(page, k);
+  for (const k of [1, 2, 3]) {
+    await irReposo(page, k); // el reposo (el del 03 ya no es su centro: tras él se posa el vaso)
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
     await page.waitForTimeout(500); // fin de la entrada CSS del banner 01
+    await fotoEntera(page, k); // detrás, la foto de Nueva York del banner
     const banner = page.locator(`.banner[data-banner="${k}"]`);
     // Color real de cada texto, antes de ocultarlo.
     const items = await banner.evaluate((b, sels) => sels.flatMap((s) => [...b.querySelectorAll(s)].map((e, i) => {
       const c = getComputedStyle(e).color.match(/\d+(\.\d+)?/g).map(Number);
       return { s, i, c: c.slice(0, 3) };
     })), SEL);
-    const estilo = await page.addStyleTag({ content: '.banner *, .banner *::after { color: transparent !important; text-decoration-color: transparent !important; } .banner svg { visibility: hidden !important; } .banner .link-u::after { display: none !important; } .banner .btn-add, .banner .size-picker__opt, .banner .btn { border-color: transparent !important; background: transparent !important; } .banner__datos li::before { display: none !important; }' });
+    const estilo = await page.addStyleTag({ content: '.banner *, .banner *::after { color: transparent !important; text-decoration-color: transparent !important; } .banner svg { visibility: hidden !important; } .banner .link-u::after { display: none !important; } .banner .btn { border-color: transparent !important; background: transparent !important; } .banner__datos li::before { display: none !important; }' });
     for (const it of items) {
-      const png = (await banner.locator(it.s).nth(it.i).screenshot({ animations: 'disabled' })).toString('base64');
+      const png = (await captura(page, banner.locator(it.s).nth(it.i))).toString('base64');
       const min = await page.evaluate(async (b64) => {
         const img = new Image();
         img.src = 'data:image/png;base64,' + b64;
@@ -543,18 +554,18 @@ test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo
     }
     await estilo.evaluate((e) => e.remove());
   }
-  expect(medidos).toBeGreaterThanOrEqual(18); // sin los 4 títulos, que se miden en su propia prueba
+  expect(medidos).toBeGreaterThanOrEqual(11); // sin los 3 títulos, que se miden en su propia prueba
   // El texto del botón principal sobre su fondo café (estático; tras la transición de color al quitar el estilo de prueba).
   await page.waitForTimeout(500);
   const [fg, bg] = await page.locator('.banner .btn--primary').first().evaluate((e) => { const s = getComputedStyle(e); return [s.color, s.backgroundColor].map((c) => c.match(/\d+/g).slice(0, 3).map(Number)); });
   expect((L(fg) + 0.05) / (L(bg) + 0.05)).toBeGreaterThanOrEqual(4.5);
 });
 
-/* ---------- El límite tras el banner 04: el escenario sticky no invade la sección siguiente ---------- */
+/* ---------- El límite tras el banner 03: el escenario sticky no invade la sección siguiente ---------- */
 
 // Con la intro a la vista justo tras .banners, el escenario ya no se solapa con la intro y su título se ve y recibe el hit-test.
 for (const conGsap of [true, false]) {
-  test(`el escenario termina con el banner 04 y no tapa la intro (${conGsap ? 'con' : 'sin'} GSAP)`, async ({ page }) => {
+  test(`el escenario termina con el banner 03 y no tapa la intro (${conGsap ? 'con' : 'sin'} GSAP)`, async ({ page }) => {
     if (!conGsap) await page.route('**/vendor/gsap.min.js', (r) => r.abort());
     await page.goto('/index.html');
     await listo(page);
@@ -695,9 +706,8 @@ test('vertical: con la barra del navegador escondida (innerHeight mayor que el e
   await abrir(page);
   await page.addStyleTag({ content: '.banners { --esc-h: 602px !important; }' });
   await page.evaluate(() => dispatchEvent(new Event('resize')));
-  for (const k of [1, 2, 3, 4]) {
-    await irA(page, k, 0.5);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  for (const k of [1, 2, 3]) {
+    await irReposo(page, k);
     const o = await page.evaluate((k) => +getComputedStyle(document.querySelector(`#banner-${k} .banner__texto`)).opacity, k);
     expect(o, `banner ${k} en reposo`).toBeGreaterThanOrEqual(0.99);
   }
@@ -706,23 +716,23 @@ test('vertical: con la barra del navegador escondida (innerHeight mayor que el e
 test('vertical: con el foco en un texto y bajando o subiendo, nunca dos textos visibles y el del foco entero', async ({ page }, info) => {
   test.skip(info.project.name === 'escritorio' || info.project.name === 'webkit', 'solo en vertical');
   await abrir(page);
-  await irA(page, 4, 0.5);
-  await page.locator('#banner-4 .btn-add').focus();
+  await irA(page, 3, 0.5);
+  await page.locator('#banner-3 .acciones a:last-child').focus();
   const r = await page.evaluate(async () => {
     const fin = document.querySelector('.banners').getBoundingClientRect().bottom + scrollY - innerHeight;
-    const t4 = document.querySelector('#banner-4 .banner__texto');
-    let maxVis = 0, foco4 = 1;
+    const t3 = document.querySelector('#banner-3 .banner__texto');
+    let maxVis = 0, foco3 = 1;
     for (let y = fin; y >= 0; y -= 16) {
       window.scrollTo(0, y);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       maxVis = Math.max(maxVis, [...document.querySelectorAll('.banner__texto')].filter((t) => +getComputedStyle(t).opacity > 0.05).length);
-      const b = t4.getBoundingClientRect();
-      if (b.top >= 0 && b.bottom <= innerHeight) foco4 = Math.min(foco4, +getComputedStyle(t4).opacity); // a la vista: entero
+      const b = t3.getBoundingClientRect();
+      if (b.top >= 0 && b.bottom <= innerHeight) foco3 = Math.min(foco3, +getComputedStyle(t3).opacity); // a la vista: entero
     }
-    return { maxVis, foco4 };
+    return { maxVis, foco3 };
   });
   expect(r.maxVis).toBeLessThanOrEqual(1);
-  expect(r.foco4, 'el texto con el foco, cuando está a la vista').toBeGreaterThanOrEqual(0.99);
+  expect(r.foco3, 'el texto con el foco, cuando está a la vista').toBeGreaterThanOrEqual(0.99);
 });
 
 test('si el primer dibujo sobre el lienzo limpio no pinta (Safari al arrancar), no se da por dibujado y se reintenta', async ({ page }) => {
@@ -759,7 +769,7 @@ const corta = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.to
 
 test('textos de los títulos y nombres accesibles sin cambios; la segunda parte en caramelo y una palabra de fondo aria-hidden por banner', async ({ page }) => {
   await page.goto('/index.html');
-  const nombres = ['Café estilo Nueva York en el centro de Manizales', 'Café y leche, sin prisa.', 'Trabaja, reúnete, quédate.', 'Latte Frío'];
+  const nombres = ['Café estilo Nueva York en el centro de Manizales', 'Café y leche, sin prisa.', 'Trabaja, reúnete, quédate.'];
   for (const [i, n] of nombres.entries()) {
     const h = page.getByRole('heading', { level: i === 0 ? 1 : 2, name: n, exact: true });
     await expect(h, n).toHaveCount(1);
@@ -772,7 +782,7 @@ test('textos de los títulos y nombres accesibles sin cambios; la segunda parte 
   // La palabra de fondo: los contornos de la Didone en un <svg aria-hidden> (un <path>, sin nodo de texto: como texto
   // de 30vw era el candidato a LCP y le ganaba al fotograma 0).
   const fondos = page.locator('.banner > svg.banner__fondo');
-  await expect(fondos).toHaveCount(4);
+  await expect(fondos).toHaveCount(3);
   for (const f of await fondos.all()) {
     await expect(f).toHaveAttribute('aria-hidden', 'true');
     expect(await f.evaluate((e) => ({ texto: e.textContent.trim(), trazo: (e.querySelector('path')?.getAttribute('d') || '').length > 500 }))).toEqual({ texto: '', trazo: true });
@@ -783,7 +793,7 @@ test('textos de los títulos y nombres accesibles sin cambios; la segunda parte 
 
 test('las capas: palabra de fondo < título < escenario < texto pequeño, en un solo contexto de apilamiento', async ({ page }) => {
   await abrir(page);
-  for (const k of [1, 2, 3, 4]) {
+  for (const k of [1, 2, 3]) {
     await irReposo(page, k);
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
     const r = await page.evaluate((k) => {
@@ -837,7 +847,7 @@ test('la Didone solo en los títulos (las palabras de fondo son sus contornos), 
     const fuera = [...document.querySelectorAll('body *')].filter((e) => usa(e) && !titulos.some((t) => t.contains(e)) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
     return { titulos: titulos.map(usa), fuera: fuera.map((e) => e.tagName + '.' + e.className) };
   });
-  expect(r.titulos).toEqual([true, true, true, true]);
+  expect(r.titulos).toEqual([true, true, true]);
   expect(r.fuera).toEqual([]);
   expect(pedidas.length).toBe(1);
   // Otra página con fonts.css (en una pestaña nueva: WebKit avisa tarde de peticiones de la página anterior): la
@@ -852,19 +862,20 @@ test('la Didone solo en los títulos (las palabras de fondo son sus contornos), 
 });
 
 // También en un escritorio bajo y en un celular apaisado (revisión final M-2; en el apaisado nada se funde: S.fundible).
-for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }]) {
+for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }, { width: 360, height: 740 }]) {
   test(`títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra de fondo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
-    if (vp) test.skip(info.project.name !== (vp.height < 480 ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
+    if (vp) test.skip(info.project.name !== (vp.height < 480 || vp.width < vp.height ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
     if (vp) await page.setViewportSize(vp);
     await abrir(page);
     await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
     const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
-    let medidos = 0;
-    for (const k of [1, 2, 3, 4]) {
+    let medidos = 0, tildesMedidas = 0;
+    for (const k of [1, 2, 3]) {
       await irReposo(page, k);
       await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
       await page.waitForTimeout(600); // fin de la entrada CSS del banner 01
+      await fotoEntera(page, k); // el contraste se mide con la foto de Nueva York detrás
       const lineas = page.locator(`#banner-${k} .banner__titulo :is(.banner__l, .banner__sub)`);
       const n = await lineas.count();
       // Opaco en reposo (no es una columna quieta: los demás títulos se funden lejos de su reposo, ver abajo).
@@ -895,14 +906,14 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
       const delante = await lineas.evaluateAll((ls) => ls.map((l) => +getComputedStyle(l).zIndex >= 3));
       for (const [i, t] of tapado.entries()) if (!delante[i]) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
       // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
-      // el crema y la palabra de fondo.
+      // la foto de Nueva York (canvas .banners__ciudad), el crema y la palabra de fondo.
       const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
       const ocultar = '.banner__titulo, .banner__titulo * { color: transparent !important; } .banner__texto { visibility: hidden !important; }';
       for (const pasada of [true, false]) { // primero las líneas delante del escenario (con él visible), luego las de detrás (sin él)
       const estilo = await page.addStyleTag({ content: (pasada ? '' : '.banners__escenario { visibility: hidden !important; } ') + ocultar });
       for (let i = 0; i < n; i++) {
         if (delante[i] !== pasada) continue;
-        const png = (await lineas.nth(i).screenshot({ animations: 'disabled' })).toString('base64');
+        const png = (await captura(page, lineas.nth(i))).toString('base64');
         const extremos = await page.evaluate(async (b64) => {
           const img = new Image();
           img.src = 'data:image/png;base64,' + b64;
@@ -922,18 +933,92 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
         const grande = items[i].px >= 24 || (items[i].px >= 18.66 && items[i].peso >= 700);
         expect(peor, `banner ${k} línea ${i} (${items[i].px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
         medidos++;
+        // Las tildes (É de CAFÉ, QUÉDATE, Ú de REÚNETE) asoman sobre la caja de la línea (line-height 0,9): la franja
+        // de cada letra acentuada desde lo alto de su tilde (la tinta real, measureText) hasta lo alto de la mayúscula
+        // (E), con su ancho, también tiene AA de texto grande (revisión final M-1).
+        const tildes = await lineas.nth(i).evaluate((e) => {
+          const out = [];
+          const cs = getComputedStyle(e);
+          const em = parseFloat(cs.fontSize);
+          const cx = document.createElement('canvas').getContext('2d');
+          cx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+          for (let t = w.nextNode(); t; t = w.nextNode()) {
+            for (let j = 0; j < t.data.length; j++) {
+              if (!/[ÁÉÍÓÚáéíóú]/.test(t.data[j])) continue;
+              const r = document.createRange();
+              r.setStart(t, j); r.setEnd(t, j + 1);
+              const b = r.getBoundingClientRect();
+              const m = cx.measureText(cs.textTransform === 'uppercase' ? t.data[j].toUpperCase() : t.data[j]); // el DOM dice «Café»
+              const tope = b.top + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent; // lo alto de la tilde
+              const cap = b.top + m.fontBoundingBoxAscent - cx.measureText('E').actualBoundingBoxAscent;
+              if (cap - tope > 0.05 * em) out.push({ x: b.left, y: tope, width: b.width, height: cap - tope, letra: t.data[j] });
+            }
+          }
+          return out;
+        });
+        for (const { letra, ...caja } of tildes) {
+          const png2 = (await page.screenshot({ clip: caja, animations: 'disabled' })).toString('base64');
+          const ext2 = await page.evaluate(async (b64) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + b64;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width; c.height = img.height;
+            const x = c.getContext('2d');
+            x.drawImage(img, 0, 0);
+            const d = x.getImageData(0, 0, c.width, c.height).data;
+            const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+            let lo = 1, hi = 0;
+            for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+            return [lo, hi];
+          }, png2);
+          const peorT = Math.min(...ext2.map((lb) => (Math.max(lb, lt) + 0.05) / (Math.min(lb, lt) + 0.05)));
+          expect(peorT, `banner ${k} línea ${i}: tilde de la ${letra}`).toBeGreaterThanOrEqual(3);
+          tildesMedidas++;
+        }
       }
       await estilo.evaluate((e) => e.remove());
       }
     }
-    expect(medidos).toBeGreaterThanOrEqual(9);
+    expect(medidos).toBeGreaterThanOrEqual(7);
+    expect(tildesMedidas, 'tildes medidas (CAFÉ ×2, REÚNETE, QUÉDATE)').toBeGreaterThanOrEqual(4);
   });
 }
+
+// Revisión final M-2: el velo de cada título se vuelve a medir cuando llega la Didone (document.fonts.ready). Simula un
+// Android (sin Georgia ni Times: el respaldo no está ajustado a la Didone y en vertical cambia de renglones): los
+// respaldos locales pasan a Courier sin size-adjust y la Didone llega 2,5 s tarde. El velo con la Didone ya puesta debe
+// ser el de una medición nueva (un resize), no el que se midió con el respaldo.
+test('el velo de los títulos se vuelve a medir cuando llega la fuente de los títulos', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'en vertical (los títulos cambian de renglones con otro respaldo)');
+  await page.route('**/assets/css/fonts.css', async (route) => {
+    const r = await route.fetch();
+    let css = await r.text();
+    css = css.replace(/(font-family: 'Bodoni NYW (?:Georgia|Times)';[\s\S]*?)src:[^;]+;\s*size-adjust:[^;]+;\s*ascent-override:[^;]+;\s*descent-override:[^;]+;/g,
+      "$1src: local('Courier New Bold'), local('CourierNewPS-BoldMT'), local('Courier New');");
+    expect(css).toContain('Courier New');
+    await route.fulfill({ response: r, body: css });
+  });
+  await page.route('**/bodoni-moda-display-600.woff2', async (route) => { await new Promise((r) => setTimeout(r, 2500)); await route.continue(); });
+  await page.goto('/index.html', { waitUntil: 'domcontentloaded' }); // el load espera a la fuente precargada
+  await expect.poll(async () => (await estado(page)).manifestListo).toBe(true);
+  const velos = () => page.$$eval('.banner__titulo', (hs) => hs.map((h) => h.style.getPropertyValue('--bn-velo')));
+  expect(await page.evaluate(() => document.fonts.check('600 60px "Bodoni Moda NYW"')), 'la Didone aún no llegó').toBe(false);
+  const conRespaldo = await velos();
+  await page.waitForFunction(() => document.fonts.check('600 60px "Bodoni Moda NYW"'));
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  const conDidone = await velos();
+  await page.evaluate(() => { dispatchEvent(new Event('resize')); });
+  const nuevo = await velos();
+  expect(nuevo, 'el escenario simulado cambia el velo (si no, la prueba no prueba nada)').not.toEqual(conRespaldo);
+  expect(conDidone, 'velo medido de nuevo con la Didone').toEqual(nuevo);
+});
 
 test('en reposo solo se ve el título de ese banner; lejos de su reposo los demás títulos y textos se funden', async ({ page }) => {
   await abrir(page);
   await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
-  for (const k of [1, 2, 3, 4]) {
+  for (const k of [1, 2, 3]) {
     await irReposo(page, k);
     const r = await page.evaluate(() => [...document.querySelectorAll('.banner')].map((b) => {
       const vis = (e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? +getComputedStyle(e).opacity : 0; };
@@ -972,20 +1057,27 @@ test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo a
   const media = pasos.reduce((a, b) => a + b, 0) / pasos.length;
   expect(media, `pasos ${pasos.map((p) => p.toFixed(2))}`).toBeGreaterThan(0.6);
   expect(media).toBeLessThan(0.8);
-  // El sticky entero: 2,4 escenarios (antes 3).
-  expect((R[3] - R[0]) / esc).toBeLessThanOrEqual(2.45);
-  // En cada reposo el fotograma está en su tramo; el 01 en el 0 y el 04 en el último; entre reposos pasa por todos.
+  // El sticky entero: 1,55 escenarios (2,4 con el banner 04, 3 al principio).
+  expect(R.length).toBe(3);
+  expect((R[2] - R[0]) / esc).toBeLessThanOrEqual(1.6);
+  // En cada reposo el fotograma está en su tramo; el 01 en el 0; el 03 a mitad de su tramo (el vaso aún no se posó: el
+  // título se lee, dueño 2026-12-11) y el último fotograma (vaso posado) justo cuando se suelta el escenario; entre el
+  // 01 y la suelta pasa por todos.
   const fr = [];
   for (const r of R) { await irY(page, r); fr.push((await estado(page)).frame); }
   expect(fr[0]).toBe(0);
-  expect(fr[3]).toBe(M.tramos[4][1]);
+  expect(fr[2]).toBeLessThanOrEqual(M.tramos[3][1] - 15);
+  const suelta = await page.evaluate(() => { const e = document.querySelector('.banners__escenario'); return document.querySelector('.banners').getBoundingClientRect().bottom + scrollY - parseFloat(getComputedStyle(e).top) - e.clientHeight; });
+  expect(suelta - R[2], 'el vaso se posa en un tramo de scroll tras el reposo del 03').toBeGreaterThan(0.25 * esc);
+  await irY(page, suelta); expect((await estado(page)).frame).toBe(M.tramos[3][1]);
+  await irY(page, suelta - 0.1 * esc); expect((await estado(page)).frame).toBeLessThan(M.tramos[3][1]);
   for (const k of [2, 3]) expect(enTramo(fr[k - 1], M.tramos[k]), `reposo ${k}: ${fr[k - 1]}`).toBe(true);
   const vistos = new Set();
-  for (let y = 0; y <= R[3]; y += 6) { await irY(page, y); vistos.add((await estado(page)).frame); }
+  for (let y = 0; y <= suelta; y += 6) { await irY(page, y); vistos.add((await estado(page)).frame); }
   const faltan = [];
-  for (let f = 0; f <= M.tramos[4][1]; f++) if (![...vistos].some((v) => Math.abs(v - f) <= 3)) faltan.push(f);
+  for (let f = 0; f <= M.tramos[3][1]; f++) if (![...vistos].some((v) => Math.abs(v - f) <= 3)) faltan.push(f);
   expect(faltan, 'fotogramas sin alcanzar (a 6 px por paso)').toEqual([]);
-  // Pausa en el reposo de los banners del medio: el fotograma casi no se mueve 20 px arriba y abajo.
+  // Pausa en el reposo del 02 (y del 03, quieto en el último): el fotograma casi no se mueve 20 px arriba y abajo.
   for (const k of [2, 3]) {
     await irY(page, R[k - 1] - 20); const f0 = (await estado(page)).frame;
     await irY(page, R[k - 1] + 20); const f1 = (await estado(page)).frame;
@@ -1005,7 +1097,7 @@ for (const vp of [null, { width: 375, height: 667 }, ...escritoriosBajos]) {
     await abrir(page);
     // Terminada la entrada CSS del banner 01 (sube 1,5rem desde abajo, con retraso escalonado).
     await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished')));
-    for (const k of [1, 2, 3, 4]) {
+    for (const k of [1, 2, 3]) {
       await irReposo(page, k);
       await page.waitForTimeout(200);
       const r = await page.evaluate((k) => {
@@ -1066,12 +1158,14 @@ test('escritorios bajos: los CTA del banner 01 se ven enteros al cargar y en su 
 test('la secuencia y sus imágenes del HTML (precargas, LCP, fijos) salen de la misma carpeta que el manifest', async ({ page }) => {
   await abrir(page);
   const { base } = await manifest(page);
+  // Las imágenes de la secuencia: precargas, el <picture> del escenario y los fijos (las fotos de fondo, .banner__foto,
+  // son otra carpeta: assets/img/ny/).
   const urls = await page.evaluate(() => [
     ...[...document.querySelectorAll('head link[rel="preload"][as="image"]')].map((l) => l.href),
-    ...[...document.querySelectorAll('.banners source[srcset]:not([srcset^="data:"])')].map((s) => new URL(s.getAttribute('srcset'), document.baseURI).href),
-    ...[...document.querySelectorAll('.banners img')].map((i) => new URL(i.getAttribute('src'), document.baseURI).href),
+    ...[...document.querySelectorAll(':is(.banners__escenario, .banner__fijo) source[srcset]:not([srcset^="data:"])')].map((s) => new URL(s.getAttribute('srcset'), document.baseURI).href),
+    ...[...document.querySelectorAll(':is(.banners__escenario, .banner__fijo) img')].map((i) => new URL(i.getAttribute('src'), document.baseURI).href),
   ]);
-  expect(urls.length).toBeGreaterThanOrEqual(2 + 1 + 4 + 1 + 4);
+  expect(urls.length).toBeGreaterThanOrEqual(2 + 1 + 3 + 1 + 3);
   for (const u of urls) expect(u.startsWith(base), u).toBe(true);
 });
 
@@ -1093,7 +1187,7 @@ test('con la fuente de los títulos tardía no hay salto de diseño (CLS < 0,1) 
 
 // Revisión final I-1: Georgia sin ajustar medía un 10-14 % más que la Didone (cortaba líneas a 1440×900 y cambiaba
 // renglones en vertical: CLS 0,149 a 1024×1366 con reduced motion). Con la reserva ajustada (fonts.css) y los renglones
-// en cajas de --bn-em-m em (home.css), los cuatro títulos miden lo mismo con las dos fuentes: mismos renglones, mismo
+// en cajas de --bn-em-m em (home.css), los tres títulos miden lo mismo con las dos fuentes: mismos renglones, mismo
 // alto, ninguna línea más ancha que en la Didone ni fuera de la pantalla, en todos los banners (también los de abajo,
 // por si se baja antes de que llegue la fuente).
 const tamanosFuente = [[1440, 900], [1366, 657], [1024, 600], [1024, 1366], [1080, 1920], [820, 1180], [390, 844], [360, 740], [844, 390]];
@@ -1152,7 +1246,7 @@ test.describe('reduced motion: títulos grandes', () => {
   test('títulos grandes en la Didone sobre el crema, sin palabras de fondo ni estilos de movimiento', async ({ page }) => {
     await page.goto('/index.html');
     await listo(page);
-    for (const k of [1, 2, 3, 4]) {
+    for (const k of [1, 2, 3]) {
       const t = page.locator(`#banner-${k} .banner__titulo`);
       await t.scrollIntoViewIfNeeded();
       const r = await t.evaluate((e) => ({ px: parseFloat(getComputedStyle(e).fontSize), f: getComputedStyle(e).fontFamily, op: e.style.opacity, tr: e.style.transform }));
@@ -1164,31 +1258,34 @@ test.describe('reduced motion: títulos grandes', () => {
   });
 });
 
-// Revisión de Task 3 (I-1): el foco que deja un clic de ratón (p. ej. en "Agregar") no debe forzar el texto de su
-// banner ni esconder los demás; solo el foco del teclado (:focus-visible) lo hace.
-test('tras un clic en "Agregar" del banner 04, al volver al reposo del 03 su texto se ve y se puede pulsar', async ({ page, browserName }, info) => {
+// Revisión de Task 3 (I-1): el foco que deja un clic de ratón (antes en "Agregar" del banner 04, retirado) no debe
+// forzar el texto de su banner ni esconder los demás; solo el foco del teclado (:focus-visible) lo hace. Ahora con un
+// clic en "Conoce el local" del 03 (la navegación se cancela) y la vuelta al reposo del 01.
+test('tras un clic de ratón en un enlace del banner 03, al volver al reposo del 01 su texto se ve y se puede pulsar', async ({ page, browserName }, info) => {
   test.skip(info.project.name === 'tablet', 'en 1440×900 (escritorio, webkit) y 390×844 (móvil)');
   await abrir(page);
-  await irReposo(page, 4);
+  await irReposo(page, 3);
   await page.waitForTimeout(300);
-  await page.locator('#banner-4 .btn-add').click();
-  // Safari no enfoca un botón al pulsarlo (ahí el fallo no se daba): en WebKit solo se comprueba el resultado.
-  if (browserName !== 'webkit') expect(await page.evaluate(() => document.activeElement.matches('#banner-4 .btn-add'))).toBe(true);
+  const enlace = page.locator('#banner-3 .acciones a:last-child');
+  await enlace.evaluate((a) => a.addEventListener('click', (e) => e.preventDefault(), { once: true }));
+  await enlace.click();
+  // Safari no enfoca un enlace al pulsarlo (ahí el fallo no se daba): en WebKit solo se comprueba el resultado.
+  if (browserName !== 'webkit') expect(await page.evaluate(() => document.activeElement.matches('#banner-3 .acciones a:last-child'))).toBe(true);
   expect(await page.evaluate(() => document.activeElement.matches(':focus-visible')), 'foco de ratón').toBe(false); // (una tecla lo volvería :focus-visible)
   const R = (await estado(page)).reposos;
-  await irY(page, R[2]);
+  await irY(page, R[0]);
   await dosRaf(page);
   await page.waitForTimeout(100);
   const r = await page.evaluate(() => {
-    const t = document.querySelector('#banner-3 .banner__texto');
+    const t = document.querySelector('#banner-1 .banner__texto');
     const a = t.querySelector('.btn--primary');
     const b = a.getBoundingClientRect();
     const arriba = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
     return { o: +getComputedStyle(t).opacity, oculto: t.classList.contains('is-oculto'), libre: !!arriba && a.contains(arriba) };
   });
-  expect(r.o, 'opacidad del texto del banner 03').toBeGreaterThanOrEqual(0.99);
+  expect(r.o, 'opacidad del texto del banner 01').toBeGreaterThanOrEqual(0.99);
   expect(r.oculto).toBe(false);
-  expect(r.libre, '"Brunch privados" recibe el clic').toBe(true);
+  expect(r.libre, '"Ver la carta" recibe el clic').toBe(true);
 });
 
 // Revisión de Task 3 (I-2): el fotograma 0 es la imagen LCP y con alfa pesa más; el de la secuencia que se publica
@@ -1215,13 +1312,13 @@ test('en todo el recorrido: el texto que se ve no pasa bajo el grupo flotante y 
     const corta = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
     const malos = [];
     let fuera = 0;
-    for (let y = 0; y <= R[3]; y += 16) {
+    for (let y = 0; y <= R[R.length - 1]; y += 16) {
       window.scrollTo(0, y);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       document.querySelectorAll('.banner__texto').forEach((t, i) => {
         if (+getComputedStyle(t).opacity < 0.5) return;
         // Lo que se pinta: los renglones de texto (no la caja de bloque, que ocupa todo el ancho) y los controles.
-        const cajas = [...t.querySelectorAll('a, button, .add__price')].map((c) => c.getBoundingClientRect());
+        const cajas = [...t.querySelectorAll('a, button')].map((c) => c.getBoundingClientRect());
         for (const p of t.querySelectorAll('p, li')) { const rg = document.createRange(); rg.selectNodeContents(p); cajas.push(...rg.getClientRects()); }
         if (cajas.some((c) => corta(c, fg))) malos.push(`y ${y} banner ${i + 1}`);
       });
@@ -1268,4 +1365,162 @@ test('en reposo el vaso no pasa por detrás del texto pequeño de los banners 02
     }, k);
     expect(peor, `banner ${k}: fracción del texto pequeño con el vaso detrás`).toBeLessThanOrEqual(0.05);
   }
+});
+
+/* ---------- Fotos de Nueva York detrás de los banners (dueño, 2026-12-11) ---------- */
+// "Donde se vea una idea muy clara que es un café newyorkino": 01 la pasarela del puente de Brooklyn, 02 el puente desde
+// abajo, 03 Dumbo con el puente de Manhattan, en tonos crema/café suaves (tools/media/ny-fondos.sh). Con movimiento se
+// pintan en un canvas sticky detrás de todo (.banners__ciudad) tras load, con fundido y zoom lento; sin movimiento, cada
+// banner muestra su foto quieta (picture.banner__foto).
+
+const FOTOS = ['brooklyn-pasarela', 'brooklyn-bajo', 'dumbo'];
+
+test('fotos de fondo: un canvas aria-hidden detrás de la palabra de fondo, la foto de cada banner pedida tras load y del tamaño justo', async ({ page }) => {
+  const pedidas = [];
+  let cargada = false;
+  page.on('load', () => { cargada = true; });
+  page.on('request', (r) => { if (/\/assets\/img\/ny\//.test(r.url())) pedidas.push({ url: r.url(), antes: !cargada }); });
+  await abrir(page);
+  const capa = page.locator('.banners > .banners__fotos');
+  await expect(capa).toHaveAttribute('aria-hidden', 'true');
+  await expect(capa.locator('canvas.banners__ciudad')).toHaveCount(1);
+  // Detrás de la palabra de fondo (z 0) en el contexto aislado de .banners, sin recibir clics; sticky como el escenario.
+  const r = await page.evaluate(() => {
+    const c = document.querySelector('.banners__fotos'), v = document.querySelector('.banners__ciudad'), e = document.querySelector('.banners__escenario');
+    return { z: +getComputedStyle(c).zIndex, pe: getComputedStyle(c).pointerEvents, pos: getComputedStyle(v).position, top: getComputedStyle(v).top, alto: v.clientHeight, escTop: getComputedStyle(e).top, escAlto: e.clientHeight };
+  });
+  expect(r.z).toBeLessThan(0);
+  expect(r.pe).toBe('none');
+  expect([r.pos, r.top, r.alto]).toEqual(['sticky', r.escTop, r.escAlto]);
+  // Nada de assets/img/ny/ antes de load (no compite con el fotograma 0); una foto por banner, la del encuadre que toca.
+  expect(pedidas.filter((p) => p.antes)).toEqual([]);
+  const s = await estado(page);
+  const seq = secuenciaDe(page.viewportSize());
+  s.fotos.forEach((u, i) => expect(u, `banner ${i + 1}`).toMatch(new RegExp(`/assets/img/ny/${FOTOS[i]}-${seq === 'm' ? 'm-' : ''}\\d+\\.webp$`)));
+  // Del tamaño justo: cubre el canvas (con el zoom, 15 % de margen) o es el mayor que hay; y los <picture> quietos no se piden.
+  const dims = await page.evaluate(() => { const c = document.querySelector('.banners__ciudad'); return { w: c.width, h: c.height }; });
+  for (const [i, u] of s.fotos.entries()) {
+    const pic = page.locator(`#banner-${i + 1} .banner__foto`);
+    const lista = await pic.evaluate((p, m) => {
+      const el = m ? p.querySelector('source[srcset]:not([srcset^="data:"])') : p.querySelector('img');
+      return { ar: +el.getAttribute('width') / +el.getAttribute('height'), w: el.getAttribute('srcset').split(',').map((x) => parseInt(x.trim().split(/\s+/)[1], 10)) };
+    }, seq === 'm');
+    const ancho = +u.match(/-(\d+)\.webp$/)[1];
+    const hace = Math.max(dims.w, dims.h * lista.ar) * 1.06 * 0.85;
+    expect(ancho >= hace || ancho === Math.max(...lista.w), `banner ${i + 1}: ${ancho} px para ${Math.round(hace)}`).toBe(true);
+    const menores = lista.w.filter((w) => w < ancho);
+    if (menores.length) expect(Math.max(...menores), `banner ${i + 1}: uno menor ya bastaba`).toBeLessThan(hace);
+  }
+  await page.waitForTimeout(300);
+  expect(new Set(pedidas.map((p) => p.url)), 'solo las tres fotos del canvas (los <picture> quietos no se piden)').toEqual(new Set(s.fotos));
+});
+
+test('fotos de fondo: en cada reposo solo la de ese banner, entera; entre dos reposos se funden; zoom lento con el scroll', async ({ page }) => {
+  await abrir(page);
+  const R = (await estado(page)).reposos;
+  for (const k of [1, 2, 3]) { await irReposo(page, k); await fotoEntera(page, k); }
+  // A mitad de camino entre el 01 y el 02: las dos, la segunda a medio fundir.
+  await irY(page, (R[0] + R[1]) / 2);
+  await dosRaf(page);
+  const medio = (await estado(page)).fotosPintadas;
+  expect(medio.map((c) => c[0])).toEqual([0, 1]);
+  expect(medio[1][1]).toBeGreaterThan(0.2);
+  expect(medio[1][1]).toBeLessThan(0.8);
+  // Zoom: crece con el scroll, sutil (≤ 6 %).
+  await irY(page, R[1] - 40); await dosRaf(page);
+  const z0 = (await estado(page)).fotosPintadas.find((c) => c[0] === 1)[2];
+  await irY(page, R[1] + 40); await dosRaf(page);
+  const z1 = (await estado(page)).fotosPintadas.find((c) => c[0] === 1)[2];
+  expect(z1).toBeGreaterThan(z0);
+  expect(Math.max(z0, z1)).toBeLessThanOrEqual(1.06);
+  // El canvas tiene la foto pintada en el centro (alfa) y se funde en el crema abajo (la costura con la intro).
+  const px = await page.evaluate(() => {
+    const c = document.querySelector('.banners__ciudad'), x = c.getContext('2d');
+    const a = (u, v) => x.getImageData(Math.floor(c.width * u), Math.floor(c.height * v), 1, 1).data;
+    return { centro: a(0.5, 0.5)[3], abajo: [...a(0.5, 0.999)] };
+  });
+  expect(px.centro).toBe(255);
+  const [r0, g0, b0] = px.abajo;
+  expect(Math.abs(r0 - 0xf1) + Math.abs(g0 - 0xe2) + Math.abs(b0 - 0xd0)).toBeLessThanOrEqual(6);
+});
+
+test.describe('fotos de fondo con reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('cada banner muestra su foto quieta (sin canvas, sin zoom ni fundido), detrás del título', async ({ page }) => {
+    await page.goto('/index.html');
+    await listo(page);
+    await expect(page.locator('.banners__fotos')).toBeHidden();
+    // Sin movimiento la foto del 01 es el LCP: sin lazy y con prioridad alta (perezosa llegaba a 2,65 s con el perfil
+    // estricto); las demás, perezosas.
+    await expect(page.locator('#banner-1 .banner__foto img')).toHaveAttribute('fetchpriority', 'high');
+    expect(await page.locator('#banner-1 .banner__foto img').getAttribute('loading')).toBeNull();
+    for (const k of [2, 3]) await expect(page.locator(`#banner-${k} .banner__foto img`)).toHaveAttribute('loading', 'lazy');
+    const seq = secuenciaDe(page.viewportSize());
+    for (const k of [1, 2, 3]) {
+      const img = page.locator(`#banner-${k} .banner__foto img`);
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
+      const r = await img.evaluate((e) => {
+        const b = e.closest('.banner').getBoundingClientRect(), f = e.getBoundingClientRect();
+        return { src: e.currentSrc, alt: e.getAttribute('alt'), tr: getComputedStyle(e).transform, anim: e.getAnimations().length, cubre: f.top <= b.top + 1 && f.bottom >= b.bottom - 1 && f.left <= b.left && f.right >= b.right, z: +getComputedStyle(e.parentElement).zIndex };
+      });
+      expect(r.src, `banner ${k}`).toMatch(new RegExp(`/assets/img/ny/${FOTOS[k - 1]}-${seq === 'm' ? 'm-' : ''}\\d+\\.webp$`));
+      expect(r.alt).toBe('');
+      expect([r.tr, r.anim]).toEqual(['none', 0]);
+      expect(r.cubre, `banner ${k}: la foto cubre el banner`).toBe(true);
+      expect(r.z).toBeLessThan(0);
+    }
+    // AA sobre la foto quieta (sepia, con negros): títulos 3:1 (texto grande) y texto pequeño 4,5:1 contra lo más oscuro
+    // que queda detrás con su velo (el texto, transparente).
+    const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
+    let medidos = 0;
+    for (const k of [1, 2, 3]) {
+      const els = page.locator(`#banner-${k} :is(.banner__l, .banner__sub, .banner__kicker, .lede, .banner__datos li, .acciones .link-u)`);
+      for (let i = 0; i < await els.count(); i++) {
+        const el = els.nth(i);
+        await el.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+        await page.waitForTimeout(100);
+        const it = await el.evaluate((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight, n: e.className }; });
+        const tapa = await page.addStyleTag({ content: '.banner *, .banner *::after { color: transparent !important; text-decoration-color: transparent !important; } .banner svg { visibility: hidden !important; } .banner .link-u::after { display: none !important; } .banner__datos li::before { display: none !important; } .banner__fijo { visibility: hidden !important; }' });
+        const png = (await captura(page, el)).toString('base64');
+        await tapa.evaluate((e) => e.remove());
+        const lo = await page.evaluate(async (b64) => {
+          const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+          let m = 1;
+          for (let i = 0; i < d.length; i += 4) m = Math.min(m, 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]));
+          return m;
+        }, png);
+        const grande = it.px >= 24 || (it.px >= 18.66 && it.peso >= 700);
+        expect((lo + 0.05) / (L(it.c) + 0.05), `banner ${k} ${it.n} (${it.px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+        medidos++;
+      }
+    }
+    expect(medidos).toBeGreaterThanOrEqual(15);
+  });
+});
+
+// Los archivos: cada srcset lista todos los anchos que hay en disco y Dumbo nunca pasa de su ancho nativo (937 px).
+test('fotos de Nueva York: srcset con todos los anchos del disco, Dumbo sin agrandar, todas en uso', async ({}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'archivos, una vez');
+  const { readdirSync } = await import('node:fs');
+  const html = readFileSync(new URL('../ny-workcafe/index.html', import.meta.url), 'utf8');
+  const enDisco = readdirSync(new URL('../ny-workcafe/assets/img/ny/', import.meta.url)).filter((f) => f.endsWith('.webp'));
+  for (const f of enDisco) expect(html, `${f} se usa en la home`).toContain(`assets/img/ny/${f}`);
+  const familias = new Set(enDisco.map((f) => f.replace(/-\d+\.webp$/, '')));
+  for (const fam of familias) {
+    const anchos = enDisco.filter((f) => f.replace(/-\d+\.webp$/, '') === fam).map((f) => +f.match(/-(\d+)\.webp$/)[1]).sort((a, b) => a - b);
+    for (const m of html.matchAll(/srcset="([^"]+)"/g)) {
+      const items = m[1].split(',').map((x) => x.trim()).filter((x) => x.includes(`assets/img/ny/${fam}-`) && new RegExp(`/${fam}-\\d+\\.webp`).test(x));
+      if (!items.length) continue;
+      expect(items.map((x) => +x.match(/-(\d+)\.webp\s+(\d+)w/)[2]).sort((a, b) => a - b), `${fam}: srcset`).toEqual(anchos);
+      for (const x of items) { const [, a, w] = x.match(/-(\d+)\.webp\s+(\d+)w/); expect(a, x).toBe(w); }
+    }
+  }
+  const dumbo = enDisco.filter((f) => f.startsWith('dumbo-') && !f.startsWith('dumbo-m-')).map((f) => +f.match(/-(\d+)\.webp$/)[1]);
+  expect(Math.max(...dumbo)).toBeLessThanOrEqual(937);
 });

@@ -57,6 +57,43 @@
       .offer__grid .card-cat__title { inset: auto var(--s-5) var(--s-5); }
     }
 
+    /* Fotos de Nueva York de fondo (tools/media/ny-fondos.sh, tonos café oscuros: lo más claro es #7d6754) en La carta
+       y en el cierre: una capa absoluta detrás del contenido (z -1 en la sección aislada, sobre su fondo carbón), con
+       velos de carbón que la funden con la sección y oscurecen lo que queda detrás del texto (AA medido). */
+    .offer, .invite { position: relative; isolation: isolate; }
+    .foto-fondo { position: absolute; z-index: -1; top: 0; left: 0; right: 0; overflow: hidden; pointer-events: none; }
+    .foto-fondo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .foto-fondo::after { content: ''; position: absolute; inset: 0; }
+    /* La carta: el Empire State arriba, detrás del título; en pantallas anchas a la derecha del texto, con el
+       rascacielos libre y el texto sobre el lado fundido. */
+    .offer__foto { height: 34rem; }
+    .offer__foto img { object-position: 45% 20%; }
+    .offer__foto::after {
+      background:
+        linear-gradient(to bottom, rgb(27 26 24) 0, rgb(27 26 24 / 0.35) 18%, rgb(27 26 24 / 0.35) 45%, rgb(27 26 24 / 0.8) 75%, rgb(27 26 24) 100%);
+    }
+    @media (min-width: 48rem) {
+      .offer__foto { left: auto; width: min(100%, 60rem); height: min(46rem, 90svh); }
+      .offer__foto::after {
+        background:
+          linear-gradient(to bottom, rgb(27 26 24) 0, rgb(27 26 24 / 0) 20%, rgb(27 26 24 / 0) 50%, rgb(27 26 24 / 0.85) 80%, rgb(27 26 24) 100%),
+          linear-gradient(to right, rgb(27 26 24) 0, rgb(27 26 24 / 0.7) 22%, rgb(27 26 24 / 0) 50%),
+          linear-gradient(to left, rgb(27 26 24 / 0.6), rgb(27 26 24 / 0) 18%);
+      }
+    }
+    /* El cierre: la pasarela de noche a todo el ancho detrás del título, el texto y los botones (centrados sobre la
+       torre), fundida con el carbón abajo y arriba. */
+    .invite__foto { height: 40rem; }
+    .invite__foto img { object-position: 50% 45%; }
+    .invite__foto::after {
+      background:
+        radial-gradient(ellipse 60% 55% at 50% 38%, rgb(27 26 24 / 0.55), rgb(27 26 24 / 0.2) 100%),
+        linear-gradient(to bottom, rgb(27 26 24) 0, rgb(27 26 24 / 0) 22%, rgb(27 26 24 / 0) 55%, rgb(27 26 24 / 0.85) 82%, rgb(27 26 24) 100%);
+    }
+    @media (min-width: 48rem) {
+      .invite__foto { height: min(44rem, 95svh); }
+    }
+
     /* 4 · Ritual: oferta 24 oz y combos, split alternado 50/50 */
     .ritual__stack > * + * { margin-top: var(--s-8); }
     /* 24 oz: la foto en arco a su ancho (30 rem) y el texto ocupa el resto, más grande, para que
@@ -170,13 +207,22 @@
 
   <main id="main-content">
 
-    <!-- 1 · BANNERS: una animación de Blender (un Latte Frío que se prepara) que avanza con el scroll sobre cuatro
-         banners (banners.js). Capas, de atrás adelante: el crema, una palabra gigante de fondo (aria-hidden), el título
-         Didone (texto real), el escenario sticky y aria-hidden con la secuencia de fondo transparente (el fotograma 0 es
-         el LCP, img; el canvas lo reemplaza cuando hay fotogramas) y delante el texto pequeño (kicker, párrafo, CTA, .add).
-         Sin JS o con reduced motion no hay escenario: cada banner lleva su fotograma fijo (los "fijos" del manifest).
+    <!-- 1 · BANNERS: una animación de Blender (un Latte Frío que se prepara) que avanza con el scroll sobre tres
+         banners (banners.js); termina con el vaso posado al final del banner 03. Capas, de atrás adelante: el crema, la
+         foto de Nueva York de cada banner (01 la pasarela del puente de Brooklyn, 02 el puente desde abajo, 03 Dumbo con
+         el puente de Manhattan; tonos crema/café suaves, assets/img/ny/), una palabra gigante de fondo (aria-hidden), el
+         título Didone (texto real), el escenario sticky y aria-hidden con la secuencia de fondo transparente (el fotograma
+         0 es el LCP, img; el canvas lo reemplaza cuando hay fotogramas) y delante el texto pequeño (kicker, párrafo, CTA).
+         Con movimiento, las fotos se pintan en un canvas sticky (.banners__ciudad, aria-hidden: un canvas no es candidato
+         a LCP; una foto a pantalla completa le ganaría al fotograma 0) tras `load`, con fundido entre banners y un zoom
+         lento con el scroll; banners.js lee sus archivos de los <picture class="banner__foto"> de cada banner.
+         Sin JS o con reduced motion no hay escenario ni canvas: cada banner lleva su foto quieta (banner__foto) y su
+         fotograma fijo (los "fijos" del manifest); la del 01 es entonces el LCP (fetchpriority alto, sin lazy: perezosa
+         llegaba a 2,65 s con el perfil estricto; y sizes="50vw" a propósito: un archivo menor, 640/960, porque la foto
+         sepia de 1024/1600 pesa 70-80 KB y llevaba el LCP a 2,8-3,1 s; detrás de los velos no se nota).
          La carpeta de la secuencia (assets/img/banners/) es la misma aquí y en el init de abajo (un test lo comprueba). -->
     <section class="banners" data-section="banners">
+      <div class="banners__fotos" aria-hidden="true"><canvas class="banners__ciudad"></canvas></div>
       <div class="banners__escenario" aria-hidden="true">
         <picture>
           <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
@@ -187,6 +233,11 @@
       </div>
 
       <section class="banner" id="banner-1" data-banner="1" aria-labelledby="banner-1-title">
+        <picture class="banner__foto">
+          <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+          <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/ny/brooklyn-pasarela-m-640.webp 640w, assets/img/ny/brooklyn-pasarela-m-1024.webp 1024w" sizes="50vw" width="640" height="960">
+          <img src="assets/img/ny/brooklyn-pasarela-1600.webp" srcset="assets/img/ny/brooklyn-pasarela-960.webp 960w, assets/img/ny/brooklyn-pasarela-1600.webp 1600w, assets/img/ny/brooklyn-pasarela-2400.webp 2400w" sizes="50vw" width="1600" height="893" fetchpriority="high" decoding="async" alt="">
+        </picture>
         <svg class="banner__fondo" aria-hidden="true" focusable="false" viewBox="0 -160 7502 1820" preserveAspectRatio="xMidYMid slice"><path d="M395 732V728H689Q785 728 850 686Q916 645 950 565Q983 485 983 370Q983 255 950 173Q916 91 850 48Q785 4 689 4H35V0H719Q879 0 1000 38Q1120 77 1188 158Q1255 240 1255 370Q1255 500 1192 580Q1128 659 1008 696Q889 732 719 732ZM35 1500V1496H713V1500ZM242 1498V2H505V1498ZM1209 1513Q1113 1513 1058 1480Q1004 1447 979 1392Q954 1336 947 1266Q940 1197 939 1122Q938 1048 932 978Q926 909 903 854Q880 798 828 765Q777 732 685 732H395V728H797Q940 728 1024 770Q1108 812 1149 880Q1190 949 1202 1031Q1215 1113 1216 1196Q1216 1278 1218 1346Q1220 1415 1239 1457Q1258 1499 1311 1499Q1343 1499 1372 1492Q1402 1484 1423 1474L1425 1476Q1401 1489 1345 1501Q1289 1513 1209 1513ZM1442 1500V1496H1661V4H1442V0H2164V4H1924V1496H2164V1500ZM2467 1500V1496H2687V4H2529Q2445 4 2386 40Q2326 76 2286 140Q2247 205 2226 289Q2204 373 2197 468H2193V0H3443V468H3438Q3431 373 3410 289Q3388 205 3348 140Q3309 76 3250 40Q3190 4 3107 4H2949V1496H3169V1500ZM4828 0V4H4630V1040Q4630 1287 4524 1408Q4417 1530 4175 1530Q3903 1530 3777 1414Q3651 1299 3651 1040V4H3472V0H4114V4H3914V1020Q3914 1119 3927 1208Q3940 1298 3974 1367Q4008 1436 4072 1476Q4135 1516 4236 1516Q4361 1516 4448 1465Q4535 1414 4580 1308Q4626 1203 4626 1040V4H4437V0ZM5222 1013V1009H5818V1013ZM5646 -30 6175 1496H6317V1500H5677V1496H5872L5480 283L5055 1496H5297V1500H4857V1496H5050L5585 -30ZM6346 1500V1496H6525V4H6346V0H6967V4H6788V1496H7034Q7148 1496 7226 1462Q7304 1429 7353 1368Q7402 1308 7427 1226Q7452 1145 7458 1050H7462V1500Z"/></svg>
         <h1 id="banner-1-title" class="banner__titulo"><span class="banner__l banner__entra">Café estilo</span> <em class="banner__l banner__acento banner__entra">Nueva York</em> <span class="banner__sub banner__entra">en el centro de Manizales</span></h1>
         <div class="banner__texto">
@@ -207,6 +258,11 @@
       </section>
 
       <section class="banner" id="banner-2" data-banner="2" aria-labelledby="banner-2-title">
+        <picture class="banner__foto">
+          <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+          <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/ny/brooklyn-bajo-m-640.webp 640w, assets/img/ny/brooklyn-bajo-m-1024.webp 1024w" sizes="100vw" width="640" height="960">
+          <img src="assets/img/ny/brooklyn-bajo-1600.webp" srcset="assets/img/ny/brooklyn-bajo-960.webp 960w, assets/img/ny/brooklyn-bajo-1600.webp 1600w, assets/img/ny/brooklyn-bajo-2400.webp 2400w" sizes="100vw" width="1600" height="893" loading="lazy" decoding="async" alt="">
+        </picture>
         <svg class="banner__fondo" aria-hidden="true" focusable="false" viewBox="0 -160 6381 1820" preserveAspectRatio="xMidYMid slice"><path d="M35 1500V1496H214V4H35V0H656V4H477V1496H723Q837 1496 915 1462Q993 1429 1042 1368Q1091 1308 1116 1226Q1141 1145 1147 1050H1151V1500ZM1186 1500V1496H1365V4H1186V0H2289V410H2286Q2277 303 2230 210Q2184 118 2102 61Q2019 4 1902 4H1628V1496H1882Q2019 1496 2110 1438Q2200 1379 2248 1278Q2297 1177 2306 1050H2310V1500ZM1964 962Q1955 895 1918 842Q1881 788 1828 757Q1775 726 1718 726H1545V722H1718Q1775 722 1828 694Q1881 665 1918 614Q1955 563 1964 496H1968V962ZM3114 1520Q2899 1520 2741 1420Q2583 1321 2496 1147Q2410 973 2410 750Q2410 527 2496 353Q2583 179 2741 80Q2899 -20 3114 -20Q3211 -20 3294 14Q3377 48 3440 108L3598 0H3602V428H3597Q3577 301 3510 202Q3443 103 3346 46Q3248 -10 3134 -10Q3015 -10 2934 56Q2852 123 2804 234Q2755 344 2734 478Q2712 613 2712 750Q2712 886 2734 1021Q2755 1156 2804 1266Q2852 1377 2934 1444Q3015 1510 3134 1510Q3237 1510 3320 1476Q3404 1441 3466 1380Q3528 1318 3566 1240Q3605 1161 3617 1072H3622V1500H3618L3473 1381Q3409 1446 3318 1483Q3226 1520 3114 1520ZM5170 0V4H4989V1496H5170V1500H4540V1496H4728V762H4140V1496H4328V1500H3698V1496H3877V4H3698V0H4328V4H4140V758H4728V4H4540V0ZM5199 1500V1496H5378V4H5199V0H6302V410H6299Q6290 303 6244 210Q6197 118 6114 61Q6032 4 5915 4H5641V1496H5895Q6032 1496 6122 1438Q6213 1379 6262 1278Q6310 1177 6319 1050H6323V1500ZM5977 962Q5968 895 5931 842Q5894 788 5841 757Q5788 726 5731 726H5558V722H5731Q5788 722 5841 694Q5894 665 5931 614Q5968 563 5977 496H5981V962Z"/></svg>
         <h2 id="banner-2-title" class="banner__titulo"><span class="banner__l">Café y leche,</span> <span class="banner__l banner__acento">sin prisa.</span></h2>
         <div class="banner__texto">
@@ -221,6 +277,11 @@
       </section>
 
       <section class="banner" id="banner-3" data-banner="3" aria-labelledby="banner-3-title">
+        <picture class="banner__foto">
+          <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+          <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/ny/dumbo-m-450.webp 450w" sizes="100vw" width="450" height="677">
+          <img src="assets/img/ny/dumbo-937.webp" srcset="assets/img/ny/dumbo-937.webp 937w" sizes="100vw" width="937" height="677" loading="lazy" decoding="async" alt="">
+        </picture>
         <svg class="banner__fondo" aria-hidden="true" focusable="false" viewBox="0 -160 8627 1820" preserveAspectRatio="xMidYMid slice"><path d="M35 1500V1496H214V4H35V0H1138V410H1135Q1126 303 1080 210Q1033 118 950 61Q868 4 751 4H477V1496H731Q868 1496 958 1438Q1049 1379 1098 1278Q1146 1177 1155 1050H1159V1500ZM813 962Q804 895 767 842Q730 788 677 757Q624 726 567 726H394V722H567Q624 722 677 694Q730 665 767 614Q804 563 813 496H817V962ZM1777 1530Q1655 1530 1568 1491Q1482 1452 1423 1386L1267 1520H1263V1074H1267Q1291 1163 1330 1244Q1370 1325 1430 1388Q1489 1452 1572 1488Q1655 1525 1765 1525Q1865 1525 1938 1486Q2012 1447 2052 1376Q2093 1305 2093 1208Q2093 1124 2049 1066Q2005 1009 1933 967Q1861 925 1774 888Q1688 851 1602 809Q1515 767 1443 710Q1371 652 1327 570Q1283 487 1283 368Q1283 249 1344 162Q1404 74 1502 27Q1601 -20 1715 -20Q1810 -20 1888 10Q1966 40 2024 102L2177 -20H2181V414H2176Q2144 275 2082 180Q2020 84 1931 36Q1842 -13 1729 -13Q1598 -13 1532 58Q1465 128 1465 238Q1465 313 1508 366Q1551 419 1622 460Q1692 500 1778 538Q1863 576 1948 620Q2033 665 2104 726Q2174 787 2218 873Q2261 959 2261 1082Q2261 1218 2199 1318Q2137 1419 2028 1474Q1918 1530 1777 1530ZM2983 0Q3170 0 3289 51Q3408 102 3465 196Q3522 290 3522 420Q3522 550 3465 640Q3408 729 3290 776Q3171 822 2983 822H2776V1496H2955V1500H2334V1496H2513V4H2334V0ZM2776 818H2959Q3027 818 3078 782Q3128 745 3162 686Q3195 626 3212 556Q3229 487 3229 420Q3229 353 3212 280Q3195 208 3162 145Q3128 82 3078 43Q3027 4 2959 4H2776ZM3960 1013V1009H4556V1013ZM4384 -30 4913 1496H5055V1500H4415V1496H4610L4218 283L3793 1496H4035V1500H3595V1496H3788L4323 -30ZM5835 1520Q5620 1520 5462 1420Q5304 1321 5218 1147Q5131 973 5131 750Q5131 527 5218 353Q5304 179 5462 80Q5620 -20 5835 -20Q5932 -20 6015 14Q6098 48 6161 108L6319 0H6323V428H6318Q6298 301 6231 202Q6164 103 6066 46Q5969 -10 5855 -10Q5736 -10 5654 56Q5573 123 5524 234Q5476 344 5454 478Q5433 613 5433 750Q5433 886 5454 1021Q5476 1156 5524 1266Q5573 1377 5654 1444Q5736 1510 5855 1510Q5958 1510 6042 1476Q6125 1441 6187 1380Q6249 1318 6288 1240Q6326 1161 6338 1072H6343V1500H6339L6194 1381Q6130 1446 6038 1483Q5947 1520 5835 1520ZM6419 1500V1496H6638V4H6419V0H7141V4H6901V1496H7141V1500ZM7882 1520Q7725 1520 7602 1461Q7479 1402 7393 1297Q7307 1192 7262 1052Q7217 912 7217 750Q7217 588 7264 448Q7312 308 7400 203Q7487 98 7610 39Q7732 -20 7882 -20Q8031 -20 8153 39Q8275 98 8363 203Q8451 308 8498 448Q8545 588 8545 750Q8545 912 8500 1052Q8456 1192 8370 1297Q8285 1402 8162 1461Q8038 1520 7882 1520ZM7882 1516Q7997 1516 8068 1452Q8139 1389 8177 1280Q8215 1172 8229 1034Q8243 897 8243 749Q8243 602 8226 465Q8210 328 8170 220Q8129 111 8059 48Q7989 -16 7882 -16Q7775 -16 7704 48Q7634 111 7594 220Q7553 328 7536 465Q7519 602 7519 750Q7519 897 7533 1035Q7547 1173 7586 1281Q7624 1389 7696 1452Q7767 1516 7882 1516Z"/></svg>
         <h2 id="banner-3-title" class="banner__titulo"><span class="banner__l">Trabaja, reúnete,</span> <span class="banner__l banner__acento">quédate.</span></h2>
         <div class="banner__texto">
@@ -239,27 +300,6 @@
             <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
             <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-080.webp" width="640" height="960">
             <img src="assets/img/banners/d/f-160.webp" width="960" height="540" loading="lazy" decoding="async" alt="Un vaso de vidrio con el logo de NY Workcafe, lleno de café con leche y hielo, ya posado en la mesa">
-          </picture>
-      </section>
-
-      <section class="banner" id="banner-4" data-banner="4" aria-labelledby="banner-4-title">
-        <svg class="banner__fondo" aria-hidden="true" focusable="false" viewBox="0 -160 6072 1820" preserveAspectRatio="xMidYMid slice"><path d="M1507 0V4H1326V1496H1507V1500H877V1496H1065V762H477V1496H665V1500H35V1496H214V4H35V0H665V4H477V758H1065V4H877V0ZM1536 1500V1496H1755V4H1536V0H2258V4H2018V1496H2258V1500ZM2287 1500V1496H2466V4H2287V0H3390V410H3387Q3378 303 3332 210Q3285 118 3202 61Q3120 4 3003 4H2729V1496H2983Q3120 1496 3210 1438Q3301 1379 3350 1278Q3398 1177 3407 1050H3411V1500ZM3065 962Q3056 895 3019 842Q2982 788 2929 757Q2876 726 2819 726H2646V722H2819Q2876 722 2929 694Q2982 665 3019 614Q3056 563 3065 496H3069V962ZM3464 1500V1496H3643V4H3464V0H4085V4H3906V1496H4152Q4266 1496 4344 1462Q4422 1429 4471 1368Q4520 1308 4545 1226Q4570 1145 4576 1050H4580V1500ZM5327 1520Q5170 1520 5047 1461Q4924 1402 4838 1297Q4752 1192 4707 1052Q4662 912 4662 750Q4662 588 4710 448Q4757 308 4844 203Q4932 98 5054 39Q5177 -20 5327 -20Q5476 -20 5598 39Q5720 98 5808 203Q5896 308 5943 448Q5990 588 5990 750Q5990 912 5946 1052Q5901 1192 5816 1297Q5730 1402 5606 1461Q5483 1520 5327 1520ZM5327 1516Q5442 1516 5513 1452Q5584 1389 5622 1280Q5660 1172 5674 1034Q5688 897 5688 749Q5688 602 5672 465Q5655 328 5614 220Q5574 111 5504 48Q5434 -16 5327 -16Q5220 -16 5150 48Q5079 111 5038 220Q4998 328 4981 465Q4964 602 4964 750Q4964 897 4978 1035Q4992 1173 5030 1281Q5069 1389 5140 1452Q5212 1516 5327 1516Z"/></svg>
-        <h2 id="banner-4-title" class="banner__titulo"><span class="banner__l">Latte</span> <span class="banner__l banner__acento">Frío</span></h2>
-        <div class="banner__texto">
-          <p class="banner__kicker"><span aria-hidden="true">04 · </span>Latte Frío</p>
-          <p class="lede">Suave y sedoso sobre hielo.</p>
-          <div class="add" data-product="Latte Frío" data-sizes='{"P":7500,"M":8500,"G":10500}'>
-            <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
-            <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-          </div>
-          <div class="acciones">
-            <a class="link-u" href="#carta">Ver la carta completa</a>
-          </div>
-        </div>
-          <picture class="banner__fijo">
-            <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-106.webp" width="640" height="960">
-            <img src="assets/img/banners/d/f-212.webp" width="960" height="540" loading="lazy" decoding="async" alt="Tres vasos de Latte Frío de NY Workcafe, de menor a mayor: P, M y G, cada uno con su pitillo verde">
           </picture>
       </section>
     </section>
@@ -316,8 +356,14 @@
       </div>
     </section>
 
-    <!-- 3 · OFFER: la carta -->
+    <!-- 3 · OFFER: la carta. Detrás del título, el Empire State en tonos café oscuros (decorativo, alt vacío) con velos
+         de carbón: el texto crema mide AA contra lo más claro detrás (tests/home.spec.js). -->
     <section class="section section--carbon offer" id="carta" data-section="offer" aria-labelledby="carta-title">
+      <div class="foto-fondo offer__foto">
+        <img src="assets/img/ny/empire-1600.webp"
+             srcset="assets/img/ny/empire-960.webp 960w, assets/img/ny/empire-1600.webp 1600w, assets/img/ny/empire-2400.webp 2400w"
+             sizes="(min-width: 48rem) min(100vw, 72rem), 210vw" width="1600" height="1073" loading="lazy" decoding="async" alt="">
+      </div>
       <div class="container">
         <div class="section__head" data-reveal-group>
           <h2 id="carta-title" data-reveal>La carta</h2>
@@ -490,8 +536,14 @@
       </div>
     </section>
 
-    <!-- 7 · INVITE: visita o pide -->
+    <!-- 7 · INVITE: visita o pide. Detrás, la pasarela del puente de Brooklyn de noche (la foto del banner 01 en tonos
+         café oscuros, decorativa) con un velo de carbón bajo el texto: AA medido en tests/home.spec.js. -->
     <section class="cta-final invite" data-section="invite" aria-labelledby="invite-title">
+      <div class="foto-fondo invite__foto">
+        <img src="assets/img/ny/brooklyn-pasarela-noche-1600.webp"
+             srcset="assets/img/ny/brooklyn-pasarela-noche-960.webp 960w, assets/img/ny/brooklyn-pasarela-noche-1600.webp 1600w, assets/img/ny/brooklyn-pasarela-noche-2400.webp 2400w"
+             sizes="(min-width: 48rem) 100vw, 290vw" width="1600" height="893" loading="lazy" decoding="async" alt="">
+      </div>
       <div class="container">
         <div data-reveal-group>
           <h2 id="invite-title" data-reveal>Te esperamos en la Calle 22 # 23-23</h2>

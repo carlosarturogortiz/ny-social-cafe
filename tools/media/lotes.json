@@ -717,6 +717,23 @@
         "fuente": "tools/media/crudo/banners/animatic",
         "nota": "via Atelier, prueba (kling-3.0 pro, primer y ultimo fotograma de Blender, 0.505 USD reales)"
       }
+    ],
+    "14": [
+      {
+        "nombre": "brooklyn-pasarela",
+        "fuente": "foto en blanco y negro del dueño (chat, 2026-12-11), salida tools/media/crudo/ny/brooklyn-pasarela-2k.png",
+        "nota": "via Atelier (proyecto ny-workcafe, nano-banana-2, 0.06 USD c/u): reescalado a 2K para los fondos de Nueva York de la home (tools/media/ny-fondos.sh); 1 intento"
+      },
+      {
+        "nombre": "brooklyn-bajo",
+        "fuente": "foto en blanco y negro del dueño (chat, 2026-12-11), salida tools/media/crudo/ny/brooklyn-bajo-2k.png",
+        "nota": "via Atelier (proyecto ny-workcafe, nano-banana-2, 0.06 USD c/u): reescalado a 2K para los fondos de Nueva York de la home (tools/media/ny-fondos.sh); 1 intento"
+      },
+      {
+        "nombre": "empire",
+        "fuente": "foto en blanco y negro del dueño (chat, 2026-12-11), salida tools/media/crudo/ny/empire-2k.png",
+        "nota": "via Atelier (proyecto ny-workcafe, nano-banana-2, 0.06 USD c/u): reescalado a 2K para los fondos de Nueva York de la home (tools/media/ny-fondos.sh); 1 intento"
+      }
     ]
   }
 }

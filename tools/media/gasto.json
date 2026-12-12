@@ -1,5 +1,5 @@
 {
-  "total_usd": 13.38,
+  "total_usd": 13.56,
   "items": [
     {
       "nombre": "croissant",
@@ -749,6 +749,27 @@
       "lote": 13,
       "estimado_usd": 0.51,
       "archivo": "tools/media/crudo/lote-13/banners-prueba-tramo1.mp4"
+    },
+    {
+      "nombre": "brooklyn-pasarela",
+      "modelo": "nano-banana-2",
+      "lote": 14,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/ny/brooklyn-pasarela-2k.png"
+    },
+    {
+      "nombre": "brooklyn-bajo",
+      "modelo": "nano-banana-2",
+      "lote": 14,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/ny/brooklyn-bajo-2k.png"
+    },
+    {
+      "nombre": "empire",
+      "modelo": "nano-banana-2",
+      "lote": 14,
+      "estimado_usd": 0.06,
+      "archivo": "tools/media/crudo/ny/empire-2k.png"
     }
   ]
 }

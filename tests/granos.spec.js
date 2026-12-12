@@ -890,7 +890,7 @@ test('Tab llega a "Leer sobre nosotros" con el foco visible, a la vista y sin na
   await irA(page, 'foto1', 0.2);
   await dos(page);
   // Desde el último foco de los banners: el siguiente es el enlace de la intro.
-  await page.locator('#banner-4 .acciones a').focus();
+  await page.locator('#banner-3 .acciones a:last-child').focus();
   await tab(page, browserName);
   await expect(page.locator('.intro__texto a')).toBeFocused();
   // La entrada del texto (data-reveal) termina; el foco ya es visible durante ella.
@@ -1117,7 +1117,7 @@ for (const vp of [{ width: 844, height: 390 }, { width: 667, height: 375 }, { wi
       await expect.poll(() => textoLegible(page, sel), { message: sel }).toEqual({ entero: true, visible: true, libre: true });
     }
     // Con el teclado: desde el último foco de los banners, el enlace de la intro, a la vista.
-    await page.locator('#banner-4 .acciones a').focus();
+    await page.locator('#banner-3 .acciones a:last-child').focus();
     await tab(page, browserName);
     await expect(page.locator('.intro__texto a')).toBeFocused();
     await expect.poll(() => page.evaluate(() => {
