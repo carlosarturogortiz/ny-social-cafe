@@ -19,6 +19,9 @@ const listo = (page) => page.evaluate(() => NYWMotion.ready);
 const estado = (page) => page.evaluate(() => NYWBanners.estado());
 const tab = (page, browserName) => page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 const enTramo = (f, [a, b]) => f >= a && f <= b;
+// Captura de la caja de un elemento SIN desplazar la página (locator.screenshot la desplaza si cree que hace falta, y con
+// el escenario sticky y Lenis eso cambiaba qué foto y qué fotograma quedaban detrás: se medía otro momento).
+const captura = async (page, loc) => { const b = await loc.boundingBox(); return page.screenshot({ clip: b, animations: 'disabled' }); };
 
 async function manifest(page) {
   const url = (await estado(page)).manifest;
@@ -518,7 +521,7 @@ test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo
   const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
   let medidos = 0;
   for (const k of [1, 2, 3]) {
-    await irA(page, k);
+    await irReposo(page, k); // el reposo (el del 03 ya no es su centro: tras él se posa el vaso)
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
     await page.waitForTimeout(500); // fin de la entrada CSS del banner 01
     await fotoEntera(page, k); // detrás, la foto de Nueva York del banner
@@ -530,7 +533,7 @@ test('texto de los banners con contraste AA (4,5:1) sobre el fotograma y el velo
     })), SEL);
     const estilo = await page.addStyleTag({ content: '.banner *, .banner *::after { color: transparent !important; text-decoration-color: transparent !important; } .banner svg { visibility: hidden !important; } .banner .link-u::after { display: none !important; } .banner .btn { border-color: transparent !important; background: transparent !important; } .banner__datos li::before { display: none !important; }' });
     for (const it of items) {
-      const png = (await banner.locator(it.s).nth(it.i).screenshot({ animations: 'disabled' })).toString('base64');
+      const png = (await captura(page, banner.locator(it.s).nth(it.i))).toString('base64');
       const min = await page.evaluate(async (b64) => {
         const img = new Image();
         img.src = 'data:image/png;base64,' + b64;
@@ -704,8 +707,7 @@ test('vertical: con la barra del navegador escondida (innerHeight mayor que el e
   await page.addStyleTag({ content: '.banners { --esc-h: 602px !important; }' });
   await page.evaluate(() => dispatchEvent(new Event('resize')));
   for (const k of [1, 2, 3]) {
-    await irA(page, k, 0.5);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await irReposo(page, k);
     const o = await page.evaluate((k) => +getComputedStyle(document.querySelector(`#banner-${k} .banner__texto`)).opacity, k);
     expect(o, `banner ${k} en reposo`).toBeGreaterThanOrEqual(0.99);
   }
@@ -860,9 +862,9 @@ test('la Didone solo en los títulos (las palabras de fondo son sus contornos), 
 });
 
 // También en un escritorio bajo y en un celular apaisado (revisión final M-2; en el apaisado nada se funde: S.fundible).
-for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }]) {
+for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }, { width: 360, height: 740 }]) {
   test(`títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra de fondo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
-    if (vp) test.skip(info.project.name !== (vp.height < 480 ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
+    if (vp) test.skip(info.project.name !== (vp.height < 480 || vp.width < vp.height ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
     if (vp) await page.setViewportSize(vp);
     await abrir(page);
     await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
@@ -911,7 +913,7 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
       const estilo = await page.addStyleTag({ content: (pasada ? '' : '.banners__escenario { visibility: hidden !important; } ') + ocultar });
       for (let i = 0; i < n; i++) {
         if (delante[i] !== pasada) continue;
-        const png = (await lineas.nth(i).screenshot({ animations: 'disabled' })).toString('base64');
+        const png = (await captura(page, lineas.nth(i))).toString('base64');
         const extremos = await page.evaluate(async (b64) => {
           const img = new Image();
           img.src = 'data:image/png;base64,' + b64;
@@ -984,14 +986,20 @@ test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo a
   // El sticky entero: 1,55 escenarios (2,4 con el banner 04, 3 al principio).
   expect(R.length).toBe(3);
   expect((R[2] - R[0]) / esc).toBeLessThanOrEqual(1.6);
-  // En cada reposo el fotograma está en su tramo; el 01 en el 0 y el 03 en el último; entre reposos pasa por todos.
+  // En cada reposo el fotograma está en su tramo; el 01 en el 0; el 03 a mitad de su tramo (el vaso aún no se posó: el
+  // título se lee, dueño 2026-12-11) y el último fotograma (vaso posado) justo cuando se suelta el escenario; entre el
+  // 01 y la suelta pasa por todos.
   const fr = [];
   for (const r of R) { await irY(page, r); fr.push((await estado(page)).frame); }
   expect(fr[0]).toBe(0);
-  expect(fr[2]).toBe(M.tramos[3][1]);
+  expect(fr[2]).toBeLessThanOrEqual(M.tramos[3][1] - 15);
+  const suelta = await page.evaluate(() => { const e = document.querySelector('.banners__escenario'); return document.querySelector('.banners').getBoundingClientRect().bottom + scrollY - parseFloat(getComputedStyle(e).top) - e.clientHeight; });
+  expect(suelta - R[2], 'el vaso se posa en un tramo de scroll tras el reposo del 03').toBeGreaterThan(0.25 * esc);
+  await irY(page, suelta); expect((await estado(page)).frame).toBe(M.tramos[3][1]);
+  await irY(page, suelta - 0.1 * esc); expect((await estado(page)).frame).toBeLessThan(M.tramos[3][1]);
   for (const k of [2, 3]) expect(enTramo(fr[k - 1], M.tramos[k]), `reposo ${k}: ${fr[k - 1]}`).toBe(true);
   const vistos = new Set();
-  for (let y = 0; y <= R[2]; y += 6) { await irY(page, y); vistos.add((await estado(page)).frame); }
+  for (let y = 0; y <= suelta; y += 6) { await irY(page, y); vistos.add((await estado(page)).frame); }
   const faltan = [];
   for (let f = 0; f <= M.tramos[3][1]; f++) if (![...vistos].some((v) => Math.abs(v - f) <= 3)) faltan.push(f);
   expect(faltan, 'fotogramas sin alcanzar (a 6 px por paso)').toEqual([]);
@@ -1388,6 +1396,37 @@ test.describe('fotos de fondo con reduced motion', () => {
       expect(r.cubre, `banner ${k}: la foto cubre el banner`).toBe(true);
       expect(r.z).toBeLessThan(0);
     }
+    // AA sobre la foto quieta (sepia, con negros): títulos 3:1 (texto grande) y texto pequeño 4,5:1 contra lo más oscuro
+    // que queda detrás con su velo (el texto, transparente).
+    const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
+    let medidos = 0;
+    for (const k of [1, 2, 3]) {
+      const els = page.locator(`#banner-${k} :is(.banner__l, .banner__sub, .banner__kicker, .lede, .banner__datos li, .acciones .link-u)`);
+      for (let i = 0; i < await els.count(); i++) {
+        const el = els.nth(i);
+        await el.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+        await page.waitForTimeout(100);
+        const it = await el.evaluate((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight, n: e.className }; });
+        const tapa = await page.addStyleTag({ content: '.banner *, .banner *::after { color: transparent !important; text-decoration-color: transparent !important; } .banner svg { visibility: hidden !important; } .banner .link-u::after { display: none !important; } .banner__datos li::before { display: none !important; } .banner__fijo { visibility: hidden !important; }' });
+        const png = (await captura(page, el)).toString('base64');
+        await tapa.evaluate((e) => e.remove());
+        const lo = await page.evaluate(async (b64) => {
+          const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+          let m = 1;
+          for (let i = 0; i < d.length; i += 4) m = Math.min(m, 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]));
+          return m;
+        }, png);
+        const grande = it.px >= 24 || (it.px >= 18.66 && it.peso >= 700);
+        expect((lo + 0.05) / (L(it.c) + 0.05), `banner ${k} ${it.n} (${it.px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+        medidos++;
+      }
+    }
+    expect(medidos).toBeGreaterThanOrEqual(15);
   });
 });
 

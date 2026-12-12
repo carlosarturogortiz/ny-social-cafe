@@ -13,8 +13,9 @@
    NYWBanners.estado()  { modo, seq, manifest, n, frame, objetivo, dibujado, cargados, ... } (diagnóstico)
 
    Fotograma = tramo del banner que está bajo el centro del escenario, con una pausa corta en su reposo (el banner
-   centrado en el escenario, acotado al recorrido: el 01 arranca quieto en el fotograma 0, el LCP, y el 03, el último, termina
-   quieto en el último fotograma, cuando se suelta el escenario). El 02 mide 0,7 escenarios y el 03 0,85 (home.css): el recorrido es más corto.
+   centrado en el escenario, acotado al recorrido: el 01 arranca quieto en el fotograma 0, el LCP; el 03, el último, reposa a
+   mitad de su tramo, con el título legible, y el vaso se posa en los ATERRIZA escenarios siguientes: el último fotograma
+   llega justo cuando se suelta el escenario). El 02 mide 0,7 escenarios y el 03 0,85 más el aterrizaje (home.css).
    La secuencia tiene fondo transparente: cada fotograma se pinta sobre el lienzo limpio, y con un fotograma ya pintado
    la imagen LCP se esconde (.is-pintado en el escenario) para no verse debajo.
    Carga: el fotograma 0 es la imagen LCP del HTML; tras `load` se piden el 0 y los fijos y luego los fotogramas
@@ -30,7 +31,9 @@
    pinta la foto de cada banner (los archivos se leen de su <picture class="banner__foto">, que con movimiento no se
    pide: su <source> pasa a un GIF vacío). Se piden tras `load` (la del banner a la vista primero, de una en una) y el
    tamaño según el canvas; entran con un fundido, se funden entre sí entre dos reposos y hacen un zoom lento con el
-   scroll (Ken Burns), con los bordes de arriba y abajo fundidos en el crema. Un canvas no es candidato a LCP: una foto
+   scroll (Ken Burns), con los bordes de arriba y abajo fundidos en el crema. Son sepia con negros: la legibilidad la da
+   un velo crema local detrás de cada título (velo(): un degradado por líneas, más denso detrás de la caramelo) y del
+   texto pequeño (CSS). Un canvas no es candidato a LCP: una foto
    a pantalla completa (<img> o background) le ganaba al fotograma 0. Con reduced motion no hay canvas: cada banner
    muestra su foto quieta (CSS). */
 (function () {
@@ -42,7 +45,13 @@
   const VENTANA = 24; // fotogramas retenidos a cada lado del objetivo (más el 0 y los fijos): acota la memoria decodificada
   const SUELTA = VENTANA + 8; // se sueltan los de más allá (histéresis: sin idas y vueltas al borde)
   const PAUSA = 0.1; // media pausa alrededor del reposo, en fracción del alto del banner: el fotograma casi no se mueve
-  const PAUSA_P = 0.03; // lo que avanza el tramo (0-1) en media pausa en los banners del medio (el 01 y el último, nada)
+  const PAUSA_P = 0.03; // lo que avanza el tramo (0-1) en media pausa (el 01, nada)
+  // El último banner (03) reposa a mitad de su tramo (el vaso aún no tapa el título) y el vaso se posa en los últimos
+  // ATERRIZA escenarios antes de soltarse el escenario (el mismo --bn-aterriza de home.css, el relleno de abajo del 03).
+  const ATERRIZA = 0.35;
+  // Velo del título (::before del h1): crema con esta opacidad detrás de las líneas de tinta y de la caramelo,
+  // calculada contra la sombra más oscura de las fotos (home.css); fundidos de FUNDE_VELO em fuera de cada caja.
+  const VELO_TINTA = 0.5, VELO_ACENTO = 0.9, FUNDE_VELO = 0.35, VELO_SOBRA = 0.4; // VELO_SOBRA: el inset vertical del ::before (em)
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
   const TEXTO_ENTRA = [-0.2, -0.05]; // el texto pequeño aparece cuando su banner ya casi llega (más pronto, en vertical, pasaba bajo el grupo flotante)...
@@ -138,18 +147,45 @@
     const top = est ? parseFloat(est.top) || 0 : 0; // el `top` del sticky: el alto del header
     const alto = S.escenario ? S.escenario.clientHeight : 0;
     // Reposo de cada banner (en scrollY): su centro en el centro del escenario, acotado al recorrido del sticky (así el
-    // 01 reposa arriba del todo y el último justo cuando se suelta el escenario).
+    // 01 reposa arriba del todo); el último, ATERRIZA escenarios antes de que se suelte (su contenido entero a la vista y
+    // el vaso aún en el aire; se posa en ese último tramo).
     const desde = bs.length ? Math.max(0, bs[0].top - top) : 0;
     const hasta = Math.max(desde, sr.bottom + sy - top - alto);
     S.geo = {
       banners: bs,
-      reposo: bs.map((b) => clamp(b.top + b.h / 2 - top - alto / 2, desde, hasta)),
+      reposo: bs.map((b, i) => clamp(b.top + b.h / 2 - top - alto / 2, desde, i === bs.length - 1 ? Math.max(desde, hasta - ATERRIZA * alto) : hasta)),
+      suelta: hasta + top + alto / 2, // donde se suelta el escenario, en la coordenada del centro del escenario
       fin: sr.bottom + sy,
       top,
       alto,
       hh: S.header ? S.header.offsetHeight : 0,
     };
+    S.titulosH = els.map((b) => b.querySelector('.banner__titulo'));
+    S.titulosH.forEach(velo);
     if (S.modo === 'animado' || S.modo === 'sin-manifest') { ajustarLienzo(); ajustarFotos(); }
+  }
+
+  // El velo crema del título: un degradado vertical por líneas (en el diseño real, sin las transformaciones de capas()):
+  // VELO_TINTA detrás de cada línea de tinta, VELO_ACENTO detrás de la caramelo, y fundidos de FUNDE_VELO em por fuera
+  // de las cajas (arriba de la primera, abajo de la última, y del paso de tinta a caramelo, del lado de la tinta). Las
+  // líneas fuera del flujo (la coletilla en vertical, con su propio velo) no cuentan.
+  function velo(h) {
+    if (!h) return;
+    const em = parseFloat(getComputedStyle(h).fontSize) || 16;
+    const sobra = VELO_SOBRA * em, f = FUNDE_VELO * em;
+    const ls = [...h.children].filter((l) => getComputedStyle(l).position !== 'absolute' && l.offsetHeight > 0)
+      .map((l) => ({ a: l.offsetTop + sobra, z: l.offsetTop + l.offsetHeight + sobra, v: l.classList.contains('banner__acento') ? VELO_ACENTO : VELO_TINTA }));
+    if (!ls.length || !h.offsetHeight) return;
+    // Opacidad en y: la mayor de los trapecios de cada línea (su valor en la caja, con 1 px de margen por el redondeo de
+    // offsetTop, y una rampa a 0 de f px por fuera). Así el paso de tinta a caramelo se funde sobre la línea de tinta y
+    // la caja caramelo queda entera a VELO_ACENTO. Se muestrea en los quiebres y cada 6 px (los tramos planos, exactos).
+    const alfa = (y) => Math.max(0, ...ls.map((l) => l.v * clamp(1 - Math.max(l.a - 1 - y, y - l.z - 1, 0) / f, 0, 1)));
+    const ys = new Set();
+    for (const l of ls) for (const y of [l.a - 1 - f, l.a - 1, l.z + 1, l.z + 1 + f]) ys.add(Math.round(y * 10) / 10);
+    const y0 = Math.min(...ys), y1 = Math.max(...ys);
+    for (let y = y0; y < y1; y += 6) ys.add(Math.round(y * 10) / 10);
+    const paradas = [...ys].filter((y) => y >= 0).sort((x, w) => x - w).map((y) => `rgb(241 226 208 / ${alfa(y).toFixed(3)}) ${y}px`);
+    if (paradas.length) h.style.setProperty('--bn-velo', `linear-gradient(to bottom, ${paradas.join(', ')})`);
   }
 
   function ajustarLienzo() {
@@ -311,7 +347,8 @@
     // grises)
     const borde = (y0, y1, sube) => {
       const g = x.createLinearGradient(0, y0, 0, y1);
-      for (const u of [0, 0.25, 0.5, 0.75, 1]) g.addColorStop(u, `rgba(${F.cremaRgb}, ${(sube ? suave(u) : 1 - suave(u)).toFixed(3)})`);
+      // Crema entero en el último 30 % del fundido: con la foto sepia (negros de verdad) un 80 % ya dejaba ver el borde.
+      for (const u of [0, 0.2, 0.4, 0.55, 0.7, 1]) { const w = sube ? u : 1 - u; g.addColorStop(u, `rgba(${F.cremaRgb}, ${suave(Math.min(1, w / 0.7)).toFixed(3)})`); }
       return g;
     };
     const [fa, fb] = FOTO_BORDE[S.seq] || FOTO_BORDE.d;
@@ -328,11 +365,13 @@
     const G = S.geo, b = G.banners[k], ult = G.banners.length - 1;
     const R = G.reposo[k] + G.top + G.alto / 2; // el reposo, en la misma coordenada que pos
     const H = PAUSA * b.h;
-    const p0 = k === 0 ? 0 : k === ult ? 1 : 0.5;
-    const dp = k === 0 || k === ult ? 0 : PAUSA_P;
+    const p0 = k === 0 ? 0 : 0.5;
+    const dp = k === 0 ? 0 : PAUSA_P;
+    // El último termina en el último fotograma justo cuando se suelta el escenario (no al final del banner).
+    const fin = k === ult ? Math.min(b.top + b.h, G.suelta) : b.top + b.h;
     if (pos < R - H) return rampa(pos, b.top, Math.max(b.top + 1, R - H)) * (p0 - dp);
     if (pos <= R + H) return p0 - dp + (H > 0 ? (pos - (R - H)) / (2 * H) : 0) * 2 * dp;
-    return p0 + dp + rampa(pos, R + H, Math.max(R + H + 1, b.top + b.h)) * (1 - p0 - dp);
+    return p0 + dp + rampa(pos, R + H, Math.max(R + H + 1, fin)) * (1 - p0 - dp);
   }
 
   function calcular() {
@@ -401,8 +440,7 @@
     }
     G.banners.forEach((b, i) => {
       let d = (sy - G.reposo[i]) / A;
-      if (i === 0) d = Math.max(0, d); // el 01 no tiene "antes" y el último se va con el escenario
-      if (i === ult) d = Math.min(0, d);
+      if (i === 0) d = Math.max(0, d); // el 01 no tiene "antes"; el último se funde al pasar su reposo, mientras el vaso se posa
       let oT = 1, oL = 1, oF = 1, yL = 0, yF = 0;
       if (S.fundible) {
         const entra = i === ult ? TEXTO_ENTRA_ULT : TEXTO_ENTRA;
@@ -416,6 +454,12 @@
       poner(S.textos[i], oT);
       if (S.textos[i]) S.textos[i].classList.toggle('is-oculto', oT < 0.05);
       S.titulos[i].forEach((l) => poner(l, oL, yL));
+      const h = S.titulosH && S.titulosH[i]; // su velo, con ellas
+      if (h) {
+        const o = oL >= 1 ? '' : oL.toFixed(3), y = yL ? yL + 'px' : '';
+        if (h.style.getPropertyValue('--bn-o') !== o) { if (o) h.style.setProperty('--bn-o', o); else h.style.removeProperty('--bn-o'); }
+        if (h.style.getPropertyValue('--bn-y') !== y) { if (y) h.style.setProperty('--bn-y', y); else h.style.removeProperty('--bn-y'); }
+      }
       poner(S.fondos[i], oF, yF);
     });
   }

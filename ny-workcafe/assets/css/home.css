@@ -18,7 +18,7 @@
   --bn-fondo: #f1e2d0; /* el crema de la página bajo la secuencia (el fondo del render) */
   --bn-tinta: #2b1a12;
   --bn-acento: #a35a2c; /* caramelo de la segunda parte de los títulos: 4,08:1 sobre el crema, 3,63:1 sobre la palabra de fondo */
-  --bn-fantasma: rgb(251 245 236 / 0.6); /* la palabra gigante de fondo: casi marca de agua, letras de vidrio esmerilado sobre la foto (más claras que ella: el caramelo sigue a 3:1) */
+  --bn-fantasma: rgb(251 245 236 / 0.7); /* la palabra gigante de fondo: solo el contorno, fino y claro, sobre la foto (rellena, con la foto sepia, ensuciaba la imagen) */
   --bn-suave: #5b4538;
   --bn-boton: #3b2418;
   --bn-boton-hover: #2b1a12;
@@ -26,7 +26,8 @@
   --f-titulo: 'Bodoni Moda NYW', 'Bodoni NYW Georgia', 'Bodoni NYW Times', Georgia, 'Times New Roman', serif; /* solo los títulos; las de reserva, ajustadas a la Didone en fonts.css */
   --esc-h: max(32rem, calc(100svh - var(--header-h)));
   --bn-paso: calc(var(--esc-h) * 0.7); /* recorrido del banner 02 (el 01 mide un escenario) */
-  --bn-ult: calc(var(--esc-h) * 0.85); /* el 03, el último: termina con el vaso posado justo cuando se suelta el escenario (≈ 70 svh entre reposos) */
+  --bn-aterriza: calc(var(--esc-h) * 0.35); /* tras el reposo del 03 (el título se lee), el vaso se posa en este recorrido y se suelta el escenario (ATERRIZA en banners.js) */
+  --bn-ult: calc(var(--esc-h) * 0.85 + var(--bn-aterriza)); /* el 03, el último: su contenido mide 0,85 escenarios (≈ 70 svh entre reposos) y debajo queda el aterrizaje */
   --bn-ancho: min(100vw - 2 * var(--gutter), 84rem); /* ancho útil de los títulos */
   /* Los componentes compartidos (.btn, .link-u, el foco) leen estas variables. */
   --btn-bg: var(--bn-boton);
@@ -68,11 +69,12 @@
 .banner__fijo { display: block; }
 .banner__fijo img { width: 100%; height: auto; border-radius: var(--r-2); } /* fondo transparente: el vaso flota sobre la foto */
 
-/* La foto de Nueva York de cada banner (tools/media/ny-fondos.sh: tonos crema/café suaves; su sombra más oscura,
-   luminancia ≥ 0,57, deja el caramelo de los títulos a 3:1 y el texto pequeño a 4,5:1 sin velo). Sin JS o con reduced
-   motion: quieta, a sangre detrás de su banner y con los bordes fundidos en el crema. Con movimiento se esconde (no se
-   pide: su <source> pasa a un GIF vacío) y banners.js la pinta en el canvas .banners__ciudad, que lee de aquí el encuadre
-   (object-position) y el velo (--velo). */
+/* La foto de Nueva York de cada banner (tools/media/ny-fondos.sh: sepia con negros de verdad, de #4e3b2e a #f6ecdf;
+   el dueño las quiso "más visibles"). La legibilidad la dan velos crema LOCALES, solo detrás del título
+   (.banner__titulo::before) y del texto pequeño (.banner__texto::before); fuera de ellos, la foto entera. Sin JS o con
+   reduced motion: quieta, a sangre detrás de su banner y con los bordes fundidos en el crema. Con movimiento se esconde
+   (no se pide: su <source> pasa a un GIF vacío) y banners.js la pinta en el canvas .banners__ciudad, que lee de aquí el
+   encuadre (object-position) y el velo de toda la foto (--velo). */
 .banner { position: relative; isolation: isolate; } /* con movimiento, isolation: auto (ver abajo): las capas se ordenan con el escenario */
 .banner__foto {
   position: absolute;
@@ -93,7 +95,38 @@
   mask-image: linear-gradient(to bottom, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
 }
 #banner-2 .banner__foto img { object-position: 60% 50%; } /* el pilar del puente, a la derecha */
-#banner-3 .banner__foto { --velo: 0.18; } /* Dumbo: 937 px de origen, más velo (además del suavizado de la exportación) */
+#banner-3 .banner__foto { --velo: 0.1; } /* Dumbo: 937 px de origen, algo de velo (además del suavizado de la exportación) */
+
+/* Velo del título: crema detrás de las líneas, calculado contra la sombra más oscura de las fotos tras el WebP
+   (~#3c2d21): 0,9 detrás de la línea caramelo (3,4:1; el caramelo necesita luminancia ≥ 0,558 detrás) y 0,5 detrás de
+   las de tinta (≥ 4,8:1), con fundidos fuera de las cajas de las líneas y los lados enmascarados. banners.js dibuja el
+   degradado por líneas (--bn-velo, medido en el diseño real) y lo funde y desplaza con ellas (--bn-o, --bn-y); sin JS,
+   0,9 en todo el título. El h1 no crea contexto de apilamiento: el velo (z -1) va sobre la foto y bajo todo lo demás. */
+.banner__titulo { position: relative; }
+.banner__titulo::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.4em -0.6em;
+  background: var(--bn-velo, linear-gradient(to bottom, rgb(241 226 208 / 0), rgb(241 226 208 / 0.9) 0.4em, rgb(241 226 208 / 0.9) calc(100% - 0.4em), rgb(241 226 208 / 0)));
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent);
+  opacity: var(--bn-o, 1);
+  transform: translateY(var(--bn-y, 0px));
+  pointer-events: none;
+}
+/* Velo del texto pequeño (kicker, párrafo, datos, CTA): 0,86, también sin movimiento (≥ 5,3:1 el kicker). */
+.banner__texto { position: relative; }
+.banner__texto::before {
+  content: '';
+  position: absolute;
+  inset: -1rem -1.5rem;
+  z-index: -1;
+  border-radius: 2rem;
+  background: rgb(241 226 208 / 0.86);
+  box-shadow: 0 0 2.5rem 1.5rem rgb(241 226 208 / 0.86);
+  pointer-events: none;
+}
 
 .banner__titulo {
   font-family: var(--f-titulo);
@@ -143,7 +176,7 @@
    `backwards`, no `both`: banners.js funde y desplaza las líneas del h1 y el bloque de texto con estilos en línea, y el
    relleno final de una animación los taparía para siempre. */
 @media (prefers-reduced-motion: no-preference) {
-  .banner__entra { animation: fade-up var(--d-3) var(--ease) backwards; } /* backwards: al terminar no tapa los estilos en línea de banners.js */
+  .banner__entra, #banner-1 .banner__titulo::before { animation: fade-up var(--d-3) var(--ease) backwards; } /* backwards: al terminar no tapa los estilos en línea de banners.js (el velo del h1 entra con él) */
   .banner__titulo > .banner__entra:nth-child(2), .banner__texto > .banner__entra:nth-child(2) { animation-delay: var(--stagger); }
   .banner__titulo > .banner__entra:nth-child(3), .banner__texto > .banner__entra:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
   .banner__texto > .banner__entra:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
@@ -190,7 +223,7 @@
   border: 0;
 }
 :root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-3) { min-height: var(--esc-h); justify-content: space-between; }
-:root[data-motion]:not([data-motion="reduced"]) #banner-3 { min-height: var(--bn-ult); }
+:root[data-motion]:not([data-motion="reduced"]) #banner-3 { min-height: var(--bn-ult); padding-bottom: calc(var(--bn-aterriza) + var(--s-6)); } /* el contenido arriba; debajo, el recorrido en que se posa el vaso */
 :root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-3) .banner__titulo { margin-block: auto; }
 :root[data-motion]:not([data-motion="reduced"]) .banner__fijo { display: none; }
 
@@ -208,8 +241,12 @@
   height: calc(var(--fondo-em) * 0.91); /* el viewBox: altura de mayúscula (0,75 em) + margen de 0,08 em arriba y abajo */
   translate: 0 -50%;
   overflow: hidden; /* slice: la palabra, más ancha que la pantalla, se recorta en la caja del banner y nunca da scroll horizontal (Safari < 16 no tiene overflow-x: clip) */
-  fill: var(--bn-fantasma);
+  fill: none;
+  stroke: var(--bn-fantasma);
+  stroke-width: 1.5px;
   pointer-events: none;
+}
+:root[data-motion]:not([data-motion="reduced"]) .banner__fondo path { vector-effect: non-scaling-stroke; /* trazo de 1,5 px a cualquier tamaño */
 }
 :root[data-motion]:not([data-motion="reduced"]) .banner__titulo {
   position: relative; /* sin z-index: el h1 no crea contexto; sus líneas van bajo el escenario y la coletilla, en vertical, delante */
@@ -222,16 +259,6 @@
   z-index: 3;
   width: min(26rem, 36vw);
 }
-:root[data-motion]:not([data-motion="reduced"]) .banner__texto::before {
-  content: '';
-  position: absolute;
-  inset: -1rem -1.5rem;
-  z-index: -1;
-  border-radius: 2rem;
-  background: rgb(241 226 208 / 0.86);
-  box-shadow: 0 0 2.5rem 1.5rem rgb(241 226 208 / 0.86);
-  pointer-events: none;
-}
 :root[data-motion]:not([data-motion="reduced"]) .banner__texto.is-oculto { pointer-events: none; }
 
 /* Escritorios bajos (≤ 46rem de alto: portátiles de 1366×657, 1280×640, 1024×600 con la barra del navegador): el banner
@@ -240,6 +267,7 @@
    pequeño algo más ancho (los dos CTA del 01 en una fila) y la entradilla al tamaño del texto corrido. */
 @media (min-width: 48rem) and (min-aspect-ratio: 1/1) and (max-height: 46rem) {
   :root[data-motion]:not([data-motion="reduced"]) .banner { gap: var(--s-4); padding-block: var(--s-4); }
+  :root[data-motion]:not([data-motion="reduced"]) #banner-3 { padding-bottom: calc(var(--bn-aterriza) + var(--s-4)); }
   :root[data-motion]:not([data-motion="reduced"]) .banner__titulo { font-size: min(12vw, 19svh, 11rem, var(--bn-ancho) / var(--bn-em)); }
   :root[data-motion]:not([data-motion="reduced"]) .banner__texto { width: min(30rem, 46vw); }
   :root[data-motion]:not([data-motion="reduced"]) .banner .lede { font-size: var(--t-2); }
@@ -254,6 +282,10 @@
   .banner__l { max-width: calc(var(--bn-em-m) * 1em); white-space: normal; } /* parte en palabras dentro de --bn-em-m em, no en el ancho de la pantalla: mismos renglones con cualquier fuente */
   :root[data-motion]:not([data-motion="reduced"]) .banner { justify-content: flex-start; gap: 0; padding: 0; }
   :root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-3) .banner__titulo { margin-block: 0 auto; }
+  :root[data-motion]:not([data-motion="reduced"]) #banner-3 { padding-bottom: var(--bn-aterriza); }
+  /* En vertical el vaso del tramo 3 queda arriba a la derecha (x ≈ 0,7 de la pantalla) en todos sus fotogramas: el título
+     del 03, a 13vw (no 16), acaba antes y se lee entero en su reposo. */
+  :root[data-motion]:not([data-motion="reduced"]) #banner-3 .banner__titulo { font-size: min(13vw, 7rem, var(--bn-ancho) / var(--bn-em-m)); }
   :root[data-motion]:not([data-motion="reduced"]) .banner__titulo { padding: var(--s-5) var(--gutter) 0; font-size: min(16vw, 8.5rem, var(--bn-ancho) / var(--bn-em-m)); }
   /* "en el centro de Manizales" baja hasta justo encima del texto pequeño (el h1 ocupa el hueco y la coletilla va al
      pie, sacada del flujo, en el mismo orden del DOM), a 0,4 em (texto grande), y va DELANTE del escenario como el texto
