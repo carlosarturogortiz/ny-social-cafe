@@ -560,3 +560,31 @@ El dueño vio las capturas y respondió "Sí, más visibles": Nueva York casi no
 Con reduced motion la foto quieta del 01 (el LCP) pide un archivo menor a propósito (`sizes="50vw"`): con los de 1024/1600 (70-80 KB) era 3,10 / 2,83 s.
 
 Bytes: las fotos de los banners que pide cada pantalla pasan de ~49 KB a ~165 KB (escritorio 1440, 1600/1600/937) y de ~48 KB a ~166 KB (móvil DPR ≥ 2, recortes de 1024 y Dumbo 450); `assets/img/ny/` mide 1.027.052 B en disco. Con La carta y el cierre: ~268 KB escritorio, ~350 KB móvil DPR 3 (lo de abajo, perezoso).
+
+## 14. Banners legibles: fuera las palabras de fondo, "Café con leche" y títulos claros (2026-12-12, rama `banners-legibles`)
+
+Pedido del dueño: "Quita, en los efectos iniciales, la letra blanca grande que hay delante de las imágenes de New York, la idea es que se pueda leer bien Café Estilo New York, y la siguiente café y leche sin prisa y aprovecho para corregir el texto, es Cafeche con leche sin prisa. En todos los banners quita la letra blanca grande del fondo, e intenta que todo se lea mejor y sea claro". Sin renders ni gasto. Detalle en `CLAUDE.md` (**Home banners**, **Home NY photos**, **Home CSS**).
+
+- Fuera las palabras gigantes de fondo (RITUAL, LECHE, ESPACIO: `svg.banner__fondo`, su CSS, su fundido en `banners.js`, sus pruebas y `tools/media/banners-palabras.py`).
+- Banner 02: "Café con leche, sin prisa." (h2, mismas dos partes) y kicker "02 · Café con leche"; `--bn-em` 9; en vertical CAFÉ CON / LECHE, / SIN PRISA. El `alt` del fijo ("Un chorro de café y leche…") describe la imagen y no se tocó.
+- Velo de los títulos: un bloque casi uniforme (0,84 tinta / 0,94 caramelo; antes 0,5 / 0,9 por línea a todo el ancho) que acaba 0,35 em después del renglón más largo, con fundidos que ya no se cortan en un borde duro.
+- La animación en reposo: en 16:9 el escenario va a la derecha 0,24 de su ancho alrededor del reposo del 02 (0 en los reposos 01 y 03); en vertical el título del 02 sube 0,12 escenarios, el h1 de los celulares bajos va en cuatro renglones a 13vw y las tablets (≥ 2:3) a 12vw (el 03 a 11vw).
+
+Contraste en reposo (lo más oscuro detrás, escenario oculto; tinta / caramelo):
+
+| Tamaño | 01 CAFÉ ESTILO / NUEVA YORK | 02 CAFÉ CON LECHE, / SIN PRISA. | 03 TRABAJA, REÚNETE, / QUÉDATE. |
+|---|---|---|---|
+| 1440×900 | 10,0 / 3,67 | 10,0 / 3,67 | 10,5 / 3,74 |
+| 1366×657 | 10,1 / 3,67 | 10,0 / 3,68 | 10,5 / 3,75 |
+| 390×844 | 10,4 / 3,71 | 10,2 / 3,71 | 10,7 / 3,82 |
+| 360×740 | 10,4 / 3,71 | 10,2 / 3,71 | 10,7 / 3,82 |
+
+Antes: tinta 5,1-6,7, caramelo 3,44-3,64. Primera palabra de cada título tapada por la animación: 0 % en los cuatro tamaños; "SIN PRISA." 37 % → 3 % (1440×900), 32 % → 1 % (1366×657), 19-28 % → 0 % (390×844, 360×740); "ESTILO" a 360×740 35 % → 0 %.
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1016 pasan, 70 omitidas, 0 fallos |
+| `... --project webkit` | 333 pasan, 29 omitidas, 0 fallos |
+| `node tools/medicion/lcp.mjs`, 5 cargas (rama `:8097` / `main` `:8080`) | móvil 1,68 / 1,67 s, CLS 0,003 / 0,003; escritorio 1,66 / 1,69 s, CLS 0 / 0; LCP `f-000.webp` |
+
+Pendiente para el dueño: ver el desplazamiento del vaso a la derecha alrededor del 02 en escritorio (el vaso ya no cruza "SIN PRISA."; roza la parte baja de "LECHE,", ~24 % a 1440×900) y el velo más denso (la foto se ve menos detrás de los títulos y entera fuera de ellos).
