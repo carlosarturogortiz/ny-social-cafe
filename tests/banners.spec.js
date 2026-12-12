@@ -753,9 +753,10 @@ test('si el primer dibujo sobre el lienzo limpio no pinta (Safari al arrancar), 
   expect(await lienzoPintado(page)).toBe(true);
 });
 
-/* ---------- Banners 3D: títulos gigantes detrás de la animación, palabras de fondo y menos recorrido ---------- */
-// Spec docs/superpowers/specs/2026-12-06-banners-3d-design.md. Capas, de atrás adelante: crema, palabra de fondo,
-// título Didone (texto real), escenario (secuencia con fondo transparente) y texto pequeño delante.
+/* ---------- Banners 3D: títulos gigantes detrás de la animación y menos recorrido ---------- */
+// Spec docs/superpowers/specs/2026-12-06-banners-3d-design.md. Capas, de atrás adelante: crema, foto de Nueva York con
+// el velo del título, título Didone (texto real), escenario (secuencia con fondo transparente) y texto pequeño delante.
+// Las palabras gigantes de fondo (RITUAL, LECHE, ESPACIO) se retiraron a pedido del dueño (2026-12-12).
 
 const irY = (page, y) => page.evaluate((y) => (window.NYWMotion && NYWMotion.lenis ? NYWMotion.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y)), y);
 const dosRaf = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -767,7 +768,7 @@ async function irReposo(page, k) {
 }
 const corta = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
 
-test('textos de los títulos y nombres accesibles sin cambios; la segunda parte en caramelo y una palabra de fondo aria-hidden por banner', async ({ page }) => {
+test('textos de los títulos y nombres accesibles; la segunda parte en caramelo y sin palabras gigantes de fondo', async ({ page }) => {
   await page.goto('/index.html');
   const nombres = ['Café estilo Nueva York en el centro de Manizales', 'Café y leche, sin prisa.', 'Trabaja, reúnete, quédate.'];
   for (const [i, n] of nombres.entries()) {
@@ -779,19 +780,16 @@ test('textos de los títulos y nombres accesibles sin cambios; la segunda parte 
     expect(c1).toBe('rgb(43, 26, 18)');
     expect(c2).toBe('rgb(163, 90, 44)');
   }
-  // La palabra de fondo: los contornos de la Didone en un <svg aria-hidden> (un <path>, sin nodo de texto: como texto
-  // de 30vw era el candidato a LCP y le ganaba al fotograma 0).
-  const fondos = page.locator('.banner > svg.banner__fondo');
-  await expect(fondos).toHaveCount(3);
-  for (const f of await fondos.all()) {
-    await expect(f).toHaveAttribute('aria-hidden', 'true');
-    expect(await f.evaluate((e) => ({ texto: e.textContent.trim(), trazo: (e.querySelector('path')?.getAttribute('d') || '').length > 500 }))).toEqual({ texto: '', trazo: true });
-  }
-  // La palabra de fondo no llega al árbol de accesibilidad: el banner se sigue nombrando por su título.
+  // Sin las palabras gigantes de fondo (dueño, 2026-12-12: "En todos los banners quita la letra blanca grande del
+  // fondo"): ni el <svg> de contornos ni nada más grande que el título dentro de los banners.
+  await expect(page.locator('.banner__fondo, .banners svg:not(.icon):not(.icon *)')).toHaveCount(0);
+  const grandes = await page.$$eval('.banners *', (es) => es.filter((e) => !e.closest('.banner__titulo') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) > 40).map((e) => e.className));
+  expect(grandes, 'texto grande fuera de los títulos').toEqual([]);
+  // El banner se sigue nombrando por su título.
   await expect(page.getByRole('region', { name: 'Café y leche, sin prisa.', exact: true })).toHaveCount(1);
 });
 
-test('las capas: palabra de fondo < título < escenario < texto pequeño, en un solo contexto de apilamiento', async ({ page }) => {
+test('las capas: foto < título < escenario < texto pequeño, en un solo contexto de apilamiento', async ({ page }) => {
   await abrir(page);
   for (const k of [1, 2, 3]) {
     await irReposo(page, k);
@@ -799,12 +797,12 @@ test('las capas: palabra de fondo < título < escenario < texto pequeño, en un 
     const r = await page.evaluate((k) => {
       const sec = document.querySelector('.banners');
       const b = document.querySelector(`#banner-${k}`);
-      const titulo = b.querySelector('.banner__titulo'), texto = b.querySelector('.banner__texto'), fondo = b.querySelector('.banner__fondo');
+      const titulo = b.querySelector('.banner__titulo'), texto = b.querySelector('.banner__texto'), fotos = document.querySelector('.banners__fotos');
       const esc = document.querySelector('.banners__escenario');
       const z = (e) => getComputedStyle(e).zIndex;
       // Ningún elemento entre la capa y .banners crea su propio contexto (si no, el título no podría ir bajo el escenario).
       const crea = (e) => { const c = getComputedStyle(e); return c.zIndex !== 'auto' || c.opacity !== '1' || c.transform !== 'none' || c.filter !== 'none' || c.isolation === 'isolate' || /sticky|fixed/.test(c.position) || c.willChange !== 'auto' || c.contain !== 'none'; };
-      const contextos = [titulo, texto, fondo].flatMap((e) => { const l = []; for (let p = e.parentElement; p && p !== sec; p = p.parentElement) if (crea(p)) l.push(p.className); return l; });
+      const contextos = [titulo, texto].flatMap((e) => { const l = []; for (let p = e.parentElement; p && p !== sec; p = p.parentElement) if (crea(p)) l.push(p.className); return l; });
       // En el centro de la primera línea del título, de arriba abajo: el escenario (canvas) va antes que el título.
       const l = titulo.querySelector('.banner__l').getBoundingClientRect();
       const pila = document.elementsFromPoint(l.left + l.width / 2, l.top + l.height / 2);
@@ -815,7 +813,7 @@ test('las capas: palabra de fondo < título < escenario < texto pequeño, en un 
       const arriba = document.elementFromPoint(kr.left + 4, kr.top + kr.height / 2);
       return {
         aislado: getComputedStyle(sec).isolation, contextos,
-        z: [z(fondo), z(titulo.querySelector('.banner__l')), z(esc), z(texto)].map(Number),
+        z: [z(fotos), z(titulo.querySelector('.banner__l')), z(esc), z(texto)].map(Number),
         h1Contexto: crea(titulo),
         iEsc, iTit, kicker: !!arriba && texto.contains(arriba),
       };
@@ -823,7 +821,7 @@ test('las capas: palabra de fondo < título < escenario < texto pequeño, en un 
     expect(r.aislado, `banner ${k}`).toBe('isolate');
     expect(r.contextos, `banner ${k}: contextos intermedios`).toEqual([]);
     expect(r.h1Contexto, `banner ${k}: el h1 no crea contexto (cada línea va bajo el escenario)`).toBe(false);
-    expect(r.z[0], `banner ${k} z fondo < título`).toBeLessThan(r.z[1]);
+    expect(r.z[0], `banner ${k} z foto < título`).toBeLessThan(r.z[1]);
     expect(r.z[1], `banner ${k} z título < escenario`).toBeLessThan(r.z[2]);
     expect(r.z[2], `banner ${k} z escenario < texto`).toBeLessThan(r.z[3]);
     expect(r.iEsc, `banner ${k}: el escenario en la pila`).toBeGreaterThanOrEqual(0);
@@ -832,7 +830,7 @@ test('las capas: palabra de fondo < título < escenario < texto pequeño, en un 
   }
 });
 
-test('la Didone solo en los títulos (las palabras de fondo son sus contornos), precargada en la home y sin pedirse en las demás páginas', async ({ page }) => {
+test('la Didone solo en los títulos, precargada en la home y sin pedirse en las demás páginas', async ({ page }) => {
   const pedidas = [];
   page.on('request', (r) => { if (/bodoni/.test(r.url())) pedidas.push(r.url()); });
   await page.goto('/index.html');
@@ -863,7 +861,7 @@ test('la Didone solo en los títulos (las palabras de fondo son sus contornos), 
 
 // También en un escritorio bajo y en un celular apaisado (revisión final M-2; en el apaisado nada se funde: S.fundible).
 for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }, { width: 360, height: 740 }]) {
-  test(`títulos en reposo: AA de texto grande (3:1) sobre el crema y la palabra de fondo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
+  test(`títulos en reposo: AA de texto grande (3:1) sobre la foto y su velo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
     if (vp) test.skip(info.project.name !== (vp.height < 480 || vp.width < vp.height ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
     if (vp) await page.setViewportSize(vp);
     await abrir(page);
@@ -906,7 +904,7 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
       const delante = await lineas.evaluateAll((ls) => ls.map((l) => +getComputedStyle(l).zIndex >= 3));
       for (const [i, t] of tapado.entries()) if (!delante[i]) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
       // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
-      // la foto de Nueva York (canvas .banners__ciudad), el crema y la palabra de fondo.
+      // la foto de Nueva York (canvas .banners__ciudad), el velo y el crema.
       const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
       const ocultar = '.banner__titulo, .banner__titulo * { color: transparent !important; } .banner__texto { visibility: hidden !important; }';
       for (const pasada of [true, false]) { // primero las líneas delante del escenario (con él visible), luego las de detrás (sin él)
@@ -1031,20 +1029,18 @@ test('en reposo solo se ve el título de ese banner; lejos de su reposo los dem�
   }
 });
 
-test('la palabra de fondo va más lenta que el título y el título algo más lento que el scroll', async ({ page }) => {
+test('el título va algo más lento que el scroll', async ({ page }) => {
   await abrir(page);
   const R = await irReposo(page, 2);
-  const medir = () => page.evaluate(() => ['.banner__fondo', '.banner__titulo .banner__l', '.banner__texto'].map((s) => document.querySelector(`#banner-2 ${s}`).getBoundingClientRect().top));
+  const medir = () => page.evaluate(() => ['.banner__titulo .banner__l', '.banner__texto'].map((s) => document.querySelector(`#banner-2 ${s}`).getBoundingClientRect().top));
   const a = await medir();
   await irY(page, R[1] + 120);
   await dosRaf(page);
   const b = await medir();
-  const [dF, dT, dX] = a.map((v, i) => v - b[i]); // cuánto subió cada capa con 120 px de scroll
+  const [dT, dX] = a.map((v, i) => v - b[i]); // cuánto subió cada capa con 120 px de scroll
   expect(dX).toBeCloseTo(120, 0); // el texto pequeño va con el scroll
   expect(dT).toBeLessThan(dX - 5);
   expect(dT).toBeGreaterThan(dX * 0.7);
-  expect(dF).toBeLessThan(dT - 15);
-  expect(dF).toBeGreaterThan(0);
 });
 
 test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo alcanzable con su pausa', async ({ page }) => {
@@ -1246,6 +1242,7 @@ test.describe('reduced motion: títulos grandes', () => {
   test('títulos grandes en la Didone sobre el crema, sin palabras de fondo ni estilos de movimiento', async ({ page }) => {
     await page.goto('/index.html');
     await listo(page);
+    await expect(page.locator('.banner__fondo')).toHaveCount(0);
     for (const k of [1, 2, 3]) {
       const t = page.locator(`#banner-${k} .banner__titulo`);
       await t.scrollIntoViewIfNeeded();
@@ -1253,7 +1250,6 @@ test.describe('reduced motion: títulos grandes', () => {
       expect(r.px, `banner ${k}`).toBeGreaterThanOrEqual(40);
       expect(r.f).toMatch(/Bodoni Moda NYW/);
       expect([r.op, r.tr]).toEqual(['', '']);
-      await expect(page.locator(`#banner-${k} .banner__fondo`)).toBeHidden();
     }
   });
 });
@@ -1301,9 +1297,8 @@ test('LCP: el fotograma 0 publicado (assets/img/banners/{d,m}/f-000.webp) pesa �
 });
 
 // Revisión de Task 3 (M-2, M-4): en todo el recorrido, un texto pequeño que ya se ve (opacidad ≥ 0,5) no pasa bajo el
-// grupo flotante de WhatsApp y carrito, y las palabras de fondo se recortan en la pantalla (sin overflow-x: clip, en
-// Safari < 16, daban scroll horizontal).
-test('en todo el recorrido: el texto que se ve no pasa bajo el grupo flotante y las palabras de fondo no salen de la pantalla', async ({ page }) => {
+// grupo flotante de WhatsApp y carrito, y nada da scroll horizontal.
+test('en todo el recorrido: el texto que se ve no pasa bajo el grupo flotante y nada sale de la pantalla', async ({ page }) => {
   test.setTimeout(90000);
   await abrir(page);
   const r = await page.evaluate(async () => {
@@ -1322,12 +1317,12 @@ test('en todo el recorrido: el texto que se ve no pasa bajo el grupo flotante y 
         for (const p of t.querySelectorAll('p, li')) { const rg = document.createRange(); rg.selectNodeContents(p); cajas.push(...rg.getClientRects()); }
         if (cajas.some((c) => corta(c, fg))) malos.push(`y ${y} banner ${i + 1}`);
       });
-      document.querySelectorAll('.banner__fondo').forEach((s) => { const b = s.getBoundingClientRect(); if (b.left < -1 || b.right > innerWidth + 1) fuera++; });
+      if (document.documentElement.scrollWidth > innerWidth + 1) fuera++;
     }
     return { malos, fuera };
   });
   expect(r.malos).toEqual([]);
-  expect(r.fuera, 'palabras de fondo fuera de la pantalla').toBe(0);
+  expect(r.fuera, 'posiciones con scroll horizontal').toBe(0);
 });
 
 // La secuencia final con fondo transparente (aprobada por el dueño) está en assets/img/banners/; nada apunta al sustituto
@@ -1375,7 +1370,7 @@ test('en reposo el vaso no pasa por detrás del texto pequeño de los banners 02
 
 const FOTOS = ['brooklyn-pasarela', 'brooklyn-bajo', 'dumbo'];
 
-test('fotos de fondo: un canvas aria-hidden detrás de la palabra de fondo, la foto de cada banner pedida tras load y del tamaño justo', async ({ page }) => {
+test('fotos de fondo: un canvas aria-hidden detrás de los títulos, la foto de cada banner pedida tras load y del tamaño justo', async ({ page }) => {
   const pedidas = [];
   let cargada = false;
   page.on('load', () => { cargada = true; });
@@ -1384,7 +1379,7 @@ test('fotos de fondo: un canvas aria-hidden detrás de la palabra de fondo, la f
   const capa = page.locator('.banners > .banners__fotos');
   await expect(capa).toHaveAttribute('aria-hidden', 'true');
   await expect(capa.locator('canvas.banners__ciudad')).toHaveCount(1);
-  // Detrás de la palabra de fondo (z 0) en el contexto aislado de .banners, sin recibir clics; sticky como el escenario.
+  // Detrás de los títulos (z 1) en el contexto aislado de .banners, sin recibir clics; sticky como el escenario.
   const r = await page.evaluate(() => {
     const c = document.querySelector('.banners__fotos'), v = document.querySelector('.banners__ciudad'), e = document.querySelector('.banners__escenario');
     return { z: +getComputedStyle(c).zIndex, pe: getComputedStyle(c).pointerEvents, pos: getComputedStyle(v).position, top: getComputedStyle(v).top, alto: v.clientHeight, escTop: getComputedStyle(e).top, escAlto: e.clientHeight };

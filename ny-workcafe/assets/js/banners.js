@@ -24,8 +24,8 @@
    hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
    banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
    También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él.
-   Capas (capas()): según la distancia de cada banner a su reposo, el título Didone y la palabra de fondo se funden y
-   se desplazan un poco (van más lentos que el scroll: la palabra de fondo, más), y el texto pequeño aparece al llegar
+   Capas (capas()): según la distancia de cada banner a su reposo, el título Didone (con su velo) se funde y se
+   desplaza un poco (va algo más lento que el scroll), y el texto pequeño aparece al llegar
    y se va enseguida al pasar (uno tras otro: nunca dos a la vez, nunca sobre la acción del fotograma m, arriba).
    Fotos de Nueva York (fotos*): detrás de todo, un segundo canvas sticky (.banners__ciudad, mismo alto que el escenario)
    pinta la foto de cada banner (los archivos se leen de su <picture class="banner__foto">, que con movimiento no se
@@ -59,8 +59,7 @@
   const TEXTO_ENTRA_ULT = [-0.08, -0.01]; // el último (03) acaba al pie del escenario y su texto va al pie: aparece ya en el reposo
   const TEXTO_SALE = [0.04, 0.14]; // ...y se va enseguida al pasar: nunca sube sobre la acción ni coincide con el siguiente
   const TITULO = [0.22, 0.46]; // el título entero cerca del reposo, invisible desde 0,46 escenarios
-  const FONDO = [0.12, 0.32]; // la palabra de fondo solo cerca del reposo: dos a la vez se enredan
-  const LENTO_T = 0.12, LENTO_F = 0.45; // el título va un 12 % más lento que el scroll y la palabra de fondo un 45 %
+  const LENTO_T = 0.12; // el título va un 12 % más lento que el scroll
   const SONDA_MAX = 4; // rAF que se reintenta un primer dibujo que no pintó antes de darlo por bueno
   // Las fotos de fondo.
   const FOTO_RES = 1.5; // densidad máxima del canvas de las fotos (son suaves: más no se nota y pesa)
@@ -74,7 +73,7 @@
     url: '', base: '', M: null, modo: 'inicio',
     seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
     objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
-    textos: [], titulos: [], fondos: [], fundible: false, focoT: -1e9, lcpVisto: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
+    textos: [], titulos: [], fundible: false, focoT: -1e9, lcpVisto: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
   };
 
   // Fotos: el canvas, una entrada por banner ({ d, m: [[ancho, url]…], ar, pos, velo, img, url, t0 }), su tamaño en
@@ -151,7 +150,6 @@
     const els = [...S.seccion.querySelectorAll('.banner')];
     S.textos = els.map((b) => b.querySelector('.banner__texto'));
     S.titulos = els.map((b) => [...b.querySelectorAll('.banner__titulo > *')]); // cada línea: el h1 no es un contexto de apilamiento
-    S.fondos = els.map((b) => b.querySelector('.banner__fondo'));
     S.fundible = matchMedia(ALTO_FUNDIDO).matches;
     const top = est ? parseFloat(est.top) || 0 : 0; // el `top` del sticky: el alto del header
     const alto = S.escenario ? S.escenario.clientHeight : 0;
@@ -212,7 +210,7 @@
     }
   }
 
-  /* ---- Fotos de Nueva York (canvas .banners__ciudad, detrás de las palabras de fondo) ---- */
+  /* ---- Fotos de Nueva York (canvas .banners__ciudad, detrás de los títulos y sus velos) ---- */
   function iniciarFotos() {
     F.canvas = S.seccion.querySelector('.banners__ciudad');
     F.ctx = F.canvas ? F.canvas.getContext('2d') : null;
@@ -451,15 +449,13 @@
     G.banners.forEach((b, i) => {
       let d = (sy - G.reposo[i]) / A;
       if (i === 0) d = Math.max(0, d); // el 01 no tiene "antes"; el último se funde al pasar su reposo, mientras el vaso se posa
-      let oT = 1, oL = 1, oF = 1, yL = 0, yF = 0;
+      let oT = 1, oL = 1, yL = 0;
       if (S.fundible) {
         const entra = i === ult ? TEXTO_ENTRA_ULT : TEXTO_ENTRA;
         oT = d < 0 ? rampa(d, entra[0], entra[1]) : 1 - rampa(d, TEXTO_SALE[0], TEXTO_SALE[1]);
         if (iFoco >= 0) oT = i === iFoco ? 1 : 0;
         oL = 1 - rampa(Math.abs(d), TITULO[0], TITULO[1]);
-        oF = 1 - rampa(Math.abs(d), FONDO[0], FONDO[1]);
         yL = Math.round(d * LENTO_T * A);
-        yF = Math.round(d * LENTO_F * A);
       }
       poner(S.textos[i], oT);
       if (S.textos[i]) S.textos[i].classList.toggle('is-oculto', oT < 0.05);
@@ -470,7 +466,6 @@
         if (h.style.getPropertyValue('--bn-o') !== o) { if (o) h.style.setProperty('--bn-o', o); else h.style.removeProperty('--bn-o'); }
         if (h.style.getPropertyValue('--bn-y') !== y) { if (y) h.style.setProperty('--bn-y', y); else h.style.removeProperty('--bn-y'); }
       }
-      poner(S.fondos[i], oF, yF);
     });
   }
 
