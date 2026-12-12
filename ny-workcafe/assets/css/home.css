@@ -108,7 +108,7 @@
   position: absolute;
   z-index: -1;
   inset: -0.4em -0.6em;
-  background: var(--bn-velo, linear-gradient(to bottom, rgb(241 226 208 / 0), rgb(241 226 208 / 0.9) 0.4em, rgb(241 226 208 / 0.9) calc(100% - 0.4em), rgb(241 226 208 / 0)));
+  background: var(--bn-velo, linear-gradient(to bottom, rgb(241 226 208 / 0), rgb(241 226 208 / 0.9) 0.2em, rgb(241 226 208 / 0.9) calc(100% - 0.4em), rgb(241 226 208 / 0))); /* sin JS: 0,9 desde 0,2 em sobre la caja (las tildes) */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent);
   mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent);
   opacity: var(--bn-o, 1);

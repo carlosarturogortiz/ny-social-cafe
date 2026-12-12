@@ -870,7 +870,7 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
     await page.waitForFunction(() => [...document.querySelectorAll('.banner__entra')].every((e) => e.getAnimations().every((x) => x.playState === 'finished'))); // fin de la entrada CSS del banner 01
     const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
-    let medidos = 0;
+    let medidos = 0, tildesMedidas = 0;
     for (const k of [1, 2, 3]) {
       await irReposo(page, k);
       await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
@@ -933,13 +933,87 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
         const grande = items[i].px >= 24 || (items[i].px >= 18.66 && items[i].peso >= 700);
         expect(peor, `banner ${k} línea ${i} (${items[i].px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
         medidos++;
+        // Las tildes (É de CAFÉ, QUÉDATE, Ú de REÚNETE) asoman sobre la caja de la línea (line-height 0,9): la franja
+        // de cada letra acentuada desde lo alto de su tilde (la tinta real, measureText) hasta lo alto de la mayúscula
+        // (E), con su ancho, también tiene AA de texto grande (revisión final M-1).
+        const tildes = await lineas.nth(i).evaluate((e) => {
+          const out = [];
+          const cs = getComputedStyle(e);
+          const em = parseFloat(cs.fontSize);
+          const cx = document.createElement('canvas').getContext('2d');
+          cx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+          for (let t = w.nextNode(); t; t = w.nextNode()) {
+            for (let j = 0; j < t.data.length; j++) {
+              if (!/[ÁÉÍÓÚáéíóú]/.test(t.data[j])) continue;
+              const r = document.createRange();
+              r.setStart(t, j); r.setEnd(t, j + 1);
+              const b = r.getBoundingClientRect();
+              const m = cx.measureText(cs.textTransform === 'uppercase' ? t.data[j].toUpperCase() : t.data[j]); // el DOM dice «Café»
+              const tope = b.top + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent; // lo alto de la tilde
+              const cap = b.top + m.fontBoundingBoxAscent - cx.measureText('E').actualBoundingBoxAscent;
+              if (cap - tope > 0.05 * em) out.push({ x: b.left, y: tope, width: b.width, height: cap - tope, letra: t.data[j] });
+            }
+          }
+          return out;
+        });
+        for (const { letra, ...caja } of tildes) {
+          const png2 = (await page.screenshot({ clip: caja, animations: 'disabled' })).toString('base64');
+          const ext2 = await page.evaluate(async (b64) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + b64;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width; c.height = img.height;
+            const x = c.getContext('2d');
+            x.drawImage(img, 0, 0);
+            const d = x.getImageData(0, 0, c.width, c.height).data;
+            const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+            let lo = 1, hi = 0;
+            for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * lum(d[i]) + 0.7152 * lum(d[i + 1]) + 0.0722 * lum(d[i + 2]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+            return [lo, hi];
+          }, png2);
+          const peorT = Math.min(...ext2.map((lb) => (Math.max(lb, lt) + 0.05) / (Math.min(lb, lt) + 0.05)));
+          expect(peorT, `banner ${k} línea ${i}: tilde de la ${letra}`).toBeGreaterThanOrEqual(3);
+          tildesMedidas++;
+        }
       }
       await estilo.evaluate((e) => e.remove());
       }
     }
     expect(medidos).toBeGreaterThanOrEqual(7);
+    expect(tildesMedidas, 'tildes medidas (CAFÉ ×2, REÚNETE, QUÉDATE)').toBeGreaterThanOrEqual(4);
   });
 }
+
+// Revisión final M-2: el velo de cada título se vuelve a medir cuando llega la Didone (document.fonts.ready). Simula un
+// Android (sin Georgia ni Times: el respaldo no está ajustado a la Didone y en vertical cambia de renglones): los
+// respaldos locales pasan a Courier sin size-adjust y la Didone llega 2,5 s tarde. El velo con la Didone ya puesta debe
+// ser el de una medición nueva (un resize), no el que se midió con el respaldo.
+test('el velo de los títulos se vuelve a medir cuando llega la fuente de los títulos', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'en vertical (los títulos cambian de renglones con otro respaldo)');
+  await page.route('**/assets/css/fonts.css', async (route) => {
+    const r = await route.fetch();
+    let css = await r.text();
+    css = css.replace(/(font-family: 'Bodoni NYW (?:Georgia|Times)';[\s\S]*?)src:[^;]+;\s*size-adjust:[^;]+;\s*ascent-override:[^;]+;\s*descent-override:[^;]+;/g,
+      "$1src: local('Courier New Bold'), local('CourierNewPS-BoldMT'), local('Courier New');");
+    expect(css).toContain('Courier New');
+    await route.fulfill({ response: r, body: css });
+  });
+  await page.route('**/bodoni-moda-display-600.woff2', async (route) => { await new Promise((r) => setTimeout(r, 2500)); await route.continue(); });
+  await page.goto('/index.html', { waitUntil: 'domcontentloaded' }); // el load espera a la fuente precargada
+  await expect.poll(async () => (await estado(page)).manifestListo).toBe(true);
+  const velos = () => page.$$eval('.banner__titulo', (hs) => hs.map((h) => h.style.getPropertyValue('--bn-velo')));
+  expect(await page.evaluate(() => document.fonts.check('600 60px "Bodoni Moda NYW"')), 'la Didone aún no llegó').toBe(false);
+  const conRespaldo = await velos();
+  await page.waitForFunction(() => document.fonts.check('600 60px "Bodoni Moda NYW"'));
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  const conDidone = await velos();
+  await page.evaluate(() => { dispatchEvent(new Event('resize')); });
+  const nuevo = await velos();
+  expect(nuevo, 'el escenario simulado cambia el velo (si no, la prueba no prueba nada)').not.toEqual(conRespaldo);
+  expect(conDidone, 'velo medido de nuevo con la Didone').toEqual(nuevo);
+});
 
 test('en reposo solo se ve el título de ese banner; lejos de su reposo los demás títulos y textos se funden', async ({ page }) => {
   await abrir(page);

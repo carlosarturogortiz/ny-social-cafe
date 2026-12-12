@@ -52,6 +52,7 @@
   // Velo del título (::before del h1): crema con esta opacidad detrás de las líneas de tinta y de la caramelo,
   // calculada contra la sombra más oscura de las fotos (home.css); fundidos de FUNDE_VELO em fuera de cada caja.
   const VELO_TINTA = 0.5, VELO_ACENTO = 0.9, FUNDE_VELO = 0.35, VELO_SOBRA = 0.4; // VELO_SOBRA: el inset vertical del ::before (em)
+  const VELO_TILDE = 0.2; // em de la línea: el tramo plano sube sobre la caja (line-height 0,9) y cubre las tildes (É, Ú)
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
   const TEXTO_ENTRA = [-0.2, -0.05]; // el texto pequeño aparece cuando su banner ya casi llega (más pronto, en vertical, pasaba bajo el grupo flotante)...
@@ -103,6 +104,14 @@
     addEventListener('focusout', pedir);
     addEventListener('resize', () => { medir(); pedir(); });
     if (window.ResizeObserver) new ResizeObserver(() => { medir(); pedir(); }).observe(S.seccion);
+    // Llega la Didone: los velos de los títulos se vuelven a medir (un respaldo sin ajustar, p. ej. en Android, puede
+    // cambiar renglones sin cambiar el alto de la sección; revisión final M-2). ready puede estar ya resuelta si la
+    // fuente aún no empezó a cargar: también cada loadingdone.
+    if (document.fonts) {
+      const remedir = () => { medir(); pedir(); };
+      if (document.fonts.ready) document.fonts.ready.then(remedir);
+      if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', remedir);
+    }
     // La imagen LCP no se esconde (.is-pintado) hasta que se haya pintado al menos una vez: si el canvas dibujaba el
     // fotograma 0 en el mismo cuadro en que la imagen terminaba de cargar, nunca llegaba a pintarse y el LCP pasaba a
     // ser el título (se vio con la máquina cargada).
@@ -166,7 +175,8 @@
   }
 
   // El velo crema del título: un degradado vertical por líneas (en el diseño real, sin las transformaciones de capas()):
-  // VELO_TINTA detrás de cada línea de tinta, VELO_ACENTO detrás de la caramelo, y fundidos de FUNDE_VELO em por fuera
+  // VELO_TINTA detrás de cada línea de tinta, VELO_ACENTO detrás de la caramelo (desde VELO_TILDE em sobre su caja: las
+  // tildes asoman por encima con line-height 0,9; revisión final M-1), y fundidos de FUNDE_VELO em por fuera
   // de las cajas (arriba de la primera, abajo de la última, y del paso de tinta a caramelo, del lado de la tinta). Las
   // líneas fuera del flujo (la coletilla en vertical, con su propio velo) no cuentan.
   function velo(h) {
@@ -174,7 +184,7 @@
     const em = parseFloat(getComputedStyle(h).fontSize) || 16;
     const sobra = VELO_SOBRA * em, f = FUNDE_VELO * em;
     const ls = [...h.children].filter((l) => getComputedStyle(l).position !== 'absolute' && l.offsetHeight > 0)
-      .map((l) => ({ a: l.offsetTop + sobra, z: l.offsetTop + l.offsetHeight + sobra, v: l.classList.contains('banner__acento') ? VELO_ACENTO : VELO_TINTA }));
+      .map((l) => ({ a: l.offsetTop + sobra - VELO_TILDE * (parseFloat(getComputedStyle(l).fontSize) || em), z: l.offsetTop + l.offsetHeight + sobra, v: l.classList.contains('banner__acento') ? VELO_ACENTO : VELO_TINTA }));
     if (!ls.length || !h.offsetHeight) return;
     // Opacidad en y: la mayor de los trapecios de cada línea (su valor en la caja, con 1 px de margen por el redondeo de
     // offsetTop, y una rampa a 0 de f px por fuera). Así el paso de tinta a caramelo se funde sobre la línea de tinta y
