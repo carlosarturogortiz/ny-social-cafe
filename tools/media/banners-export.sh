@@ -18,10 +18,14 @@
 # BANNERS_PY), no se repiten aquí. FIJOS (fotogramas de d, uno dentro de cada tramo: los reposos de movimiento reducido,
 # p. ej. "30,80,160,212"): si no se da, se conservan los del manifiesto (una exportación de m no deshace los de una de
 # d); sin manifiesto, 30,80,160,212. NIVELES, SUAVE y BLENDER_PY se cambian con variables de entorno.
+# PARCIAL=a-b (fotogramas de la escena, a múltiplo del paso): solo re-codifica esos (salida f-<f/paso>.webp, con los
+# mismos ajustes), reemplaza solo esos archivos y en el manifiesto solo cambia "bytes" de ese encuadre (n, w, h, tramos y
+# fijos quedan; la secuencia publicada puede tener menos tramos que banners.py, p. ej. 3 tramos / 162 fotogramas).
 set -euo pipefail
 [ $# -ge 3 ] || { echo "uso: $0 <carpeta-png> <carpeta-salida> <d|m> [q] [paso] [ancho]" >&2; exit 2; }
 ENT="$1"; SAL="$2"; ENC="$3"; Q="${4:-50}"; PASO="${5:-1}"; ANCHO="${6:-0}"
 FIJOS="${FIJOS:-}"
+PARCIAL="${PARCIAL:-}"
 ESCENA="${BANNERS_PY:-$(cd "$(dirname "$0")/../blender" && pwd)/banners.py}"
 NIVELES="${NIVELES:-0,10,22,36,54,78,110,150,200,255}"
 SUAVE="${SUAVE:-8}"
@@ -71,16 +75,53 @@ px[px[..., 3] == 0, :3] = 0
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{w}x{h}", "-i", "-",
                 "-frames:v", "1", sal], input=px.tobytes(), check=True)
 PY
-i=0
-for f in $(seq 0 "$PASO" $((NFOT - 1))); do
+if [ -n "$PARCIAL" ]; then
+  P0="${PARCIAL%-*}"; P1="${PARCIAL#*-}"
+  [ $((P0 % PASO)) -eq 0 ] && [ "$P0" -le "$P1" ] || { echo "PARCIAL=a-b con a múltiplo del paso ($PASO)" >&2; exit 2; }
+  LISTA="$(seq "$P0" "$PASO" "$P1")"
+else
+  LISTA="$(seq 0 "$PASO" $((NFOT - 1)))"
+fi
+for f in $LISTA; do
+  i=$((f / PASO))
   src="$(printf "%s/f-%03d.png" "$ENT" "$f")"
   [ -f "$src" ] || { echo "falta $src" >&2; exit 1; }
   "$BPY" -I "$TMP/alfa.py" "$src" "$TMP/p.png" "$ANCHO" "$NIVELES" "$SUAVE"
   cwebp -quiet -q "$Q" -sns 80 -alpha_q 100 -alpha_filter best -m 6 -sharp_yuv "$TMP/p.png" \
     -o "$(printf "%s/f-%03d.webp" "$TMP" "$i")"
-  i=$((i+1))
 done
 rm -f "$TMP/p.png" "$TMP/alfa.py"
+if [ -n "$PARCIAL" ]; then
+  python3 - "$TMP" "$SAL" "$ENC" <<'PY'
+import json, os, sys, glob
+tmp, sal, enc = sys.argv[1:4]
+mf = os.path.join(os.path.dirname(sal), "manifest.json")
+m = json.load(open(mf))
+nuevos = {os.path.basename(x): x for x in sorted(glob.glob(os.path.join(tmp, "f-*.webp")))}
+
+
+def lienzo(p):
+    b = open(p, "rb").read(30)
+    assert b[:4] == b"RIFF" and b[8:12] == b"WEBP" and b[12:16] == b"VP8X", p
+    return 1 + int.from_bytes(b[24:27], "little"), 1 + int.from_bytes(b[27:30], "little")
+
+
+for nom, p in nuevos.items():
+    assert int(nom[2:5]) < m[enc]["n"], f"{nom} fuera de la secuencia publicada ({m[enc]['n']})"
+    assert lienzo(p) == (m[enc]["w"], m[enc]["h"]), f"{nom}: {lienzo(p)} != {m[enc]['w']}x{m[enc]['h']}"
+todos = [os.path.join(sal, f"f-{k:03d}.webp") for k in range(m[enc]["n"])]
+assert all(os.path.exists(x) for x in todos), "a la secuencia publicada le faltan fotogramas"
+tamano = lambda x: os.path.getsize(nuevos.get(os.path.basename(x), x))
+antes, tot = m[enc]["bytes"], sum(tamano(x) for x in todos)
+m[enc]["bytes"] = tot
+json.dump(m, open(os.path.join(tmp, "manifest.json"), "w"), indent=2)
+print(f"{enc}: {len(nuevos)} fotogramas re-codificados, {antes} -> {tot} bytes, "
+      f"fotograma 0 {tamano(todos[0])} bytes, primera pasada (cada 4º) {sum(tamano(x) for x in todos[::4])} bytes")
+PY
+  mv "$TMP"/f-*.webp "$SAL"/
+  mv "$TMP/manifest.json" "$(dirname "$SAL")/manifest.json"
+  exit 0
+fi
 python3 - "$TMP" "$SAL" "$ENC" "$PASO" "$Q" "$FIJOS" "$NFOT" "$TRAMOS" <<'PY'
 import json, os, sys, glob
 tmp, sal, enc, paso, q, fijos = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5], sys.argv[6]
