@@ -22,6 +22,16 @@ const enTramo = (f, [a, b]) => f >= a && f <= b;
 // Captura de la caja de un elemento SIN desplazar la página (locator.screenshot la desplaza si cree que hace falta, y con
 // el escenario sticky y Lenis eso cambiaba qué foto y qué fotograma quedaban detrás: se medía otro momento).
 const captura = async (page, loc) => { const b = await loc.boundingBox(); return page.screenshot({ clip: b, animations: 'disabled' }); };
+// La caja del texto de una línea de título: a lo ancho, de la primera a la última letra de sus renglones (en escritorio
+// la caja de bloque de la línea ocupa todo el ancho del título, y su velo acaba poco después del renglón más largo); a lo
+// alto, la caja de la línea (la de los renglones de texto es la de la fuente, más alta que line-height 0,9).
+const cajaTexto = (loc) => loc.evaluate((l) => {
+  const rg = document.createRange();
+  rg.selectNodeContents(l);
+  const rs = [...rg.getClientRects()].filter((q) => q.width > 0), bx = l.getBoundingClientRect();
+  const x = Math.min(...rs.map((q) => q.left));
+  return { x, y: bx.top, width: Math.max(...rs.map((q) => q.right)) - x, height: bx.height };
+});
 
 async function manifest(page) {
   const url = (await estado(page)).manifest;
@@ -861,7 +871,7 @@ test('la Didone solo en los títulos, precargada en la home y sin pedirse en las
 
 // También en un escritorio bajo y en un celular apaisado (revisión final M-2; en el apaisado nada se funde: S.fundible).
 for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 }, { width: 360, height: 740 }]) {
-  test(`títulos en reposo: AA de texto grande (3:1) sobre la foto y su velo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
+  test(`títulos en reposo: tinta 4,5:1 y caramelo 3:1 (texto grande) sobre la foto y su velo, y la animación no tapa más de la mitad${vp ? ` (${vp.width}×${vp.height})` : ''}`, async ({ page }, info) => {
     if (vp) test.skip(info.project.name !== (vp.height < 480 || vp.width < vp.height ? 'movil' : 'escritorio'), 'un tamaño más, en un solo proyecto');
     if (vp) await page.setViewportSize(vp);
     await abrir(page);
@@ -884,7 +894,12 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
         const cr = c.getBoundingClientRect();
         const x = c.getContext('2d');
         return ls.map((l) => {
-          const r = l.getBoundingClientRect();
+          // La extensión del texto (los renglones, a lo ancho) con el alto de la caja de la línea: en escritorio la caja
+          // de bloque ocupa todo el ancho del título, también donde no hay letras.
+          const rg = document.createRange();
+          rg.selectNodeContents(l);
+          const rs = [...rg.getClientRects()].filter((q) => q.width > 0), bx = l.getBoundingClientRect();
+          const izq = Math.min(...rs.map((q) => q.left)), r = { left: izq, top: bx.top, width: Math.max(...rs.map((q) => q.right)) - izq, height: bx.height };
           let t = 0, n = 0;
           for (let i = 0; i < 24; i++) for (let j = 0; j < 6; j++) {
             const px = r.left + ((i + 0.5) / 24) * r.width, py = r.top + ((j + 0.5) / 6) * r.height;
@@ -905,13 +920,13 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
       for (const [i, t] of tapado.entries()) if (!delante[i]) expect(t, `banner ${k} línea ${i}: fracción tapada por la animación`).toBeLessThanOrEqual(esSub[i] ? 0.15 : 0.5);
       // Contraste de lo que no tapa la animación: sin el escenario y con el texto transparente, lo que queda detrás es
       // la foto de Nueva York (canvas .banners__ciudad), el velo y el crema.
-      const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; }));
+      const items = await lineas.evaluateAll((ls) => ls.map((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight, acento: e.classList.contains('banner__acento') }; }));
       const ocultar = '.banner__titulo, .banner__titulo * { color: transparent !important; } .banner__texto { visibility: hidden !important; }';
       for (const pasada of [true, false]) { // primero las líneas delante del escenario (con él visible), luego las de detrás (sin él)
       const estilo = await page.addStyleTag({ content: (pasada ? '' : '.banners__escenario { visibility: hidden !important; } ') + ocultar });
       for (let i = 0; i < n; i++) {
         if (delante[i] !== pasada) continue;
-        const png = (await captura(page, lineas.nth(i))).toString('base64');
+        const png = (await page.screenshot({ clip: await cajaTexto(lineas.nth(i)), animations: 'disabled' })).toString('base64');
         const extremos = await page.evaluate(async (b64) => {
           const img = new Image();
           img.src = 'data:image/png;base64,' + b64;
@@ -929,7 +944,10 @@ for (const vp of [null, { width: 1280, height: 640 }, { width: 844, height: 390 
         const lt = L(items[i].c);
         const peor = Math.min(...extremos.map((lb) => (Math.max(lb, lt) + 0.05) / (Math.min(lb, lt) + 0.05)));
         const grande = items[i].px >= 24 || (items[i].px >= 18.66 && items[i].peso >= 700);
-        expect(peor, `banner ${k} línea ${i} (${items[i].px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+        // Las líneas de tinta, por encima del mínimo: 4,5:1 también siendo texto grande (dueño, 2026-12-12: "que todo se
+        // lea mejor"); la caramelo, 3:1 (texto grande).
+        const tinta = !items[i].acento;
+        expect(peor, `banner ${k} línea ${i} (${items[i].px}px)`).toBeGreaterThanOrEqual(grande && !tinta ? 3 : 4.5);
         medidos++;
         // Las tildes (É de CAFÉ, QUÉDATE, Ú de REÚNETE) asoman sobre la caja de la línea (line-height 0,9): la franja
         // de cada letra acentuada desde lo alto de su tilde (la tinta real, measureText) hasta lo alto de la mayúscula
@@ -1011,6 +1029,40 @@ test('el velo de los títulos se vuelve a medir cuando llega la fuente de los t�
   const nuevo = await velos();
   expect(nuevo, 'el escenario simulado cambia el velo (si no, la prueba no prueba nada)').not.toEqual(conRespaldo);
   expect(conDidone, 'velo medido de nuevo con la Didone').toEqual(nuevo);
+});
+
+// El velo es un bloque casi uniforme detrás de todo el título (antes, 0,5 detrás de las líneas de tinta y 0,9 detrás de
+// la caramelo, a todo el ancho: franjas, y la foto competía con las letras): ≥ 0,83 detrás de cada línea de tinta,
+// ≥ 0,93 detrás de la caramelo, y acaba poco después del renglón más largo (la foto se ve entera a su derecha).
+test('el velo de cada título es un bloque casi uniforme del ancho del texto', async ({ page }) => {
+  await abrir(page);
+  for (const k of [1, 2, 3]) {
+    await irReposo(page, k);
+    const r = await page.evaluate((k) => {
+      const h = document.querySelector(`#banner-${k} .banner__titulo`);
+      const em = parseFloat(getComputedStyle(h).fontSize), arriba = 0.8 * em; // el inset de arriba del ::before
+      const paradas = [...h.style.getPropertyValue('--bn-velo').matchAll(/\/ ([\d.]+)\) ([\d.]+)px/g)].map((m) => [+m[2], +m[1]]);
+      const lineas = [...h.children].filter((l) => getComputedStyle(l).position !== 'absolute').map((l) => {
+        const a = l.offsetTop + arriba, z = a + l.offsetHeight;
+        const dentro = paradas.filter(([y]) => y >= a + 1 && y <= z - 1).map(([, v]) => v);
+        return { acento: l.classList.contains('banner__acento'), min: dentro.length ? Math.min(...dentro) : 0 };
+      });
+      let der = 0;
+      const x0 = h.getBoundingClientRect().left;
+      for (const l of h.children) {
+        if (getComputedStyle(l).position === 'absolute') continue;
+        const rg = document.createRange(); rg.selectNodeContents(l);
+        for (const q of rg.getClientRects()) der = Math.max(der, q.right - x0);
+      }
+      const antes = getComputedStyle(h, '::before');
+      return { lineas, der, em, ancho: parseFloat(antes.width), izq: parseFloat(antes.left) };
+    }, k);
+    for (const [i, l] of r.lineas.entries()) expect(l.min, `banner ${k} línea ${i}`).toBeGreaterThanOrEqual(l.acento ? 0.93 : 0.83);
+    // Velo entero hasta el renglón más largo (+0,35 em) y luego el fundido de 1 em: nunca todo el ancho del h1.
+    const fin = r.izq + r.ancho; // el borde derecho del ::before, desde el h1
+    expect(fin, `banner ${k}: el velo cubre el renglón más largo`).toBeGreaterThanOrEqual(r.der + 1.2 * r.em);
+    expect(fin, `banner ${k}: y acaba poco después`).toBeLessThanOrEqual(r.der + 1.5 * r.em);
+  }
 });
 
 test('en reposo solo se ve el título de ese banner; lejos de su reposo los demás títulos y textos se funden', async ({ page }) => {
@@ -1465,8 +1517,8 @@ test.describe('fotos de fondo con reduced motion', () => {
       expect(r.cubre, `banner ${k}: la foto cubre el banner`).toBe(true);
       expect(r.z).toBeLessThan(0);
     }
-    // AA sobre la foto quieta (sepia, con negros): títulos 3:1 (texto grande) y texto pequeño 4,5:1 contra lo más oscuro
-    // que queda detrás con su velo (el texto, transparente).
+    // AA sobre la foto quieta (sepia, con negros): la línea caramelo 3:1 (texto grande), las de tinta y el texto pequeño
+    // 4,5:1 contra lo más oscuro que queda detrás con su velo (el texto, transparente), en la extensión del texto.
     const lum = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
     let medidos = 0;
@@ -1478,7 +1530,7 @@ test.describe('fotos de fondo con reduced motion', () => {
         await page.waitForTimeout(100);
         const it = await el.evaluate((e) => { const c = getComputedStyle(e); return { c: c.color.match(/\d+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight, n: e.className }; });
         const tapa = await page.addStyleTag({ content: '.banner *, .banner *::after { color: transparent !important; text-decoration-color: transparent !important; } .banner svg { visibility: hidden !important; } .banner .link-u::after { display: none !important; } .banner__datos li::before { display: none !important; } .banner__fijo { visibility: hidden !important; }' });
-        const png = (await captura(page, el)).toString('base64');
+        const png = (await page.screenshot({ clip: await cajaTexto(el), animations: 'disabled' })).toString('base64');
         await tapa.evaluate((e) => e.remove());
         const lo = await page.evaluate(async (b64) => {
           const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
@@ -1491,7 +1543,8 @@ test.describe('fotos de fondo con reduced motion', () => {
           return m;
         }, png);
         const grande = it.px >= 24 || (it.px >= 18.66 && it.peso >= 700);
-        expect((lo + 0.05) / (L(it.c) + 0.05), `banner ${k} ${it.n} (${it.px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+        // Solo la línea caramelo a 3:1 (texto grande); las de tinta, 4,5:1 aunque sean grandes.
+        expect((lo + 0.05) / (L(it.c) + 0.05), `banner ${k} ${it.n} (${it.px}px)`).toBeGreaterThanOrEqual(grande && /banner__acento/.test(it.n) ? 3 : 4.5);
         medidos++;
       }
     }

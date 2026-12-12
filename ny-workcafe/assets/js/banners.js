@@ -49,9 +49,12 @@
   // El último banner (03) reposa a mitad de su tramo (el vaso aún no tapa el título) y el vaso se posa en los últimos
   // ATERRIZA escenarios antes de soltarse el escenario (el mismo --bn-aterriza de home.css, el relleno de abajo del 03).
   const ATERRIZA = 0.35;
-  // Velo del título (::before del h1): crema con esta opacidad detrás de las líneas de tinta y de la caramelo,
-  // calculada contra la sombra más oscura de las fotos (home.css); fundidos de FUNDE_VELO em fuera de cada caja.
-  const VELO_TINTA = 0.5, VELO_ACENTO = 0.9, FUNDE_VELO = 0.35, VELO_SOBRA = 0.4; // VELO_SOBRA: el inset vertical del ::before (em)
+  // Velo del título (::before del h1): un bloque crema casi uniforme detrás de todo el título, con esta opacidad detrás
+  // de las líneas de tinta y de la caramelo, calculada contra la sombra más oscura de las fotos (home.css); fundidos de
+  // FUNDE_VELO em fuera del bloque. Antes 0,5 / 0,9 por línea: se veían franjas y la foto competía con las letras
+  // (dueño, 2026-12-12: "intenta que todo se lea mejor y sea claro").
+  const VELO_TINTA = 0.84, VELO_ACENTO = 0.94, FUNDE_VELO = 0.55, VELO_SOBRA = 0.8; // VELO_SOBRA: el inset vertical del ::before (em, home.css): cabe el fundido entero
+  const VELO_LADO = 0.35; // em de velo entero a la derecha del renglón más largo (luego el fundido de la máscara, 0,6 em)
   const VELO_TILDE = 0.2; // em de la línea: el tramo plano sube sobre la caja (line-height 0,9) y cubre las tildes (É, Ú)
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
@@ -172,16 +175,18 @@
     if (S.modo === 'animado' || S.modo === 'sin-manifest') { ajustarLienzo(); ajustarFotos(); }
   }
 
-  // El velo crema del título: un degradado vertical por líneas (en el diseño real, sin las transformaciones de capas()):
-  // VELO_TINTA detrás de cada línea de tinta, VELO_ACENTO detrás de la caramelo (desde VELO_TILDE em sobre su caja: las
-  // tildes asoman por encima con line-height 0,9; revisión final M-1), y fundidos de FUNDE_VELO em por fuera
-  // de las cajas (arriba de la primera, abajo de la última, y del paso de tinta a caramelo, del lado de la tinta). Las
-  // líneas fuera del flujo (la coletilla en vertical, con su propio velo) no cuentan.
+  // El velo crema del título: un bloque del alto de todas sus líneas y del ancho del renglón más largo (--bn-velo-w, más
+  // VELO_LADO em; sin JS, todo el ancho del h1), con un degradado vertical medido en el diseño real (sin las
+  // transformaciones de capas()): VELO_TINTA detrás de las líneas de tinta, VELO_ACENTO detrás de la caramelo (desde
+  // VELO_TILDE em sobre su caja: las tildes asoman por encima con line-height 0,9; revisión final M-1), y fundidos de
+  // FUNDE_VELO em por fuera (arriba de la primera, abajo de la última, y del paso de tinta a caramelo, del lado de la
+  // tinta). Las líneas fuera del flujo (la coletilla en vertical, con su propio velo) no cuentan.
   function velo(h) {
     if (!h) return;
     const em = parseFloat(getComputedStyle(h).fontSize) || 16;
     const sobra = VELO_SOBRA * em, f = FUNDE_VELO * em;
-    const ls = [...h.children].filter((l) => getComputedStyle(l).position !== 'absolute' && l.offsetHeight > 0)
+    const els = [...h.children].filter((l) => getComputedStyle(l).position !== 'absolute' && l.offsetHeight > 0);
+    const ls = els
       .map((l) => ({ a: l.offsetTop + sobra - VELO_TILDE * (parseFloat(getComputedStyle(l).fontSize) || em), z: l.offsetTop + l.offsetHeight + sobra, v: l.classList.contains('banner__acento') ? VELO_ACENTO : VELO_TINTA }));
     if (!ls.length || !h.offsetHeight) return;
     // Opacidad en y: la mayor de los trapecios de cada línea (su valor en la caja, con 1 px de margen por el redondeo de
@@ -194,6 +199,15 @@
     for (let y = y0; y < y1; y += 6) ys.add(Math.round(y * 10) / 10);
     const paradas = [...ys].filter((y) => y >= 0).sort((x, w) => x - w).map((y) => `rgb(241 226 208 / ${alfa(y).toFixed(3)}) ${y}px`);
     if (paradas.length) h.style.setProperty('--bn-velo', `linear-gradient(to bottom, ${paradas.join(', ')})`);
+    // Ancho: hasta el final del renglón más largo (los renglones de texto, no las cajas de bloque de las líneas).
+    const x0 = h.getBoundingClientRect().left;
+    let der = 0;
+    for (const l of els) {
+      const rg = document.createRange();
+      rg.selectNodeContents(l);
+      for (const r of rg.getClientRects()) if (r.width > 0) der = Math.max(der, r.right - x0);
+    }
+    if (der > 0) h.style.setProperty('--bn-velo-w', `${Math.round(der + VELO_LADO * em)}px`);
   }
 
   function ajustarLienzo() {

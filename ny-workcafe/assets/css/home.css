@@ -96,20 +96,22 @@
 #banner-2 .banner__foto img { object-position: 60% 50%; } /* el pilar del puente, a la derecha */
 #banner-3 .banner__foto { --velo: 0.1; } /* Dumbo: 937 px de origen, algo de velo (además del suavizado de la exportación) */
 
-/* Velo del título: crema detrás de las líneas, calculado contra la sombra más oscura de las fotos tras el WebP
-   (~#3c2d21): 0,9 detrás de la línea caramelo (3,4:1; el caramelo necesita luminancia ≥ 0,558 detrás) y 0,5 detrás de
-   las de tinta (≥ 4,8:1), con fundidos fuera de las cajas de las líneas y los lados enmascarados. banners.js dibuja el
-   degradado por líneas (--bn-velo, medido en el diseño real) y lo funde y desplaza con ellas (--bn-o, --bn-y); sin JS,
-   0,9 en todo el título. El h1 no crea contexto de apilamiento: el velo (z -1) va sobre la foto y bajo todo lo demás. */
+/* Velo del título: un bloque crema casi uniforme detrás de todo el título (no franjas por línea), calculado contra la
+   sombra más oscura de las fotos tras el WebP (~#3c2d21): 0,94 detrás de la línea caramelo (≥ 3,5:1; el caramelo
+   necesita luminancia ≥ 0,558 detrás para 3:1) y 0,84 detrás de las de tinta (≥ 9:1), con fundidos fuera del bloque y
+   los lados enmascarados. banners.js dibuja el degradado (--bn-velo, medido en el diseño real), lo corta en el renglón
+   más largo (--bn-velo-w) y lo funde y desplaza con las líneas (--bn-o, --bn-y); sin JS, 0,9 en todo el título. Fuera
+   del velo, la foto entera. El h1 no crea contexto de apilamiento: el velo (z -1) va sobre la foto y bajo lo demás. */
 .banner__titulo { position: relative; }
 .banner__titulo::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -0.4em -0.6em;
-  background: var(--bn-velo, linear-gradient(to bottom, rgb(241 226 208 / 0), rgb(241 226 208 / 0.9) 0.2em, rgb(241 226 208 / 0.9) calc(100% - 0.4em), rgb(241 226 208 / 0))); /* sin JS: 0,9 desde 0,2 em sobre la caja (las tildes) */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent);
+  inset: -0.8em auto -0.8em -0.6em; /* arriba y abajo, sitio para un fundido largo (VELO_SOBRA en banners.js): sin borde duro sobre la foto */
+  width: calc(var(--bn-velo-w, 100%) + 1.6em); /* 0,6 em a la izquierda y el fundido de 1 em a la derecha */
+  background: var(--bn-velo, linear-gradient(to bottom, rgb(241 226 208 / 0), rgb(241 226 208 / 0.9) 0.6em, rgb(241 226 208 / 0.9) calc(100% - 0.8em), rgb(241 226 208 / 0))); /* sin JS: 0,9 desde 0,2 em sobre la caja (las tildes) */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 1em), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 1em), transparent);
   opacity: var(--bn-o, 1);
   transform: translateY(var(--bn-y, 0px));
   pointer-events: none;
