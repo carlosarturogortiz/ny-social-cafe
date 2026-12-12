@@ -170,10 +170,10 @@
 
   <main id="main-content">
 
-    <!-- 1 · BANNERS: una animación de Blender (un Latte Frío que se prepara) que avanza con el scroll sobre cuatro
-         banners (banners.js). Capas, de atrás adelante: el crema, una palabra gigante de fondo (aria-hidden), el título
+    <!-- 1 · BANNERS: una animación de Blender (un Latte Frío que se prepara) que avanza con el scroll sobre tres
+         banners (banners.js); termina con el vaso posado al final del banner 03. Capas, de atrás adelante: el crema, una palabra gigante de fondo (aria-hidden), el título
          Didone (texto real), el escenario sticky y aria-hidden con la secuencia de fondo transparente (el fotograma 0 es
-         el LCP, img; el canvas lo reemplaza cuando hay fotogramas) y delante el texto pequeño (kicker, párrafo, CTA, .add).
+         el LCP, img; el canvas lo reemplaza cuando hay fotogramas) y delante el texto pequeño (kicker, párrafo, CTA).
          Sin JS o con reduced motion no hay escenario: cada banner lleva su fotograma fijo (los "fijos" del manifest).
          La carpeta de la secuencia (assets/img/banners/) es la misma aquí y en el init de abajo (un test lo comprueba). -->
     <section class="banners" data-section="banners">
@@ -239,27 +239,6 @@
             <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
             <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-080.webp" width="640" height="960">
             <img src="assets/img/banners/d/f-160.webp" width="960" height="540" loading="lazy" decoding="async" alt="Un vaso de vidrio con el logo de NY Workcafe, lleno de café con leche y hielo, ya posado en la mesa">
-          </picture>
-      </section>
-
-      <section class="banner" id="banner-4" data-banner="4" aria-labelledby="banner-4-title">
-        <svg class="banner__fondo" aria-hidden="true" focusable="false" viewBox="0 -160 6072 1820" preserveAspectRatio="xMidYMid slice"><path d="M1507 0V4H1326V1496H1507V1500H877V1496H1065V762H477V1496H665V1500H35V1496H214V4H35V0H665V4H477V758H1065V4H877V0ZM1536 1500V1496H1755V4H1536V0H2258V4H2018V1496H2258V1500ZM2287 1500V1496H2466V4H2287V0H3390V410H3387Q3378 303 3332 210Q3285 118 3202 61Q3120 4 3003 4H2729V1496H2983Q3120 1496 3210 1438Q3301 1379 3350 1278Q3398 1177 3407 1050H3411V1500ZM3065 962Q3056 895 3019 842Q2982 788 2929 757Q2876 726 2819 726H2646V722H2819Q2876 722 2929 694Q2982 665 3019 614Q3056 563 3065 496H3069V962ZM3464 1500V1496H3643V4H3464V0H4085V4H3906V1496H4152Q4266 1496 4344 1462Q4422 1429 4471 1368Q4520 1308 4545 1226Q4570 1145 4576 1050H4580V1500ZM5327 1520Q5170 1520 5047 1461Q4924 1402 4838 1297Q4752 1192 4707 1052Q4662 912 4662 750Q4662 588 4710 448Q4757 308 4844 203Q4932 98 5054 39Q5177 -20 5327 -20Q5476 -20 5598 39Q5720 98 5808 203Q5896 308 5943 448Q5990 588 5990 750Q5990 912 5946 1052Q5901 1192 5816 1297Q5730 1402 5606 1461Q5483 1520 5327 1520ZM5327 1516Q5442 1516 5513 1452Q5584 1389 5622 1280Q5660 1172 5674 1034Q5688 897 5688 749Q5688 602 5672 465Q5655 328 5614 220Q5574 111 5504 48Q5434 -16 5327 -16Q5220 -16 5150 48Q5079 111 5038 220Q4998 328 4981 465Q4964 602 4964 750Q4964 897 4978 1035Q4992 1173 5030 1281Q5069 1389 5140 1452Q5212 1516 5327 1516Z"/></svg>
-        <h2 id="banner-4-title" class="banner__titulo"><span class="banner__l">Latte</span> <span class="banner__l banner__acento">Frío</span></h2>
-        <div class="banner__texto">
-          <p class="banner__kicker"><span aria-hidden="true">04 · </span>Latte Frío</p>
-          <p class="lede">Suave y sedoso sobre hielo.</p>
-          <div class="add" data-product="Latte Frío" data-sizes='{"P":7500,"M":8500,"G":10500}'>
-            <span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">$7.500</span>
-            <button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button>
-          </div>
-          <div class="acciones">
-            <a class="link-u" href="#carta">Ver la carta completa</a>
-          </div>
-        </div>
-          <picture class="banner__fijo">
-            <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <source media="not all and (min-width: 48rem) and (min-aspect-ratio: 1/1)" srcset="assets/img/banners/m/f-106.webp" width="640" height="960">
-            <img src="assets/img/banners/d/f-212.webp" width="960" height="540" loading="lazy" decoding="async" alt="Tres vasos de Latte Frío de NY Workcafe, de menor a mayor: P, M y G, cada uno con su pitillo verde">
           </picture>
       </section>
     </section>

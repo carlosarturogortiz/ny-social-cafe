@@ -1,4 +1,5 @@
-/* NY Workcafe: la animación de la home (un Latte Frío que se prepara) avanza con el scroll tras cuatro banners.
+/* NY Workcafe: la animación de la home (un Latte Frío que se prepara) avanza con el scroll tras tres banners
+   y termina con el vaso posado al final del banner 03.
    Una secuencia de fotogramas WebP se dibuja en un <canvas> sticky (aria-hidden) y el fotograma sale de la
    posición real del scroll, leída en rAF: sin bloqueo del scroll y con o sin Lenis.
 
@@ -12,13 +13,13 @@
    NYWBanners.estado()  { modo, seq, manifest, n, frame, objetivo, dibujado, cargados, ... } (diagnóstico)
 
    Fotograma = tramo del banner que está bajo el centro del escenario, con una pausa corta en su reposo (el banner
-   centrado en el escenario, acotado al recorrido: el 01 arranca quieto en el fotograma 0, el LCP, y el 04 termina
-   quieto en el último). Los banners 02 y 03 miden 0,7 escenarios (home.css): el recorrido es más corto.
+   centrado en el escenario, acotado al recorrido: el 01 arranca quieto en el fotograma 0, el LCP, y el 03, el último, termina
+   quieto en el último fotograma, cuando se suelta el escenario). El 02 mide 0,7 escenarios y el 03 0,85 (home.css): el recorrido es más corto.
    La secuencia tiene fondo transparente: cada fotograma se pinta sobre el lienzo limpio, y con un fotograma ya pintado
    la imagen LCP se esconde (.is-pintado en el escenario) para no verse debajo.
    Carga: el fotograma 0 es la imagen LCP del HTML; tras `load` se piden el 0 y los fijos y luego los fotogramas
    en una ventana de ±24 fotogramas de referencia (proporcional en m) alrededor del actual (el más cercano primero); los de fuera se sueltan (el caché HTTP
-   guarda los bytes): así solo hay unas 70 imágenes retenidas y decodificadas en d (unas 40 en m), no 216 (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
+   guarda los bytes): así solo hay unas 70 imágenes retenidas y decodificadas en d (unas 40 en m), no 162 (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
    hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
    banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
    También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él.
@@ -34,11 +35,11 @@
   const VENTANA = 24; // fotogramas retenidos a cada lado del objetivo (más el 0 y los fijos): acota la memoria decodificada
   const SUELTA = VENTANA + 8; // se sueltan los de más allá (histéresis: sin idas y vueltas al borde)
   const PAUSA = 0.1; // media pausa alrededor del reposo, en fracción del alto del banner: el fotograma casi no se mueve
-  const PAUSA_P = 0.03; // lo que avanza el tramo (0-1) en media pausa en los banners del medio (el 01 y el 04, nada)
+  const PAUSA_P = 0.03; // lo que avanza el tramo (0-1) en media pausa en los banners del medio (el 01 y el último, nada)
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
   const TEXTO_ENTRA = [-0.2, -0.05]; // el texto pequeño aparece cuando su banner ya casi llega (más pronto, en vertical, pasaba bajo el grupo flotante)...
-  const TEXTO_ENTRA_ULT = [-0.08, -0.01]; // el 04 mide un escenario y su texto va al pie: aparece ya en el reposo
+  const TEXTO_ENTRA_ULT = [-0.08, -0.01]; // el último (03) acaba al pie del escenario y su texto va al pie: aparece ya en el reposo
   const TEXTO_SALE = [0.04, 0.14]; // ...y se va enseguida al pasar: nunca sube sobre la acción ni coincide con el siguiente
   const TITULO = [0.22, 0.46]; // el título entero cerca del reposo, invisible desde 0,46 escenarios
   const FONDO = [0.12, 0.32]; // la palabra de fondo solo cerca del reposo: dos a la vez se enredan
@@ -119,7 +120,7 @@
     const top = est ? parseFloat(est.top) || 0 : 0; // el `top` del sticky: el alto del header
     const alto = S.escenario ? S.escenario.clientHeight : 0;
     // Reposo de cada banner (en scrollY): su centro en el centro del escenario, acotado al recorrido del sticky (así el
-    // 01 reposa arriba del todo y el 04 justo cuando se suelta el escenario).
+    // 01 reposa arriba del todo y el último justo cuando se suelta el escenario).
     const desde = bs.length ? Math.max(0, bs[0].top - top) : 0;
     const hasta = Math.max(desde, sr.bottom + sy - top - alto);
     S.geo = {
@@ -150,7 +151,7 @@
   /* ---- Fotograma según el scroll ---- */
   // Progreso (0-1) dentro del tramo del banner k con el centro del escenario en `pos` (coordenadas del documento): de
   // su borde de arriba al reposo (menos media pausa) llega a p0, en la pausa casi no se mueve y del reposo a su borde de
-  // abajo llega a 1. p0 = 0 en el 01 (arranca en el fotograma 0), 1 en el 04 (termina en el último), 0,5 en los demás.
+  // abajo llega a 1. p0 = 0 en el 01 (arranca en el fotograma 0), 1 en el último banner (termina en el último fotograma), 0,5 en los demás.
   function progreso(k, pos) {
     const G = S.geo, b = G.banners[k], ult = G.banners.length - 1;
     const R = G.reposo[k] + G.top + G.alto / 2; // el reposo, en la misma coordenada que pos
@@ -228,7 +229,7 @@
     }
     G.banners.forEach((b, i) => {
       let d = (sy - G.reposo[i]) / A;
-      if (i === 0) d = Math.max(0, d); // el 01 no tiene "antes" y el 04 se va con el escenario
+      if (i === 0) d = Math.max(0, d); // el 01 no tiene "antes" y el último se va con el escenario
       if (i === ult) d = Math.min(0, d);
       let oT = 1, oL = 1, oF = 1, yL = 0, yF = 0;
       if (S.fundible) {
