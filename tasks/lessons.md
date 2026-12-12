@@ -45,3 +45,7 @@ Each lesson follows this structure:
 
 ### `<use>` a un SVG externo no pinta con file://
 - **Rule**: El sprite vive en la página (icons.js, generado desde icons.svg con `node tools/icons-js.mjs`); los iconos usan `href="#id"`.
+
+### Una foto de fondo a pantalla completa gana el LCP
+- **What happened**: Las fotos de Nueva York detrás de los banners: como `<img>` o background a pantalla completa, más grandes que el fotograma 0, pasaban a ser el LCP en cuanto llegaban. Con movimiento se pintan en un canvas (no es candidato), pero con reduced motion la foto quieta del banner 01, perezosa, fue el LCP a 2,65 s (perfil estricto); solo se vio midiendo también con reduced motion.
+- **Rule**: Una imagen nueva en la primera pantalla se mide con `lcp.mjs` con y sin reduced motion. Si es decorativa y grande: canvas tras `load` con movimiento; si sin movimiento es la mayor de la pantalla, sin lazy y con `fetchpriority="high"`.
