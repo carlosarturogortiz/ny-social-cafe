@@ -535,3 +535,28 @@ Bytes: la secuencia baja de 3.802.498 a 2.397.222 B (d, 162 fotogramas) y de 1.4
 2. En el reposo del 03 el vaso ya posado (último fotograma) tapa parte de "REÚNETE," (dentro del límite probado: ≤ 50 % de cada línea).
 3. `tools/blender/banners.py` sigue con los cuatro tramos: una nueva exportación traería de vuelta los fotogramas del 04 (recortar a d 0-161 / m 0-80).
 4. Los cuatro fallos del sitio viejo (`blog.html` en `:8081`) son de red, no de esta rama.
+
+### 13e. Segunda vuelta: fotos más visibles y el 03 con el título legible (2026-12-11)
+
+El dueño vio las capturas y respondió "Sí, más visibles": Nueva York casi no se leía. Cambios:
+
+- Fotos de los banners en sepia con negros de verdad (`#4e3b2e` → `#f6ecdf`, gamma 0,85, WebP q 62; lo más oscuro tras el WebP ~`#3c2d21`). La legibilidad pasa a velos crema LOCALES: detrás del título, un degradado por líneas que dibuja `banners.js` (0,9 detrás de la línea caramelo, 0,5 detrás de las de tinta, fundidos fuera de las cajas, que se funde y desplaza con las líneas) y el velo 0,86 del texto pequeño (ahora también sin movimiento); fuera de ellos, la foto entera. Palabras de fondo: solo el contorno fino (rellenas ensuciaban la foto). El fundido de abajo del canvas es crema entero en su último 30 % (en vertical asomaba la foto oscura bajo el 02).
+- Banner 03: reposa a mitad de su tramo (~134 d / 67 m, el vaso aún en el aire) y el vaso se posa en los 0,35 escenarios siguientes (relleno `--bn-aterriza` / `ATERRIZA`); el escenario se suelta en el último fotograma. En vertical su título va a 13vw: el vaso del tramo 3 queda arriba a la derecha en todos sus fotogramas y así no tapa las palabras.
+- Pruebas: el AA de títulos y texto pequeño se mide en el reposo de cada banner capturando la caja con un recorte de pantalla (`locator.screenshot` desplazaba la página con Lenis y medía otro momento; con las fotos claras no se notaba); también sobre las fotos quietas con reduced motion (≥ 15 textos por proyecto); cobertura de los títulos también a 360×740; el 03 reposa antes del último fotograma, lo alcanza al soltarse y el vaso se posa en ≥ 0,25 escenarios.
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1006 pasan, 68 omitidas, 0 fallos |
+| `... --project webkit` | 330 pasan, 28 omitidas, 0 fallos |
+| Tras el último cambio (`sizes` de la foto quieta del 01): `banners` y `home` | 162 pasan, 33 omitidas, 0 fallos |
+
+| Marco (perfil estricto) | LCP rama | LCP `main` | CLS (rama / main) | Elemento LCP (rama) |
+|---|---|---|---|---|
+| Móvil, 5 cargas | 1,67 s | 1,63 s | 0,003 / 0,003 | `m/f-000.webp` |
+| Escritorio, 5 cargas | 1,67 s | 1,64 s | 0 / 0 | `d/f-000.webp` |
+| Móvil, reduced motion, 3 cargas | 2,06 s | 1,61 s | 0,003 / 0,003 | `brooklyn-pasarela-m-640.webp` |
+| Escritorio, reduced motion, 3 cargas | 1,80 s | 1,62 s | 0 / 0 | `brooklyn-pasarela-960.webp` |
+
+Con reduced motion la foto quieta del 01 (el LCP) pide un archivo menor a propósito (`sizes="50vw"`): con los de 1024/1600 (70-80 KB) era 3,10 / 2,83 s.
+
+Bytes: las fotos de los banners que pide cada pantalla pasan de ~49 KB a ~165 KB (escritorio 1440, 1600/1600/937) y de ~48 KB a ~166 KB (móvil DPR ≥ 2, recortes de 1024 y Dumbo 450); `assets/img/ny/` mide 1.027.052 B en disco. Con La carta y el cierre: ~268 KB escritorio, ~350 KB móvil DPR 3 (lo de abajo, perezoso).
