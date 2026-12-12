@@ -97,10 +97,10 @@ test('tres banners en orden sobre un escenario aria-hidden (el 04 de los tres La
   expect(await sec.locator(':scope > section.banner').evaluateAll((l) => l.map((x) => x.dataset.banner))).toEqual(['1', '2', '3']);
   // Kicker numerado, titular y texto reales en HTML (nada de texto en el canvas).
   const kickers = await sec.locator('.banner__kicker').allTextContents();
-  expect(kickers.map((t) => t.replace(/\s+/g, ' ').trim())).toEqual(['01 · El ritual', '02 · Café y leche', '03 · El espacio']);
+  expect(kickers.map((t) => t.replace(/\s+/g, ' ').trim())).toEqual(['01 · El ritual', '02 · Café con leche', '03 · El espacio']);
   await expect(sec.locator('h1')).toHaveCount(1);
   await expect(sec.locator('.banner[data-banner="1"] h1')).toHaveText('Café estilo Nueva York en el centro de Manizales');
-  await expect(sec.locator('.banner[data-banner="2"] h2')).toHaveText('Café y leche, sin prisa.');
+  await expect(sec.locator('.banner[data-banner="2"] h2')).toHaveText('Café con leche, sin prisa.');
   await expect(sec.locator('.banner[data-banner="3"] h2')).toHaveText('Trabaja, reúnete, quédate.');
   // El banner 04 (tres vasos de Latte Frío con pitillo, título LATTE FRÍO, palabra HIELO y su .add P/M/G) ya no está.
   await expect(page.locator('#banner-4, .banner[data-banner="4"]')).toHaveCount(0);
@@ -770,7 +770,7 @@ const corta = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.to
 
 test('textos de los títulos y nombres accesibles; la segunda parte en caramelo y sin palabras gigantes de fondo', async ({ page }) => {
   await page.goto('/index.html');
-  const nombres = ['Café estilo Nueva York en el centro de Manizales', 'Café y leche, sin prisa.', 'Trabaja, reúnete, quédate.'];
+  const nombres = ['Café estilo Nueva York en el centro de Manizales', 'Café con leche, sin prisa.', 'Trabaja, reúnete, quédate.'];
   for (const [i, n] of nombres.entries()) {
     const h = page.getByRole('heading', { level: i === 0 ? 1 : 2, name: n, exact: true });
     await expect(h, n).toHaveCount(1);
@@ -786,7 +786,7 @@ test('textos de los títulos y nombres accesibles; la segunda parte en caramelo 
   const grandes = await page.$$eval('.banners *', (es) => es.filter((e) => !e.closest('.banner__titulo') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) > 40).map((e) => e.className));
   expect(grandes, 'texto grande fuera de los títulos').toEqual([]);
   // El banner se sigue nombrando por su título.
-  await expect(page.getByRole('region', { name: 'Café y leche, sin prisa.', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Café con leche, sin prisa.', exact: true })).toHaveCount(1);
 });
 
 test('las capas: foto < título < escenario < texto pequeño, en un solo contexto de apilamiento', async ({ page }) => {

@@ -47,11 +47,11 @@
    ajusta para que quepa sin cortar ni cambiar de renglón al llegar la fuente (sin CLS).
    --bn-em-m: en vertical, el ancho del renglón en em. Cada línea es una caja de ese ancho y parte en palabras dentro de
    ella, no en el ancho de la pantalla: los renglones son los mismos con cualquier fuente y en cualquier tamaño (01:
-   CAFÉ / ESTILO / NUEVA / YORK, o dos renglones en pantallas bajas o de 60rem o más; 02: CAFÉ Y / LECHE, / SIN PRISA.;
-   03: una palabra por renglón). El renglón más ancho (SIN PRISA., 5,12 em) cabe con holgura; la línea siguiente
-   (CAFÉ Y LECHE, 7,26 em) nunca. */
+   CAFÉ / ESTILO / NUEVA / YORK, o dos renglones en pantallas bajas o de 60rem o más; 02: CAFÉ CON / LECHE, / SIN PRISA.;
+   03: una palabra por renglón). En el 02 el renglón más ancho (SIN PRISA., 5,12 em; CAFÉ CON, 4,99) cabe con holgura y
+   la línea entera (CAFÉ CON LECHE, 8,69 em; 8,41 con la de reserva más estrecha) nunca. */
 #banner-1 { --bn-em: 6.7; --bn-em-m: 4.6; }
-#banner-2 { --bn-em: 7.5; --bn-em-m: 5.3; }
+#banner-2 { --bn-em: 9; --bn-em-m: 5.3; }
 #banner-3 { --bn-em: 10.3; --bn-em-m: 5.2; }
 
 /* ---- Maqueta estática (sin JS o con reduced motion): título grande, texto y fotograma fijo, apilados ---- */
