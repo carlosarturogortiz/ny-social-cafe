@@ -1031,6 +1031,91 @@ test('el velo de los títulos se vuelve a medir cuando llega la fuente de los t�
   expect(conDidone, 'velo medido de nuevo con la Didone').toEqual(nuevo);
 });
 
+/* ---------- Títulos que se leen (dueño, 2026-12-12) ---------- */
+// "Quita … la letra blanca grande … la idea es que se pueda leer bien Café Estilo New York, y la siguiente café con
+// leche, sin prisa … intenta que todo se lea mejor y sea claro". En el reposo de cada banner la animación (vaso,
+// chorros, portafiltro, hielo: alfa del canvas > 100) no pasa por la primera palabra de ningún título ni por
+// "SIN PRISA." del 02; en vertical (celulares y tablets), por ninguna palabra de los títulos 01 y 02.
+const tapadoPorPalabra = (page, k) => page.evaluate((k) => {
+  const c = document.querySelector('.banners__lienzo'), cr = c.getBoundingClientRect(), x = c.getContext('2d');
+  const tapa = (r) => {
+    let t = 0, n = 0;
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 6; j++) {
+      const px = r.left + ((i + 0.5) / 24) * r.width, py = r.top + ((j + 0.5) / 6) * r.height;
+      if (px < cr.left || px >= cr.right || py < cr.top || py >= cr.bottom) continue;
+      n++;
+      if (x.getImageData(Math.floor(((px - cr.left) / cr.width) * c.width), Math.floor(((py - cr.top) / cr.height) * c.height), 1, 1).data[3] > 100) t++;
+    }
+    return n ? t / n : 0;
+  };
+  return [...document.querySelectorAll(`#banner-${k} .banner__titulo > .banner__l`)].map((l) => {
+    const bx = l.getBoundingClientRect(), lh = parseFloat(getComputedStyle(l).fontSize) * 0.9, palabras = [];
+    const w = document.createTreeWalker(l, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) {
+      const re = /\S+/g;
+      let m;
+      while ((m = re.exec(t.data))) {
+        const rg = document.createRange();
+        rg.setStart(t, m.index); rg.setEnd(t, m.index + m[0].length);
+        const r = rg.getBoundingClientRect();
+        // A lo alto, el renglón de la palabra (line-height 0,9), no la caja de la fuente.
+        const fila = Math.floor((r.top + r.height / 2 - bx.top) / lh);
+        palabras.push({ p: m[0], t: tapa({ left: r.left, width: r.width, top: bx.top + fila * lh, height: lh }) });
+      }
+    }
+    return { acento: l.classList.contains('banner__acento'), palabras };
+  });
+}, k);
+const lectura = { escritorio: [null, { width: 1366, height: 657 }], movil: [null, { width: 360, height: 740 }], tablet: [null], webkit: [null] };
+test('en reposo la animación no tapa la primera palabra de ningún título ni "SIN PRISA."; en vertical, ninguna de los títulos 01 y 02', async ({ page }, info) => {
+  test.setTimeout(60000);
+  for (const vp of lectura[info.project.name] || [null]) {
+    if (vp) await page.setViewportSize(vp);
+    await abrir(page);
+    const tag = `${page.viewportSize().width}×${page.viewportSize().height}`;
+    const m = secuenciaDe(page.viewportSize()) === 'm';
+    for (const k of [1, 2, 3]) {
+      await irReposo(page, k);
+      await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
+      await dosRaf(page);
+      const lineas = await tapadoPorPalabra(page, k);
+      const primera = lineas[0].palabras[0];
+      expect(primera.t, `${tag} banner ${k}: primera palabra (${primera.p})`).toBeLessThanOrEqual(0.02);
+      if (k === 2) for (const { p, t } of lineas.find((l) => l.acento).palabras) expect(t, `${tag} banner 2: ${p}`).toBeLessThanOrEqual(0.1);
+      if (m && k < 3) for (const l of lineas) for (const { p, t } of l.palabras) expect(t, `${tag} banner ${k}: ${p}`).toBeLessThanOrEqual(0.05);
+    }
+  }
+});
+
+// En 16:9 el vaso del tramo 2 cruzaba la segunda línea del 02: alrededor de su reposo el canvas del escenario va a la
+// derecha (DESPLAZA_02 de su ancho), entero en la pausa y de vuelta a 0 en los reposos 01 (el LCP) y 03 (el vaso posado).
+test('el escenario va a la derecha solo alrededor del reposo del 02 (en 16:9) y vuelve a su sitio en los reposos 01 y 03', async ({ page }) => {
+  await abrir(page);
+  const d = secuenciaDe(page.viewportSize()) === 'd';
+  const des = async () => {
+    const s = await estado(page);
+    const tr = await page.evaluate(() => { const c = document.querySelector('.banners__lienzo'); return [c.style.transform, document.querySelector('.banners__escenario').clientWidth]; });
+    return { dx: s.desplazamiento, tr: tr[0], ancho: tr[1] };
+  };
+  const R = await irReposo(page, 1);
+  expect((await des()).dx, 'reposo 01').toBe(0);
+  await irY(page, (R[0] + R[1]) / 2);
+  await dosRaf(page);
+  const medio = await des();
+  await irReposo(page, 2);
+  const r2 = await des();
+  await irReposo(page, 3);
+  expect((await des()).dx, 'reposo 03').toBe(0);
+  if (d) {
+    expect(r2.dx / r2.ancho, 'reposo 02: un cuarto del ancho').toBeGreaterThan(0.2);
+    expect(r2.tr).toBe(`translate3d(${r2.dx}px, 0px, 0px)`);
+    expect(medio.dx, 'a medio camino, a medias').toBeGreaterThan(0);
+    expect(medio.dx).toBeLessThan(r2.dx);
+  } else {
+    expect([r2.dx, r2.tr, medio.dx], 'en vertical no se mueve').toEqual([0, '', 0]);
+  }
+});
+
 // El velo es un bloque casi uniforme detrás de todo el título (antes, 0,5 detrás de las líneas de tinta y 0,9 detrás de
 // la caramelo, a todo el ancho: franjas, y la foto competía con las letras): ≥ 0,83 detrás de cada línea de tinta,
 // ≥ 0,93 detrás de la caramelo, y acaba poco después del renglón más largo (la foto se ve entera a su derecha).

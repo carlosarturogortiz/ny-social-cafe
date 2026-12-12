@@ -54,7 +54,7 @@
   // FUNDE_VELO em fuera del bloque. Antes 0,5 / 0,9 por línea: se veían franjas y la foto competía con las letras
   // (dueño, 2026-12-12: "intenta que todo se lea mejor y sea claro").
   const VELO_TINTA = 0.84, VELO_ACENTO = 0.94, FUNDE_VELO = 0.55, VELO_SOBRA = 0.8; // VELO_SOBRA: el inset vertical del ::before (em, home.css): cabe el fundido entero
-  const VELO_LADO = 0.35; // em de velo entero a la derecha del renglón más largo (luego el fundido de la máscara, 0,6 em)
+  const VELO_LADO = 0.35; // em de velo entero a la derecha del renglón más largo (luego el fundido de la máscara, 1 em)
   const VELO_TILDE = 0.2; // em de la línea: el tramo plano sube sobre la caja (line-height 0,9) y cubre las tildes (É, Ú)
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
@@ -62,6 +62,12 @@
   const TEXTO_ENTRA_ULT = [-0.08, -0.01]; // el último (03) acaba al pie del escenario y su texto va al pie: aparece ya en el reposo
   const TEXTO_SALE = [0.04, 0.14]; // ...y se va enseguida al pasar: nunca sube sobre la acción ni coincide con el siguiente
   const TITULO = [0.22, 0.46]; // el título entero cerca del reposo, invisible desde 0,46 escenarios
+  // En 16:9 el vaso del tramo 2 y su cuerda pasan por el centro (x 0,35-0,8 del escenario) a la altura de la segunda
+  // línea del título del 02, y tapaban "SIN PRISA." (dueño, 2026-12-12: "que se pueda leer bien … café con leche, sin
+  // prisa"). Sin volver a renderizar: el canvas del escenario se desplaza a la derecha DESPLAZA_02 de su ancho alrededor
+  // del reposo del 02 (entero en su pausa, suave desde el reposo del 01 y de vuelta a 0 en el del 03, así los reposos
+  // 01 y 03 no cambian). Fondo transparente: lo que sale por la derecha se recorta y a la izquierda no queda nada.
+  const DESPLAZA_02 = 0.24;
   const LENTO_T = 0.12; // el título va un 12 % más lento que el scroll
   const SONDA_MAX = 4; // rAF que se reintenta un primer dibujo que no pintó antes de darlo por bueno
   // Las fotos de fondo.
@@ -481,6 +487,23 @@
         if (h.style.getPropertyValue('--bn-y') !== y) { if (y) h.style.setProperty('--bn-y', y); else h.style.removeProperty('--bn-y'); }
       }
     });
+    desplazar(sy, A);
+  }
+
+  // El desplazamiento del escenario alrededor del reposo del 02 (solo en d; ver DESPLAZA_02). Un transform del canvas:
+  // no repinta el fotograma ni mueve el diseño.
+  function desplazar(sy, A) {
+    if (!S.canvas) return;
+    const R = S.geo.reposo;
+    let dx = 0;
+    if (S.seq === 'd' && R.length >= 3 && S.escenario) {
+      const h = PAUSA * A; // la pausa del reposo, entera
+      const t = sy <= R[1] ? rampa(sy, R[0], R[1] - h) : 1 - rampa(sy, R[1] + h, R[2]);
+      dx = Math.round(DESPLAZA_02 * suave(t) * S.escenario.clientWidth);
+    }
+    S.dx = dx;
+    const v = dx ? `translate3d(${dx}px, 0, 0)` : '';
+    if (S.canvas.style.transform !== v) S.canvas.style.transform = v;
   }
 
   function deTeclado(el) {
@@ -710,6 +733,7 @@
       fotos: F.fotos.map((f) => (f && f.img ? f.url : null)), // la foto cargada de cada banner (null: aún no)
       fotosPintadas: F.pintado.slice(), // [banner (0-), alfa, zoom] de lo que hay ahora en el canvas de las fotos
       reposos: S.geo ? S.geo.reposo.slice() : [], // scrollY del reposo de cada banner
+      desplazamiento: S.dx || 0, // px que el canvas del escenario va a la derecha (alrededor del reposo del 02, en d)
     };
   }
 })();
