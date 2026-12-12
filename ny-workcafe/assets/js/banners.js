@@ -24,8 +24,8 @@
    hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
    banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
    También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él.
-   Capas (capas()): según la distancia de cada banner a su reposo, el título Didone y la palabra de fondo se funden y
-   se desplazan un poco (van más lentos que el scroll: la palabra de fondo, más), y el texto pequeño aparece al llegar
+   Capas (capas()): según la distancia de cada banner a su reposo, el título Didone (con su velo) se funde y se
+   desplaza un poco (va algo más lento que el scroll), y el texto pequeño aparece al llegar
    y se va enseguida al pasar (uno tras otro: nunca dos a la vez, nunca sobre la acción del fotograma m, arriba).
    Fotos de Nueva York (fotos*): detrás de todo, un segundo canvas sticky (.banners__ciudad, mismo alto que el escenario)
    pinta la foto de cada banner (los archivos se leen de su <picture class="banner__foto">, que con movimiento no se
@@ -49,9 +49,12 @@
   // El último banner (03) reposa a mitad de su tramo (el vaso aún no tapa el título) y el vaso se posa en los últimos
   // ATERRIZA escenarios antes de soltarse el escenario (el mismo --bn-aterriza de home.css, el relleno de abajo del 03).
   const ATERRIZA = 0.35;
-  // Velo del título (::before del h1): crema con esta opacidad detrás de las líneas de tinta y de la caramelo,
-  // calculada contra la sombra más oscura de las fotos (home.css); fundidos de FUNDE_VELO em fuera de cada caja.
-  const VELO_TINTA = 0.5, VELO_ACENTO = 0.9, FUNDE_VELO = 0.35, VELO_SOBRA = 0.4; // VELO_SOBRA: el inset vertical del ::before (em)
+  // Velo del título (::before del h1): un bloque crema casi uniforme detrás de todo el título, con esta opacidad detrás
+  // de las líneas de tinta y de la caramelo, calculada contra la sombra más oscura de las fotos (home.css); fundidos de
+  // FUNDE_VELO em fuera del bloque. Antes 0,5 / 0,9 por línea: se veían franjas y la foto competía con las letras
+  // (dueño, 2026-12-12: "intenta que todo se lea mejor y sea claro").
+  const VELO_TINTA = 0.84, VELO_ACENTO = 0.94, FUNDE_VELO = 0.55, VELO_SOBRA = 0.8; // VELO_SOBRA: el inset vertical del ::before (em, home.css): cabe el fundido entero
+  const VELO_LADO = 0.35; // em de velo entero a la derecha del renglón más largo (luego el fundido de la máscara, 1 em)
   const VELO_TILDE = 0.2; // em de la línea: el tramo plano sube sobre la caja (line-height 0,9) y cubre las tildes (É, Ú)
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
@@ -59,8 +62,13 @@
   const TEXTO_ENTRA_ULT = [-0.08, -0.01]; // el último (03) acaba al pie del escenario y su texto va al pie: aparece ya en el reposo
   const TEXTO_SALE = [0.04, 0.14]; // ...y se va enseguida al pasar: nunca sube sobre la acción ni coincide con el siguiente
   const TITULO = [0.22, 0.46]; // el título entero cerca del reposo, invisible desde 0,46 escenarios
-  const FONDO = [0.12, 0.32]; // la palabra de fondo solo cerca del reposo: dos a la vez se enredan
-  const LENTO_T = 0.12, LENTO_F = 0.45; // el título va un 12 % más lento que el scroll y la palabra de fondo un 45 %
+  // En 16:9 el vaso del tramo 2 y su cuerda pasan por el centro (x 0,35-0,8 del escenario) a la altura de la segunda
+  // línea del título del 02, y tapaban "SIN PRISA." (dueño, 2026-12-12: "que se pueda leer bien … café con leche, sin
+  // prisa"). Sin volver a renderizar: el canvas del escenario se desplaza a la derecha DESPLAZA_02 de su ancho alrededor
+  // del reposo del 02 (entero en su pausa, suave desde el reposo del 01 y de vuelta a 0 en el del 03, así los reposos
+  // 01 y 03 no cambian). Fondo transparente: lo que sale por la derecha se recorta y a la izquierda no queda nada.
+  const DESPLAZA_02 = 0.24;
+  const LENTO_T = 0.12; // el título va un 12 % más lento que el scroll
   const SONDA_MAX = 4; // rAF que se reintenta un primer dibujo que no pintó antes de darlo por bueno
   // Las fotos de fondo.
   const FOTO_RES = 1.5; // densidad máxima del canvas de las fotos (son suaves: más no se nota y pesa)
@@ -74,7 +82,7 @@
     url: '', base: '', M: null, modo: 'inicio',
     seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
     objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
-    textos: [], titulos: [], fondos: [], fundible: false, focoT: -1e9, lcpVisto: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
+    textos: [], titulos: [], fundible: false, focoT: -1e9, lcpVisto: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
   };
 
   // Fotos: el canvas, una entrada por banner ({ d, m: [[ancho, url]…], ar, pos, velo, img, url, t0 }), su tamaño en
@@ -151,7 +159,6 @@
     const els = [...S.seccion.querySelectorAll('.banner')];
     S.textos = els.map((b) => b.querySelector('.banner__texto'));
     S.titulos = els.map((b) => [...b.querySelectorAll('.banner__titulo > *')]); // cada línea: el h1 no es un contexto de apilamiento
-    S.fondos = els.map((b) => b.querySelector('.banner__fondo'));
     S.fundible = matchMedia(ALTO_FUNDIDO).matches;
     const top = est ? parseFloat(est.top) || 0 : 0; // el `top` del sticky: el alto del header
     const alto = S.escenario ? S.escenario.clientHeight : 0;
@@ -174,16 +181,18 @@
     if (S.modo === 'animado' || S.modo === 'sin-manifest') { ajustarLienzo(); ajustarFotos(); }
   }
 
-  // El velo crema del título: un degradado vertical por líneas (en el diseño real, sin las transformaciones de capas()):
-  // VELO_TINTA detrás de cada línea de tinta, VELO_ACENTO detrás de la caramelo (desde VELO_TILDE em sobre su caja: las
-  // tildes asoman por encima con line-height 0,9; revisión final M-1), y fundidos de FUNDE_VELO em por fuera
-  // de las cajas (arriba de la primera, abajo de la última, y del paso de tinta a caramelo, del lado de la tinta). Las
-  // líneas fuera del flujo (la coletilla en vertical, con su propio velo) no cuentan.
+  // El velo crema del título: un bloque del alto de todas sus líneas y del ancho del renglón más largo (--bn-velo-w, más
+  // VELO_LADO em; sin JS, todo el ancho del h1), con un degradado vertical medido en el diseño real (sin las
+  // transformaciones de capas()): VELO_TINTA detrás de las líneas de tinta, VELO_ACENTO detrás de la caramelo (desde
+  // VELO_TILDE em sobre su caja: las tildes asoman por encima con line-height 0,9; revisión final M-1), y fundidos de
+  // FUNDE_VELO em por fuera (arriba de la primera, abajo de la última, y del paso de tinta a caramelo, del lado de la
+  // tinta). Las líneas fuera del flujo (la coletilla en vertical, con su propio velo) no cuentan.
   function velo(h) {
     if (!h) return;
     const em = parseFloat(getComputedStyle(h).fontSize) || 16;
     const sobra = VELO_SOBRA * em, f = FUNDE_VELO * em;
-    const ls = [...h.children].filter((l) => getComputedStyle(l).position !== 'absolute' && l.offsetHeight > 0)
+    const els = [...h.children].filter((l) => getComputedStyle(l).position !== 'absolute' && l.offsetHeight > 0);
+    const ls = els
       .map((l) => ({ a: l.offsetTop + sobra - VELO_TILDE * (parseFloat(getComputedStyle(l).fontSize) || em), z: l.offsetTop + l.offsetHeight + sobra, v: l.classList.contains('banner__acento') ? VELO_ACENTO : VELO_TINTA }));
     if (!ls.length || !h.offsetHeight) return;
     // Opacidad en y: la mayor de los trapecios de cada línea (su valor en la caja, con 1 px de margen por el redondeo de
@@ -196,6 +205,15 @@
     for (let y = y0; y < y1; y += 6) ys.add(Math.round(y * 10) / 10);
     const paradas = [...ys].filter((y) => y >= 0).sort((x, w) => x - w).map((y) => `rgb(241 226 208 / ${alfa(y).toFixed(3)}) ${y}px`);
     if (paradas.length) h.style.setProperty('--bn-velo', `linear-gradient(to bottom, ${paradas.join(', ')})`);
+    // Ancho: hasta el final del renglón más largo (los renglones de texto, no las cajas de bloque de las líneas).
+    const x0 = h.getBoundingClientRect().left;
+    let der = 0;
+    for (const l of els) {
+      const rg = document.createRange();
+      rg.selectNodeContents(l);
+      for (const r of rg.getClientRects()) if (r.width > 0) der = Math.max(der, r.right - x0);
+    }
+    if (der > 0) h.style.setProperty('--bn-velo-w', `${Math.round(der + VELO_LADO * em)}px`);
   }
 
   function ajustarLienzo() {
@@ -212,7 +230,7 @@
     }
   }
 
-  /* ---- Fotos de Nueva York (canvas .banners__ciudad, detrás de las palabras de fondo) ---- */
+  /* ---- Fotos de Nueva York (canvas .banners__ciudad, detrás de los títulos y sus velos) ---- */
   function iniciarFotos() {
     F.canvas = S.seccion.querySelector('.banners__ciudad');
     F.ctx = F.canvas ? F.canvas.getContext('2d') : null;
@@ -451,15 +469,13 @@
     G.banners.forEach((b, i) => {
       let d = (sy - G.reposo[i]) / A;
       if (i === 0) d = Math.max(0, d); // el 01 no tiene "antes"; el último se funde al pasar su reposo, mientras el vaso se posa
-      let oT = 1, oL = 1, oF = 1, yL = 0, yF = 0;
+      let oT = 1, oL = 1, yL = 0;
       if (S.fundible) {
         const entra = i === ult ? TEXTO_ENTRA_ULT : TEXTO_ENTRA;
         oT = d < 0 ? rampa(d, entra[0], entra[1]) : 1 - rampa(d, TEXTO_SALE[0], TEXTO_SALE[1]);
         if (iFoco >= 0) oT = i === iFoco ? 1 : 0;
         oL = 1 - rampa(Math.abs(d), TITULO[0], TITULO[1]);
-        oF = 1 - rampa(Math.abs(d), FONDO[0], FONDO[1]);
         yL = Math.round(d * LENTO_T * A);
-        yF = Math.round(d * LENTO_F * A);
       }
       poner(S.textos[i], oT);
       if (S.textos[i]) S.textos[i].classList.toggle('is-oculto', oT < 0.05);
@@ -470,8 +486,24 @@
         if (h.style.getPropertyValue('--bn-o') !== o) { if (o) h.style.setProperty('--bn-o', o); else h.style.removeProperty('--bn-o'); }
         if (h.style.getPropertyValue('--bn-y') !== y) { if (y) h.style.setProperty('--bn-y', y); else h.style.removeProperty('--bn-y'); }
       }
-      poner(S.fondos[i], oF, yF);
     });
+    desplazar(sy, A);
+  }
+
+  // El desplazamiento del escenario alrededor del reposo del 02 (solo en d; ver DESPLAZA_02). Un transform del canvas:
+  // no repinta el fotograma ni mueve el diseño.
+  function desplazar(sy, A) {
+    if (!S.canvas) return;
+    const R = S.geo.reposo;
+    let dx = 0;
+    if (S.seq === 'd' && R.length >= 3 && S.escenario) {
+      const h = PAUSA * A; // la pausa del reposo, entera
+      const t = sy <= R[1] ? rampa(sy, R[0], R[1] - h) : 1 - rampa(sy, R[1] + h, R[2]);
+      dx = Math.round(DESPLAZA_02 * suave(t) * S.escenario.clientWidth);
+    }
+    S.dx = dx;
+    const v = dx ? `translate3d(${dx}px, 0, 0)` : '';
+    if (S.canvas.style.transform !== v) S.canvas.style.transform = v;
   }
 
   function deTeclado(el) {
@@ -701,6 +733,7 @@
       fotos: F.fotos.map((f) => (f && f.img ? f.url : null)), // la foto cargada de cada banner (null: aún no)
       fotosPintadas: F.pintado.slice(), // [banner (0-), alfa, zoom] de lo que hay ahora en el canvas de las fotos
       reposos: S.geo ? S.geo.reposo.slice() : [], // scrollY del reposo de cada banner
+      desplazamiento: S.dx || 0, // px que el canvas del escenario va a la derecha (alrededor del reposo del 02, en d)
     };
   }
 })();
