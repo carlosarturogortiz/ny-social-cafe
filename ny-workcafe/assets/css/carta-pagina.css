@@ -1,0 +1,219 @@
+/* carta.html: la página "La carta" (letrero de estación con foto de Nueva York, carrusel de recomendados y las ocho
+   secciones). Solo la carga carta.html, después de styles.css y metro.css (los colores de línea .linea--* y el letrero
+   .estacion vienen de metro.css). */
+
+.pagina-carta {
+  /* La Didone de los títulos de la home (fonts.css); mientras llega, Georgia/Times ajustadas a sus medidas. */
+  --f-titulo: 'Bodoni Moda NYW', 'Bodoni NYW Georgia', 'Bodoni NYW Times', Georgia, 'Times New Roman', serif;
+}
+
+/* ---- Letrero de estación con foto ----
+   El Empire State en tono café oscuro (assets/img/ny/empire-*, el de La carta de la home), decorativo, detrás del
+   letrero de carbón: en escritorio ocupa la derecha y se funde hacia la izquierda, donde va el texto; en móvil va arriba
+   y se funde hacia abajo. La franja inferior lleva los colores de las ocho líneas. */
+.estacion--carta { isolation: isolate; overflow: hidden; }
+.estacion--carta::after {
+  z-index: 1;
+  background: linear-gradient(90deg,
+    #8a4b2a 0 12.5%, #2f7a3d 0 25%, #468030 0 37.5%, #c77a26 0 50%,
+    #c23b4a 0 62.5%, #b4832e 0 75%, #a23b6b 0 87.5%, #3a5f8f 0);
+}
+.estacion__foto {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -2;
+  height: 15rem;
+  margin: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+}
+.estacion__foto img { width: 100%; height: 100%; object-fit: cover; object-position: 42% 30%; }
+.estacion--carta .estacion__fila { position: relative; padding-block: 9rem var(--s-6); }
+.estacion--carta .estacion__rotulo { display: block; }
+.estacion--carta .estacion__titulo {
+  font-family: var(--f-titulo);
+  font-weight: 600;
+  font-size: clamp(3.75rem, 2.2rem + 7vw, 8.5rem);
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: nowrap;
+}
+.estacion__paradas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); margin-top: var(--s-4); }
+.estacion__lineas { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.estacion__lineas .linea-bullet { width: 1.75rem; height: 1.75rem; font-size: 0.9375rem; }
+.estacion--carta .estacion__ciudad { color: rgb(244 229 211 / 0.86); }
+.estacion--carta .estacion__texto { margin-top: var(--s-5); }
+.estacion--carta .lede { max-width: 40ch; }
+.estacion--carta .meta { color: rgb(244 229 211 / 0.8); }
+.estacion--carta .meta span { white-space: nowrap; }
+
+@media (min-width: 48rem) {
+  .estacion--carta { display: flex; align-items: flex-end; min-height: clamp(24rem, 52svh, 34rem); }
+  .estacion__foto {
+    inset: 0 0 0 auto;
+    width: min(68%, 62rem);
+    height: auto;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 42%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 42%);
+  }
+  .estacion__foto img { object-position: 45% 28%; }
+  /* Velo de carbón detrás del texto (hasta el final de su columna), que se abre antes de llegar al edificio. */
+  .estacion--carta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(27 26 24 / 0.88) 0, rgb(27 26 24 / 0.82) calc(var(--gutter) + 36rem), rgb(27 26 24 / 0) calc(var(--gutter) + 46rem));
+  }
+  .estacion--carta .estacion__fila { padding-block: var(--s-8) var(--s-7); grid-template-columns: minmax(0, 1fr); }
+  .estacion--carta .estacion__texto { margin-top: var(--s-2); max-width: 36rem; }
+}
+
+/* ---- Recomendados de la casa: carrusel ---- */
+.recomendados { padding-block: var(--s-8); background: var(--c-lienzo); }
+.recomendados__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4) var(--s-6); margin-bottom: var(--s-6); }
+.recomendados__head .section__head { margin-bottom: 0; }
+.recomendados__head .section__head > * + * { margin-top: var(--s-3); }
+.carrusel__controles { display: flex; flex: none; gap: var(--s-2); }
+.carrusel__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--c-tinta-suave);
+  border-radius: 50%;
+  font-size: 1.375rem;
+  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease), opacity var(--d-1) var(--ease), transform var(--d-1) var(--ease);
+}
+.carrusel__btn:hover { background: var(--c-tinta); color: var(--c-crema); }
+.carrusel__btn:active { transform: scale(0.94); }
+.carrusel__btn[aria-disabled="true"] { opacity: 0.38; cursor: default; }
+.carrusel__btn[aria-disabled="true"]:hover { background: none; color: inherit; }
+/* Sin nada que desplazar (pantallas muy anchas), los botones sobran. */
+.recomendados:not(.is-desplazable) .carrusel__controles { visibility: hidden; }
+
+.carrusel {
+  --borde: max(var(--gutter), calc((100% - 80rem) / 2));
+  display: flex;
+  gap: var(--s-5);
+  margin: 0;
+  padding: var(--s-2) var(--borde) var(--s-5);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--borde);
+  scrollbar-width: none;
+  list-style: none;
+}
+.carrusel::-webkit-scrollbar { display: none; }
+.carrusel:focus-visible { outline-offset: -3px; }
+
+.recomendado {
+  position: relative;
+  flex: 0 0 clamp(15.5rem, 76vw, 19rem);
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+  overflow: hidden;
+  border-top: 0.375rem solid var(--metro);
+  border-radius: var(--r-2);
+  background: var(--c-crema);
+}
+.recomendado__media { position: relative; aspect-ratio: 1; background: var(--c-latte); }
+.recomendado__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Los renders salen 2 unidades más oscuros que --c-latte (#eaddca): +0,87 % de brillo los funde con el fondo (como la vitrina). */
+  filter: brightness(1.0087);
+}
+.recomendado__sello {
+  position: absolute;
+  top: var(--s-3);
+  left: var(--s-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0.3rem 0.7rem 0.3rem 0.55rem;
+  border-radius: var(--r-3);
+  background: var(--c-carbon);
+  color: var(--c-crema);
+  font-size: var(--t-1);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.recomendado__sello .icon { color: var(--c-oro); fill: currentColor; }
+
+/* Sin foto: la tarjeta de estación de la vitrina (letrero oscuro de andén con la línea, la sección y el nombre). */
+.recomendado__media--tarjeta { display: grid; padding: var(--s-4); padding-top: 3.25rem; }
+.recomendado__tarjeta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: end;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  border-radius: var(--r-2);
+  border-top: 0.375rem solid var(--metro);
+  background: var(--c-carbon);
+  color: var(--c-crema);
+}
+.recomendado__tarjeta .linea-bullet { width: 2.5rem; height: 2.5rem; font-size: 1.375rem; }
+.recomendado__kicker { font-size: var(--t-1); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(244 229 211 / 0.72); }
+.recomendado__tarjeta-nombre { grid-column: 1 / -1; font-family: var(--f-display); font-size: var(--t-5); line-height: 1.05; text-wrap: balance; }
+
+.recomendado__cuerpo { display: flex; flex: 1; flex-direction: column; gap: var(--s-2); padding: var(--s-4) var(--s-4) var(--s-5); }
+.recomendado__linea { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-1); font-weight: 600; color: var(--c-tinta-suave); }
+.recomendado__linea .linea-bullet { width: 1.5rem; height: 1.5rem; font-size: 0.8125rem; }
+.recomendado__nombre { font-size: var(--t-4); }
+.recomendado__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: var(--t-1);
+  line-height: 1.45;
+  color: var(--c-tinta-suave);
+}
+/* El control estándar (.add, main.js) en dos filas: tallas y precio arriba, "Agregar" a todo el ancho abajo. */
+.recomendado .add { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); margin-top: auto; padding-top: var(--s-3); }
+.recomendado .add > .size-picker { grid-column: 1; grid-row: 1; }
+.recomendado .add > .add__price { grid-column: 2; grid-row: 1; font-size: var(--t-3); }
+.recomendado .add > .btn-add { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+
+/* ---- Nuestra carta: las ocho secciones ---- */
+.lineas { padding-block: var(--s-8) var(--s-9); background: var(--c-crema); }
+.lineas__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); list-style: none; }
+@media (min-width: 60rem) {
+  .lineas__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); }
+}
+.linea-card {
+  --foco: var(--c-oro);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-top: 0.375rem solid var(--metro);
+  border-radius: var(--r-2);
+  background: var(--c-carbon);
+  color: var(--c-crema);
+}
+.linea-card__foto { display: block; aspect-ratio: 1; overflow: hidden; background: var(--c-carbon-2); }
+.linea-card__foto img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--d-3) var(--ease); }
+.linea-card--render .linea-card__foto { background: var(--c-latte); }
+.linea-card--render .linea-card__foto img { object-position: 50% 62%; filter: brightness(1.0087); }
+.linea-card:hover .linea-card__foto img { transform: scale(1.04); }
+.linea-card__rotulo { display: flex; flex: 1; align-items: center; gap: var(--s-3); padding: var(--s-4); }
+.linea-card__rotulo .linea-bullet { width: 2.25rem; height: 2.25rem; font-size: 1.125rem; }
+.linea-card__nombre { flex: 1; min-width: 0; font-family: var(--f-display); font-size: var(--t-3); line-height: 1.1; text-wrap: balance; }
+.linea-card__rotulo .icon { flex: none; font-size: 1.25rem; }
+@media (min-width: 48rem) {
+  .linea-card__nombre { font-size: var(--t-4); }
+}
+@media (max-width: 29.99rem) {
+  .linea-card__rotulo { gap: var(--s-2); padding: var(--s-3); }
+  .linea-card__rotulo .linea-bullet { width: 1.875rem; height: 1.875rem; font-size: 1rem; }
+  .linea-card__rotulo .icon { display: none; }
+}
