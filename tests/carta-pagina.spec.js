@@ -91,7 +91,14 @@ test('recomendados: los 7 del dueño, en su orden, con sello, foto o tarjeta de 
     await expect(t.locator('.add')).toHaveCount(1);
     await expect(t.locator('.add .btn-add')).toHaveAccessibleName(/^Agregar /);
     const img = t.locator('.recomendado__media img');
-    if (datos[i].img) {
+    if (datos[i].foto) {
+      await expect(img).toHaveClass(/recomendado__foto/);
+      await expect(img).toHaveAttribute('src', `${datos[i].foto}-640.webp`);
+      await expect(img).toHaveAttribute('srcset', `${datos[i].foto}-640.webp 640w, ${datos[i].foto}-960.webp 960w`);
+      expect((await img.getAttribute('alt')).length, RECOMENDADOS[i][0]).toBeGreaterThan(10);
+      for (const w of [640, 960]) expect(() => readFileSync(new URL(`../ny-workcafe/${datos[i].foto}-${w}.webp`, import.meta.url))).not.toThrow();
+      await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0), { message: RECOMENDADOS[i][0] }).toBe(true);
+    } else if (datos[i].img) {
       await expect(img).toHaveAttribute('src', `${datos[i].img}-480.webp`);
       await expect(img).toHaveAttribute('srcset', `${datos[i].img}-480.webp 480w, ${datos[i].img}-800.webp 800w`);
       expect((await img.getAttribute('alt')).length, RECOMENDADOS[i][0]).toBeGreaterThan(10);
@@ -101,13 +108,13 @@ test('recomendados: los 7 del dueño, en su orden, con sello, foto o tarjeta de 
       await expect(t.locator('.recomendado__tarjeta .recomendado__tarjeta-nombre')).toHaveText(RECOMENDADOS[i][0]);
     }
   }
-  // Brunch Completo no tiene foto todavía: tarjeta de estación.
-  await expect(tarjetas.nth(1).locator('.recomendado__media--tarjeta')).toHaveCount(1);
+  // Brunch Completo no tiene render de la carta: lleva la foto real del local (pedido del dueño, 2026-12-14).
+  await expect(tarjetas.nth(1).locator('.recomendado__media--foto img.recomendado__foto')).toHaveCount(1);
   // Perezosas salvo las que se ven al cargar (4 en escritorio, 1 en móvil).
   const ancho = page.viewportSize().width;
   const eager = await tarjetas.locator('img').evaluateAll((is) => is.map((i) => i.getAttribute('loading') !== 'lazy'));
   const visibles = ancho >= 768 ? 4 : 1;
-  const conFoto = datos.map((d, i) => [d, i]).filter(([d]) => d.img).map(([, i]) => i);
+  const conFoto = datos.map((d, i) => [d, i]).filter(([d]) => d.img || d.foto).map(([, i]) => i);
   expect(eager).toEqual(conFoto.map((i) => i < visibles));
 });
 
@@ -123,8 +130,9 @@ test('recomendados: mismos .add (data-product, data-sizes/data-price), nombre, d
       price: add.dataset.price ?? null,
       nombre: l.querySelector('.recomendado__nombre').textContent.trim(),
       desc: l.querySelector('.recomendado__desc')?.textContent.trim() ?? null,
-      img: img ? img.getAttribute('src').replace(/-480\.webp$/, '') : null,
-      alt: img ? img.getAttribute('alt') : null,
+      // La foto real (recomendado__foto) no es la imagen de la fila de la carta: no entra en la comparación.
+      img: img && !img.classList.contains('recomendado__foto') ? img.getAttribute('src').replace(/-480\.webp$/, '') : null,
+      alt: img && !img.classList.contains('recomendado__foto') ? img.getAttribute('alt') : null,
     };
   }));
   for (const r of enCarta) {
