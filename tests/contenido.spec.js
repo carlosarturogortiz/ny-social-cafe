@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { readdirSync } from 'node:fs';
-import { PAGINAS, ARTICULOS, VIEJO } from './paginas.js';
+import { PAGINAS, ARTICULOS, NUEVAS, VIEJO } from './paginas.js';
 
 // Brunch privados, Nosotros y Blog: mismo contenido real que el sitio viejo, en el sistema nuevo.
 
@@ -173,7 +173,7 @@ test('las tres páginas abren con un solo h1 y usan fotos de v2', async ({ page 
   }
 });
 
-for (const archivo of PAGINAS) test(`${archivo}: sin marcado heredado`, async ({ page }) => {
+for (const archivo of [...PAGINAS, ...NUEVAS]) test(`${archivo}: sin marcado heredado`, async ({ page }) => {
   const resp = await page.goto(`/${archivo}`);
   for (const sel of ['.page-hero', '.section-pad', '.section-header', '.badge', '.btn-gold', '.btn-outline', '.btn-primary', '.menu-table', '.menu-card', '.btn-add-cart-sm', '.reveal']) {
     await expect(page.locator(`main ${sel}`), sel).toHaveCount(0);
@@ -194,7 +194,7 @@ test('styles.css ya no tiene el puente con el marcado anterior', () => {
 
 test('el grupo flotante no tapa lo último que se lee ni lo que recibe el foco', async ({ page }, info) => {
   test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     await page.goto(`/${p}`);
     const tapados = await page.evaluate(() => {
       const g = document.querySelector('.float-group').getBoundingClientRect();
@@ -257,7 +257,7 @@ test('Brunch privados no repite la foto del hero de Nosotros ni una foto dentro 
 
 test('cada srcset lista todas las variantes que existen y ningún sizes es redundante', async ({ page }) => {
   const v2 = readdirSync(new URL('../ny-workcafe/assets/img/v2/', import.meta.url));
-  for (const p of [...PAGINAS, ...ARTICULOS.map((a) => a.archivo)]) {
+  for (const p of [...PAGINAS, ...NUEVAS, ...ARTICULOS.map((a) => a.archivo)]) {
     await page.goto(`/${p}`);
     const imgs = await page.$$eval('img[srcset]', (is) => is.map((i) => ({ srcset: i.getAttribute('srcset'), sizes: i.getAttribute('sizes') ?? '' })));
     for (const { srcset, sizes } of imgs) {
@@ -302,5 +302,8 @@ test('CSS por página: styles.css no crece y la home no carga metro/carta/interi
   for (const n of MENUS) expect(hojas(html(`${n}.html`)), n).not.toContain('interiores.css');
   for (const n of INTERIORES) expect(hojas(html(`${n}.html`)), n).not.toContain('carta.css');
   const home = hojas(html('index.html'));
-  for (const f of ['metro.css', 'carta.css', 'interiores.css']) expect(home, f).not.toContain(f);
+  for (const f of ['metro.css', 'carta.css', 'interiores.css', 'carta-pagina.css']) expect(home, f).not.toContain(f);
+  // carta.html: letrero (metro.css) y su hoja propia, ni la vitrina ni los interiores.
+  expect(hojas(html('carta.html'))).toEqual(['tokens.css', 'fonts.css', 'styles.css', 'metro.css', 'carta-pagina.css']);
+  for (const n of [...MENUS, ...INTERIORES]) expect(hojas(html(`${n}.html`)), n).not.toContain('carta-pagina.css');
 });

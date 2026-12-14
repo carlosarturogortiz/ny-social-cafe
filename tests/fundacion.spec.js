@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PAGINAS, ARTICULOS, NUEVO, VIEJO, mensajeWhatsApp } from './paginas.js';
+import { PAGINAS, ARTICULOS, NUEVAS, NUEVO, VIEJO, mensajeWhatsApp } from './paginas.js';
 
 const propio = (u) => {
   const url = new URL(u);
@@ -19,7 +19,7 @@ async function recorrerHastaElFinal(page) {
 }
 
 test('ninguna página pide recursos fuera del sitio', async ({ page }) => {
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     const fuera = [];
     const alPedir = (r) => !propio(r.url()) && fuera.push(r.url());
     page.on('request', alPedir);
@@ -32,7 +32,7 @@ test('ninguna página pide recursos fuera del sitio', async ({ page }) => {
 });
 
 test('sin popup de salida', async ({ page }) => {
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     const pedidos = [];
     const alPedir = (r) => pedidos.push(r.url());
     page.on('request', alPedir);
@@ -46,7 +46,7 @@ test('sin popup de salida', async ({ page }) => {
 });
 
 test('un solo grupo flotante con carrito y WhatsApp', async ({ page }) => {
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     await page.goto(`/${p}`);
     await expect(page.locator('.float-group'), p).toHaveCount(1);
     await expect(page.locator('#cart-fab'), p).toHaveCount(1);
@@ -78,7 +78,7 @@ test('icons.js lleva los mismos símbolos que icons.svg', async ({ page }) => {
 });
 
 test('sin Material Symbols y cada <use> apunta a un símbolo de la página', async ({ page }) => {
-  for (const p of [...PAGINAS, ...ARTICULOS.map((a) => a.archivo)]) {
+  for (const p of [...PAGINAS, ...NUEVAS, ...ARTICULOS.map((a) => a.archivo)]) {
     await page.goto(`/${p}`);
     // Con un producto en el carrito el cajón pinta también sus botones de cantidad.
     await page.evaluate(() => NYWCart.add('Espresso', 4500));
@@ -102,7 +102,7 @@ test('sin Material Symbols y cada <use> apunta a un símbolo de la página', asy
 });
 
 test('sin desbordamiento horizontal', async ({ page }) => {
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     await page.goto(`/${p}`, { waitUntil: 'load' });
     const { ancho, vista } = await page.evaluate(() => ({
       ancho: document.documentElement.scrollWidth,
@@ -194,15 +194,20 @@ test('el cajón del carrito se cierra con Escape y devuelve el foco', async ({ p
   await expect(fab).toBeFocused();
 });
 
-test('el header enlaza las mismas páginas que el sitio viejo', async ({ page }) => {
-  const enlaces = async (base) => {
-    await page.goto(`${base}/index.html`);
-    const hrefs = await page.$$eval('#header-placeholder a[href$=".html"]', (as) => as.map((a) => a.getAttribute('href')));
-    return [...new Set(hrefs)].sort();
+// Desde 2026-12-14 las 8 cartas cuelgan de carta.html (un clic más), no del header: el header más carta.html
+// siguen llevando a todas las páginas que enlazaba el header del sitio viejo, y a ninguna otra salvo carta.html.
+test('el header (con carta.html) enlaza las mismas páginas que el sitio viejo', async ({ page }) => {
+  const enlaces = async (url, sel) => {
+    await page.goto(url);
+    return page.$$eval(sel, (as) => as.map((a) => a.getAttribute('href')));
   };
-  const antes = await enlaces(VIEJO);
+  const antes = [...new Set(await enlaces(`${VIEJO}/index.html`, '#header-placeholder a[href$=".html"]'))].sort();
   expect(antes.length).toBeGreaterThan(10);
-  expect(await enlaces(NUEVO)).toEqual(antes);
+  const header = new Set(await enlaces(`${NUEVO}/index.html`, '#header-placeholder a[href$=".html"]'));
+  expect(header.has('carta.html')).toBe(true);
+  const desdeCarta = await enlaces(`${NUEVO}/carta.html`, 'main a[href$=".html"]');
+  const ahora = [...new Set([...header, ...desdeCarta])].filter((h) => h !== 'carta.html').sort();
+  expect(ahora).toEqual(antes);
 });
 
 test('menú móvil: abre, Escape lo cierra y el foco vuelve al botón', async ({ page }, info) => {
@@ -262,7 +267,7 @@ test('las fuentes locales cargan', async ({ page }) => {
 
 test('el grupo flotante no tapa el pie de página al final', async ({ page }, info) => {
   test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     await page.goto(`/${p}`);
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     const tapados = await page.evaluate(() => {
@@ -345,75 +350,64 @@ test('menú móvil: el resto de la página es inerte y Tab no sale del panel', a
   await expect(page.locator('#nav-toggle')).toBeFocused();
 });
 
-// ── "Carta" del header en escritorio ──
-test.describe('menú "Carta" del header', () => {
+// ── "Carta" del header: un enlace a carta.html (desde 2026-12-14 ya no hay desplegable) ──
+const CARTAS = ['bebidas-calientes.html', 'bebidas-frias.html', 'bebidas-saludables.html', 'jugos-naturales.html', 'sodas-saborizadas.html', 'panaderia.html', 'reposteria.html', 'brunch.html'];
+
+test.describe('"Carta" del header', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name === 'movil', 'en móvil la carta está en el menú lateral'));
 
-  test('tras abrirse al pasar el ratón, Enter lo cierra y lo vuelve a abrir', async ({ page }) => {
+  test('es un enlace a carta.html, sin desplegable, alcanzable con el teclado', async ({ page, browserName }) => {
     await page.goto('/index.html');
-    const btn = page.locator('#nav-carta-btn');
-    await btn.hover();
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await btn.focus();
+    await expect(page.locator('#nav-carta-btn, #nav-carta, .nav__panel, #site-header button[aria-expanded][aria-controls="nav-carta"]')).toHaveCount(0);
+    const enlace = page.locator('#site-header .nav').getByRole('link', { name: 'Carta', exact: true });
+    await expect(enlace).toHaveAttribute('href', 'carta.html');
+    // El header no enlaza las 8 cartas una a una: están en carta.html.
+    for (const c of CARTAS) await expect(page.locator(`#site-header a[href="${c}"]`), c).toHaveCount(0);
+    // Saltar al contenido, logo y "Carta": tercera parada del teclado. Enter lleva a la carta.
+    for (let i = 0; i < 3; i++) await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await expect(enlace).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-    await page.keyboard.press('Enter');
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await page.keyboard.press('Escape');
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-    await expect(btn).toBeFocused();
+    await expect(page).toHaveURL(/\/carta\.html$/);
+    await expect(page.locator('#site-header a[href="carta.html"]')).toHaveAttribute('aria-current', 'page');
   });
 
-  test('un clic tras abrirse al pasar lo fija: no se cierra al salir; sí con clic fuera o Escape', async ({ page }) => {
-    await page.goto('/index.html');
-    const btn = page.locator('#nav-carta-btn');
-    const panel = page.locator('#nav-carta');
-    await btn.hover();
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await btn.click();
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await page.mouse.move(700, 600);
-    await page.waitForTimeout(500);
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await expect(panel.getByRole('link', { name: 'Brunch' })).toBeVisible();
-    await page.mouse.click(700, 600);
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-    // Fijado otra vez, Escape también lo cierra.
-    await btn.hover();
-    await btn.click();
-    await page.mouse.move(700, 600);
-    await page.waitForTimeout(400);
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await page.keyboard.press('Escape');
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('sin fijar, se cierra al sacar el ratón; un segundo clic sobre el fijado lo cierra', async ({ page }) => {
-    await page.goto('/index.html');
-    const btn = page.locator('#nav-carta-btn');
-    await btn.hover();
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await page.mouse.move(700, 600);
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-    await btn.hover();
-    await btn.click();
-    await btn.click();
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('dice "sección actual" en las cartas y no en las demás páginas', async ({ page }) => {
-    await page.goto('/bebidas-calientes.html');
-    const btn = page.locator('#nav-carta-btn');
-    await expect(btn).toHaveAccessibleName('Carta (sección actual)');
-    await expect(page.locator('#nav-carta a[aria-current="page"]')).toHaveAttribute('href', 'bebidas-calientes.html');
+  test('se ve activo y dice "sección actual" en las 8 cartas, no en las demás páginas', async ({ page }) => {
+    for (const c of CARTAS) {
+      await page.goto(`/${c}`);
+      const enlace = page.locator('#site-header a[href="carta.html"]');
+      await expect(enlace, c).toHaveAccessibleName('Carta (sección actual)');
+      await expect(enlace, c).toHaveClass(/is-current/);
+      await expect(enlace, c).not.toHaveAttribute('aria-current', /.*/);
+      // Dorado, como el enlace de la página actual.
+      await expect(enlace, c).toHaveCSS('color', 'rgb(197, 160, 90)');
+    }
     await page.goto('/nosotros.html');
-    await expect(btn).toHaveAccessibleName('Carta');
+    const enlace = page.locator('#site-header a[href="carta.html"]');
+    await expect(enlace).toHaveAccessibleName('Carta');
+    await expect(enlace).not.toHaveClass(/is-current/);
   });
+});
+
+test('menú móvil: "Carta" es un enlace a carta.html, sin sublista', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'el menú lateral es de móvil');
+  await page.goto('/brunch.html');
+  await page.locator('#nav-toggle').click();
+  const menu = page.locator('#mobile-nav');
+  await expect(menu).toBeVisible();
+  for (const c of CARTAS) await expect(menu.locator(`a[href="${c}"]`), c).toHaveCount(0);
+  await expect(menu.locator('.mobile-nav__label, .mobile-nav__carta, .mobile-nav__sublink')).toHaveCount(0);
+  const enlace = menu.getByRole('link', { name: 'Carta (sección actual)' });
+  await expect(enlace).toHaveAttribute('href', 'carta.html');
+  await enlace.click();
+  await expect(page).toHaveURL(/\/carta\.html$/);
+  await page.locator('#nav-toggle').click();
+  await expect(page.locator('#mobile-nav a[href="carta.html"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#mobile-nav a[href="carta.html"]')).toHaveAccessibleName('Carta');
 });
 
 test('con el teclado a media página, el grupo flotante no tapa el control enfocado', async ({ page }, info) => {
   test.skip(info.project.name !== 'movil', 'se comprueba a 390 px');
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     await page.goto(`/${p}`);
     // A media página, sin scrollIntoView: se enfoca (sin desplazar) el primer control desde ahí hacia abajo y se avanza con Tab;
     // el navegador desplaza la página por su cuenta (con scroll-padding-bottom).

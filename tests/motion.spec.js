@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PAGINAS } from './paginas.js';
+import { PAGINAS, NUEVAS } from './paginas.js';
 
 const motion = (page) => page.locator('html').getAttribute('data-motion');
 const listo = (page) => page.evaluate(() => NYWMotion.ready);
@@ -110,7 +110,7 @@ test('el carrito detiene Lenis mientras está abierto', async ({ page }, info) =
 });
 
 test('ninguna página conserva .reveal y todas cargan motion.js sin errores', async ({ page }) => {
-  for (const p of PAGINAS) {
+  for (const p of [...PAGINAS, ...NUEVAS]) {
     await sinErrores(page, async () => {
       await page.goto('/' + p);
       await page.waitForTimeout(150);

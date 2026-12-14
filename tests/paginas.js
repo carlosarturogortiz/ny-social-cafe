@@ -19,6 +19,10 @@ export const PAGINAS = [
   'sodas-saborizadas.html',
 ];
 
+// Páginas nuevas, que no existían en el sitio viejo (no se comparan con él). carta.html: la carta (2026-12-14), a la que
+// lleva "Carta" del header; recomendados de la casa y las ocho secciones (tests/carta-pagina.spec.js).
+export const NUEVAS = ['carta.html'];
+
 // Los 7 artículos del blog (noviembre de 2026). No forman parte de PAGINAS: no existían en el sitio viejo.
 export const ARTICULOS = [
   { archivo: 'blog-espresso-colombiano.html', titulo: '¿Por qué el espresso colombiano es diferente al resto del mundo?' },
