@@ -603,3 +603,5 @@ Pedido del dueño: "cuando tocas en el botón carta, no se despliegue un menú, 
 | `node tools/medicion/lcp.mjs http://127.0.0.1:8097/carta.html 5` | móvil 1,42 s, CLS 0 (LCP `empire-960.webp`); escritorio 1,92 s, CLS 0 (LCP `empire-1600.webp`) |
 
 Pendiente para el dueño: revisar la selección y el orden de los recomendados (se cambian en el bloque `recomendados-datos` de `carta.html`), la foto de Brunch Completo cuando la haya y las fotos de las tarjetas de Jugos y Sodas (renders del estudio; las otras seis son las fotos de categoría de la home).
+
+Actualización 2026-12-14: a pedido del dueño, la tarjeta de Brunch Completo usa la foto real del local (`assets/img/v2/brunch-completo-640/960.webp`, campo `foto` del bloque de datos) en vez de la tarjeta de estación.

@@ -146,6 +146,9 @@
 .recomendado__sello .icon { color: var(--c-oro); fill: currentColor; }
 
 /* Sin foto: la tarjeta de estación de la vitrina (letrero oscuro de andén con la línea, la sección y el nombre). */
+/* Foto real del local (producto sin render de la carta): a sangre en la caja, sin el filtro de los renders. */
+.recomendado__media--foto { overflow: hidden; }
+.recomendado__media img.recomendado__foto { object-fit: cover; filter: none; }
 .recomendado__media--tarjeta { display: grid; padding: var(--s-4); padding-top: 3.25rem; }
 .recomendado__tarjeta {
   display: grid;
