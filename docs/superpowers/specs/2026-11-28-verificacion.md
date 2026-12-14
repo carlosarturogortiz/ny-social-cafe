@@ -588,3 +588,18 @@ Antes: tinta 5,1-6,7, caramelo 3,44-3,64. Primera palabra de cada título tapada
 | `node tools/medicion/lcp.mjs`, 5 cargas (rama `:8097` / `main` `:8080`) | móvil 1,68 / 1,67 s, CLS 0,003 / 0,003; escritorio 1,66 / 1,69 s, CLS 0 / 0; LCP `f-000.webp` |
 
 Pendiente para el dueño: ver el desplazamiento del vaso a la derecha alrededor del 02 en escritorio (el vaso ya no cruza "SIN PRISA."; roza la parte baja de "LECHE,", ~24 % a 1440×900) y el velo más denso (la foto se ve menos detrás de los títulos y entera fuera de ellos).
+
+## 15. Página "La carta" y "Carta" sin desplegable (2026-12-14, rama `pagina-carta`)
+
+Pedido del dueño: "cuando tocas en el botón carta, no se despliegue un menú, sino que pueda entrar a la página llamada carta y tenga unas secciones de platos recomendados y estrellas y después botones con las secciones que tenemos del menú" (la carta de otro restaurante solo como guía de estructura: "guarda nuestro estilo y diseño newyorkino"). Sin renders ni gasto. Detalle en `CLAUDE.md` (**La carta**).
+
+- "Carta" del header y del menú móvil es un enlace a `carta.html` (`aria-current` allí; en las 8 cartas, dorado con "(sección actual)"). Fuera el desplegable (JS de `main.js`, CSS de `styles.css`: 43,2 → 41,5 KB) y la sublista del menú móvil. El pie suma "Toda la carta"; la vuelta "La carta" de las 8 cartas, su "Ver toda la carta" y el "Ver la carta" del banner 01 llevan a `carta.html` (la sección "La carta" de la home sigue).
+- `carta.html`: letrero de estación "La carta" (Bodoni Moda, las 8 líneas, Manizales) sobre el Empire State en tono café; "Recomendados de la casa" / "Si es tu primera vez, empieza por aquí." en un carrusel (scroll-snap, botones, teclado; los `.add` estándar con los mismos datos que su carta, la lista en un único bloque JSON de la página): Parfait, Brunch Completo (tarjeta de estación: sin foto), Frappé de Café, Latte Frío, Tostadas con Guacamole y Huevo, Croissant Jamón y Queso (el que tiene foto de estudio; el de chocolate no) y Chai Latte; "Nuestra carta" con las 8 secciones (línea, letra y foto); cierre con el pedido por WhatsApp.
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1046 pasan, 70 omitidas, 0 fallos |
+| `... --project webkit` | 342 pasan, 30 omitidas, 0 fallos |
+| `node tools/medicion/lcp.mjs http://127.0.0.1:8097/carta.html 5` | móvil 1,42 s, CLS 0 (LCP `empire-960.webp`); escritorio 1,92 s, CLS 0 (LCP `empire-1600.webp`) |
+
+Pendiente para el dueño: revisar la selección y el orden de los recomendados (se cambian en el bloque `recomendados-datos` de `carta.html`), la foto de Brunch Completo cuando la haya y las fotos de las tarjetas de Jugos y Sodas (renders del estudio; las otras seis son las fotos de categoría de la home).

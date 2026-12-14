@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="assets/img/logo-400.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f2ec">
+  <title>La carta | NY Workcafe, Manizales — Café, brunch, panadería y repostería</title>
+  <meta name="description" content="La carta de NY Workcafe en Manizales: los recomendados de la casa y las ocho secciones, de bebidas calientes y frías a brunch, panadería y repostería. Arma tu pedido y envíalo por WhatsApp.">
+  <link rel="canonical" href="https://nyworkcafe.com/carta.html">
+  <meta property="og:title" content="La carta | NY Workcafe">
+  <meta property="og:url" content="https://nyworkcafe.com/carta.html">
+  <meta property="og:description" content="Recomendados de la casa y toda la carta de NY Workcafe, café estilo Nueva York en el centro de Manizales.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- El modo de movimiento antes del primer pintado (la misma regla que motion.js, que lo vuelve a fijar). -->
+  <script>(function (m) { document.documentElement.dataset.motion = m('(prefers-reduced-motion: reduce)') ? 'reduced' : m('(max-width: 767px)') || m('(hover: none) and (pointer: coarse)') ? 'mobile' : 'full'; })(function (q) { return window.matchMedia(q).matches; });</script>
+  <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- La Didone del título: prioridad baja, para no competir con la foto del letrero (LCP); mientras llega, Georgia ajustada a sus medidas (fonts.css). -->
+  <link rel="preload" href="assets/fonts/bodoni-moda-display-600.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/fonts.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/metro.css">
+  <link rel="stylesheet" href="assets/css/carta-pagina.css">
+  <link rel="stylesheet" href="assets/vendor/lenis.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main id="main-content" class="pagina-carta">
+    <!-- LETRERO DE ESTACIÓN: "La carta", las ocho líneas que paran aquí y el Empire State de fondo (tono café, decorativo). -->
+    <header class="estacion estacion--carta" aria-labelledby="carta-title">
+      <div class="estacion__foto">
+        <img src="assets/img/ny/empire-1600.webp"
+             srcset="assets/img/ny/empire-960.webp 960w, assets/img/ny/empire-1600.webp 1600w, assets/img/ny/empire-2400.webp 2400w"
+             sizes="(min-width: 48rem) 68vw, 60vw" width="1600" height="1073" fetchpriority="high" decoding="async" alt="">
+      </div>
+      <div class="container estacion__fila" data-reveal-group>
+        <div class="estacion__rotulo" data-reveal>
+          <h1 id="carta-title" class="estacion__titulo">La carta</h1>
+          <div class="estacion__paradas">
+            <span class="estacion__lineas" aria-hidden="true"><span class="linea-bullet linea--calientes">C</span><span class="linea-bullet linea--frias">F</span><span class="linea-bullet linea--saludables">S</span><span class="linea-bullet linea--jugos">J</span><span class="linea-bullet linea--sodas">Z</span><span class="linea-bullet linea--panaderia">P</span><span class="linea-bullet linea--reposteria">R</span><span class="linea-bullet linea--brunch">B</span></span>
+            <p class="estacion__ciudad">Manizales</p>
+          </div>
+        </div>
+        <div class="estacion__texto" data-reveal>
+          <p class="lede">Empieza por los recomendados de la casa o entra a una de las ocho secciones. Arma tu pedido en el carrito y envíalo por WhatsApp.</p>
+          <p class="meta"><span>Lun – Vie: 7:30 am – 6:30 pm</span> · <span>Sábados: 7:30 am – 1:00 pm</span></p>
+        </div>
+      </div>
+    </header>
+
+    <!-- RECOMENDADOS DE LA CASA: carrusel deslizable (scroll-snap, sin librerías; botones en carta-pagina.js). -->
+    <section class="recomendados" aria-labelledby="recomendados-title">
+      <div class="container recomendados__head">
+        <div class="section__head" data-reveal-group>
+          <h2 id="recomendados-title" data-reveal>Recomendados de la casa</h2>
+          <p class="lede" data-reveal>Si es tu primera vez, empieza por aquí.</p>
+        </div>
+        <div class="carrusel__controles">
+          <button class="carrusel__btn" type="button" data-carrusel="-1" aria-controls="recomendados-lista" aria-label="Recomendados anteriores"><svg class="icon" aria-hidden="true"><use href="#chevron-left"></use></svg></button>
+          <button class="carrusel__btn" type="button" data-carrusel="1" aria-controls="recomendados-lista" aria-label="Más recomendados"><svg class="icon" aria-hidden="true"><use href="#chevron-right"></use></svg></button>
+        </div>
+      </div>
+      <ol class="carrusel" id="recomendados-lista" role="list" tabindex="0" aria-label="Recomendados de la casa"></ol>
+      <!-- LA LISTA DE RECOMENDADOS: el único sitio donde se edita (orden del dueño, 2026-12-14).
+           Cada entrada copia la fila de su carta (pagina): producto = data-product, tallas = data-sizes o precio = data-price,
+           nombre = .menu-row__name, desc = .menu-row__desc, img = data-img y alt = data-img-alt (sin img: tarjeta de estación).
+           linea/letra = la línea de esa carta (.linea--*). tests/carta-pagina.spec.js compara cada entrada con su carta. -->
+      <script type="application/json" id="recomendados-datos">
+[
+  { "pagina": "brunch.html", "linea": "brunch", "letra": "B", "seccion": "Brunch", "producto": "Parfait", "precio": 11000,
+    "desc": "Yogurt griego, granola artesanal, frutos rojos frescos y miel.",
+    "img": "assets/img/carta/parfait", "alt": "Parfait en vaso con el logo de NY Workcafe, con fruta, granola y yogurt" },
+  { "pagina": "brunch.html", "linea": "brunch", "letra": "B", "seccion": "Brunch", "producto": "Brunch Completo", "precio": 23500,
+    "desc": "Parfait con frutas, yogurt y granola; cappuccino caliente o frío; y tostadas con guacamole y tomate. Por persona. Adiciones opcionales: yogurt griego +$1.500, huevos cocidos +$1.500." },
+  { "pagina": "bebidas-frias.html", "linea": "frias", "letra": "F", "seccion": "Bebidas frías", "producto": "Frappé de Café", "tallas": { "P": 10000, "M": 11000, "G": 13000 },
+    "desc": "Blended cremoso con café espresso",
+    "img": "assets/img/carta/frappe-de-cafe", "alt": "Vaso transparente con bebida helada espesa de color café claro y crema batida, con pitillo verde y el sticker de NY Workcafe" },
+  { "pagina": "bebidas-frias.html", "linea": "frias", "letra": "F", "seccion": "Bebidas frías", "producto": "Latte Frío", "tallas": { "P": 7500, "M": 8500, "G": 10500 },
+    "desc": "Suave y sedoso sobre hielo",
+    "img": "assets/img/carta/latte-frio", "alt": "Vaso transparente con café y leche en capas, y hielo, con pitillo verde y el sticker de NY Workcafe" },
+  { "pagina": "brunch.html", "linea": "brunch", "letra": "B", "seccion": "Brunch", "producto": "Tostadas con Guacamole y Huevo", "precio": 8000,
+    "desc": "Pan artesanal tostado, aguacate aplastado con limón y cilantro, con huevo tibio encima.",
+    "img": "assets/img/carta/tostadas-guacamole-huevo", "alt": "Dos tostadas con guacamole y rodajas de huevo cocido sobre un plato de papel con servilleta de cuadros" },
+  { "pagina": "panaderia.html", "linea": "panaderia", "letra": "P", "seccion": "Panadería", "producto": "Croissant Jamón y Queso", "precio": 5000,
+    "img": "assets/img/carta/croissant-jamon-queso", "alt": "Croissant dorado con ajonjolí sobre una bandeja de madera oscura" },
+  { "pagina": "bebidas-calientes.html", "linea": "calientes", "letra": "C", "seccion": "Bebidas calientes", "producto": "Chai Latte", "tallas": { "P": 10500, "M": 11500 },
+    "desc": "Té negro con canela y cardamomo",
+    "img": "assets/img/carta/chai-latte", "alt": "Taza blanca sobre plato con una bebida de color café claro y canela por encima, con el logo de NY Workcafe" }
+]
+      </script>
+      <!-- Pinta las tarjetas en cuanto el parser llega aquí (antes de pintar lo que sigue: sin saltos de diseño).
+           Las primeras que se ven al cargar no son perezosas (4 en escritorio, 1 en móvil). -->
+      <script>
+        (function () {
+          var lista = document.getElementById('recomendados-lista');
+          var datos = JSON.parse(document.getElementById('recomendados-datos').textContent);
+          var visibles = window.matchMedia('(min-width: 48rem)').matches ? 4 : 1;
+          var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
+          var precio = function (n) { return '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+          var sello = '<p class="recomendado__sello"><svg class="icon" aria-hidden="true"><use href="#star"></use></svg>Recomendado</p>';
+          lista.innerHTML = datos.map(function (d, i) {
+            var nombre = d.nombre || d.producto;
+            var media = d.img
+              ? '<div class="recomendado__media"><img width="480" height="600" decoding="async"' + (i < visibles ? '' : ' loading="lazy"') +
+                ' sizes="(min-width: 48rem) 19rem, 76vw" srcset="' + esc(d.img) + '-480.webp 480w, ' + esc(d.img) + '-800.webp 800w"' +
+                ' src="' + esc(d.img) + '-480.webp" alt="' + esc(d.alt || '') + '">' + sello + '</div>'
+              : '<div class="recomendado__media recomendado__media--tarjeta"><div class="recomendado__tarjeta" aria-hidden="true"><span class="linea-bullet">' + esc(d.letra) +
+                '</span><span class="recomendado__kicker">' + esc(d.seccion) + '</span><span class="recomendado__tarjeta-nombre">' + esc(nombre) + '</span></div>' + sello + '</div>';
+            var add = d.tallas
+              ? '<div class="add" data-product="' + esc(d.producto) + '" data-sizes="' + esc(JSON.stringify(d.tallas)) + '">'
+              : '<div class="add" data-product="' + esc(d.producto) + '" data-price="' + esc(d.precio) + '">';
+            var primero = d.tallas ? d.tallas[Object.keys(d.tallas)[0]] : d.precio;
+            return '<li class="recomendado linea--' + esc(d.linea) + '" data-pagina="' + esc(d.pagina) + '">' + media +
+              '<div class="recomendado__cuerpo"><p class="recomendado__linea"><span class="linea-bullet" aria-hidden="true">' + esc(d.letra) + '</span>' + esc(d.seccion) + '</p>' +
+              '<h3 class="recomendado__nombre">' + esc(nombre) + '</h3>' +
+              (d.desc ? '<p class="recomendado__desc">' + esc(d.desc) + '</p>' : '') + add +
+              '<span class="add__price precio" data-price-out aria-live="polite" aria-atomic="true">' + precio(primero) + '</span>' +
+              '<button class="btn-add" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>Agregar</button></div></div></li>';
+          }).join('');
+        })();
+      </script>
+    </section>
+
+    <!-- NUESTRA CARTA: una tarjeta por sección, con el color y la letra de su línea. -->
+    <section class="lineas" aria-labelledby="lineas-title">
+      <div class="container">
+        <div class="section__head" data-reveal-group>
+          <h2 id="lineas-title" data-reveal>Nuestra carta</h2>
+          <p class="lede" data-reveal>Ocho secciones, cada una con su línea y su color.</p>
+        </div>
+        <ul class="lineas__grid" role="list" data-reveal-group>
+          <li data-reveal>
+            <a class="linea-card linea--calientes" href="bebidas-calientes.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="640" height="858" alt=""
+                src="assets/img/v2/bebida-caliente-640.webp"
+                srcset="assets/img/v2/bebida-caliente-640.webp 640w, assets/img/v2/bebida-caliente-960.webp 960w, assets/img/v2/bebida-caliente-1280.webp 1280w, assets/img/v2/bebida-caliente-1920.webp 1920w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">C</span><span class="linea-card__nombre">Bebidas calientes</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="linea-card linea--frias" href="bebidas-frias.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="640" height="858" alt=""
+                src="assets/img/v2/bebidas-frias-640.webp"
+                srcset="assets/img/v2/bebidas-frias-640.webp 640w, assets/img/v2/bebidas-frias-960.webp 960w, assets/img/v2/bebidas-frias-1280.webp 1280w, assets/img/v2/bebidas-frias-1920.webp 1920w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">F</span><span class="linea-card__nombre">Bebidas frías</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="linea-card linea--saludables" href="bebidas-saludables.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="640" height="858" alt=""
+                src="assets/img/v2/bebidas-saludables-640.webp"
+                srcset="assets/img/v2/bebidas-saludables-640.webp 640w, assets/img/v2/bebidas-saludables-960.webp 960w, assets/img/v2/bebidas-saludables-1280.webp 1280w, assets/img/v2/bebidas-saludables-1920.webp 1920w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">S</span><span class="linea-card__nombre">Bebidas saludables</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="linea-card linea-card--render linea--jugos" href="jugos-naturales.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="480" height="600" alt=""
+                src="assets/img/carta/jugo-mora-en-agua-480.webp"
+                srcset="assets/img/carta/jugo-mora-en-agua-480.webp 480w, assets/img/carta/jugo-mora-en-agua-800.webp 800w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">J</span><span class="linea-card__nombre">Jugos naturales</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="linea-card linea-card--render linea--sodas" href="sodas-saborizadas.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="480" height="600" alt=""
+                src="assets/img/carta/soda-fresa-480.webp"
+                srcset="assets/img/carta/soda-fresa-480.webp 480w, assets/img/carta/soda-fresa-800.webp 800w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">Z</span><span class="linea-card__nombre">Sodas saborizadas</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="linea-card linea--panaderia" href="panaderia.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="640" height="858" alt=""
+                src="assets/img/v2/panaderia-cat-640.webp"
+                srcset="assets/img/v2/panaderia-cat-640.webp 640w, assets/img/v2/panaderia-cat-1280.webp 1280w, assets/img/v2/panaderia-cat-1920.webp 1920w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">P</span><span class="linea-card__nombre">Panadería</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="linea-card linea--reposteria" href="reposteria.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="640" height="858" alt=""
+                src="assets/img/v2/reposteria-cat-640.webp"
+                srcset="assets/img/v2/reposteria-cat-640.webp 640w, assets/img/v2/reposteria-cat-1280.webp 1280w, assets/img/v2/reposteria-cat-1920.webp 1920w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">R</span><span class="linea-card__nombre">Repostería</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+          <li data-reveal>
+            <a class="linea-card linea--brunch" href="brunch.html">
+              <span class="linea-card__foto"><img loading="lazy" decoding="async" width="640" height="858" alt=""
+                src="assets/img/v2/brunch-cat-640.webp"
+                srcset="assets/img/v2/brunch-cat-640.webp 640w, assets/img/v2/brunch-cat-1280.webp 1280w, assets/img/v2/brunch-cat-1920.webp 1920w"
+                sizes="(min-width: 60rem) 22vw, 46vw"></span>
+              <span class="linea-card__rotulo"><span class="linea-bullet" aria-hidden="true">B</span><span class="linea-card__nombre">Brunch</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="cta-final" aria-labelledby="cta-title">
+      <div class="container">
+        <h2 id="cta-title">Revisa tu pedido y envíalo por WhatsApp</h2>
+        <p>En el carrito ves lo que llevas y el total. Al enviarlo se abre WhatsApp con el pedido escrito.</p>
+        <div class="acciones">
+          <button class="btn btn--primary" type="button" data-open-cart>Ver mi pedido <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></button>
+          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener">Pedir por WhatsApp <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="footer-placeholder"></div>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script>
+    document.getElementById('header-placeholder').innerHTML = NYW.header();
+    document.getElementById('footer-placeholder').innerHTML = NYW.footer();
+    if (typeof NYWCart !== 'undefined') NYWCart.render();
+    document.head.insertAdjacentHTML('beforeend', NYW.schemaScript());
+  </script>
+  <script src="assets/js/cart.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/motion.js"></script>
+  <script src="assets/js/carta-pagina.js"></script>
+</body>
+</html>

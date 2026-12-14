@@ -378,10 +378,8 @@ a:hover .arrow, button:hover .arrow, a:focus-visible .arrow, button:focus-visibl
 }
 .site-header.is-claro .site-logo img { filter: none; }
 .site-header.is-claro .nav__link { --subrayado: var(--c-tinta); }
-.site-header.is-claro .nav__link[aria-current="page"], .site-header.is-claro .nav__carta-btn.is-current { color: var(--c-tinta); }
+.site-header.is-claro .nav__link[aria-current="page"], .site-header.is-claro .nav__link.is-current { color: var(--c-tinta); }
 .site-header.is-claro .icon-btn:hover { background: rgb(31 27 24 / 0.06); }
-/* El panel de la carta sigue siendo oscuro. */
-.site-header.is-claro .nav__panel { color: var(--c-crema); --foco: var(--c-oro); }
 
 .site-header__inner {
   display: flex;
@@ -414,39 +412,9 @@ a:hover .arrow, button:hover .arrow, a:focus-visible .arrow, button:focus-visibl
   white-space: nowrap;
   --subrayado: var(--c-oro);
 }
-.nav__link[aria-current="page"], .nav__carta-btn.is-current { color: var(--c-oro); }
-
-.nav__item--carta { position: relative; }
-.nav__carta-btn .icon { transition: transform var(--d-1) var(--ease); }
-.nav__item--carta.is-open .nav__carta-btn .icon { transform: rotate(180deg); }
-
-.nav__panel {
-  position: absolute;
-  top: calc(100% + var(--s-3));
-  left: calc(-1 * var(--s-4));
-  min-width: 15rem;
-  padding: var(--s-2);
-  border: 1px solid var(--c-linea-oscura);
-  border-radius: var(--r-2);
-  background: var(--c-carbon-2);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-0.25rem);
-  transition: opacity var(--d-1) var(--ease), transform var(--d-1) var(--ease), visibility 0s linear var(--d-1);
-}
-/* Puente invisible sobre el hueco entre el botón y el panel. */
-.nav__panel::before { content: ''; position: absolute; inset: calc(-1 * var(--s-3) - 1px) 0 auto; height: var(--s-3); }
-.nav__item--carta.is-open .nav__panel { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.nav__panel-list { list-style: none; }
-.nav__panel-link {
-  display: block;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-1);
-  font-size: var(--t-2);
-  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
-}
-.nav__panel-link:hover { background: rgb(244 229 211 / 0.06); }
-.nav__panel-link[aria-current="page"] { color: var(--c-oro); }
+/* "Carta" lleva a carta.html; en las 8 cartas se ve como sección actual (is-current, de main.js). */
+.nav__link[aria-current="page"], .nav__link.is-current { color: var(--c-oro); }
+.link-u.is-current::after { transform: scaleX(1); }
 
 .site-header__actions { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; }
 .cart-nav-btn .cart-badge { top: 0.125rem; right: 0.125rem; }
@@ -482,10 +450,7 @@ a:hover .arrow, button:hover .arrow, a:focus-visible .arrow, button:focus-visibl
   height: var(--header-h);
 }
 .mobile-nav__body { margin-top: var(--s-6); }
-.mobile-nav__label { margin-bottom: var(--s-2); font-size: var(--t-1); font-weight: 500; color: var(--texto-suave); }
-.mobile-nav__carta, .mobile-nav__casa { list-style: none; }
-.mobile-nav__sublink { display: block; padding-block: 0.625rem; font-size: var(--t-3); line-height: 1.45; }
-.mobile-nav__casa { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--c-linea-oscura); }
+.mobile-nav__lista { list-style: none; }
 .mobile-nav__link {
   display: block;
   padding-block: var(--s-2);
@@ -493,7 +458,7 @@ a:hover .arrow, button:hover .arrow, a:focus-visible .arrow, button:focus-visibl
   font-size: var(--t-5);
   line-height: 1.2;
 }
-.mobile-nav a[aria-current="page"] { color: var(--c-oro); }
+.mobile-nav a[aria-current="page"], .mobile-nav a.is-current { color: var(--c-oro); }
 .mobile-nav__cta { width: 100%; margin-top: var(--s-7); }
 
 @media (min-width: 48rem) {

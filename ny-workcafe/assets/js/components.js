@@ -9,7 +9,8 @@ const NYW = (function () {
   const WA = 'https://wa.me/573102017139';
   const MAPA = 'https://www.google.com/maps/search/?api=1&query=NY+Workcafe+Manizales';
 
-  // La carta: las ocho páginas de producto, en el orden de siempre.
+  // "Carta" en el header y en el menú móvil es un enlace a carta.html (recomendados + las ocho líneas);
+  // ya no hay desplegable. Las ocho páginas de producto, en el orden de siempre, siguen en el pie.
   const CARTA = [
     { label: 'Bebidas calientes',  href: 'bebidas-calientes.html' },
     { label: 'Bebidas frías',      href: 'bebidas-frias.html' },
@@ -20,6 +21,8 @@ const NYW = (function () {
     { label: 'Panadería',          href: 'panaderia.html' },
     { label: 'Repostería',         href: 'reposteria.html' },
   ];
+
+  const PAGINA_CARTA = { label: 'Carta', href: 'carta.html' };
 
   const CASA = [
     { label: 'Brunch privados', href: 'brunch-privados.html' },
@@ -54,15 +57,7 @@ const NYW = (function () {
 
     <nav class="nav" aria-label="Principal">
       <ul class="nav__list">
-        <li class="nav__item nav__item--carta">
-          <button class="nav__link nav__carta-btn" id="nav-carta-btn" type="button" aria-expanded="false" aria-controls="nav-carta">
-            Carta ${icon('chevron-down')}
-          </button>
-          <div class="nav__panel" id="nav-carta">
-            <ul class="nav__panel-list">${enlaces(CARTA, 'nav__panel-link')}</ul>
-          </div>
-        </li>
-        ${enlaces(CASA, 'nav__link link-u')}
+        ${enlaces([PAGINA_CARTA, ...CASA], 'nav__link link-u')}
       </ul>
     </nav>
 
@@ -86,9 +81,7 @@ const NYW = (function () {
     <button class="icon-btn" id="nav-close" type="button" aria-label="Cerrar menú">${icon('x')}</button>
   </div>
   <nav class="mobile-nav__body" aria-label="Menú móvil">
-    <p class="mobile-nav__label">La carta</p>
-    <ul class="mobile-nav__carta">${enlaces(CARTA, 'mobile-nav__sublink')}</ul>
-    <ul class="mobile-nav__casa">${enlaces(CASA, 'mobile-nav__link')}</ul>
+    <ul class="mobile-nav__lista">${enlaces([PAGINA_CARTA, ...CASA], 'mobile-nav__link')}</ul>
   </nav>
   <a class="btn btn--primary mobile-nav__cta" href="${WA}?text=Hola%2C%20quisiera%20hacer%20un%20pedido" target="_blank" rel="noopener">
     ${icon('whatsapp')} Pedir por WhatsApp
@@ -113,7 +106,7 @@ const NYW = (function () {
 
     <div class="site-footer__col">
       <h2 class="site-footer__title">La carta</h2>
-      <ul class="site-footer__links">${enlaces(CARTA, 'link-u')}</ul>
+      <ul class="site-footer__links">${enlaces([{ label: 'Toda la carta', href: PAGINA_CARTA.href }, ...CARTA], 'link-u')}</ul>
     </div>
 
     <div class="site-footer__col">
@@ -202,6 +195,6 @@ const NYW = (function () {
     FONDO.forEach((sel) => document.querySelectorAll(sel).forEach((el) => { el.inert = on; }));
   }
 
-  return { header, footer, schemaScript, icon, fondoInerte };
+  return { header, footer, schemaScript, icon, fondoInerte, carta: CARTA };
 
 })();

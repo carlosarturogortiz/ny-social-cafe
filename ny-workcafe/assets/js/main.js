@@ -58,71 +58,20 @@
     return { close };
   }
 
-  // ── NAV: "Carta" en escritorio ───────────────
-  // Botón con aria-expanded. Con ratón se abre al pasar y se cierra al salir (200 ms de gracia).
-  // Un clic de ratón sobre el menú abierto al pasar lo fija: ya no se cierra al salir, solo con
-  // otro clic en el botón, un clic fuera, Escape o al sacar el foco. Con teclado (Enter o Espacio,
-  // un clic con detail 0) el botón siempre abre y cierra, aunque el ratón lo haya abierto antes.
-  function initCartaMenu() {
-    const item = document.querySelector('.nav__item--carta');
-    const btn  = document.getElementById('nav-carta-btn');
-    if (!item || !btn) return;
-
-    let fijado = false; // abierto por clic o fijado: no se cierra al sacar el ratón
-    let timer;
-    const abierto = () => item.classList.contains('is-open');
-    const set = (open, fijar = false) => {
-      clearTimeout(timer);
-      item.classList.toggle('is-open', open);
-      btn.setAttribute('aria-expanded', String(open));
-      fijado = open && fijar;
-    };
-
-    btn.addEventListener('click', (e) => {
-      const conTeclado = e.detail === 0;
-      if (abierto() && !fijado && !conTeclado) { set(true, true); return; } // abierto al pasar: se fija
-      set(!abierto(), true);
-    });
-
-    if (window.matchMedia('(hover: hover)').matches) {
-      item.addEventListener('mouseenter', () => {
-        clearTimeout(timer);
-        if (!abierto()) set(true);
-      });
-      item.addEventListener('mouseleave', () => {
-        if (fijado) return;
-        timer = setTimeout(() => set(false), 200);
-      });
-    }
-
-    // En el documento y no solo en el menú: Safari no enfoca un botón al hacer clic, así que tras
-    // abrirlo con el ratón el foco puede no estar dentro. El foco vuelve al botón si estaba dentro.
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !abierto()) return;
-      const dentro = item.contains(document.activeElement);
-      set(false);
-      if (dentro) btn.focus();
-    });
-    item.addEventListener('focusout', (e) => {
-      if (!item.contains(e.relatedTarget)) set(false);
-    });
-    document.addEventListener('click', (e) => {
-      if (!item.contains(e.target)) set(false);
-    });
-  }
-
   // ── NAV: página actual y header con scroll ───
   function markCurrentPage() {
     const current = window.location.pathname.split('/').pop() || 'index.html';
     document.querySelectorAll('#site-header a[href], #mobile-nav a[href]').forEach((a) => {
       if (a.getAttribute('href') !== current || a.classList.contains('site-logo')) return;
       a.setAttribute('aria-current', 'page');
-      // El botón "Carta" no es un enlace: dice con texto oculto que la página actual está en su menú.
-      const carta = a.closest('.nav__item--carta')?.querySelector('.nav__carta-btn');
-      if (carta && !carta.classList.contains('is-current')) {
-        carta.classList.add('is-current');
-        carta.insertAdjacentHTML('beforeend', '<span class="sr-only"> (sección actual)</span>');
-      }
+    });
+    // En las 8 cartas, "Carta" (enlace a carta.html) se ve activo y dice con texto oculto que la página está en su sección.
+    const cartas = typeof NYW !== 'undefined' && NYW.carta ? NYW.carta.map((i) => i.href) : [];
+    if (!cartas.includes(current)) return;
+    document.querySelectorAll('#site-header a[href="carta.html"], #mobile-nav a[href="carta.html"]').forEach((a) => {
+      if (a.classList.contains('is-current')) return;
+      a.classList.add('is-current');
+      a.insertAdjacentHTML('beforeend', '<span class="sr-only"> (sección actual)</span>');
     });
   }
 
@@ -311,7 +260,6 @@
   function init() {
 
     initMobileNav();
-    initCartaMenu();
     markCurrentPage();
     initHeaderScroll();
     initFilters();
