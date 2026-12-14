@@ -57,16 +57,19 @@
     accion();
   });
 
-  // El foco que entra en una tarjeta (Tab) la deja entera a la vista: el scroll-snap podía volver a encajar la pista
-  // en la tarjeta anterior y dejar el control enfocado casi fuera.
+  // El foco que entra en una tarjeta (Tab) la deja entera a la vista. Se comprueba dos fotogramas después, cuando el
+  // navegador ya hizo su propio desplazamiento hacia el foco: ese desplazamiento no cae en un punto de encaje y el
+  // scroll-snap podía volver a la tarjeta anterior, con el control enfocado casi fuera. Si ya se ve entera, nada.
   pista.addEventListener('focusin', (e) => {
     const li = e.target.closest('#recomendados-lista > li');
     if (!li) return;
-    const p = pista.getBoundingClientRect();
-    const r = li.getBoundingClientRect();
-    const borde = parseFloat(getComputedStyle(pista).scrollPaddingLeft) || 0;
-    if (r.left >= p.left + borde - 1 && r.right <= p.right + 1) return;
-    ir(li.offsetLeft - pista.firstElementChild.offsetLeft);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!li.contains(document.activeElement)) return;
+      const p = pista.getBoundingClientRect();
+      const r = li.getBoundingClientRect();
+      if (r.left >= p.left - 1 && r.right <= p.right + 1) return;
+      ir(li.offsetLeft - pista.firstElementChild.offsetLeft);
+    }));
   });
 
   let pendiente = false;

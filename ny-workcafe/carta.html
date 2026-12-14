@@ -108,8 +108,8 @@
             var nombre = d.nombre || d.producto;
             var media = d.img
               ? '<div class="recomendado__media"><img width="480" height="600" decoding="async"' + (i < visibles ? '' : ' loading="lazy"') +
-                ' src="' + esc(d.img) + '-480.webp" srcset="' + esc(d.img) + '-480.webp 480w, ' + esc(d.img) + '-800.webp 800w"' +
-                ' sizes="(min-width: 48rem) 19rem, 76vw" alt="' + esc(d.alt || '') + '">' + sello + '</div>'
+                ' sizes="(min-width: 48rem) 19rem, 76vw" srcset="' + esc(d.img) + '-480.webp 480w, ' + esc(d.img) + '-800.webp 800w"' +
+                ' src="' + esc(d.img) + '-480.webp" alt="' + esc(d.alt || '') + '">' + sello + '</div>'
               : '<div class="recomendado__media recomendado__media--tarjeta"><div class="recomendado__tarjeta" aria-hidden="true"><span class="linea-bullet">' + esc(d.letra) +
                 '</span><span class="recomendado__kicker">' + esc(d.seccion) + '</span><span class="recomendado__tarjeta-nombre">' + esc(nombre) + '</span></div>' + sello + '</div>';
             var add = d.tallas
