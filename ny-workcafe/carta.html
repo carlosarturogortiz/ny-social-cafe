@@ -115,7 +115,7 @@
                 ' src="' + esc(d.img) + '-480.webp" alt="' + esc(d.alt || '') + '">' + sello + '</div>'
               : d.foto
               ? '<div class="recomendado__media recomendado__media--foto"><img class="recomendado__foto" width="960" height="720" decoding="async"' + (i < visibles ? '' : ' loading="lazy"') +
-                ' sizes="(min-width: 48rem) 19rem, 76vw" srcset="' + esc(d.foto) + '-640.webp 640w, ' + esc(d.foto) + '-960.webp 960w"' +
+                ' sizes="(min-width: 48rem) 19rem, 76vw" srcset="' + ['640', '960', '1280', '1920'].map(function (w) { return esc(d.foto) + '-' + w + '.webp ' + w + 'w'; }).join(', ') + '"' +
                 ' src="' + esc(d.foto) + '-640.webp" alt="' + esc(d.alt || '') + '">' + sello + '</div>'
               : '<div class="recomendado__media recomendado__media--tarjeta"><div class="recomendado__tarjeta" aria-hidden="true"><span class="linea-bullet">' + esc(d.letra) +
                 '</span><span class="recomendado__kicker">' + esc(d.seccion) + '</span><span class="recomendado__tarjeta-nombre">' + esc(nombre) + '</span></div>' + sello + '</div>';

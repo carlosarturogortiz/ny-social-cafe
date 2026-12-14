@@ -94,9 +94,9 @@ test('recomendados: los 7 del dueño, en su orden, con sello, foto o tarjeta de 
     if (datos[i].foto) {
       await expect(img).toHaveClass(/recomendado__foto/);
       await expect(img).toHaveAttribute('src', `${datos[i].foto}-640.webp`);
-      await expect(img).toHaveAttribute('srcset', `${datos[i].foto}-640.webp 640w, ${datos[i].foto}-960.webp 960w`);
+      await expect(img).toHaveAttribute('srcset', [640, 960, 1280, 1920].map((w) => `${datos[i].foto}-${w}.webp ${w}w`).join(', '));
       expect((await img.getAttribute('alt')).length, RECOMENDADOS[i][0]).toBeGreaterThan(10);
-      for (const w of [640, 960]) expect(() => readFileSync(new URL(`../ny-workcafe/${datos[i].foto}-${w}.webp`, import.meta.url))).not.toThrow();
+      for (const w of [640, 960, 1280, 1920]) expect(() => readFileSync(new URL(`../ny-workcafe/${datos[i].foto}-${w}.webp`, import.meta.url))).not.toThrow();
       await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth > 0), { message: RECOMENDADOS[i][0] }).toBe(true);
     } else if (datos[i].img) {
       await expect(img).toHaveAttribute('src', `${datos[i].img}-480.webp`);
