@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readdirSync, statSync } from 'node:fs';
 import { NUEVO } from './paginas.js';
 
 // Brunch privados (2026-12-14): letrero de estación sobre la foto, tipos de evento que preseleccionan el formulario,
@@ -378,6 +379,8 @@ test('contraste AA: tipos, paquetes, formulario (con errores, opción elegida y 
   await page.fill('#correo', 'x');
   await enviar(page); // muestra los errores y el estado
   await pulsar(page.locator('#paquetes a[data-elegir=\"full\"]'));
+  // La tarjeta elegida se llena de café con leche: se mide con el llenado terminado (a medias, el texto ya es tinta).
+  await expect(page.locator('[data-paquete="full"]')).toHaveClass(/is-lleno/);
   const pares = await page.evaluate(() => {
     const sels = ['.evento__nombre', '.evento__desc', '#tipos .lede', '.incluye li', '#incluye .lede', '.paquete h3', '.paquete__desc', '.paquete li', '.paquete__precio',
       '.paquete__precio .precio', '.paquete__favorito', '.paquete .btn', '.paquetes__nota', '.paquetes__nota a', '.cotiza__notas li', '.cotiza .lede', '.form__ayuda',
@@ -523,5 +526,371 @@ test.describe('movimiento reducido', () => {
     await expect(page.locator('#tipo-evento')).toHaveValue('Cumpleaños');
     const transiciones = await page.$$eval('.evento, .opcion span', (els) => [...new Set(els.map((e) => parseFloat(getComputedStyle(e).transitionDuration)))]);
     for (const t of transiciones) expect(t).toBeLessThan(0.01);
+  });
+});
+
+// ── Inmersivo (2026-12-15): paquetes seleccionables que se llenan de café con leche (cotiza.js) y los efectos de
+// assets/js/privados.js (vertido de las fotos, granos, vapor, inclinación), que llegan después del load. ──
+const efectosListos = (page) => page.waitForFunction(() => window.NYWPrivados && NYWPrivados.estado().listo, null, { timeout: 10000 });
+const tarjeta = (page, k) => page.locator(`#paquetes [data-paquete="${k}"]`);
+const pulsada = (page, k) => tarjeta(page, k).locator('.paquete__sel');
+// Clic en la tarjeta, sobre su descripción (no en "Elegir"), cuando su entrada ya terminó.
+async function elegirTarjeta(page, k) {
+  const t = tarjeta(page, k);
+  await t.scrollIntoViewIfNeeded();
+  await expect.poll(() => t.evaluate((e) => +getComputedStyle(e).opacity === 1 && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(e).transform)), { timeout: 5000 }).toBe(true);
+  // Un clic real en ese punto (el botón que cubre la tarjeta lo recibe; Playwright no deja "clicar" el texto tapado).
+  const d = await t.locator('.paquete__desc').boundingBox();
+  await page.mouse.click(d.x + d.width / 2, d.y + d.height / 2);
+}
+async function estadoTarjetas(page) {
+  return page.evaluate(() => ({
+    radio: (document.querySelector('input[name="paquete"]:checked') || {}).value,
+    pulsadas: [...document.querySelectorAll('#paquetes .paquete__sel')].map((b) => b.getAttribute('aria-pressed')),
+    elegidas: [...document.querySelectorAll('#paquetes [data-paquete].is-elegido')].map((li) => li.dataset.paquete),
+  }));
+}
+// Suma de los layout-shift (sin entrada reciente) desde que carga la página.
+const vigilarCLS = (page) => page.addInitScript(() => {
+  window.__cls = 0;
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+});
+const solapa = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+// Rectángulos de los granos y de los textos de su caja (letrero y sección del collage), en coordenadas de la pantalla.
+const granosYTextos = (page) => page.evaluate(() => {
+  const rect = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+  const cajas = [document.querySelector('.estacion--privados'), document.querySelector('.galeria--espejo').closest('section')];
+  const textos = cajas.flatMap((c) => [...c.querySelectorAll('h1, h2, h3, p, li, a, label, .btn, .estacion__linea')])
+    .filter((e) => !e.closest('.granos') && e.getClientRects().length).map((e) => ({ t: e.textContent.trim().slice(0, 30), ...rect(e) }));
+  const granos = [...document.querySelectorAll('.grano > span')].map((g) => rect(g));
+  return { textos, granos };
+});
+
+test.describe('paquetes seleccionables', () => {
+  test('tarjeta ↔ formulario en los dos sentidos; otra tarjeta vacía la anterior y "Aún no sé" las vacía todas', async ({ page }) => {
+    await page.goto(URL_PAGINA);
+    // Cada tarjeta es un botón con estado, nombrado por su título; "Elegir" sigue siendo el enlace al formulario.
+    for (const [k, nombre] of [['basico', 'Paquete Básico'], ['medio', 'Paquete Medio'], ['full', 'Paquete Full · Mimosa']]) {
+      await expect(pulsada(page, k)).toHaveAttribute('aria-pressed', 'false');
+      await expect(pulsada(page, k)).toHaveAccessibleName(nombre);
+      await expect(tarjeta(page, k).getByRole('button', { name: nombre, pressed: false })).toHaveCount(1);
+    }
+    expect(await estadoTarjetas(page)).toEqual({ radio: '', pulsadas: ['false', 'false', 'false'], elegidas: [] });
+
+    // Tarjeta → formulario.
+    await elegirTarjeta(page, 'medio');
+    expect(await estadoTarjetas(page)).toEqual({ radio: 'medio', pulsadas: ['false', 'true', 'false'], elegidas: ['medio'] });
+    await expect(tarjeta(page, 'medio').locator('.paquete__estado')).toHaveText('✓ Elegido');
+    await expect(page.locator('#estimado')).toHaveText('Paquete Medio: precio por persona por confirmar. Te lo enviamos con la propuesta.');
+    await expect(page).not.toHaveURL(/#cotiza/); // elegir la tarjeta no salta al formulario
+    await elegirTarjeta(page, 'full');
+    expect(await estadoTarjetas(page)).toEqual({ radio: 'full', pulsadas: ['false', 'false', 'true'], elegidas: ['full'] });
+    await expect(tarjeta(page, 'medio')).not.toHaveClass(/is-lleno|is-tinto/);
+    // La misma tarjeta otra vez: se vacía y el formulario vuelve a "Aún no sé".
+    await elegirTarjeta(page, 'full');
+    expect(await estadoTarjetas(page)).toEqual({ radio: '', pulsadas: ['false', 'false', 'false'], elegidas: [] });
+
+    // Formulario → tarjeta (clic en la opción, como el usuario).
+    await page.locator('label.opcion', { hasText: 'Básico' }).click();
+    expect(await estadoTarjetas(page)).toEqual({ radio: 'basico', pulsadas: ['true', 'false', 'false'], elegidas: ['basico'] });
+    await page.getByRole('radio', { name: 'Básico' }).focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await estadoTarjetas(page)).toEqual({ radio: 'medio', pulsadas: ['false', 'true', 'false'], elegidas: ['medio'] });
+    await page.locator('label.opcion', { hasText: 'Aún no sé' }).click();
+    expect(await estadoTarjetas(page)).toEqual({ radio: '', pulsadas: ['false', 'false', 'false'], elegidas: [] });
+
+    // "Elegir" también deja la tarjeta elegida (y lleva al formulario).
+    await pulsar(page.locator('#paquetes a[data-elegir="basico"]'));
+    await expect(page.getByRole('radio', { name: 'Básico' })).toBeFocused();
+    expect(await estadoTarjetas(page)).toEqual({ radio: 'basico', pulsadas: ['true', 'false', 'false'], elegidas: ['basico'] });
+    // El mensaje de WhatsApp lleva el paquete de la tarjeta.
+    await espiarWhatsApp(page);
+    await llenar(page, { paquete: 'basico' });
+    await enviar(page);
+    expect(textoDe((await abiertas(page))[0][0])).toContain('📦 Paquete de interés: Paquete Básico');
+  });
+
+  test('teclado: Tab llega a la tarjeta, se ve el foco, Espacio y Enter la eligen y la sueltan', async ({ page, browserName }) => {
+    await page.goto(URL_PAGINA);
+    // Desde el "Elegir" de la primera tarjeta, Tab lleva al control de la segunda (el primero de su tarjeta).
+    await page.locator('#paquetes a[data-elegir="basico"]').focus();
+    await page.keyboard.press('Tab');
+    const medio = pulsada(page, 'medio');
+    await expect(medio).toBeFocused();
+    const anillo = await medio.evaluate((e) => { const s = getComputedStyle(e); return { v: e.matches(':focus-visible'), estilo: s.outlineStyle, ancho: parseFloat(s.outlineWidth), color: s.outlineColor }; });
+    expect(anillo.v).toBe(true);
+    expect(anillo.estilo).not.toBe('none');
+    expect(anillo.ancho).toBeGreaterThanOrEqual(2);
+    await page.keyboard.press('Space');
+    await expect(medio).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('radio', { name: 'Medio' })).toBeChecked();
+    await page.keyboard.press('Enter');
+    await expect(medio).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('radio', { name: 'Aún no sé' })).toBeChecked();
+    // Tab sigue a "Elegir" de esa tarjeta (por encima del botón que cubre la tarjeta).
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await expect(page.locator('#paquetes a[data-elegir="medio"]')).toBeFocused();
+    // El botón cubre la tarjeta entera (con su franja) y "Elegir" queda por encima de él.
+    const [caja, boton] = await Promise.all([tarjeta(page, 'medio').locator('.paquete__tarjeta').boundingBox(), medio.boundingBox()]);
+    expect(boton.width).toBeGreaterThanOrEqual(caja.width - 1);
+    expect(boton.height).toBeGreaterThanOrEqual(caja.height - 1);
+    const arriba = await page.locator('#paquetes a[data-elegir="medio"]').evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('a') === a;
+    });
+    expect(arriba).toBe(true);
+  });
+
+  test('lleno: café con leche de fondo, "✓ Elegido" y todos los textos de la tarjeta en AA', async ({ page }) => {
+    await conPrecios(page, { basico: 38000, medio: 52000, full: 65000 });
+    await page.goto(URL_PAGINA);
+    for (const k of ['basico', 'medio', 'full']) {
+      await elegirTarjeta(page, k);
+      await expect(tarjeta(page, k)).toHaveClass(/is-lleno/);
+      await page.mouse.move(2, 2); // sin el brillo del cursor encima
+      await page.waitForTimeout(400);
+      const r = await tarjeta(page, k).evaluate((li) => {
+        const rgba = (s) => s.match(/[\d.]+/g).map(Number);
+        const fondo = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if ((c[3] ?? 1) > 0.99) return c; } return [255, 255, 255]; };
+        const liquido = li.querySelector('.paquete__liquido');
+        return {
+          tarjeta: getComputedStyle(li.querySelector('.paquete__tarjeta')).backgroundColor,
+          liquido: getComputedStyle(liquido).backgroundColor,
+          subido: new DOMMatrix(getComputedStyle(liquido).transform).m42,
+          pares: [...li.querySelectorAll('h3, .paquete__desc, li, .paquete__precio, .paquete__precio .precio, .btn, .paquete__favorito, .paquete__estado')]
+            .map((el) => { const cs = getComputedStyle(el); return { s: el.className || el.tagName, c: rgba(cs.color), f: fondo(el), px: parseFloat(cs.fontSize), peso: +cs.fontWeight }; }),
+        };
+      });
+      expect(r.tarjeta, k).toBe(r.liquido); // lo que se mide es lo que se ve
+      expect(Math.abs(r.subido), k).toBeLessThan(1);
+      expect(r.pares.length, k).toBeGreaterThan(6);
+      for (const { s, c, f, px, peso } of r.pares) {
+        const a = c[3] ?? 1;
+        const fg = [0, 1, 2].map((i) => c[i] * a + f[i] * (1 - a));
+        const razon = (Math.max(L(fg), L(f)) + 0.05) / (Math.min(L(fg), L(f)) + 0.05);
+        const grande = px >= 24 || (px >= 18.66 && peso >= 700);
+        expect(razon, `${k}: ${s} ${c} sobre ${f}`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+      }
+      await expect(tarjeta(page, k).locator('.paquete__estado')).toBeVisible();
+    }
+  });
+});
+
+test.describe('efectos inmersivos', () => {
+  test('llegan después del load: privados.js, su CSS y los granos; nada de terceros', async ({ page }) => {
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await efectosListos(page);
+    const r = await page.evaluate(() => {
+      const nav = performance.getEntriesByType('navigation')[0];
+      const rec = performance.getEntriesByType('resource').filter((e) => /privados\.js|privados-efectos\.css|granos-sueltos\//.test(e.name));
+      return { load: nav.loadEventStart, rec: rec.map((e) => [e.name.split('/').pop(), e.startTime, e.transferSize || e.encodedBodySize]) };
+    });
+    const nombres = r.rec.map((x) => x[0]);
+    expect(nombres).toContain('privados.js');
+    expect(nombres).toContain('privados-efectos.css');
+    expect(nombres.some((n) => /^grano-\d\.webp$/.test(n))).toBe(true);
+    for (const [n, t] of r.rec) expect(t, n).toBeGreaterThanOrEqual(r.load);
+    // Los granos pesan poco: ≤ 15 KB cada uno.
+    for (const f of readdirSync(new URL('../ny-workcafe/assets/img/granos-sueltos/', import.meta.url))) {
+      expect(statSync(new URL(`../ny-workcafe/assets/img/granos-sueltos/${f}`, import.meta.url)).size, f).toBeLessThanOrEqual(15 * 1024);
+    }
+  });
+
+  test('granos: decorativos (aria-hidden, sin eventos), pocos y nunca sobre un texto, también al hacer scroll y con el cursor', async ({ page }, info) => {
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await efectosListos(page);
+    const estrecho = page.viewportSize().width < 768;
+    const n = await page.locator('.grano').count();
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(estrecho ? 4 : 8);
+    for (const c of await page.locator('.granos').all()) {
+      await expect(c).toHaveAttribute('aria-hidden', 'true');
+      expect(await c.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
+    }
+    await expect(page.locator('.granos img')).toHaveCount(0); // de fondo: no son imágenes del contenido
+    const fino = !info.project.use.hasTouch;
+    const revisar = async (momento) => {
+      const { textos, granos } = await granosYTextos(page);
+      expect(granos.length).toBe(n);
+      for (const g of granos) for (const t of textos) expect(solapa(g, t), `${momento}: un grano sobre "${t.t}"`).toBe(false);
+    };
+    await revisar('al cargar');
+    // El cursor pasa por encima de cada grano del letrero (los empuja) y la página baja hasta el collage.
+    const pasarPorGranos = async () => {
+      if (!fino) return;
+      for (const g of await page.locator('.grano').all()) {
+        const b = await g.boundingBox();
+        if (!b || b.y < 0 || b.y > page.viewportSize().height) continue;
+        await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.3, { steps: 4 });
+        await page.waitForTimeout(250);
+        await revisar('con el cursor encima');
+      }
+    };
+    await pasarPorGranos();
+    for (const y of [150, 400]) {
+      await page.evaluate((v) => window.scrollTo(0, v), y);
+      await page.waitForTimeout(300);
+      await revisar(`scroll ${y}`);
+    }
+    await page.locator('.galeria--espejo').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(500);
+    await revisar('en el collage');
+    await pasarPorGranos();
+    await page.locator('.galeria--espejo').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(400);
+    await revisar('el collage arriba');
+    // Y la página no se ensancha.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+
+  test('con ratón un grano se aparta del cursor y vuelve a su sitio', async ({ page }, info) => {
+    test.skip(!!info.project.use.hasTouch, 'sin ratón no hay empuje');
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await efectosListos(page);
+    const g = page.locator('.granos--cabecera .grano').first();
+    const centro = async () => { const b = await g.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    await page.waitForTimeout(400);
+    const [x0, y0] = await centro();
+    await page.mouse.move(x0 - 30, y0 - 10, { steps: 3 });
+    await page.waitForTimeout(700);
+    const [x1, y1] = await centro();
+    expect(Math.hypot(x1 - x0, y1 - y0)).toBeGreaterThan(12);
+    expect(x1).toBeGreaterThan(x0); // se aleja del cursor (que está a su izquierda)
+    await page.mouse.move(5, page.viewportSize().height - 5, { steps: 3 });
+    await expect.poll(async () => { const [x, y] = await centro(); return Math.hypot(x - x0, y - y0); }, { timeout: 4000 }).toBeLessThan(2);
+  });
+
+  test('vertido: cada foto del café se revela una sola vez y queda entera, sin máscara ni corrimientos', async ({ page }) => {
+    await vigilarCLS(page);
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await efectosListos(page);
+    const fotos = page.locator('[data-vierte]');
+    await expect(fotos).toHaveCount(4);
+    expect((await page.evaluate(() => NYWPrivados.estado())).esperando).toBe(4);
+    // Antes de entrar: ocultas por la máscara (la ola por debajo), sin data-reveal.
+    await expect(page.locator('[data-vierte][data-reveal]')).toHaveCount(0);
+    await expect(page.locator('.vierte')).toHaveCount(4);
+    let n = 0;
+    for (const f of await fotos.all()) {
+      await f.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await expect(f).toHaveClass(/is-vertido/, { timeout: 4000 });
+      n++;
+      expect(await f.evaluate((e) => e.classList.contains('vierte'))).toBe(false);
+      const img = await f.locator('img').evaluate((i) => { const s = getComputedStyle(i); return { mask: s.maskImage || s.webkitMaskImage, op: +s.opacity }; });
+      expect(img.mask).toBe('none');
+      expect(img.op).toBe(1);
+      expect(await f.evaluate((e) => getComputedStyle(e, '::after').content)).toBe('none');
+    }
+    expect(n).toBe(4);
+    // Una sola vez: al volver arriba y bajar otra vez no se oculta de nuevo.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    for (const f of await fotos.all()) await f.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    await expect(page.locator('.vierte, .is-vertiendo')).toHaveCount(0);
+    expect(await page.evaluate(() => NYWPrivados.estado())).toMatchObject({ vertidos: 4, esperando: 0 });
+    // Elegir una tarjeta tampoco mueve nada.
+    await elegirTarjeta(page, 'full');
+    await expect(tarjeta(page, 'full')).toHaveClass(/is-lleno/);
+    expect(await page.evaluate(() => window.__cls)).toBeLessThan(0.01);
+  });
+
+  test('una foto ya a la vista al arrancar no se oculta', async ({ page }) => {
+    await page.goto(`${URL_PAGINA}#incluye`, { waitUntil: 'load' });
+    await page.locator('#incluye [data-vierte]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await efectosListos(page);
+    await expect(page.locator('#incluye [data-vierte]')).not.toHaveClass(/vierte(?!-)/);
+    expect(await page.locator('#incluye [data-vierte] img').evaluate((i) => getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage)).toBe('none');
+  });
+
+  test('vapor sobre la foto del letrero: decorativo y sin eventos', async ({ page }) => {
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await efectosListos(page);
+    const v = page.locator('.privados__foto .vapor');
+    await expect(v).toHaveCount(1);
+    await expect(v).toHaveAttribute('aria-hidden', 'true');
+    expect(await v.evaluate((e) => [getComputedStyle(e).pointerEvents, getComputedStyle(e.firstElementChild).animationName])).toEqual(['none', 'vapor-sube']);
+    // La foto del letrero sigue siendo el LCP y nunca se enmascara con el vertido.
+    await expect(page.locator('.privados__foto [data-vierte], .privados__foto.vierte')).toHaveCount(0);
+  });
+
+  test('con ratón la tarjeta se inclina hacia el cursor (≤ 7°), se levanta y vuelve al salir', async ({ page }, info) => {
+    test.skip(!!info.project.use.hasTouch, 'táctil: sin inclinación');
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await efectosListos(page);
+    const li = tarjeta(page, 'medio');
+    // La tarjeta con su borde de arriba a 140 px (bajo el header fijo).
+    await li.scrollIntoViewIfNeeded();
+    await expect.poll(() => li.evaluate((e) => +getComputedStyle(e).opacity === 1 && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(e).transform)), { timeout: 5000 }).toBe(true);
+    await expect.poll(async () => {
+      await li.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 140));
+      return li.evaluate((e) => Math.abs(e.getBoundingClientRect().top - 140) < 4);
+    }, { timeout: 5000 }).toBe(true);
+    const b = await li.boundingBox();
+    await page.mouse.move(b.x + b.width * 0.95, b.y + 30, { steps: 5 });
+    await page.waitForTimeout(800);
+    const t = await li.evaluate((e) => {
+      const tr = e.querySelector('.paquete__tarjeta').style.transform;
+      const g = (n) => parseFloat((tr.match(new RegExp(`${n}\\((-?[\\d.]+)deg\\)`)) || [0, 0])[1]);
+      return { tr, rx: g('rotateX'), ry: g('rotateY'), clase: e.classList.contains('is-inclinado'), brillo: +getComputedStyle(e.querySelector('.paquete__brillo')).opacity };
+    });
+    expect(t.clase).toBe(true);
+    expect(t.ry).toBeGreaterThan(3); // hacia la derecha, donde está el cursor
+    expect(t.rx).toBeGreaterThan(3); // y hacia arriba
+    expect(Math.max(Math.abs(t.rx), Math.abs(t.ry))).toBeLessThanOrEqual(7);
+    expect(t.tr).toContain('translateY(-');
+    expect(t.brillo).toBeGreaterThan(0.5);
+    await page.mouse.move(b.x - 40, b.y - 40, { steps: 3 });
+    await expect.poll(() => li.locator('.paquete__tarjeta').evaluate((e) => e.style.transform), { timeout: 4000 }).toBe('');
+  });
+});
+
+test.describe('táctil', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('sin inclinación ni empuje; tocar la tarjeta la elige', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'isMobile no se emula en Safari de escritorio');
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await efectosListos(page);
+    expect((await page.evaluate(() => NYWPrivados.estado())).inclinacion).toBe(false);
+    await expect(page.locator('.paquete__brillo')).toHaveCount(0);
+    expect(await page.locator('.grano').count()).toBeLessThanOrEqual(4);
+    const t = tarjeta(page, 'full');
+    await t.scrollIntoViewIfNeeded();
+    await expect.poll(() => t.evaluate((e) => +getComputedStyle(e).opacity)).toBe(1);
+    const d = await t.locator('.paquete__desc').boundingBox();
+    await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
+    await expect(pulsada(page, 'full')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('radio', { name: 'Full · Mimosa' })).toBeChecked();
+    expect(await t.locator('.paquete__tarjeta').evaluate((e) => e.style.transform)).toBe('');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+});
+
+test.describe('inmersivo con movimiento reducido', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('sin efectos (ni se piden): fotos a la vista, sin granos ni vapor; la tarjeta elegida aparece llena, quieta', async ({ page }) => {
+    const pedidos = [];
+    page.on('request', (r) => pedidos.push(r.url()));
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await page.waitForTimeout(800);
+    expect(pedidos.filter((u) => /privados\.js|privados-efectos\.css|granos-sueltos/.test(u))).toEqual([]);
+    await expect(page.locator('.granos, .grano, .vapor, .vierte, .paquete__brillo')).toHaveCount(0);
+    for (const f of await page.locator('[data-vierte]').all()) {
+      await f.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      expect(await f.locator('img').evaluate((i) => [+getComputedStyle(i).opacity, getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage])).toEqual([1, 'none']);
+    }
+    const t = tarjeta(page, 'medio');
+    await t.scrollIntoViewIfNeeded();
+    const b = await t.boundingBox();
+    await page.mouse.move(b.x + b.width * 0.9, b.y + 20);
+    const d = await t.locator('.paquete__desc').boundingBox();
+    await page.mouse.click(d.x + d.width / 2, d.y + d.height / 2);
+    // Lleno en el acto, sin transición ni ola en movimiento, y sin inclinación.
+    await expect(t).toHaveClass(/is-lleno/, { timeout: 100 });
+    const r = await t.evaluate((li) => {
+      const l = li.querySelector('.paquete__liquido');
+      return { y: new DOMMatrix(getComputedStyle(l).transform).m42, dur: parseFloat(getComputedStyle(l).transitionDuration), ola: getComputedStyle(li.querySelector('.paquete__ola')).animationName, tr: li.querySelector('.paquete__tarjeta').style.transform };
+    });
+    expect(r).toEqual({ y: 0, dur: 0, ola: 'none', tr: '' });
   });
 });
