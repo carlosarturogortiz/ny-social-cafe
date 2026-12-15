@@ -250,9 +250,14 @@
       li.classList.add('is-elegido');
       const d = llenado(li);
       if (!d) { li.classList.add('is-tinto', 'is-lleno'); return; }
+      // Texto a tinta a mitad del llenado; fondo café con leche cuando el líquido termina de subir (transitionend, o un
+      // margen si no llega: WebKit puede ir más lento con la página cargada).
       relojes.set(li, setTimeout(() => {
         li.classList.add('is-tinto');
-        relojes.set(li, setTimeout(() => li.classList.add('is-lleno'), d * 0.55));
+        const liq = li.querySelector('.paquete__liquido');
+        const fin = () => { if (li.classList.contains('is-elegido')) li.classList.add('is-lleno'); };
+        if (liq) liq.addEventListener('transitionend', (e) => { if (e.target === liq && e.propertyName === 'transform') fin(); }, { once: true });
+        relojes.set(li, setTimeout(fin, d * 0.55 + 600));
       }, d * 0.45));
     });
   }

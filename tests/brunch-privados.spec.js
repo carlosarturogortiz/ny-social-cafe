@@ -613,8 +613,10 @@ test.describe('paquetes seleccionables', () => {
   test('teclado: Tab llega a la tarjeta, se ve el foco, Espacio y Enter la eligen y la sueltan', async ({ page, browserName }) => {
     await page.goto(URL_PAGINA);
     // Desde el "Elegir" de la primera tarjeta, Tab lleva al control de la segunda (el primero de su tarjeta).
+    // (Safari de macOS solo tabula por campos de texto si no se usa Opción: Alt+Tab, como en las otras pruebas.)
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     await page.locator('#paquetes a[data-elegir="basico"]').focus();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     const medio = pulsada(page, 'medio');
     await expect(medio).toBeFocused();
     const anillo = await medio.evaluate((e) => { const s = getComputedStyle(e); return { v: e.matches(':focus-visible'), estilo: s.outlineStyle, ancho: parseFloat(s.outlineWidth), color: s.outlineColor }; });
@@ -628,7 +630,7 @@ test.describe('paquetes seleccionables', () => {
     await expect(medio).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('radio', { name: 'Aún no sé' })).toBeChecked();
     // Tab sigue a "Elegir" de esa tarjeta (por encima del botón que cubre la tarjeta).
-    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await page.keyboard.press(tab);
     await expect(page.locator('#paquetes a[data-elegir="medio"]')).toBeFocused();
     // El botón cubre la tarjeta entera (con su franja) y "Elegir" queda por encima de él.
     const [caja, boton] = await Promise.all([tarjeta(page, 'medio').locator('.paquete__tarjeta').boundingBox(), medio.boundingBox()]);
@@ -648,6 +650,8 @@ test.describe('paquetes seleccionables', () => {
       await elegirTarjeta(page, k);
       await expect(tarjeta(page, k)).toHaveClass(/is-lleno/);
       await page.mouse.move(2, 2); // sin el brillo del cursor encima
+      // El líquido arriba del todo (WebKit, con la página cargada, puede tardar algo más que --d-llenar).
+      await expect.poll(() => tarjeta(page, k).locator('.paquete__liquido').evaluate((l) => Math.abs(new DOMMatrix(getComputedStyle(l).transform).m42)), { timeout: 5000 }).toBeLessThan(1);
       await page.waitForTimeout(400);
       const r = await tarjeta(page, k).evaluate((li) => {
         const rgba = (s) => s.match(/[\d.]+/g).map(Number);
