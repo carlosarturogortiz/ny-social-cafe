@@ -195,6 +195,7 @@ const NYW = (function () {
     FONDO.forEach((sel) => document.querySelectorAll(sel).forEach((el) => { el.inert = on; }));
   }
 
-  return { header, footer, schemaScript, icon, fondoInerte, carta: CARTA };
+  // wa: el enlace de WhatsApp de la casa (https://wa.me/573102017139), el mismo del header, el pie y el carrito.
+  return { header, footer, schemaScript, icon, fondoInerte, carta: CARTA, wa: WA };
 
 })();
