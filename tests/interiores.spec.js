@@ -59,8 +59,10 @@ for (const { archivo, letra } of PAGINAS) {
 test('brunch privados: tipos de evento como estaciones de la línea B y paquetes escalonados', async ({ page }) => {
   await page.goto('/brunch-privados.html');
   await expect(page.locator('main.linea--brunch')).toHaveCount(1);
-  await expect(page.locator('.ruta > div')).toHaveCount(6);
-  await expect(page.locator('.ruta dt')).toHaveText(['Cumpleaños', 'Reuniones de negocio', 'Talleres y workshops', 'Brunch corporativo', 'Networking', 'Lanzamientos']);
+  // Los seis tipos de evento son estaciones que llevan a la cotización (tests/brunch-privados.spec.js prueba la preselección).
+  await expect(page.locator('#tipos a.evento')).toHaveCount(6);
+  await expect(page.locator('#tipos .evento__nombre')).toHaveText(['Cumpleaños', 'Reuniones de negocio', 'Talleres y workshops', 'Brunch corporativo', 'Networking', 'Lanzamientos']);
+  await expect(page.locator('#tipos ul.eventos[data-reveal-group] > li[data-reveal]')).toHaveCount(6);
   // Los tres paquetes entran en grupo (escalonados por motion.js).
   const grupo = page.locator('#paquetes ul.paquetes[data-reveal-group] > li[data-reveal]');
   await expect(grupo).toHaveCount(3);
@@ -222,16 +224,5 @@ test.describe('movimiento reducido', () => {
   });
 });
 
-test('brunch privados: el mensaje de WhatsApp del formulario sigue idéntico (la línea en blanco del borrador se descarta con filter(Boolean))', async ({ page }) => {
-  await page.goto('/brunch-privados.html');
-  await page.evaluate(() => { window.__abierta = null; window.open = (u) => { window.__abierta = u; return null; }; });
-  await page.fill('#nombre', 'Ana');
-  await page.fill('#telefono', '310');
-  await page.selectOption('#tipo-evento', { index: 1 });
-  await page.fill('#personas', '10');
-  await page.fill('#fecha', '2027-01-15');
-  await page.locator('#event-form [type="submit"]').click();
-  const url = await page.evaluate(() => window.__abierta);
-  const texto = new URL(url).searchParams.get('text');
-  expect(texto).toBe(['Hola NY Workcafe! Me interesa un evento privado:', '👤 Nombre: Ana', '📞 Teléfono: 310', '🎉 Tipo de evento: Cumpleaños', '📦 Paquete de interés: Por definir', '👥 Personas: 10', '📅 Fecha preferida: 2027-01-15'].join('\n'));
-});
+// El mensaje de WhatsApp del formulario de Brunch privados se prueba en tests/brunch-privados.spec.js (cada dato tal cual)
+// y en tests/contenido.spec.js (mismo formato que el del sitio viejo).
