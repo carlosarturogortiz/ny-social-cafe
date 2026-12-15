@@ -1,0 +1,136 @@
+/* brunch-privados.html: efectos inmersivos. No va en el HTML: privados.js (que cotiza.js pide después del load, nunca con
+   movimiento reducido) añade este <link> y espera a que cargue antes de tocar nada, así no bloquea el render ni compite
+   con la foto del LCP. Lo que debe verse desde el principio (las tarjetas seleccionables) está en privados.css. */
+
+/* ---- Fotos con café (2026-12-15) ----
+   Vertido: una foto [data-vierte] que aún no se ha visto recibe .vierte (oculta por su máscara); al entrar en pantalla,
+   .is-vertiendo sube la máscara (una ola) y, delante, una franja de café con su espuma; al acabar, .is-vertido y sin
+   máscara. Solo máscara y transform: no mueve nada alrededor. Una vez por foto. */
+[data-vierte] { position: relative; overflow: hidden; border-radius: var(--r-2); }
+.vierte img {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 100C12.5 88 37.5 88 50 100S87.5 112 100 100V300H0Z'/%3E%3C/svg%3E") 0 -6% / 100% 300% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 100C12.5 88 37.5 88 50 100S87.5 112 100 100V300H0Z'/%3E%3C/svg%3E") 0 -6% / 100% 300% no-repeat;
+}
+.vierte::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236b4226'/%3E%3Cstop offset='.16' stop-color='%234b2e2b'/%3E%3Cstop offset='.42' stop-color='%233b2418' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 4C12.5 0 37.5 0 50 4S87.5 8 100 4V100H0Z' fill='url(%23g)'/%3E%3Cpath d='M0 4C12.5 0 37.5 0 50 4S87.5 8 100 4' fill='none' stroke='%23d9b48a' stroke-width='1.6'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transform: translateY(108%);
+  pointer-events: none;
+}
+.vierte.is-vertiendo img { animation: vierte-mascara 1.5s cubic-bezier(.45, .05, .25, 1) both; }
+.vierte.is-vertiendo::after { animation: vierte-ola 1.5s cubic-bezier(.45, .05, .25, 1) both; }
+/* La foto con zoom lento (animación ligada al scroll en su transform) lo conserva durante el vertido. */
+@supports (animation-timeline: view()) {
+  .zoom-lento.vierte.is-vertiendo img {
+    animation: vierte-mascara 1.5s cubic-bezier(.45, .05, .25, 1) both, zoom-lento linear both;
+    animation-timeline: auto, view();
+    animation-range: normal, cover 0% cover 100%;
+  }
+}
+@keyframes vierte-mascara { from { -webkit-mask-position: 0 -6%; mask-position: 0 -6%; } to { -webkit-mask-position: 0 60%; mask-position: 0 60%; } }
+@keyframes vierte-ola { from { transform: translateY(108%); } to { transform: translateY(-45%); } }
+
+/* ---- Paquetes: inclinación hacia el cursor (privados.js, solo puntero fino; transform en .paquete__tarjeta, en rAF) ---- */
+/* La sombra se queda en el suelo (en el li) y aparece cuando la tarjeta se levanta. */
+.paquete::before {
+  content: '';
+  position: absolute;
+  inset: var(--s-4) var(--s-3) 0;
+  border-radius: var(--r-2);
+  box-shadow: 0 1.75rem 3rem -1rem rgb(27 26 24 / 0.42);
+  opacity: 0;
+  transition: opacity var(--d-2) var(--ease);
+  pointer-events: none;
+}
+.paquete.is-inclinado::before { opacity: 1; }
+/* El brillo de oro que sigue al cursor (privados.js mueve el círculo; solo puntero fino). */
+.paquete__brillo { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; opacity: 0; transition: opacity var(--d-2) var(--ease); pointer-events: none; }
+.paquete__brillo > span {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(197 160 90 / 0.26), rgb(197 160 90 / 0.1) 55%, transparent);
+}
+.paquete.is-inclinado .paquete__brillo { opacity: 1; }
+
+/* Acercamiento leve de las fotos al pasar el cursor (como la carta): `scale`, que se suma al transform del zoom lento y
+   del parallax de GSAP sin pisarlos. Con parallax (modo full) las del collage parten de 1.1, para que el desplazamiento
+   (hasta 12 px) nunca deje ver el borde dentro de su marco. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-vierte] img { transition: scale var(--d-2) var(--ease); }
+  html[data-motion="full"] .galeria img[data-parallax] { scale: 1.1; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .paquete:hover .paquete__media img, [data-vierte]:hover img { scale: 1.06; }
+  html[data-motion="full"] .galeria [data-vierte]:hover img[data-parallax] { scale: 1.16; }
+}
+
+/* Granos del render de Blender flotando alrededor de la foto del letrero y del collage (privados.js: pocos, a varias
+   profundidades, parallax de scroll y se apartan del cursor con muelle). Decorativos: aria-hidden, sin eventos, nunca
+   sobre un texto (privados.js descarta el que pudiera tocarlo). */
+.granos { position: absolute; inset: 0; pointer-events: none; }
+/* El collage: la capa llega a los márgenes de la página (y 4 rem arriba y abajo), recortada: un grano empujado nunca
+   ensancha la página. */
+.granos--collage { inset: -4rem calc(-1 * var(--gutter)); overflow: hidden; }
+.granos--frente { z-index: 2; }
+.grano { opacity: 0; transition: opacity 0.9s var(--ease); }
+.granos.is-visible .grano { opacity: 1; }
+.galeria--espejo { position: relative; }
+.grano {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--g, 3rem);
+  will-change: transform;
+}
+.grano > span {
+  display: block;
+  aspect-ratio: 200 / var(--alto, 155);
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 0.6rem 0.6rem rgb(0 0 0 / 0.35));
+  animation: grano-flota var(--flota, 7s) ease-in-out var(--retraso, 0s) infinite alternate;
+}
+.grano--s1 { --alto: 155; }
+.grano--s1 > span { background-image: url("../img/granos-sueltos/grano-1.webp"); }
+.grano--s2 { --alto: 154; }
+.grano--s2 > span { background-image: url("../img/granos-sueltos/grano-2.webp"); }
+.grano--s3 { --alto: 163; }
+.grano--s3 > span { background-image: url("../img/granos-sueltos/grano-3.webp"); }
+.grano--s4 { --alto: 139; }
+.grano--s4 > span { background-image: url("../img/granos-sueltos/grano-4.webp"); }
+.grano--lejos > span { filter: blur(1.5px) drop-shadow(0 0.4rem 0.5rem rgb(0 0 0 / 0.3)); opacity: 0.85; }
+@keyframes grano-flota {
+  from { transform: translateY(-0.35rem) rotate(var(--giro, 0deg)); }
+  to { transform: translateY(0.35rem) rotate(calc(var(--giro, 0deg) + 9deg)); }
+}
+
+/* Vapor: tres volutas borrosas y tenues que suben despacio sobre la foto del letrero, desde la mesa del centro y sobre la
+   pared negra del letrero NY (sobre la ventana clara no se verían). */
+.vapor { position: absolute; top: 8%; left: 38%; width: 14%; height: 36%; pointer-events: none; }
+.vapor span {
+  position: absolute;
+  bottom: 0;
+  left: 28%;
+  width: 48%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(244 229 211 / 0.75), rgb(244 229 211 / 0.35) 45%, rgb(244 229 211 / 0));
+  filter: blur(8px);
+  opacity: 0;
+  animation: vapor-sube 9s ease-in-out infinite;
+}
+.vapor span:nth-child(2) { left: 5%; animation-duration: 11s; animation-delay: -4s; }
+.vapor span:nth-child(3) { left: 55%; animation-duration: 10s; animation-delay: -7s; }
+@keyframes vapor-sube {
+  0% { opacity: 0; transform: translate(0, 20%) scale(0.6, 0.7); }
+  35% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(18%, -75%) scale(1.5, 1.3); }
+}
+/* Si el usuario activa el movimiento reducido con la página abierta: nada se mueve ni queda tapado. */
+@media (prefers-reduced-motion: reduce) { .vierte img { -webkit-mask: none; mask: none; } .vierte::after, .granos, .vapor { display: none; } }
