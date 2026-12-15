@@ -620,3 +620,21 @@ Pedido del dueño: quitar la fila de letras de colores bajo "La carta" y la fran
 | `... --project webkit` | 352 pasan, 31 omitidas, 0 fallos |
 | `lcp.mjs .../carta.html 5` (rama / `main`, misma sesión) | móvil 1,49 / 1,41 s, CLS 0 / 0; escritorio 1,82 / 1,90 s, CLS 0 / 0,001 |
 | `lcp.mjs .../bebidas-frias.html 5` (rama / `main`) | móvil 1,33 / 1,33 s, CLS 0 / 0; escritorio 1,33 / 1,33 s, CLS 0,006 / 0,006 |
+
+## 17. Brunch privados: tipos de evento, paquetes con "Elegir" y "Cotiza tu evento" (2026-12-14, rama `brunch-privados-cotiza`)
+
+Pedido del dueño: que la sección sea como la de eventos de un restaurante de ejemplo (solo guía de estructura: chips de tipo de evento, "En todos los paquetes", tarjetas con precio por persona y "Elegir", formulario "Cotiza tu evento" con estimado y envío por WhatsApp), con nuestros colores, un formulario para tomar los datos de los clientes y tres paquetes, uno con mimosa; los precios los dará después. Sin textos ni imágenes del ejemplo, sin estudio ni gasto. Detalle en `CLAUDE.md` (Brunch privados).
+
+- Letrero de estación "Línea B · Manizales" / "Brunch privados" sobre la foto real de un evento en el salón (`cafe4`; en escritorio un recorte apaisado nuevo, `cafe4-banda-960/1600.webp`, hecho con `cwebp` de la foto existente). Instrument Serif, como los demás interiores (Bodoni solo en la home y la carta).
+- Seis tipos de evento (textos de siempre) que dejan el tipo elegido en el formulario y llevan allí el foco; "En todos los paquetes" (espacio privado, WiFi, proyector y pantalla, audio, snack de bienvenida, 8 a 25 personas); Básico / Medio / Full · Mimosa ("El favorito") con "Elegir"; los precios en un solo bloque JSON (`#precios-paquetes`, hoy vacío: "Precio por persona: por confirmar"; con precio, "$X por persona" y total de referencia precio × invitados, probado con fixtures).
+- Formulario: tipo (con "Otro"), fecha (no pasada), invitados 8-25, paquete (o "Aún no sé"), nombre, correo, celular, comentario opcional; errores en español junto a cada campo (`aria-invalid`, `aria-describedby`, foco al primero). El mensaje conserva el formato del sitio viejo y añade el correo; mismo número. Sin JS: validación del navegador y WhatsApp con un saludo, sin datos personales en la URL. No guarda nada ni usa servicios de terceros (probado).
+- Se conservan Cómo funciona, el collage, las 6 preguntas (la de paquetes, al día) y se añade un cierre. Ejemplo de mensaje: `Hola NY Workcafe! Me interesa un evento privado:` / `👤 Nombre: Laura Gómez` / `📞 Teléfono: 310 555 1234` / `✉️ Correo: laura@correo.com` / `🎉 Tipo de evento: Cumpleaños` / `📦 Paquete de interés: Paquete Full · Mimosa` / `👥 Personas: 14` / `📅 Fecha preferida: sábado, 20 de febrero de 2027` / `📝 Detalles: …`.
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1165 pasan, 74 omitidas, 0 fallos |
+| `... --project webkit` | 382 pasan, 31 omitidas, 0 fallos |
+| `lcp.mjs .../brunch-privados.html 5` (rama / `main`, misma sesión) | móvil 2,17 / 2,05 s, CLS 0 / 0 (`cafe4-640`); escritorio 2,44 / 2,39 s, CLS 0 / 0 (rama `cafe4-banda-960`, `main` `cafe4-640`) |
+
+Pendiente para el dueño: los precios por persona de los tres paquetes (en `#precios-paquetes` de `brunch-privados.html`, enteros en pesos, p. ej. `45000`).
+
