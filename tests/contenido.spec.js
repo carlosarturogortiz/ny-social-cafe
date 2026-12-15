@@ -27,7 +27,9 @@ test('mismos paquetes y precios en brunch privados', async ({ page }) => {
   const antes = await importes(VIEJO);
   expect(await importes('')).toEqual(antes);
 
-  // Cada paquete conserva nombre, duración y lo que incluye.
+  // Cada paquete conserva nombre, duración y lo que incluye. Desde 2026-12-14 lo común a los tres (snack de bienvenida,
+  // WiFi) está en "En todos los paquetes" (#incluye) y la tarjeta lleva "Elegir", que lleva al formulario, en lugar del
+  // WhatsApp por paquete: cada cosa del sitio viejo sigue en la tarjeta o en #incluye (mismas palabras).
   await page.goto(`${VIEJO}/brunch-privados.html`);
   const viejos = await page.$$eval('.package-card', (cs) => cs.map((c) => ({
     nombre: c.querySelector('h3').textContent.trim(),
@@ -37,18 +39,23 @@ test('mismos paquetes y precios en brunch privados', async ({ page }) => {
       copia.querySelectorAll('.material-symbols-outlined').forEach((i) => i.remove());
       return copia.textContent.replace(/\s+/g, ' ').trim();
     }),
-    wa: c.querySelector('a[href^="https://wa.me/"]').getAttribute('href'),
   })));
   expect(viejos).toHaveLength(3);
   await page.goto('/brunch-privados.html');
   const paquetes = page.locator('#paquetes [data-paquete]');
   await expect(paquetes).toHaveCount(3);
+  const palabras = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  const comunes = (await page.locator('#incluye .incluye li').allInnerTexts()).map(palabras);
   for (const [i, v] of viejos.entries()) {
     const p = paquetes.nth(i);
-    await expect(p.locator('h3')).toHaveText(v.nombre);
-    const items = (await p.locator('li').allInnerTexts()).map((t) => limpio(t).toLowerCase());
-    expect(items, v.nombre).toEqual(v.incluye.map((t) => t.toLowerCase()));
-    await expect(p.locator(`a[href="${v.wa}"]`), `${v.nombre}: mismo WhatsApp`).toHaveCount(1);
+    await expect(p.locator('h3')).toHaveText(new RegExp(`^${v.nombre}`));
+    const items = (await p.locator('li').allInnerTexts()).map(palabras);
+    for (const viejo of v.incluye) {
+      const w = palabras(viejo);
+      const esta = [...items, ...comunes].some((nuevo) => w.every((x) => nuevo.includes(x)));
+      expect(esta, `${v.nombre}: ${viejo}`).toBe(true);
+    }
+    await expect(p.locator('a[data-elegir]')).toHaveAttribute('href', '#cotiza');
   }
   await expect(page.locator('#paquetes')).toContainText('8 a 25 personas');
 });
@@ -62,23 +69,37 @@ test('brunch privados: los WhatsApp son los del sitio viejo', async ({ page }) =
   for (const h of ahora) expect(antes.has(h), h).toBe(true);
 });
 
-test('brunch privados: el formulario arma el mismo mensaje de WhatsApp', async ({ page }) => {
-  const enviar = async (base) => {
-    await page.goto(`${base}/brunch-privados.html`);
-    await page.evaluate(() => { window.__abierta = null; window.open = (u) => { window.__abierta = u; return null; }; });
-    await page.fill('#nombre', 'Ana Prueba');
-    await page.fill('#telefono', '310 000 0000');
-    await page.selectOption('#tipo-evento', { index: 1 });
-    await page.selectOption('#paquete', { index: 2 });
-    await page.fill('#personas', '12');
-    await page.fill('#fecha', '2027-01-15');
-    await page.fill('#mensaje', 'Mañana, con proyector');
-    await page.locator('#event-form [type="submit"]').click();
-    return page.evaluate(() => window.__abierta);
-  };
-  const antes = await enviar(VIEJO);
+// El formulario pide ahora también el correo (2026-12-14): el mensaje conserva el formato del sitio viejo (mismo saludo, mismas
+// líneas con su emoji y en el mismo orden) y añade solo la del correo; mismo número. El texto exacto, en brunch-privados.spec.js.
+test('brunch privados: el formulario arma el mensaje con el formato del sitio viejo', async ({ page }) => {
+  const capturar = () => page.evaluate(() => { window.__abierta = null; window.open = (u) => { window.__abierta = u; return null; }; });
+  await page.goto(`${VIEJO}/brunch-privados.html`);
+  await capturar();
+  await page.fill('#nombre', 'Ana Prueba');
+  await page.fill('#telefono', '310 000 0000');
+  await page.selectOption('#tipo-evento', { index: 1 });
+  await page.fill('#personas', '12');
+  await page.fill('#fecha', '2030-03-15');
+  await page.fill('#mensaje', 'Mañana, con proyector');
+  await page.locator('#event-form [type="submit"]').click();
+  const antes = await page.evaluate(() => window.__abierta);
   expect(antes).toContain('wa.me/573102017139');
-  expect(await enviar('')).toBe(antes);
+  const etiquetas = (u) => new URL(u).searchParams.get('text').split('\n').map((l) => l.split(':')[0]);
+
+  await page.goto('/brunch-privados.html');
+  await capturar();
+  await page.selectOption('#tipo-evento', 'Cumpleaños');
+  await page.fill('#fecha', '2030-03-15');
+  await page.fill('#invitados', '12');
+  await page.fill('#nombre', 'Ana Prueba');
+  await page.fill('#correo', 'ana@correo.com');
+  await page.fill('#celular', '310 000 0000');
+  await page.fill('#comentario', 'Mañana, con proyector');
+  await page.locator('#event-form [type="submit"]').click();
+  const ahora = await page.evaluate(() => window.__abierta);
+  expect(new URL(ahora).origin + new URL(ahora).pathname).toBe(new URL(antes).origin + new URL(antes).pathname);
+  expect(etiquetas(ahora).filter((e) => e !== '✉️ Correo')).toEqual(etiquetas(antes));
+  expect(etiquetas(ahora)).toContain('✉️ Correo');
 });
 
 test('FAQ: + gira a − y aria-expanded', async ({ page }) => {
@@ -238,7 +259,7 @@ test('Brunch privados no repite la foto del hero de Nosotros ni una foto dentro 
   // Brunch privados abre con el letrero de estación y su foto (cafe4); Nosotros, con el letrero y la primera parada.
   await page.goto('/brunch-privados.html');
   await expect(page.locator('.cat-hero')).toHaveCount(0);
-  const heroBp = base(await page.locator('header.estacion .estacion__media img').getAttribute('src'));
+  const heroBp = base(await page.locator('header.estacion img[fetchpriority="high"]').getAttribute('src'));
   await page.goto('/brunch.html');
   await expect(page.locator('.cat-hero')).toHaveCount(0);
   await page.goto('/nosotros.html');

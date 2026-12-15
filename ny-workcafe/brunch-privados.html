@@ -22,85 +22,88 @@
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/css/metro.css">
   <link rel="stylesheet" href="assets/css/interiores.css">
+  <link rel="stylesheet" href="assets/css/privados.css">
   <link rel="stylesheet" href="assets/vendor/lenis.css">
 </head>
 <body>
   <div id="header-placeholder"></div>
 
-  <main id="main-content" class="linea--brunch">
+  <main id="main-content" class="linea--brunch pagina-privados">
 
-    <!-- LETRERO DE ESTACIÓN: línea B -->
-    <header class="estacion estacion--foto" aria-labelledby="bp-title">
+    <!-- LETRERO DE ESTACIÓN: línea B, sobre una foto real de un evento en el salón -->
+    <header class="estacion estacion--privados" aria-labelledby="bp-title">
+      <div class="privados__foto">
+        <!-- LCP: en móvil la foto vertical de 640 px (presupuesto del LCP; ver la verificación, sección carta vitrina); desde 48 rem un
+             recorte apaisado de la misma foto (cafe4-banda, 3:2, hecho con cwebp desde cafe4-1920): la vertical de 1280 px pesaba 332 KB y
+             subía el LCP de escritorio a 3,7 s. -->
+        <picture>
+          <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-640.webp 640w" sizes="100vw">
+          <img fetchpriority="high" decoding="async" width="1600" height="1067"
+               src="assets/img/v2/cafe4-banda-960.webp"
+               srcset="assets/img/v2/cafe4-banda-960.webp 960w, assets/img/v2/cafe4-banda-1600.webp 1600w"
+               sizes="62vw"
+               alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
+        </picture>
+      </div>
       <div class="container estacion__fila" data-reveal-group>
         <div class="estacion__rotulo" data-reveal>
           <span class="estacion__linea" aria-hidden="true">B</span>
           <div>
-            <p class="estacion__ciudad">Manizales</p>
-            <h1 id="bp-title">Brunch y eventos privados</h1>
+            <p class="estacion__ciudad">Línea B <span aria-hidden="true">·</span> Manizales</p>
+            <h1 id="bp-title">Brunch privados</h1>
           </div>
         </div>
         <div class="estacion__texto" data-reveal>
           <p class="lede">Cumpleaños, reuniones de trabajo, talleres y lanzamientos en un espacio privado del café, para grupos de 8 a 25 personas.</p>
+          <ul class="privados__datos" role="list">
+            <li><svg class="icon" aria-hidden="true"><use href="#users"></use></svg>8 a 25 personas</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#clock"></use></svg>3 o 4 horas</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#door-open"></use></svg>Espacio privado</li>
+          </ul>
           <div class="acciones">
             <a class="btn btn--primary" href="#paquetes">Ver los paquetes <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
-            <a class="link-u cat-hero__wa" href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+brunch+privados" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Escribir por WhatsApp</a>
+            <a class="link-u cta-link" href="#cotiza">Cotiza tu evento <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           </div>
         </div>
-        <figure class="estacion__media" data-reveal>
-          <!-- LCP móvil: la fuente de 640 px es deliberada (presupuesto del LCP; ver la verificación, sección carta vitrina). -->
-          <picture>
-            <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-640.webp 640w" sizes="calc(100vw - 2rem)">
-            <img fetchpriority="high" decoding="async" width="1920" height="2560"
-                 src="assets/img/v2/cafe4-1280.webp"
-                 srcset="assets/img/v2/cafe4-640.webp 640w, assets/img/v2/cafe4-1280.webp 1280w, assets/img/v2/cafe4-1920.webp 1920w"
-                 sizes="(min-width: 64rem) 26rem, (min-width: 48rem) 22rem, 100vw"
-                 alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
-          </picture>
-        </figure>
       </div>
     </header>
 
-    <!-- TIPOS DE EVENTO -->
-    <section class="section section--lienzo" aria-labelledby="tipos-title">
+    <!-- TIPOS DE EVENTO: cada uno lleva al formulario; con JS, lo deja elegido en "Tipo de evento" (assets/js/cotiza.js) -->
+    <section class="section section--lienzo" id="tipos" aria-labelledby="tipos-title">
       <div class="container">
-        <div class="split split--25-75 split--arriba" data-reveal-group>
-          <div class="split__body">
-            <h2 id="tipos-title" data-reveal>¿Para qué tipo de evento?</h2>
-            <p data-reveal>El espacio se adapta a cada ocasión, desde una reunión pequeña hasta una celebración de empresa.</p>
-          </div>
-          <div data-reveal>
-            <dl class="filas ruta">
-              <div><dt>Cumpleaños</dt><dd>Un brunch privado con tu gente para celebrar tu día.</dd></div>
-              <div><dt>Reuniones de negocio</dt><dd>Con WiFi, proyector y lo necesario para una reunión de trabajo.</dd></div>
-              <div><dt>Talleres y workshops</dt><dd>Para clases, talleres creativos, formaciones y experiencias de aprendizaje.</dd></div>
-              <div><dt>Brunch corporativo</dt><dd>Desayuno o almuerzo para equipos de trabajo.</dd></div>
-              <div><dt>Networking</dt><dd>Para reunir a tu comunidad profesional en un ambiente tranquilo.</dd></div>
-              <div><dt>Lanzamientos</dt><dd>Para presentar tu marca, producto o proyecto, con catering incluido.</dd></div>
-            </dl>
-            <div class="nota-cta">
-              <p>¿Tu evento es diferente? Escríbenos y lo conversamos.</p>
-              <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+un+evento+privado+en+NY+Workcafe" target="_blank" rel="noopener">Consultar disponibilidad <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
-            </div>
-          </div>
+        <div class="section__head" data-reveal-group>
+          <h2 id="tipos-title" data-reveal>¿Para qué tipo de evento?</h2>
+          <p class="lede" data-reveal>El espacio se adapta a cada ocasión, desde una reunión pequeña hasta una celebración de empresa. Elige la tuya y la dejamos marcada en la cotización.</p>
+        </div>
+        <ul class="eventos" role="list" data-reveal-group>
+          <li data-reveal><a class="evento" href="#cotiza" data-tipo="Cumpleaños"><span class="evento__nombre">Cumpleaños</span><span class="evento__desc">Un brunch privado con tu gente para celebrar tu día.</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a></li>
+          <li data-reveal><a class="evento" href="#cotiza" data-tipo="Reunión de negocios"><span class="evento__nombre">Reuniones de negocio</span><span class="evento__desc">Con WiFi, proyector y lo necesario para una reunión de trabajo.</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a></li>
+          <li data-reveal><a class="evento" href="#cotiza" data-tipo="Taller o workshop"><span class="evento__nombre">Talleres y workshops</span><span class="evento__desc">Para clases, talleres creativos, formaciones y experiencias de aprendizaje.</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a></li>
+          <li data-reveal><a class="evento" href="#cotiza" data-tipo="Brunch corporativo"><span class="evento__nombre">Brunch corporativo</span><span class="evento__desc">Desayuno o almuerzo para equipos de trabajo.</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a></li>
+          <li data-reveal><a class="evento" href="#cotiza" data-tipo="Networking"><span class="evento__nombre">Networking</span><span class="evento__desc">Para reunir a tu comunidad profesional en un ambiente tranquilo.</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a></li>
+          <li data-reveal><a class="evento" href="#cotiza" data-tipo="Lanzamiento"><span class="evento__nombre">Lanzamientos</span><span class="evento__desc">Para presentar tu marca, producto o proyecto, con catering incluido.</span><svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a></li>
+        </ul>
+        <div class="nota-cta" data-reveal>
+          <p>¿Tu evento es diferente? Escríbenos y lo conversamos.</p>
+          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+un+evento+privado+en+NY+Workcafe" target="_blank" rel="noopener">Consultar disponibilidad <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
       </div>
     </section>
 
-    <!-- EL ESPACIO -->
-    <section class="section section--cafe" aria-labelledby="espacio-title">
+    <!-- EN TODOS LOS PAQUETES -->
+    <section class="section section--cafe" id="incluye" aria-labelledby="incluye-title">
       <div class="container">
         <div class="split split--reverse" data-reveal-group>
           <div class="split__body">
-            <h2 id="espacio-title" data-reveal>Lo que hay en el espacio</h2>
-            <ul class="lista-lineas lista-lineas--2" data-reveal>
-              <li>Espacio privado para tu evento</li>
-              <li>WiFi de alta velocidad</li>
-              <li>Proyector y pantalla</li>
-              <li>Sistema de audio</li>
-              <li>Café y bebidas</li>
-              <li>Espacio para comunidad</li>
-              <li>Diferentes paquetes</li>
-              <li>Parqueadero cercano</li>
+            <h2 id="incluye-title" data-reveal>En todos los paquetes</h2>
+            <p class="lede" data-reveal>Elijas el paquete que elijas, tu evento tiene esto.</p>
+            <ul class="incluye" role="list" data-reveal>
+              <li><svg class="icon" aria-hidden="true"><use href="#door-open"></use></svg>Espacio privado</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#wifi"></use></svg>WiFi de alta velocidad</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#tv"></use></svg>Proyector y pantalla</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#speaker"></use></svg>Sistema de audio</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#cookie"></use></svg>Snack de bienvenida</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#users"></use></svg>Grupos de 8 a 25 personas</li>
             </ul>
           </div>
           <figure class="split__media arco zoom-lento" data-reveal>
@@ -114,15 +117,15 @@
       </div>
     </section>
 
-    <!-- PAQUETES -->
+    <!-- PAQUETES: "Elegir" lleva al formulario con el paquete marcado. Los precios salen del bloque #precios-paquetes. -->
     <section class="section section--lienzo" id="paquetes" aria-labelledby="paquetes-title">
       <div class="container">
         <div class="section__head" data-reveal-group>
           <h2 id="paquetes-title" data-reveal>Tres paquetes</h2>
-          <p class="lede" data-reveal>Todos para grupos de 8 a 25 personas.</p>
+          <p class="lede" data-reveal>Todos para grupos de 8 a 25 personas. Elige uno y lo llevamos a tu cotización.</p>
         </div>
         <ul class="paquetes" role="list" data-reveal-group>
-          <li class="paquete" data-paquete data-reveal>
+          <li class="paquete" data-paquete="basico" data-reveal>
             <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1714"
                  src="assets/img/v2/Pan%20Holandes-1280.webp"
                  srcset="assets/img/v2/Pan%20Holandes-640.webp 640w, assets/img/v2/Pan%20Holandes-1280.webp 1280w, assets/img/v2/Pan%20Holandes-1920.webp 1920w"
@@ -133,15 +136,14 @@
             <p class="paquete__desc">Espacio privado, snack y bebida para compartir en grupo.</p>
             <ul>
               <li>Reserva del espacio por 3 horas</li>
-              <li>Snack de bienvenida</li>
               <li>Bebida pequeña</li>
-              <li>Pan Holandés</li>
+              <li>Pan holandés</li>
               <li>Vaso de fruta</li>
-              <li>WiFi alta velocidad</li>
             </ul>
-            <a class="btn btn--ghost" href="https://wa.me/573102017139?text=Hola+NY+Workcafe%21+%F0%9F%8C%9F+Me+interesa+el+*Paquete+B%C3%A1sico*+para+brunch+privado.%0A%0AIncluye%3A%0A%E2%8F%B0+Espacio+por+3+horas%0A%F0%9F%A5%9C+Snack+de+Bienvenida%0A%E2%98%95+Bebida+Peque%C3%B1a%0A%F0%9F%A5%96+Pan+Holand%C3%A9s%0A%F0%9F%8D%B9+Vaso+de+Fruta%0A%F0%9F%93%B6+WiFi+Alta+Velocidad%0A%0A%C2%BFPodr%C3%ADan+darme+m%C3%A1s+informaci%C3%B3n%3F" target="_blank" rel="noopener">Consultar Básico <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
+            <a class="btn btn--primary" href="#cotiza" data-elegir="basico">Elegir<span class="sr-only"> el Paquete Básico</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           </li>
-          <li class="paquete" data-paquete data-reveal>
+          <li class="paquete" data-paquete="medio" data-reveal>
             <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1280"
                  src="assets/img/v2/tostadas-1280.webp"
                  srcset="assets/img/v2/tostadas-640.webp 640w, assets/img/v2/tostadas-1280.webp 1280w, assets/img/v2/tostadas-1920.webp 1920w"
@@ -152,37 +154,150 @@
             <p class="paquete__desc">Bebida mediana, parfait y tostadas a tu elección.</p>
             <ul>
               <li>Reserva del espacio por 4 horas</li>
-              <li>Snack de bienvenida</li>
               <li>Bebida mediana</li>
               <li>Parfait</li>
-              <li>Tostadas (huevos, tomate o peperoni)</li>
-              <li>WiFi alta velocidad</li>
+              <li>Tostadas a elegir: huevos, tomate o peperoni</li>
             </ul>
-            <a class="btn btn--ghost" href="https://wa.me/573102017139?text=Hola+NY+Workcafe%21+%F0%9F%8C%9F+Me+interesa+el+*Paquete+Medio*+para+brunch+privado.%0A%0AIncluye%3A%0A%E2%8F%B0+Espacio+por+4+horas%0A%F0%9F%A5%9C+Snack+de+Bienvenida%0A%E2%98%95+Bebida+Mediana%0A%F0%9F%A7%86+Parfait%0A%F0%9F%8D%9E+Tostadas+(Huevos%2C+Tomate+o+Peperoni)%0A%F0%9F%93%B6+WiFi+Alta+Velocidad%0A%0A%C2%BFPodr%C3%ADan+darme+m%C3%A1s+informaci%C3%B3n%3F" target="_blank" rel="noopener">Consultar Medio <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
+            <a class="btn btn--primary" href="#cotiza" data-elegir="medio">Elegir<span class="sr-only"> el Paquete Medio</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           </li>
-          <li class="paquete" data-paquete data-reveal>
+          <li class="paquete paquete--favorito" data-paquete="full" data-reveal>
             <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1280"
                  src="assets/img/v2/wrap-pollo-1280.webp"
                  srcset="assets/img/v2/wrap-pollo-640.webp 640w, assets/img/v2/wrap-pollo-1280.webp 1280w, assets/img/v2/wrap-pollo-1920.webp 1920w"
                  sizes="(min-width: 48rem) 30vw, 100vw"
                  alt="Wrap de pollo sobre papel de cuadros">
             <span class="insignia paquete__n" aria-hidden="true">3</span>
-            <h3>Paquete Full</h3>
+            <p class="paquete__favorito">El favorito</p>
+            <h3>Paquete Full <span class="paquete__apodo">· Mimosa</span></h3>
             <p class="paquete__desc">Con mimosa de bienvenida y wrap de pollo.</p>
             <ul>
               <li>Reserva del espacio por 4 horas</li>
               <li>Mimosa de bienvenida</li>
-              <li>Snack de bienvenida</li>
-              <li>Wrap de Pollo</li>
+              <li>Wrap de pollo</li>
               <li>Bebida mediana</li>
               <li>Parfait</li>
             </ul>
-            <a class="btn btn--ghost" href="https://wa.me/573102017139?text=Hola+NY+Workcafe%21+%F0%9F%A5%82+Me+interesa+el+*Paquete+Full*+para+brunch+privado.%0A%0AIncluye%3A%0A%E2%8F%B0+Espacio+por+4+horas%0A%F0%9F%8D%BE+Mimosa+de+Bienvenida%0A%F0%9F%A5%9C+Snack+de+Bienvenida%0A%F0%9F%8C%AF+Wrap+de+Pollo%0A%E2%98%95+Bebida+Mediana%0A%F0%9F%A7%86+Parfait%0A%0A%C2%BFPodr%C3%ADan+darme+m%C3%A1s+informaci%C3%B3n%3F" target="_blank" rel="noopener">Consultar Full <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
+            <a class="btn btn--primary" href="#cotiza" data-elegir="full">Elegir<span class="sr-only"> el Paquete Full · Mimosa</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           </li>
         </ul>
+        <!-- PRECIOS POR PERSONA: el único lugar donde van. Pesos colombianos, número entero sin puntos (45000), o null
+             mientras no haya precio ("Precio por persona: por confirmar"). Con precio, cada tarjeta dice "$45.000 por
+             persona" y el formulario calcula el total de referencia (precio × invitados). Lo lee assets/js/cotiza.js. -->
+        <script type="application/json" id="precios-paquetes">
+          { "basico": null, "medio": null, "full": null }
+        </script>
+        <p class="paquetes__nota" data-reveal>Los tres incluyen también todo lo de <a class="link-u" href="#incluye">«En todos los paquetes»</a>.</p>
+      </div>
+    </section>
+
+    <!-- COTIZA TU EVENTO: el formulario arma el mensaje y abre WhatsApp (assets/js/cotiza.js). No se guarda nada.
+         Sin JS: valida con el navegador y abre WhatsApp con un saludo (input "text"); los demás campos no llevan
+         name, así ningún dato personal viaja en la URL. -->
+    <section class="section section--carbon cotiza" id="cotiza" aria-labelledby="cotiza-title">
+      <div class="container cotiza__rejilla">
+        <div class="cotiza__intro" data-reveal-group>
+          <h2 id="cotiza-title" data-reveal>Cotiza tu evento</h2>
+          <p class="lede" data-reveal>Cuéntanos sobre tu evento y te respondemos con una propuesta en menos de 24 horas.</p>
+          <ul class="cotiza__notas" role="list" data-reveal>
+            <li><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Al enviar se abre WhatsApp con tu mensaje listo; tú decides si lo mandas.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#check"></use></svg>Esta página no guarda tus datos ni los envía a nadie más.</li>
+          </ul>
+          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola+NY+Workcafe%2C+quiero+información+sobre+eventos+privados" target="_blank" rel="noopener" data-reveal>Prefiero escribir directamente <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+        </div>
+        <form class="form cotiza__form" id="event-form" action="https://wa.me/573102017139" method="get" target="_blank" rel="noopener" data-reveal>
+          <p class="form__ayuda">Los campos marcados con un asterisco (*) son obligatorios.</p>
+          <fieldset class="form__grupo">
+            <legend>Tu evento</legend>
+            <div class="campo">
+              <label for="tipo-evento">Tipo de evento <span aria-hidden="true">*</span></label>
+              <select id="tipo-evento" required aria-describedby="tipo-evento-error">
+                <option value="" selected>Selecciona el tipo…</option>
+                <option>Cumpleaños</option>
+                <option>Reunión de negocios</option>
+                <option>Taller o workshop</option>
+                <option>Brunch corporativo</option>
+                <option>Networking</option>
+                <option>Lanzamiento</option>
+                <option>Otro</option>
+              </select>
+              <p class="campo__error" id="tipo-evento-error"></p>
+            </div>
+            <div class="form__fila">
+              <div class="campo">
+                <label for="fecha">Fecha <span aria-hidden="true">*</span></label>
+                <input type="date" id="fecha" required aria-describedby="fecha-error">
+                <p class="campo__error" id="fecha-error"></p>
+              </div>
+              <div class="campo">
+                <label for="invitados">Invitados <span aria-hidden="true">*</span></label>
+                <input type="number" id="invitados" min="8" max="25" step="1" inputmode="numeric" placeholder="De 8 a 25" required aria-describedby="invitados-ayuda invitados-error">
+                <p class="campo__ayuda" id="invitados-ayuda">De 8 a 25 personas.</p>
+                <p class="campo__error" id="invitados-error"></p>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="form__grupo">
+            <legend>Paquete</legend>
+            <div class="opciones">
+              <label class="opcion"><input type="radio" name="paquete" value="basico"><span>Básico</span></label>
+              <label class="opcion"><input type="radio" name="paquete" value="medio"><span>Medio</span></label>
+              <label class="opcion"><input type="radio" name="paquete" value="full"><span>Full · Mimosa</span></label>
+              <label class="opcion"><input type="radio" name="paquete" value="" checked><span>Aún no sé</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="form__grupo">
+            <legend>Tus datos</legend>
+            <div class="campo">
+              <label for="nombre">Nombre <span aria-hidden="true">*</span></label>
+              <input type="text" id="nombre" autocomplete="name" required aria-describedby="nombre-error">
+              <p class="campo__error" id="nombre-error"></p>
+            </div>
+            <div class="form__fila">
+              <div class="campo">
+                <label for="correo">Correo <span aria-hidden="true">*</span></label>
+                <input type="email" id="correo" autocomplete="email" inputmode="email" placeholder="nombre@correo.com" required aria-describedby="correo-error">
+                <p class="campo__error" id="correo-error"></p>
+              </div>
+              <div class="campo">
+                <label for="celular">Celular <span aria-hidden="true">*</span></label>
+                <input type="tel" id="celular" autocomplete="tel" inputmode="tel" placeholder="310 000 0000" required aria-describedby="celular-error">
+                <p class="campo__error" id="celular-error"></p>
+              </div>
+            </div>
+            <div class="campo">
+              <label for="comentario">Comentario <span class="campo__opcional">(opcional)</span></label>
+              <textarea id="comentario" placeholder="Horario aproximado, decoración, necesidades especiales…"></textarea>
+            </div>
+          </fieldset>
+          <div class="estimado">
+            <p class="estimado__etq">Estimado de referencia</p>
+            <p class="estimado__valor" id="estimado" aria-live="polite">Los precios por persona están por confirmar: te los enviamos con la propuesta.</p>
+          </div>
+          <input type="hidden" name="text" value="Hola NY Workcafe! Me interesa un evento privado.">
+          <noscript><p class="form__ayuda">Sin JavaScript, el botón abre WhatsApp con un saludo: escribe ahí los datos de tu evento.</p></noscript>
+          <button type="submit" class="btn btn--primary"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Enviar por WhatsApp</button>
+          <p class="form__estado" id="form-estado" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- CÓMO FUNCIONA -->
+    <section class="section section--crema" id="como-funciona" aria-labelledby="pasos-title">
+      <div class="container">
+        <div class="section__head" data-reveal-group>
+          <h2 id="pasos-title" data-reveal>Cómo funciona</h2>
+          <p class="lede" data-reveal>Reservar tu evento toma cuatro pasos.</p>
+        </div>
+        <ol class="pasos pasos--linea" data-reveal-group>
+          <li data-reveal><h3>Contáctanos</h3><p>Escríbenos por WhatsApp o llena el formulario con los detalles de tu evento.</p></li>
+          <li data-reveal><h3>Cotizamos</h3><p>Te enviamos una propuesta según tu grupo, fecha y necesidades en menos de 24 horas.</p></li>
+          <li data-reveal><h3>Confirmamos</h3><p>Con un anticipo del 20 % confirmamos la reserva y coordinamos los detalles contigo.</p></li>
+          <li data-reveal><h3>Llegas y disfrutas</h3><p>Nosotros nos encargamos de tener todo listo para tu evento.</p></li>
+        </ol>
         <div class="nota-cta" data-reveal>
-          <p>¿Tienes alguna duda sobre los paquetes? Con gusto te asesoramos.</p>
-          <a class="link-u cta-link" href="#contacto">Solicitar información <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quiero+empezar+a+cotizar+mi+evento" target="_blank" rel="noopener">Comenzar por WhatsApp <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
       </div>
     </section>
@@ -222,25 +337,6 @@
       </div>
     </section>
 
-    <!-- CÓMO FUNCIONA -->
-    <section class="section section--crema" id="como-funciona" aria-labelledby="pasos-title">
-      <div class="container">
-        <div class="section__head" data-reveal-group>
-          <h2 id="pasos-title" data-reveal>Cómo funciona</h2>
-          <p class="lede" data-reveal>Reservar tu evento toma cuatro pasos.</p>
-        </div>
-        <ol class="pasos pasos--linea" data-reveal-group>
-          <li data-reveal><h3>Contáctanos</h3><p>Escríbenos por WhatsApp o llena el formulario con los detalles de tu evento.</p></li>
-          <li data-reveal><h3>Cotizamos</h3><p>Te enviamos una propuesta según tu grupo, fecha y necesidades en menos de 24 horas.</p></li>
-          <li data-reveal><h3>Confirmamos</h3><p>Con un anticipo del 20 % confirmamos la reserva y coordinamos los detalles contigo.</p></li>
-          <li data-reveal><h3>Llegas y disfrutas</h3><p>Nosotros nos encargamos de tener todo listo para tu evento.</p></li>
-        </ol>
-        <div class="nota-cta" data-reveal>
-          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quiero+empezar+a+cotizar+mi+evento" target="_blank" rel="noopener">Comenzar por WhatsApp <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
-        </div>
-      </div>
-    </section>
-
     <!-- PREGUNTAS FRECUENTES -->
     <section class="section section--lienzo" id="faq" aria-labelledby="faq-title">
       <div class="container">
@@ -258,7 +354,7 @@
           </div>
           <div class="faq__item">
             <h3 class="faq__q"><button type="button" id="faq-3-q" aria-expanded="false" aria-controls="faq-3">¿Puedo personalizar el menú de brunch?<span class="faq__icon" aria-hidden="true"></span></button></h3>
-            <div class="faq__a" id="faq-3" role="region" aria-labelledby="faq-3-q"><div><p>Hay tres paquetes definidos: <strong>Básico</strong> (3 horas, snack, bebida pequeña, pan holandés y vaso de fruta), <strong>Medio</strong> (4 horas, snack, bebida mediana, parfait y tostadas) y <strong>Full</strong> (4 horas, mimosa de bienvenida, snack, wrap de pollo, bebida mediana y parfait). Si necesitas algún ajuste, lo conversamos.</p></div></div>
+            <div class="faq__a" id="faq-3" role="region" aria-labelledby="faq-3-q"><div><p>Hay tres paquetes: <strong>Básico</strong> (3 horas, bebida pequeña, pan holandés y vaso de fruta), <strong>Medio</strong> (4 horas, bebida mediana, parfait y tostadas a elegir: huevos, tomate o peperoni) y <strong>Full · Mimosa</strong> (4 horas, mimosa de bienvenida, wrap de pollo, bebida mediana y parfait). Los tres incluyen espacio privado, WiFi, proyector y pantalla, sistema de audio y snack de bienvenida. Si necesitas algún ajuste, lo conversamos.</p></div></div>
           </div>
           <div class="faq__item">
             <h3 class="faq__q"><button type="button" id="faq-4-q" aria-expanded="false" aria-controls="faq-4">¿Puedo traer mi propia torta o decoración?<span class="faq__icon" aria-hidden="true"></span></button></h3>
@@ -280,69 +376,14 @@
       </div>
     </section>
 
-    <!-- CONTACTO: el formulario arma el mensaje y abre WhatsApp -->
-    <section class="section section--carbon" id="contacto" aria-labelledby="form-heading">
-      <div class="container">
-        <div class="split contacto" data-reveal-group>
-          <div class="split__body">
-            <h2 id="form-heading" data-reveal>Solicitar información</h2>
-            <p class="lede" data-reveal>Cuéntanos sobre tu evento y te respondemos con una propuesta en menos de 24 horas.</p>
-            <p data-reveal>Al enviar, se abre WhatsApp con tu información. ¿Prefieres escribirnos directamente?</p>
-            <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola+NY+Workcafe%2C+quiero+información+sobre+eventos+privados" target="_blank" rel="noopener" data-reveal><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Abrir WhatsApp</a>
-          </div>
-          <form class="form" id="event-form" data-reveal>
-            <div class="form__fila">
-              <div class="campo">
-                <label for="nombre">Nombre</label>
-                <input type="text" id="nombre" name="nombre" placeholder="Tu nombre completo" autocomplete="name" required>
-              </div>
-              <div class="campo">
-                <label for="telefono">Teléfono / WhatsApp</label>
-                <input type="tel" id="telefono" name="telefono" placeholder="310 000 0000" autocomplete="tel" required>
-              </div>
-            </div>
-            <div class="form__fila">
-              <div class="campo">
-                <label for="tipo-evento">Tipo de evento</label>
-                <select id="tipo-evento" name="tipo-evento" required>
-                  <option value="" disabled selected>Selecciona el tipo…</option>
-                  <option>Cumpleaños</option>
-                  <option>Reunión de Negocios</option>
-                  <option>Taller / Workshop</option>
-                  <option>Brunch Corporativo</option>
-                  <option>Networking</option>
-                  <option>Lanzamiento de Producto</option>
-                  <option>Evento Social</option>
-                  <option>Otro</option>
-                </select>
-              </div>
-              <div class="campo">
-                <label for="paquete">Paquete de interés</label>
-                <select id="paquete" name="paquete">
-                  <option value="" disabled selected>Selecciona un paquete…</option>
-                  <option value="🌱 Paquete Básico (hasta 25 personas)">Paquete Básico (hasta 25 personas)</option>
-                  <option value="⭐ Paquete Medio (hasta 25 personas)">Paquete Medio (hasta 25 personas)</option>
-                  <option value="💎 Paquete Full (hasta 25 personas)">Paquete Full (hasta 25 personas)</option>
-                  <option>Personalizado</option>
-                </select>
-              </div>
-            </div>
-            <div class="form__fila">
-              <div class="campo">
-                <label for="personas">Número de personas</label>
-                <input type="number" id="personas" name="personas" placeholder="Ej.: 15" min="2" inputmode="numeric" required>
-              </div>
-              <div class="campo">
-                <label for="fecha">Fecha preferida</label>
-                <input type="date" id="fecha" name="fecha" required>
-              </div>
-            </div>
-            <div class="campo">
-              <label for="mensaje">Cuéntanos más sobre tu evento</label>
-              <textarea id="mensaje" name="mensaje" placeholder="Horario aproximado, necesidades especiales, presupuesto estimado…"></textarea>
-            </div>
-            <button type="submit" class="btn btn--primary"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Enviar por WhatsApp</button>
-          </form>
+    <!-- CIERRE -->
+    <section class="cta-final" aria-labelledby="cierre-title">
+      <div class="container" data-reveal-group>
+        <h2 id="cierre-title" data-reveal>Tu próximo evento, en NY Workcafe</h2>
+        <p data-reveal>Cuéntanos la fecha y cuántos son; nosotros tenemos el espacio listo.</p>
+        <div class="acciones" data-reveal>
+          <a class="btn btn--primary" href="#cotiza">Cotiza tu evento <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quiero+información+sobre+brunch+privados" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Escribir por WhatsApp</a>
         </div>
       </div>
     </section>
@@ -362,35 +403,6 @@
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      // ── WhatsApp form submission ──────────────────────
-      const form = document.getElementById('event-form');
-      if (form) {
-        form.addEventListener('submit', function(e) {
-          e.preventDefault();
-          const nombre = document.getElementById('nombre').value.trim();
-          const telefono = document.getElementById('telefono').value.trim();
-          const tipo = document.getElementById('tipo-evento').value;
-          const paquete = document.getElementById('paquete').value || 'Por definir';
-          const personas = document.getElementById('personas').value;
-          const fecha = document.getElementById('fecha').value;
-          const mensaje = document.getElementById('mensaje').value.trim();
-          const text = [
-            `Hola NY Workcafe! Me interesa un evento privado:`,
-            ``,
-            `👤 Nombre: ${nombre}`,
-            `📞 Teléfono: ${telefono}`,
-            `🎉 Tipo de evento: ${tipo}`,
-            `📦 Paquete de interés: ${paquete}`,
-            `👥 Personas: ${personas}`,
-            `📅 Fecha preferida: ${fecha}`,
-            mensaje ? `📝 Detalles: ${mensaje}` : ''
-          ].filter(Boolean).join('\n');
-          window.open(`https://wa.me/573102017139?text=${encodeURIComponent(text)}`, '_blank');
-        });
-      }
-    });
-  </script>
+  <script src="assets/js/cotiza.js"></script>
 </body>
 </html>

@@ -1,0 +1,240 @@
+/**
+ * NY WORKCAFE — Brunch privados: "Cotiza tu evento"
+ * Solo en brunch-privados.html, después de motion.js.
+ *  - Precios: lee el bloque JSON #precios-paquetes (el ÚNICO lugar de los precios; null = "por confirmar") y pinta
+ *    cada tarjeta ("$45.000 por persona") y el estimado de referencia del formulario (precio × invitados).
+ *  - Tipos de evento (a.evento[data-tipo]) y "Elegir" (a[data-elegir]): marcan el tipo o el paquete en el formulario,
+ *    llevan el formulario a la vista y le dan el foco a ese control. Sin JS son enlaces a #cotiza.
+ *  - Envío: valida (mensajes propios, accesibles), arma el mensaje con el formato de siempre y abre WhatsApp en otra
+ *    pestaña (el número de la casa, NYW.wa). No guarda nada ni habla con ningún servicio.
+ * Sin JS el formulario valida con el navegador y su action abre WhatsApp con un saludo (ver el comentario del HTML).
+ */
+(function () {
+  'use strict';
+
+  const form = document.getElementById('event-form');
+  if (!form) return;
+
+  const WA = (typeof NYW !== 'undefined' && NYW.wa) || 'https://wa.me/573102017139';
+  const $ = (id) => document.getElementById(id);
+  const campos = {
+    tipo: $('tipo-evento'), fecha: $('fecha'), invitados: $('invitados'),
+    nombre: $('nombre'), correo: $('correo'), celular: $('celular'), comentario: $('comentario'),
+  };
+  const radios = [...form.querySelectorAll('input[name="paquete"]')];
+  const estimado = $('estimado');
+  const estado = $('form-estado');
+  const reducido = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const PAQUETES = { basico: 'Paquete Básico', medio: 'Paquete Medio', full: 'Paquete Full · Mimosa' };
+
+  /* ── Precios ─────────────────────────────── */
+  const precios = (() => {
+    try {
+      const datos = JSON.parse(($('precios-paquetes') || {}).textContent || '{}');
+      const limpio = {};
+      for (const k of Object.keys(PAQUETES)) {
+        const n = Number(datos[k]);
+        limpio[k] = datos[k] != null && datos[k] !== '' && Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+      }
+      return limpio;
+    } catch (e) {
+      return { basico: null, medio: null, full: null };
+    }
+  })();
+  const pesos = (n) => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  document.querySelectorAll('[data-paquete]').forEach((tarjeta) => {
+    const precio = precios[tarjeta.dataset.paquete];
+    const salida = tarjeta.querySelector('[data-precio-out]');
+    if (!salida) return;
+    if (precio) {
+      salida.innerHTML = `<strong class="precio">${pesos(precio)}</strong> por persona`;
+      salida.classList.add('tiene-precio');
+    } else {
+      salida.textContent = 'Precio por persona: por confirmar';
+    }
+  });
+
+  const paqueteElegido = () => (radios.find((r) => r.checked) || {}).value || '';
+  const invitadosValidos = () => {
+    const v = campos.invitados.value;
+    const n = Number(v);
+    return v !== '' && Number.isInteger(n) && n >= 8 && n <= 25 ? n : null;
+  };
+
+  // El estimado de referencia: { texto, total } (total null si no hay precio o invitados válidos).
+  function calcular() {
+    const p = paqueteElegido();
+    const hay = Object.values(precios).some(Boolean);
+    if (!p) {
+      return { texto: hay ? 'Elige un paquete para ver su precio de referencia.' : 'Los precios por persona están por confirmar: te los enviamos con la propuesta.', total: null };
+    }
+    const precio = precios[p];
+    if (!precio) return { texto: `${PAQUETES[p]}: precio por persona por confirmar. Te lo enviamos con la propuesta.`, total: null };
+    const n = invitadosValidos();
+    if (!n) return { texto: `${PAQUETES[p]}: ${pesos(precio)} por persona. Escribe cuántos invitados vienen para ver el total.`, total: null, precio };
+    const total = precio * n;
+    return { texto: `${PAQUETES[p]}: ${pesos(precio)} por persona × ${n} invitados = ${pesos(total)}. Es una referencia: el valor final va en la propuesta.`, total, precio, n };
+  }
+  function pintarEstimado() {
+    const t = calcular().texto;
+    if (estimado.textContent !== t) estimado.textContent = t;
+  }
+
+  /* ── Llevar el formulario a la vista y enfocar un control ─── */
+  function irA(control) {
+    const cab = document.querySelector('.site-header');
+    const alto = (cab ? cab.getBoundingClientRect().height : 72) + 16;
+    // Arriba del formulario; si así el control quedara fuera de la pantalla, arriba de su grupo.
+    let destino = form;
+    const fr = form.getBoundingClientRect();
+    const cr = control.getBoundingClientRect();
+    if (cr.bottom - fr.top > window.innerHeight - alto - 24) destino = control.closest('fieldset') || control;
+    const y = Math.max(0, destino.getBoundingClientRect().top + window.scrollY - alto);
+    const lenis = window.NYWMotion && NYWMotion.lenis;
+    if (lenis) lenis.scrollTo(y, { immediate: reducido() });
+    else window.scrollTo({ top: y, behavior: reducido() ? 'instant' : 'smooth' });
+    control.focus({ preventScroll: true });
+  }
+
+  // Un campo que recibe el foco ya "a la vista" (p. ej. el comentario al pie de la pantalla en móvil) puede quedar bajo el
+  // grupo flotante de WhatsApp y carrito: el navegador no desplaza porque lo cree visible. Se sube lo justo.
+  function despejar(el) {
+    const g = document.querySelector('.float-group');
+    if (!g || !g.getClientRects().length) return;
+    const gr = g.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.left < gr.right && r.right > gr.left && r.top < gr.bottom && r.bottom > gr.top) {
+      const y = window.scrollY + (r.bottom - gr.top) + 16;
+      const lenis = window.NYWMotion && NYWMotion.lenis;
+      if (lenis) lenis.scrollTo(y, { immediate: true });
+      else window.scrollTo({ top: y, behavior: 'instant' });
+    }
+  }
+  // Modalidad de entrada para el anillo de las opciones (ver privados.css: Safari y las flechas).
+  document.addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey) form.dataset.teclado = ''; }, true);
+  document.addEventListener('pointerdown', () => { delete form.dataset.teclado; }, true);
+  form.addEventListener('focusin', (e) => { despejar(e.target); requestAnimationFrame(() => despejar(e.target)); });
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const chip = e.target.closest && e.target.closest('a[data-tipo]');
+    const elegir = e.target.closest && e.target.closest('a[data-elegir]');
+    if (chip) {
+      e.preventDefault();
+      const tipo = chip.dataset.tipo;
+      if ([...campos.tipo.options].some((o) => o.value === tipo)) campos.tipo.value = tipo;
+      limpiarError(campos.tipo);
+      irA(campos.tipo);
+    } else if (elegir) {
+      e.preventDefault();
+      const radio = radios.find((r) => r.value === elegir.dataset.elegir);
+      if (!radio) return;
+      radio.checked = true;
+      pintarEstimado();
+      irA(radio);
+    }
+  });
+
+  /* ── Validación ──────────────────────────── */
+  // Con JS los mensajes son propios (en español, junto a cada campo); sin JS valida el navegador.
+  form.noValidate = true;
+  const hoy = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  campos.fecha.min = hoy();
+
+  function mensajeDe(el) {
+    const v = el.value.trim();
+    switch (el) {
+      case campos.tipo: return v ? '' : 'Elige el tipo de evento.';
+      case campos.fecha:
+        if (!v || el.validity.badInput) return 'Elige la fecha del evento.';
+        return v < hoy() ? 'La fecha no puede ser anterior a hoy.' : '';
+      case campos.invitados:
+        if (!v && !el.validity.badInput) return 'Escribe cuántos invitados vienen.';
+        return invitadosValidos() ? '' : 'Los paquetes son para grupos de 8 a 25 personas.';
+      case campos.nombre: return v ? '' : 'Escribe tu nombre.';
+      case campos.correo:
+        if (!v) return 'Escribe tu correo.';
+        return el.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'Revisa el correo: debe verse como nombre@correo.com.' : '';
+      case campos.celular: {
+        if (!v) return 'Escribe tu celular.';
+        const digitos = v.replace(/\D/g, '').length;
+        return /^[\d\s()+.-]+$/.test(v) && digitos >= 7 && digitos <= 15 ? '' : 'Revisa el celular: escribe solo números (al menos 7).';
+      }
+      default: return '';
+    }
+  }
+  const validables = [campos.tipo, campos.fecha, campos.invitados, campos.nombre, campos.correo, campos.celular];
+  function mostrarError(el, msg) {
+    const p = $(`${el.id}-error`);
+    el.setCustomValidity(msg);
+    if (msg) el.setAttribute('aria-invalid', 'true');
+    else el.removeAttribute('aria-invalid');
+    if (p && p.textContent !== msg) p.textContent = msg;
+  }
+  function limpiarError(el) { if (el.hasAttribute('aria-invalid')) mostrarError(el, mensajeDe(el)); }
+  let intentado = false;
+  function validar() {
+    const malos = [];
+    for (const el of validables) {
+      const msg = mensajeDe(el);
+      mostrarError(el, msg);
+      if (msg) malos.push(el);
+    }
+    return malos;
+  }
+  validables.forEach((el) => {
+    // Tras el primer intento, cada campo se revisa al cambiar; antes, solo se borra un error ya corregido.
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => (intentado ? mostrarError(el, mensajeDe(el)) : limpiarError(el)));
+    el.addEventListener('blur', () => { if (intentado || el.value) mostrarError(el, mensajeDe(el)); });
+  });
+  campos.invitados.addEventListener('input', pintarEstimado);
+  radios.forEach((r) => r.addEventListener('change', pintarEstimado));
+
+  /* ── Mensaje de WhatsApp ─────────────────── */
+  // Mismo formato que el formulario de siempre (saludo, una línea por dato con su emoji); sin línea en blanco.
+  function fechaLarga(iso) {
+    const [a, m, d] = iso.split('-').map(Number);
+    try {
+      return new Intl.DateTimeFormat('es-CO', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(Date.UTC(a, m - 1, d)));
+    } catch (e) { return iso; }
+  }
+  function mensaje() {
+    const p = paqueteElegido();
+    const c = calcular();
+    const comentario = campos.comentario.value.trim();
+    return [
+      'Hola NY Workcafe! Me interesa un evento privado:',
+      `👤 Nombre: ${campos.nombre.value.trim()}`,
+      `📞 Teléfono: ${campos.celular.value.trim()}`,
+      `✉️ Correo: ${campos.correo.value.trim()}`,
+      `🎉 Tipo de evento: ${campos.tipo.value}`,
+      `📦 Paquete de interés: ${p ? PAQUETES[p] : 'Por definir'}`,
+      `👥 Personas: ${campos.invitados.value.trim()}`,
+      `📅 Fecha preferida: ${fechaLarga(campos.fecha.value)}`,
+      c.total ? `💰 Referencia: ${pesos(c.precio)} por persona × ${c.n} = ${pesos(c.total)}` : '',
+      comentario ? `📝 Detalles: ${comentario}` : '',
+    ].filter(Boolean).join('\n');
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    intentado = true;
+    const malos = validar();
+    if (malos.length) {
+      estado.textContent = malos.length === 1 ? 'Revisa el campo marcado.' : `Revisa los ${malos.length} campos marcados.`;
+      malos[0].focus();
+      return;
+    }
+    const url = `${WA}?text=${encodeURIComponent(mensaje())}`;
+    window.open(url, '_blank', 'noopener');
+    estado.textContent = 'Listo: abrimos WhatsApp en otra pestaña con tu mensaje. Revísalo y envíalo desde allí.';
+  });
+
+  pintarEstimado();
+  window.NYWCotiza = { mensaje, precios, calcular };
+})();
