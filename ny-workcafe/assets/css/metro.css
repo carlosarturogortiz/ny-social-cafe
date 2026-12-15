@@ -1,35 +1,37 @@
 /* Letrero de estación y colores de línea: compartido por las 8 cartas, Brunch privados, Nosotros, Blog y artículos (no se carga en la home). Va después de styles.css. */
 
 /* Las líneas, en la paleta de la casa (el dueño, 2026-12-14: "utiliza mucho nuestros colores, café, negro, habano,
-   blanco"; el oro, poco). Cada línea fija cuatro valores, siempre los cuatro (así una línea anidada nunca hereda el
+   blanco"; el oro, poco). Cada línea fija cinco valores, siempre los cinco (así una línea anidada nunca hereda el
    aro de otra):
    --metro        el trazo: la línea de la vitrina, sus estaciones, la franja del letrero y los bordes superiores
                   (siempre un tono oscuro, >= 3:1 sobre lienzo);
    --metro-fondo  el relleno del círculo; --metro-letra, su letra (>= 4,5:1 sobre el relleno);
+   --metro-franja la franja bajo el letrero de estación, que va sobre el carbón: un tono claro o el oro (>= 3:1 sobre
+                  el carbón; el dueño, 2026-12-14: que se vea), así las líneas negras o café también se distinguen ahí;
    --metro-aro    un filete por dentro del círculo, para que se lea sobre fondos de su mismo tono (el negro sobre el
                   carbón, el blanco sobre el lienzo): el círculo, por relleno o por aro, llega a 3:1 sobre lienzo y carbón.
    tests/contraste.spec.js comprueba todo eso para cada línea de esta lista.
    Las 8 cartas: calientes C, frías F, saludables S, jugos J, sodas Z, panadería P, repostería R, brunch B
    (Brunch privados y la categoría Eventos del blog usan la B). */
-.linea--calientes { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-cafe-oscuro); --metro-letra: var(--c-crema); --metro-aro: var(--c-habano); }
-.linea--frias { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-blanco); --metro-aro: var(--c-crema); }
-.linea--saludables { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; }
-.linea--jugos { --metro: var(--c-habano-hondo); --metro-fondo: var(--c-blanco); --metro-letra: var(--c-habano-hondo); --metro-aro: var(--c-habano-hondo); }
-.linea--sodas { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-oro); --metro-aro: var(--c-oro); }
-.linea--panaderia { --metro: var(--c-habano); --metro-fondo: var(--c-oro); --metro-letra: var(--c-carbon); --metro-aro: var(--c-habano); }
-.linea--reposteria { --metro: var(--c-cafe-medio); --metro-fondo: var(--c-cafe-medio); --metro-letra: var(--c-crema); --metro-aro: var(--c-oro); }
-.linea--brunch { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-crema); --metro-letra: var(--c-cafe-oscuro); --metro-aro: var(--c-cafe-oscuro); }
+.linea--calientes { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-cafe-oscuro); --metro-letra: var(--c-crema); --metro-aro: var(--c-habano); --metro-franja: var(--c-habano); }
+.linea--frias { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-blanco); --metro-aro: var(--c-crema); --metro-franja: var(--c-blanco); }
+.linea--saludables { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; --metro-franja: var(--c-habano); }
+.linea--jugos { --metro: var(--c-habano-hondo); --metro-fondo: var(--c-blanco); --metro-letra: var(--c-habano-hondo); --metro-aro: var(--c-habano-hondo); --metro-franja: var(--c-habano); }
+.linea--sodas { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-oro); --metro-aro: var(--c-oro); --metro-franja: var(--c-oro); }
+.linea--panaderia { --metro: var(--c-habano); --metro-fondo: var(--c-oro); --metro-letra: var(--c-carbon); --metro-aro: var(--c-habano); --metro-franja: var(--c-oro); }
+.linea--reposteria { --metro: var(--c-cafe-medio); --metro-fondo: var(--c-cafe-medio); --metro-letra: var(--c-crema); --metro-aro: var(--c-oro); --metro-franja: var(--c-oro); }
+.linea--brunch { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-crema); --metro-letra: var(--c-cafe-oscuro); --metro-aro: var(--c-cafe-oscuro); --metro-franja: var(--c-crema); }
 /* Interiores: el blog (Café C, Bienestar S, Productividad W, Cultura cafetera H; Bebidas frías, Panadería y Eventos
    usan las de la carta) y Nosotros N, cuya línea cruza secciones claras y oscuras (por eso habano). */
-.linea--cafe { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-cafe-oscuro); --metro-letra: var(--c-crema); --metro-aro: var(--c-habano); }
-.linea--bienestar { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; }
-.linea--productividad { --metro: var(--c-carbon); --metro-fondo: var(--c-blanco); --metro-letra: var(--c-carbon); --metro-aro: var(--c-carbon); }
-.linea--cultura { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-oro); --metro-aro: var(--c-oro); }
-.linea--nosotros { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; }
+.linea--cafe { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-cafe-oscuro); --metro-letra: var(--c-crema); --metro-aro: var(--c-habano); --metro-franja: var(--c-habano); }
+.linea--bienestar { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; --metro-franja: var(--c-habano); }
+.linea--productividad { --metro: var(--c-carbon); --metro-fondo: var(--c-blanco); --metro-letra: var(--c-carbon); --metro-aro: var(--c-carbon); --metro-franja: var(--c-blanco); }
+.linea--cultura { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-oro); --metro-aro: var(--c-oro); --metro-franja: var(--c-oro); }
+.linea--nosotros { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; --metro-franja: var(--c-habano); }
 
 /* Letrero de estación: franja oscura compacta con la línea, el nombre de la página y "Manizales". */
 .estacion { position: relative; background: var(--c-carbon); color: var(--c-crema); }
-.estacion::after { content: ''; position: absolute; inset: auto 0 0; height: 0.375rem; background: var(--metro); }
+.estacion::after { content: ''; position: absolute; inset: auto 0 0; height: 0.375rem; background: var(--metro-franja, var(--metro)); }
 .estacion__fila { display: grid; gap: var(--s-3) var(--s-8); padding-block: var(--s-4) var(--s-6); }
 .estacion__rotulo { display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
 .estacion__rotulo > div > * + * { margin-top: var(--s-1); }
