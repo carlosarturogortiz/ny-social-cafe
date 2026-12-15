@@ -1,7 +1,7 @@
 /* NY Workcafe: tokens de diseño (color, tipo, espacio, radios, movimiento).
    Criterio de uso: docs/superpowers/specs/2026-11-28-brief-estilo.md
-   Los colores que mide tests/contraste.spec.js (tinta, tinta-suave, crema, carbon, carbon-2, oro, cafe, lienzo)
-   van siempre en hex de 6 dígitos. */
+   Los colores que mide tests/contraste.spec.js (tinta, tinta-suave, crema, carbon, carbon-2, oro, cafe, lienzo y la
+   paleta de las líneas de metro) van siempre en hex de 6 dígitos. */
 
 :root {
   /* Superficies oscuras: el negro de las paredes del local (muestreado en cafe2 y cafe6) */
@@ -11,6 +11,12 @@
   /* Marca */
   --c-cafe: #4b2e2b;
   --c-oro: #c5a05a; /* único acento */
+  /* Paleta de las líneas de metro (metro.css; el dueño, 2026-12-14: "café, negro, habano, blanco"; el oro, poco) */
+  --c-cafe-oscuro: #3b2418;
+  --c-cafe-medio: #5a3a26;
+  --c-habano: #8a6240; /* 4,8:1 sobre lienzo y 3,2:1 sobre carbón: sirve de trazo sobre fondos claros y oscuros */
+  --c-habano-hondo: #7a5232;
+  --c-blanco: #fbf5ec;
 
   /* Superficies claras */
   --c-crema: #f4e5d3;

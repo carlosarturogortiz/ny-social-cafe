@@ -74,29 +74,62 @@ for (const [texto, fondo, brief] of PARES) {
   });
 }
 
-// Las 8 líneas de metro (metro.css): el color de la línea y del punto es un gráfico, así que debe llegar a 3:1 sobre el
-// lienzo (WCAG 1.4.11), y la letra del círculo (blanca, o tinta si la línea lo pide) a 4,5:1 sobre el color de la línea.
+// Las líneas de metro (metro.css), en la paleta de la casa: café, negro, habano, blanco y, poco, el oro. Cada línea fija
+// --metro (el trazo), --metro-fondo (el círculo), --metro-letra y --metro-aro (filete del círculo), todos como tokens
+// de tokens.css (o transparent para el aro). Se exige:
+// - el trazo (línea de la vitrina, estaciones, franjas y bordes) es un gráfico: >= 3:1 sobre el lienzo y la crema
+//   (WCAG 1.4.11);
+// - la letra del círculo >= 4,5:1 sobre su relleno;
+// - el círculo se distingue sobre los fondos claros (lienzo) y oscuros (carbón) donde aparece: por su relleno o por su
+//   aro, >= 3:1 contra cada uno.
 const METRO = new URL('../ny-workcafe/assets/css/metro.css', import.meta.url);
-const lineas = [...readFileSync(METRO, 'utf8').matchAll(/\.linea--(\w+)\s*\{([^}]*)\}/g)]
-  .filter(([, , cuerpo]) => /--metro:\s*#[0-9a-f]{6}/i.test(cuerpo))
-  .map(([, nombre, cuerpo]) => ({
-    nombre,
-    color: cuerpo.match(/--metro:\s*(#[0-9a-f]{6})/i)[1],
-    tinta: /--metro-letra:\s*var\(--c-tinta\)/.test(cuerpo),
-  }));
+const valor = (cuerpo, prop) => {
+  const m = cuerpo.match(new RegExp(`${prop}:\\s*([^;]+);`));
+  if (!m) throw new Error(`falta ${prop}`);
+  const v = m[1].trim();
+  if (v === 'transparent') return null;
+  const t = v.match(/^var\((--c-[\w-]+)\)$/);
+  if (!t) throw new Error(`${prop} debe ser var(--c-…) de tokens.css o transparent, es "${v}"`);
+  return hex(t[1]);
+};
+const lineas = [...readFileSync(METRO, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.linea--(\w+)\s*\{([^}]*)\}/g)]
+  .map(([, nombre, cuerpo]) => ({ nombre, cuerpo }));
 const razon = (a, b) => {
   const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 };
+// Ninguno de los colores de línea de antes (verde, rojo, morado, azul, naranja…) queda en las hojas.
+const ARCOIRIS = ['#2f7a3d', '#8a4b2a', '#468030', '#c77a26', '#c23b4a', '#b4832e', '#a23b6b', '#3a5f8f', '#1d7a78', '#5d4a9c', '#a87d2c', '#b8862f'];
 
-test('metro.css define las 8 líneas', () => {
-  expect(lineas.length).toBe(8);
+test('metro.css define las 8 líneas de la carta y las 5 de los interiores, sin los colores de antes', () => {
+  expect(lineas.map((l) => l.nombre).sort()).toEqual(
+    ['frias', 'calientes', 'saludables', 'jugos', 'sodas', 'panaderia', 'reposteria', 'brunch', 'cafe', 'bienestar', 'productividad', 'cultura', 'nosotros'].sort());
+  for (const hoja of ['metro.css', 'carta.css', 'carta-pagina.css', 'interiores.css', 'styles.css']) {
+    const css = readFileSync(new URL(`../ny-workcafe/assets/css/${hoja}`, import.meta.url), 'utf8').toLowerCase();
+    for (const c of ARCOIRIS) expect(css, `${hoja} ${c}`).not.toContain(c);
+  }
 });
-for (const nombre of ['frias', 'calientes', 'saludables', 'jugos', 'sodas', 'panaderia', 'reposteria', 'brunch']) {
-  test(`línea ${nombre}: color sobre el lienzo >= 3:1 (gráfico) y letra del círculo >= 4,5:1`, () => {
+for (const nombre of ['frias', 'calientes', 'saludables', 'jugos', 'sodas', 'panaderia', 'reposteria', 'brunch', 'cafe', 'bienestar', 'productividad', 'cultura', 'nosotros']) {
+  test(`línea ${nombre}: trazo >= 3:1 sobre lienzo y crema, letra >= 4,5:1, círculo >= 3:1 sobre lienzo y carbón`, () => {
     const l = lineas.find((x) => x.nombre === nombre);
     expect(l, 'la línea existe').toBeTruthy();
-    expect(razon(l.color, hex('--c-lienzo'))).toBeGreaterThanOrEqual(3);
-    expect(razon(l.tinta ? hex('--c-tinta') : '#ffffff', l.color)).toBeGreaterThanOrEqual(4.5);
+    const trazo = valor(l.cuerpo, '--metro');
+    const fondo = valor(l.cuerpo, '--metro-fondo');
+    const letra = valor(l.cuerpo, '--metro-letra');
+    const aro = valor(l.cuerpo, '--metro-aro');
+    expect(trazo && fondo && letra, 'trazo, relleno y letra son colores').toBeTruthy();
+    expect(razon(trazo, hex('--c-lienzo')), 'trazo / lienzo').toBeGreaterThanOrEqual(3);
+    expect(razon(trazo, hex('--c-crema')), 'trazo / crema').toBeGreaterThanOrEqual(3);
+    expect(razon(letra, fondo), 'letra / círculo').toBeGreaterThanOrEqual(4.5);
+    for (const sup of ['--c-lienzo', '--c-carbon']) {
+      const mejor = Math.max(razon(fondo, hex(sup)), aro ? razon(aro, hex(sup)) : 0);
+      expect(mejor, `círculo (relleno o aro) / ${sup}`).toBeGreaterThanOrEqual(3);
+    }
   });
 }
+
+// Nosotros: su línea cruza secciones de lienzo, crema y carbón, así que su trazo llega a 3:1 también sobre el carbón.
+test('línea nosotros: trazo >= 3:1 también sobre el carbón', () => {
+  const l = lineas.find((x) => x.nombre === 'nosotros');
+  expect(razon(valor(l.cuerpo, '--metro'), hex('--c-carbon'))).toBeGreaterThanOrEqual(3);
+});

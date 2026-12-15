@@ -1,14 +1,31 @@
 /* Letrero de estación y colores de línea: compartido por las 8 cartas, Brunch privados, Nosotros, Blog y artículos (no se carga en la home). Va después de styles.css. */
 
-/* Las 8 líneas (letra, color): frías F, calientes C, saludables S, jugos J, sodas Z, panadería P, repostería R, brunch B. */
-.linea--frias { --metro: #2f7a3d; }
-.linea--calientes { --metro: #8a4b2a; }
-.linea--saludables { --metro: #468030; }
-.linea--jugos { --metro: #c77a26; --metro-letra: var(--c-tinta); }
-.linea--sodas { --metro: #c23b4a; }
-.linea--panaderia { --metro: #b4832e; --metro-letra: var(--c-tinta); }
-.linea--reposteria { --metro: #a23b6b; }
-.linea--brunch { --metro: #3a5f8f; }
+/* Las líneas, en la paleta de la casa (el dueño, 2026-12-14: "utiliza mucho nuestros colores, café, negro, habano,
+   blanco"; el oro, poco). Cada línea fija cuatro valores, siempre los cuatro (así una línea anidada nunca hereda el
+   aro de otra):
+   --metro        el trazo: la línea de la vitrina, sus estaciones, la franja del letrero y los bordes superiores
+                  (siempre un tono oscuro, >= 3:1 sobre lienzo);
+   --metro-fondo  el relleno del círculo; --metro-letra, su letra (>= 4,5:1 sobre el relleno);
+   --metro-aro    un filete por dentro del círculo, para que se lea sobre fondos de su mismo tono (el negro sobre el
+                  carbón, el blanco sobre el lienzo): el círculo, por relleno o por aro, llega a 3:1 sobre lienzo y carbón.
+   tests/contraste.spec.js comprueba todo eso para cada línea de esta lista.
+   Las 8 cartas: calientes C, frías F, saludables S, jugos J, sodas Z, panadería P, repostería R, brunch B
+   (Brunch privados y la categoría Eventos del blog usan la B). */
+.linea--calientes { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-cafe-oscuro); --metro-letra: var(--c-crema); --metro-aro: var(--c-habano); }
+.linea--frias { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-blanco); --metro-aro: var(--c-crema); }
+.linea--saludables { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; }
+.linea--jugos { --metro: var(--c-habano-hondo); --metro-fondo: var(--c-blanco); --metro-letra: var(--c-habano-hondo); --metro-aro: var(--c-habano-hondo); }
+.linea--sodas { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-oro); --metro-aro: var(--c-oro); }
+.linea--panaderia { --metro: var(--c-habano); --metro-fondo: var(--c-oro); --metro-letra: var(--c-carbon); --metro-aro: var(--c-habano); }
+.linea--reposteria { --metro: var(--c-cafe-medio); --metro-fondo: var(--c-cafe-medio); --metro-letra: var(--c-crema); --metro-aro: var(--c-oro); }
+.linea--brunch { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-crema); --metro-letra: var(--c-cafe-oscuro); --metro-aro: var(--c-cafe-oscuro); }
+/* Interiores: el blog (Café C, Bienestar S, Productividad W, Cultura cafetera H; Bebidas frías, Panadería y Eventos
+   usan las de la carta) y Nosotros N, cuya línea cruza secciones claras y oscuras (por eso habano). */
+.linea--cafe { --metro: var(--c-cafe-oscuro); --metro-fondo: var(--c-cafe-oscuro); --metro-letra: var(--c-crema); --metro-aro: var(--c-habano); }
+.linea--bienestar { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; }
+.linea--productividad { --metro: var(--c-carbon); --metro-fondo: var(--c-blanco); --metro-letra: var(--c-carbon); --metro-aro: var(--c-carbon); }
+.linea--cultura { --metro: var(--c-carbon); --metro-fondo: var(--c-carbon); --metro-letra: var(--c-oro); --metro-aro: var(--c-oro); }
+.linea--nosotros { --metro: var(--c-habano); --metro-fondo: var(--c-habano); --metro-letra: var(--c-blanco); --metro-aro: transparent; }
 
 /* Letrero de estación: franja oscura compacta con la línea, el nombre de la página y "Manizales". */
 .estacion { position: relative; background: var(--c-carbon); color: var(--c-crema); }
@@ -21,8 +38,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--metro);
+  background: var(--metro-fondo, var(--metro));
   color: var(--metro-letra, #fff);
+  box-shadow: inset 0 0 0 max(1.5px, 0.07em) var(--metro-aro, transparent);
   font-family: var(--f-text);
   font-weight: 700;
   line-height: 1;
