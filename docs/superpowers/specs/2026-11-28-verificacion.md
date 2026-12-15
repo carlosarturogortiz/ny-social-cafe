@@ -605,3 +605,18 @@ Pedido del dueño: "cuando tocas en el botón carta, no se despliegue un menú, 
 Pendiente para el dueño: revisar la selección y el orden de los recomendados (se cambian en el bloque `recomendados-datos` de `carta.html`), la foto de Brunch Completo cuando la haya y las fotos de las tarjetas de Jugos y Sodas (renders del estudio; las otras seis son las fotos de categoría de la home).
 
 Actualización 2026-12-14: a pedido del dueño, la tarjeta de Brunch Completo usa la foto real del local (`assets/img/v2/brunch-completo-640/960.webp`, campo `foto` del bloque de datos) en vez de la tarjeta de estación.
+
+## 16. Las líneas en los colores de la casa y zoom en los recomendados (2026-12-14, rama `carta-marca`)
+
+Pedido del dueño: quitar la fila de letras de colores bajo "La carta" y la franja de colores; usar "café, negro, habano, blanco"; leve zoom del producto al pasar el cursor por los recomendados; cambiar los colores de las iniciales de cada categoría.
+
+- `carta.html`: el letrero conserva el Empire State en café, "LA CARTA", Manizales, la entradilla y el horario; sin la fila de 8 círculos ni la franja multicolor (probado).
+- `metro.css`: las 13 líneas (8 cartas + café, bienestar, productividad, cultura, nosotros) con la paleta de la casa en tokens (`--c-cafe-oscuro`, `--c-cafe-medio`, `--c-habano`, `--c-habano-hondo`, `--c-blanco`, carbón, crema y el oro, poco); cada línea fija trazo, relleno, letra y aro. La franja del blog pasa a habano. `contraste.spec.js` exige trazo >= 3:1 sobre lienzo y crema, letra >= 4,5:1 sobre el círculo y círculo (relleno o aro) >= 3:1 sobre lienzo y carbón, y que no quede ninguno de los colores de antes.
+- Zoom: la imagen del recomendado y la foto de cada sección a 1,06 en 0,5 s (solo `transform`, caja con `overflow: hidden`); hover solo con puntero fino, también con foco visible de teclado, nada con movimiento reducido ni pegado en táctil (probado).
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1075 pasan, 74 omitidas, 0 fallos |
+| `... --project webkit` | 352 pasan, 31 omitidas, 0 fallos |
+| `lcp.mjs .../carta.html 5` (rama / `main`, misma sesión) | móvil 1,49 / 1,41 s, CLS 0 / 0; escritorio 1,82 / 1,90 s, CLS 0 / 0,001 |
+| `lcp.mjs .../bebidas-frias.html 5` (rama / `main`) | móvil 1,33 / 1,33 s, CLS 0 / 0; escritorio 1,33 / 1,33 s, CLS 0,006 / 0,006 |

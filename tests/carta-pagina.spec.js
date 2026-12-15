@@ -53,11 +53,13 @@ test('estructura, SEO y sitemap', async ({ page, request }) => {
   const xml = await (await request.get('/sitemap.xml')).text();
   expect(xml).toContain('<loc>https://nyworkcafe.com/carta.html</loc>');
 
-  // Letrero de estación: "La carta" en la Didone, las 8 líneas, Manizales, la foto de Nueva York decorativa y prioritaria.
+  // Letrero de estación: "La carta" en la Didone, Manizales, la foto de Nueva York decorativa y prioritaria. Sin la fila
+  // de letras de colores ni la franja multicolor de abajo (el dueño, 2026-12-14).
   const est = page.locator('main > header.estacion.estacion--carta');
   await expect(est).toHaveCount(1);
   await expect(est.locator('.estacion__ciudad')).toHaveText('Manizales');
-  expect(await est.locator('.estacion__lineas .linea-bullet').allTextContents()).toEqual(SECCIONES.map((s) => s[2]));
+  await expect(est.locator('.linea-bullet, .estacion__lineas')).toHaveCount(0);
+  expect(await est.evaluate((e) => getComputedStyle(e, '::after').content)).toBe('none');
   expect(await est.locator('h1').evaluate((h) => getComputedStyle(h).fontFamily)).toMatch(/^"?Bodoni Moda NYW/);
   const foto = est.locator('.estacion__foto img');
   await expect(foto).toHaveAttribute('alt', '');
@@ -273,9 +275,21 @@ test('nuestra carta: ocho secciones con su línea, su foto y su enlace', async (
     await expect(a).toHaveClass(new RegExp(`\\blinea--${linea}\\b`));
     await expect(a.locator('.linea-bullet')).toHaveText(letra);
     await expect(a.locator('.linea-bullet')).toHaveAttribute('aria-hidden', 'true');
-    // El color de la línea (metro.css) en el borde y en el círculo.
-    const [borde, circulo] = await a.evaluate((el) => [getComputedStyle(el).borderTopColor, getComputedStyle(el.querySelector('.linea-bullet')).backgroundColor]);
-    expect(borde, href).toBe(circulo);
+    // Los colores de la línea (metro.css): el trazo en el borde, el relleno y la letra en el círculo.
+    const [borde, circulo, letra2, metro, fondo, tinta] = await a.evaluate((el) => {
+      const b = el.querySelector('.linea-bullet');
+      const prueba = document.createElement('i');
+      el.append(prueba);
+      const color = (v) => { prueba.style.color = v; return getComputedStyle(prueba).color; };
+      const cs = getComputedStyle(el);
+      const r = [cs.borderTopColor, getComputedStyle(b).backgroundColor, getComputedStyle(b).color,
+        color(cs.getPropertyValue('--metro')), color(cs.getPropertyValue('--metro-fondo')), color(cs.getPropertyValue('--metro-letra'))];
+      prueba.remove();
+      return r;
+    });
+    expect(borde, href).toBe(metro);
+    expect(circulo, href).toBe(fondo);
+    expect(letra2, href).toBe(tinta);
     expect(borde, href).not.toBe('rgba(0, 0, 0, 0)');
     const img = a.locator('img');
     await expect(img).toHaveAttribute('loading', 'lazy');
@@ -385,4 +399,85 @@ test('contraste AA del letrero sobre la foto y de las tarjetas', async ({ page }
     const grande = px >= 24 || (px >= 18.66 && peso >= 700);
     expect(razon, `${s} ${c} sobre ${f}`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
   }
+});
+
+test('nuestra carta: las ocho líneas en la paleta de la casa, cada círculo con una combinación propia y letra AA', async ({ page }) => {
+  await page.goto('/carta.html');
+  const circulos = await page.$$eval('.lineas__grid .linea-bullet', (els) => els.map((b) => {
+    const s = getComputedStyle(b);
+    return { letra: b.textContent.trim(), fondo: s.backgroundColor, color: s.color, aro: s.boxShadow };
+  }));
+  expect(circulos).toHaveLength(8);
+  // Ninguna se repite: el relleno, la letra y el aro identifican la sección junto con su letra.
+  expect(new Set(circulos.map((c) => `${c.fondo}|${c.color}|${c.aro}`)).size).toBe(8);
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const L = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+  for (const c of circulos) {
+    const [a, b] = [L(c.color), L(c.fondo)].sort((x, y) => y - x);
+    expect((a + 0.05) / (b + 0.05), c.letra).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+// "Cuando pase el cursor, la imagen haga un leve zoom del producto": solo transform, dentro de su caja.
+const escala = (img) => img.evaluate((i) => { const t = getComputedStyle(i).transform; return t === 'none' ? 1 : new DOMMatrix(t).a; });
+
+test('recomendados y secciones: la foto se acerca un poco al pasar el cursor, sin mover la tarjeta', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'hover con ratón: escritorio');
+  await page.goto('/carta.html');
+  const tarjeta = page.locator('.recomendado').first();
+  const img = tarjeta.locator('.recomendado__media img');
+  await tarjeta.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
+  const antes = await tarjeta.boundingBox();
+  const media = await tarjeta.locator('.recomendado__media').boundingBox();
+  expect(await escala(img)).toBe(1);
+  await tarjeta.hover();
+  await expect.poll(() => escala(img)).toBeGreaterThanOrEqual(1.05);
+  expect(await escala(img)).toBeLessThanOrEqual(1.08);
+  expect(await tarjeta.boundingBox()).toEqual(antes);
+  expect(await tarjeta.locator('.recomendado__media').boundingBox()).toEqual(media);
+  expect(await tarjeta.locator('.recomendado__media').evaluate((m) => getComputedStyle(m).overflow)).toBe('hidden');
+  expect(await img.evaluate((i) => getComputedStyle(i).transitionProperty)).toBe('transform');
+  // Al salir, vuelve.
+  await page.mouse.move(2, 2);
+  await expect.poll(() => escala(img)).toBe(1);
+
+  const seccion = page.locator('.lineas__grid a.linea-card').first();
+  await seccion.scrollIntoViewIfNeeded();
+  await seccion.hover();
+  await expect.poll(() => escala(seccion.locator('img'))).toBeGreaterThanOrEqual(1.05);
+});
+
+test('táctil: un toque en la foto no la deja acercada (sin hover pegado)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'solo el proyecto táctil');
+  await page.goto('/carta.html');
+  expect(await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)).toBe(false);
+  const tarjeta = page.locator('.recomendado').first();
+  await tarjeta.scrollIntoViewIfNeeded();
+  await tarjeta.locator('.recomendado__media').tap();
+  await page.waitForTimeout(700);
+  expect(await escala(tarjeta.locator('.recomendado__media img'))).toBe(1);
+});
+
+test('recomendados: con el teclado (foco visible dentro de la tarjeta) también se acerca', async ({ page, browserName }) => {
+  await page.goto('/carta.html');
+  const tarjeta = page.locator('.recomendado').first();
+  const img = tarjeta.locator('.recomendado__media img');
+  await tarjeta.scrollIntoViewIfNeeded();
+  await page.locator('#recomendados-lista').focus();
+  await page.keyboard.press(TAB(browserName));
+  expect(await tarjeta.evaluate((t) => t.contains(document.activeElement))).toBe(true);
+  await expect.poll(() => escala(img)).toBeGreaterThanOrEqual(1.05);
+});
+
+test.describe('movimiento reducido', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('la foto no se acerca al pasar el cursor', async ({ page }) => {
+    await page.goto('/carta.html');
+    const tarjeta = page.locator('.recomendado').first();
+    await tarjeta.scrollIntoViewIfNeeded();
+    await tarjeta.hover();
+    await page.waitForTimeout(700);
+    expect(await escala(tarjeta.locator('.recomendado__media img'))).toBe(1);
+  });
 });

@@ -10,14 +10,9 @@
 /* ---- Letrero de estación con foto ----
    El Empire State en tono café oscuro (assets/img/ny/empire-*, el de La carta de la home), decorativo, detrás del
    letrero de carbón: en escritorio ocupa la derecha y se funde hacia la izquierda, donde va el texto; en móvil va arriba
-   y se funde hacia abajo. La franja inferior lleva los colores de las ocho líneas. */
+   y se funde hacia abajo. Sin franja de colores ni fila de líneas (el dueño, 2026-12-14): solo la paleta de la casa. */
 .estacion--carta { isolation: isolate; overflow: hidden; }
-.estacion--carta::after {
-  z-index: 1;
-  background: linear-gradient(90deg,
-    #8a4b2a 0 12.5%, #2f7a3d 0 25%, #468030 0 37.5%, #c77a26 0 50%,
-    #c23b4a 0 62.5%, #b4832e 0 75%, #a23b6b 0 87.5%, #3a5f8f 0);
-}
+.estacion--carta::after { content: none; }
 .estacion__foto {
   position: absolute;
   inset: 0 0 auto;
@@ -40,8 +35,6 @@
   text-wrap: nowrap;
 }
 .estacion__paradas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); margin-top: var(--s-4); }
-.estacion__lineas { display: flex; flex-wrap: wrap; gap: var(--s-1); }
-.estacion__lineas .linea-bullet { width: 1.75rem; height: 1.75rem; font-size: 0.9375rem; }
 .estacion--carta .estacion__ciudad { color: rgb(244 229 211 / 0.86); }
 .estacion--carta .estacion__texto { margin-top: var(--s-5); }
 .estacion--carta .lede { max-width: 40ch; }
@@ -120,13 +113,24 @@
   border-radius: var(--r-2);
   background: var(--c-crema);
 }
-.recomendado__media { position: relative; aspect-ratio: 1; background: var(--c-latte); }
+.recomendado__media { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--c-latte); }
 .recomendado__media img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   /* Los renders salen 2 unidades más oscuros que --c-latte (#eaddca): +0,87 % de brillo los funde con el fondo (como la vitrina). */
   filter: brightness(1.0087);
+}
+/* Acercamiento leve del producto al pasar el cursor (o al llegar con el teclado): solo transform, dentro de su caja
+   (overflow: hidden), sin mover nada alrededor. Con :hover solo en punteros que flotan (en táctil no se queda pegado),
+   con :focus-visible y no :focus-within (un toque en "Agregar" no lo deja acercado); sin él con movimiento reducido.
+   Lo mismo en las fotos de las ocho secciones (.linea-card). */
+@media (prefers-reduced-motion: no-preference) {
+  .recomendado__media img, .linea-card__foto img { transition: transform var(--d-2) var(--ease); }
+  .recomendado:has(:focus-visible) .recomendado__media img, .linea-card:focus-visible .linea-card__foto img { transform: scale(var(--acercar, 1.06)); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .recomendado:hover .recomendado__media img, .linea-card:hover .linea-card__foto img { transform: scale(var(--acercar, 1.06)); }
 }
 .recomendado__sello {
   position: absolute;
@@ -147,7 +151,6 @@
 
 /* Sin foto: la tarjeta de estación de la vitrina (letrero oscuro de andén con la línea, la sección y el nombre). */
 /* Foto real del local (producto sin render de la carta): a sangre en la caja, sin el filtro de los renders. */
-.recomendado__media--foto { overflow: hidden; }
 .recomendado__media img.recomendado__foto { object-fit: cover; filter: none; }
 .recomendado__media--tarjeta { display: grid; padding: var(--s-4); padding-top: 3.25rem; }
 .recomendado__tarjeta {
@@ -204,10 +207,9 @@
   color: var(--c-crema);
 }
 .linea-card__foto { display: block; aspect-ratio: 1; overflow: hidden; background: var(--c-carbon-2); }
-.linea-card__foto img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--d-3) var(--ease); }
+.linea-card__foto img { width: 100%; height: 100%; object-fit: cover; }
 .linea-card--render .linea-card__foto { background: var(--c-latte); }
 .linea-card--render .linea-card__foto img { object-position: 50% 62%; filter: brightness(1.0087); }
-.linea-card:hover .linea-card__foto img { transform: scale(1.04); }
 .linea-card__rotulo { display: flex; flex: 1; align-items: center; gap: var(--s-3); padding: var(--s-4); }
 .linea-card__rotulo .linea-bullet { width: 2.25rem; height: 2.25rem; font-size: 1.125rem; }
 .linea-card__nombre { flex: 1; min-width: 0; font-family: var(--f-display); font-size: var(--t-3); line-height: 1.1; text-wrap: balance; }
