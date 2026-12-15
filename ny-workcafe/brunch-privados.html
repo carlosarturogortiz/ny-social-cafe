@@ -15,6 +15,11 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- La foto del LCP (el letrero) se precarga ANTES que las fuentes: con el perfil estricto (HTTP/1.1, 1,44 Mbit/s) esperaba
+       detrás de ellas (2026-12-15: escritorio 2,44 → 2,32 s; después de las fuentes, 2,50 s). Mismas media, srcset y sizes que
+       el <picture> del letrero (media complementarias: solo se pide una). -->
+  <link rel="preload" as="image" href="assets/img/v2/cafe4-banda-m-640.webp" media="(max-width: 47.99rem)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/v2/cafe4-banda-960.webp" imagesrcset="assets/img/v2/cafe4-banda-960.webp 960w, assets/img/v2/cafe4-banda-1600.webp 1600w" imagesizes="62vw" media="(min-width: 48rem)" fetchpriority="high">
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -33,11 +38,12 @@
     <!-- LETRERO DE ESTACIÓN: línea B, sobre una foto real de un evento en el salón -->
     <header class="estacion estacion--privados" aria-labelledby="bp-title">
       <div class="privados__foto">
-        <!-- LCP: en móvil la foto vertical de 640 px (presupuesto del LCP; ver la verificación, sección carta vitrina); desde 48 rem un
-             recorte apaisado de la misma foto (cafe4-banda, 3:2, hecho con cwebp desde cafe4-1920): la vertical de 1280 px pesaba 332 KB y
-             subía el LCP de escritorio a 3,7 s. -->
+        <!-- LCP: en móvil un recorte de 640 px de la banda que se ve (cafe4-banda-m, 640x540, cwebp -crop 0 489 1920 1620 desde
+             cafe4-1920: 56 KB en vez de los 109 KB de la vertical entera; LCP móvil −0,2 s, 2026-12-15); desde 48 rem un recorte
+             apaisado (cafe4-banda, 3:2, cwebp -crop 0 717 1920 1280): la vertical de 1280 px pesaba 332 KB y subía el LCP de
+             escritorio a 3,7 s. Los dos se precargan en el <head> antes que las fuentes, cada uno con su media. -->
         <picture>
-          <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-640.webp 640w" sizes="100vw">
+          <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-banda-m-640.webp 640w" sizes="100vw">
           <img fetchpriority="high" decoding="async" width="1600" height="1067"
                src="assets/img/v2/cafe4-banda-960.webp"
                srcset="assets/img/v2/cafe4-banda-960.webp 960w, assets/img/v2/cafe4-banda-1600.webp 1600w"
