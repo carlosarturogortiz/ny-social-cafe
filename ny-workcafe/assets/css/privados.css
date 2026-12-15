@@ -95,25 +95,36 @@
 .incluye .icon { flex: none; width: 2.25rem; height: 2.25rem; padding: 0.5rem; border-radius: 50%; background: rgb(244 229 211 / 0.12); color: var(--c-crema); }
 @media (min-width: 48rem) { .incluye { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ---- Paquetes: boletos de la línea B (franja arriba, número sobre la foto) ---- */
-.paquete {
+/* ---- Paquetes: boletos de la línea B (franja arriba, número sobre la foto) ----
+   li.paquete (lleva el data-reveal: GSAP mueve su transform) > div.paquete__tarjeta (el boleto; privados.js lo inclina).
+   Seleccionables (cotiza.js): un button.paquete__sel[aria-pressed] cubre la tarjeta; al elegirla, span.paquete__vaso la
+   llena de café con leche desde abajo con una ola (transform), y la tarjeta pasa a .is-tinto (texto oscuro, a mitad del
+   llenado) y .is-lleno (fondo café con leche, al final). Con movimiento reducido el estado lleno aparece quieto.
+   La sombra, el brillo y la inclinación al cursor están en privados-efectos.css / privados.js. */
+.paquete { position: relative; --leche: #d8b993; --d-llenar: 1.2s; }
+.paquete__tarjeta {
   position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: var(--s-4) var(--s-4) var(--s-6);
   border-top: 0.375rem solid var(--metro);
   border-radius: 0 0 var(--r-2) var(--r-2);
   background: var(--c-blanco);
+  transform-origin: 50% 50%;
 }
+.paquete__media { position: relative; overflow: hidden; border-radius: var(--r-2); }
+.paquete__media .paquete__foto { display: block; }
 .paquete__n { position: absolute; top: calc(var(--s-4) + var(--s-3)); left: calc(var(--s-4) + var(--s-3)); z-index: 1; width: 2.25rem; font-size: 1.125rem; box-shadow: inset 0 0 0 max(1.5px, 0.07em) var(--metro-aro, transparent), 0 0 0 3px var(--c-lienzo); }
 .paquete__apodo { white-space: nowrap; }
 .paquete__precio { margin-top: var(--s-5); color: var(--texto-suave); font-size: var(--t-2); }
 .paquete__precio.tiene-precio { color: inherit; }
 .paquete__precio .precio { font-family: var(--f-display); font-size: var(--t-5); font-weight: 400; line-height: 1; }
-.paquete .btn { margin-top: var(--s-5); }
+.paquete .btn { position: relative; z-index: 3; margin-top: var(--s-5); }
 /* El favorito (Full · Mimosa): boleto de carbón y sello de oro (el oro, solo aquí y en los botones sobre oscuro). */
 .paquete--favorito {
-  background: var(--c-carbon);
   color: var(--c-crema);
-  border-top-color: var(--c-oro);
   --foco: var(--c-oro);
   --texto-suave: rgb(244 229 211 / 0.78);
   --linea: var(--c-linea-oscura);
@@ -121,6 +132,7 @@
   --btn-fg: var(--c-tinta);
   --btn-bg-hover: var(--c-crema);
 }
+.paquete--favorito .paquete__tarjeta { background: var(--c-carbon); border-top-color: var(--c-oro); }
 .paquete--favorito .paquete__n { box-shadow: inset 0 0 0 max(1.5px, 0.07em) var(--metro-aro, transparent), 0 0 0 3px var(--c-carbon); }
 .paquete__favorito {
   position: absolute;
@@ -137,6 +149,80 @@
   line-height: 1.2;
   text-transform: uppercase;
 }
+
+/* El control: toda la tarjeta (botón vacío nombrado por el h3, aria-pressed). Encima de todo salvo "Elegir". */
+.paquete__sel {
+  position: absolute;
+  inset: -0.375rem 0 0; /* también la franja de arriba */
+  z-index: 2;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 var(--r-2) var(--r-2);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.paquete__sel:focus-visible { outline: 3px solid var(--c-tinta); outline-offset: 4px; }
+/* El vaso: recorta el café con leche a la tarjeta; debajo del contenido (z −1 en la tarjeta, que es contexto de apilado). */
+.paquete__vaso { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.paquete__liquido {
+  position: absolute;
+  inset: -1.5rem 0 0;
+  background: var(--leche);
+  transform: translateY(calc(100% + 1.5rem)); /* también la ola, que va encima */
+  transition: transform var(--d-llenar) cubic-bezier(.33, .8, .3, 1);
+}
+/* La ola: una tira el doble de ancha con la cresta repetida, que corre de lado mientras sube. */
+.paquete__ola {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 200%;
+  height: 1.375rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C12.5 4 37.5 4 50 12S87.5 20 100 12V22H0Z' fill='%23d8b993'/%3E%3Cpath d='M0 12C12.5 4 37.5 4 50 12S87.5 20 100 12' fill='none' stroke='%23efe0c8' stroke-width='2.4'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
+}
+.paquete.is-elegido .paquete__liquido { transform: translateY(0); }
+.paquete.is-lleno .paquete__tarjeta { background: var(--leche); }
+/* Texto sobre el café con leche (AA medido en tests/brunch-privados.spec.js): tinta, y el suave más hondo. */
+.paquete.is-tinto .paquete__tarjeta {
+  color: var(--c-tinta);
+  --texto-suave: #4a3d34;
+  --linea: rgb(31 27 24 / 0.2);
+  --foco: var(--c-tinta);
+  --btn-bg: var(--c-tinta);
+  --btn-fg: var(--c-crema);
+  --btn-bg-hover: var(--c-cafe);
+}
+.paquete--favorito.is-tinto .paquete__n { box-shadow: inset 0 0 0 max(1.5px, 0.07em) var(--metro-aro, transparent), 0 0 0 3px var(--leche); }
+.paquete__estado {
+  position: absolute;
+  bottom: var(--s-3);
+  left: var(--s-3);
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--r-3);
+  background: var(--c-tinta);
+  color: var(--c-crema);
+  font-size: var(--t-1);
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(0.5rem) scale(0.92);
+  transition: opacity var(--d-1) var(--ease), transform var(--d-2) var(--ease);
+}
+.paquete.is-elegido .paquete__estado { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .paquete.is-elegido:not(.is-lleno) .paquete__ola { animation: ola-corre 1.6s linear infinite; }
+  .paquete .paquete__tarjeta { transition: color 0.3s linear; }
+  .paquete__media img { transition: scale var(--d-2) var(--ease); }
+  .paquete:has(.paquete__sel:focus-visible) .paquete__media img { scale: 1.06; }
+}
+@keyframes ola-corre { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .paquete__liquido, .paquete__estado { transition: none; }
+}
+
 .paquetes__nota { margin-top: var(--s-6); color: var(--texto-suave); }
 .paquetes__nota a { color: var(--c-tinta); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 
@@ -203,3 +289,4 @@
 .estimado__valor { margin-top: var(--s-1); font-variant-numeric: tabular-nums; }
 .form__estado { font-size: var(--t-1); color: var(--c-crema); }
 .form__estado:empty { display: none; }
+

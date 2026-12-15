@@ -5,6 +5,9 @@
  *    cada tarjeta ("$45.000 por persona") y el estimado de referencia del formulario (precio × invitados).
  *  - Tipos de evento (a.evento[data-tipo]) y "Elegir" (a[data-elegir]): marcan el tipo o el paquete en el formulario,
  *    llevan el formulario a la vista y le dan el foco a ese control. Sin JS son enlaces a #cotiza.
+ *  - Tarjetas de paquete seleccionables (botón aria-pressed que cubre cada tarjeta; se llena de café con leche), siempre
+ *    en sincronía con las opciones "Paquete" del formulario, en los dos sentidos.
+ *  - Después del load (y nunca con movimiento reducido) pide assets/js/privados.js, los efectos inmersivos.
  *  - Envío: valida (mensajes propios, accesibles), arma el mensaje con el formato de siempre y abre WhatsApp en otra
  *    pestaña (el número de la casa, NYW.wa). No guarda nada ni habla con ningún servicio.
  * Sin JS el formulario valida con el navegador y su action abre WhatsApp con un saludo (ver el comentario del HTML).
@@ -133,6 +136,7 @@
       if (!radio) return;
       radio.checked = true;
       pintarEstimado();
+      sincronizar();
       irA(radio);
     }
   });
@@ -193,7 +197,77 @@
     el.addEventListener('blur', () => { if (intentado || el.value) mostrarError(el, mensajeDe(el)); });
   });
   campos.invitados.addEventListener('input', pintarEstimado);
-  radios.forEach((r) => r.addEventListener('change', pintarEstimado));
+  radios.forEach((r) => r.addEventListener('change', () => { pintarEstimado(); sincronizar(); }));
+
+  /* ── Tarjetas de paquete seleccionables ──────
+     Cada tarjeta recibe un botón (aria-pressed, nombrado por su h3) que la cubre entera: elegirla marca esa opción del
+     formulario; pulsarla otra vez, o "Aún no sé" en el formulario, la vacía. Siempre en sincronía con las opciones,
+     en los dos sentidos. La elegida se llena de café con leche (privados.css): .is-elegido sube el líquido, .is-tinto
+     (a mitad) cambia el texto a tinta y .is-lleno (al final) deja el fondo café con leche. Sin JS no hay botón: "Elegir"
+     sigue llevando al formulario. */
+  const tarjetas = [...document.querySelectorAll('#paquetes [data-paquete]')].filter((li) => li.querySelector('.paquete__tarjeta'));
+  const relojes = new Map();
+  tarjetas.forEach((li) => {
+    const k = li.dataset.paquete;
+    const t = li.querySelector('.paquete__tarjeta');
+    const h3 = t.querySelector('h3');
+    if (h3 && !h3.id) h3.id = `paquete-${k}-titulo`;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'paquete__sel';
+    b.setAttribute('aria-pressed', 'false');
+    if (h3) b.setAttribute('aria-labelledby', h3.id);
+    b.addEventListener('click', () => elegirPaquete(b.getAttribute('aria-pressed') === 'true' ? '' : k));
+    const vaso = document.createElement('span');
+    vaso.className = 'paquete__vaso';
+    vaso.setAttribute('aria-hidden', 'true');
+    vaso.innerHTML = '<span class="paquete__liquido"><span class="paquete__ola"></span></span>';
+    t.prepend(vaso);
+    t.prepend(b); // el primero de la tarjeta en el orden del tabulador, antes de "Elegir"
+    const media = t.querySelector('.paquete__media') || t;
+    const sello = document.createElement('span');
+    sello.className = 'paquete__estado';
+    sello.setAttribute('aria-hidden', 'true'); // el estado lo dice aria-pressed
+    sello.textContent = '✓ Elegido';
+    media.appendChild(sello);
+  });
+  // Duración del llenado (--d-llenar en privados.css); casi cero con movimiento reducido.
+  const llenado = (li) => {
+    if (reducido()) return 0;
+    const v = getComputedStyle(li).getPropertyValue('--d-llenar').trim();
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? (/ms$/.test(v) ? n : n * 1000) : 1200;
+  };
+  function sincronizar() {
+    const v = paqueteElegido();
+    tarjetas.forEach((li) => {
+      const on = li.dataset.paquete === v;
+      const b = li.querySelector('.paquete__sel');
+      if (b) b.setAttribute('aria-pressed', String(on));
+      if (on === li.classList.contains('is-elegido')) return;
+      clearTimeout(relojes.get(li));
+      if (!on) { li.classList.remove('is-elegido', 'is-tinto', 'is-lleno'); return; }
+      li.classList.add('is-elegido');
+      const d = llenado(li);
+      if (!d) { li.classList.add('is-tinto', 'is-lleno'); return; }
+      // Texto a tinta a mitad del llenado; fondo café con leche cuando el líquido termina de subir (transitionend, o un
+      // margen si no llega: WebKit puede ir más lento con la página cargada).
+      relojes.set(li, setTimeout(() => {
+        li.classList.add('is-tinto');
+        const liq = li.querySelector('.paquete__liquido');
+        const fin = () => { if (li.classList.contains('is-elegido')) li.classList.add('is-lleno'); };
+        if (liq) liq.addEventListener('transitionend', (e) => { if (e.target === liq && e.propertyName === 'transform') fin(); }, { once: true });
+        relojes.set(li, setTimeout(fin, d * 0.55 + 600));
+      }, d * 0.45));
+    });
+  }
+  function elegirPaquete(k) {
+    const radio = radios.find((r) => r.value === k) || radios.find((r) => r.value === '');
+    if (!radio) return;
+    radio.checked = true;
+    pintarEstimado();
+    sincronizar();
+  }
 
   /* ── Mensaje de WhatsApp ─────────────────── */
   // Mismo formato que el formulario de siempre (saludo, una línea por dato con su emoji); sin línea en blanco.
@@ -236,5 +310,19 @@
   });
 
   pintarEstimado();
-  window.NYWCotiza = { mensaje, precios, calcular };
+  sincronizar();
+  window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete };
+
+  /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, granos, vapor, inclinación de las tarjetas)
+     se piden después del load, para no competir con la foto del LCP, y nunca con movimiento reducido. ── */
+  if (!reducido()) {
+    const base = (document.currentScript && document.currentScript.src) || '';
+    const pedir = () => {
+      const sc = document.createElement('script');
+      sc.src = base ? base.replace(/cotiza\.js(\?.*)?$/, 'privados.js') : 'assets/js/privados.js';
+      document.body.appendChild(sc);
+    };
+    if (document.readyState === 'complete') pedir();
+    else window.addEventListener('load', pedir, { once: true });
+  }
 })();

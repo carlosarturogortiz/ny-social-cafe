@@ -15,6 +15,11 @@
   <meta property="og:locale" content="es_CO">
   <meta property="og:image" content="https://nyworkcafe.com/assets/img/hero-bg.webp">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- La foto del LCP (el letrero) se precarga ANTES que las fuentes: con el perfil estricto (HTTP/1.1, 1,44 Mbit/s) esperaba
+       detrás de ellas (2026-12-15: escritorio 2,44 → 2,32 s; después de las fuentes, 2,50 s). Mismas media, srcset y sizes que
+       el <picture> del letrero (media complementarias: solo se pide una). -->
+  <link rel="preload" as="image" href="assets/img/v2/cafe4-banda-m-640.webp" media="(max-width: 47.99rem)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/v2/cafe4-banda-960.webp" imagesrcset="assets/img/v2/cafe4-banda-960.webp 960w, assets/img/v2/cafe4-banda-1600.webp 1600w" imagesizes="62vw" media="(min-width: 48rem)" fetchpriority="high">
   <link rel="preload" href="assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -33,11 +38,12 @@
     <!-- LETRERO DE ESTACIÓN: línea B, sobre una foto real de un evento en el salón -->
     <header class="estacion estacion--privados" aria-labelledby="bp-title">
       <div class="privados__foto">
-        <!-- LCP: en móvil la foto vertical de 640 px (presupuesto del LCP; ver la verificación, sección carta vitrina); desde 48 rem un
-             recorte apaisado de la misma foto (cafe4-banda, 3:2, hecho con cwebp desde cafe4-1920): la vertical de 1280 px pesaba 332 KB y
-             subía el LCP de escritorio a 3,7 s. -->
+        <!-- LCP: en móvil un recorte de 640 px de la banda que se ve (cafe4-banda-m, 640x540, cwebp -crop 0 489 1920 1620 desde
+             cafe4-1920: 56 KB en vez de los 109 KB de la vertical entera; LCP móvil −0,2 s, 2026-12-15); desde 48 rem un recorte
+             apaisado (cafe4-banda, 3:2, cwebp -crop 0 717 1920 1280): la vertical de 1280 px pesaba 332 KB y subía el LCP de
+             escritorio a 3,7 s. Los dos se precargan en el <head> antes que las fuentes, cada uno con su media. -->
         <picture>
-          <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-640.webp 640w" sizes="100vw">
+          <source media="(max-width: 47.99rem)" srcset="assets/img/v2/cafe4-banda-m-640.webp 640w" sizes="100vw">
           <img fetchpriority="high" decoding="async" width="1600" height="1067"
                src="assets/img/v2/cafe4-banda-960.webp"
                srcset="assets/img/v2/cafe4-banda-960.webp 960w, assets/img/v2/cafe4-banda-1600.webp 1600w"
@@ -106,7 +112,7 @@
               <li><svg class="icon" aria-hidden="true"><use href="#users"></use></svg>Grupos de 8 a 25 personas</li>
             </ul>
           </div>
-          <figure class="split__media arco zoom-lento" data-reveal>
+          <figure class="split__media arco zoom-lento" data-vierte>
             <img loading="lazy" decoding="async" width="1280" height="1706"
                  src="assets/img/v2/cafe6-1280.webp"
                  srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
@@ -117,7 +123,9 @@
       </div>
     </section>
 
-    <!-- PAQUETES: "Elegir" lleva al formulario con el paquete marcado. Los precios salen del bloque #precios-paquetes. -->
+    <!-- PAQUETES: tarjetas seleccionables (cotiza.js pone en cada una un botón aria-pressed que cubre la tarjeta y la llena
+         de café con leche; siempre en sincronía con las opciones "Paquete" del formulario). "Elegir" lleva al formulario con
+         el paquete marcado. Los precios salen del bloque #precios-paquetes. Inclinación y brillo al cursor: privados.js. -->
     <section class="section section--lienzo" id="paquetes" aria-labelledby="paquetes-title">
       <div class="container">
         <div class="section__head" data-reveal-group>
@@ -126,60 +134,72 @@
         </div>
         <ul class="paquetes" role="list" data-reveal-group>
           <li class="paquete" data-paquete="basico" data-reveal>
-            <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1714"
-                 src="assets/img/v2/Pan%20Holandes-1280.webp"
-                 srcset="assets/img/v2/Pan%20Holandes-640.webp 640w, assets/img/v2/Pan%20Holandes-1280.webp 1280w, assets/img/v2/Pan%20Holandes-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 30vw, 100vw"
-                 alt="Pan holandés trenzado sobre una tabla de madera">
-            <span class="insignia paquete__n" aria-hidden="true">1</span>
-            <h3>Paquete Básico</h3>
-            <p class="paquete__desc">Espacio privado, snack y bebida para compartir en grupo.</p>
-            <ul>
-              <li>Reserva del espacio por 3 horas</li>
-              <li>Bebida pequeña</li>
-              <li>Pan holandés</li>
-              <li>Vaso de fruta</li>
-            </ul>
-            <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
-            <a class="btn btn--primary" href="#cotiza" data-elegir="basico">Elegir<span class="sr-only"> el Paquete Básico</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <div class="paquete__tarjeta">
+              <div class="paquete__media">
+                <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1714"
+                     src="assets/img/v2/Pan%20Holandes-1280.webp"
+                     srcset="assets/img/v2/Pan%20Holandes-640.webp 640w, assets/img/v2/Pan%20Holandes-1280.webp 1280w, assets/img/v2/Pan%20Holandes-1920.webp 1920w"
+                     sizes="(min-width: 48rem) 30vw, 100vw"
+                     alt="Pan holandés trenzado sobre una tabla de madera">
+              </div>
+              <span class="insignia paquete__n" aria-hidden="true">1</span>
+              <h3 id="paquete-basico-titulo">Paquete Básico</h3>
+              <p class="paquete__desc">Espacio privado, snack y bebida para compartir en grupo.</p>
+              <ul>
+                <li>Reserva del espacio por 3 horas</li>
+                <li>Bebida pequeña</li>
+                <li>Pan holandés</li>
+                <li>Vaso de fruta</li>
+              </ul>
+              <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
+              <a class="btn btn--primary" href="#cotiza" data-elegir="basico">Elegir<span class="sr-only"> el Paquete Básico</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            </div>
           </li>
           <li class="paquete" data-paquete="medio" data-reveal>
-            <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1280"
-                 src="assets/img/v2/tostadas-1280.webp"
-                 srcset="assets/img/v2/tostadas-640.webp 640w, assets/img/v2/tostadas-1280.webp 1280w, assets/img/v2/tostadas-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 30vw, 100vw"
-                 alt="Tostadas con guacamole y huevo sobre papel de cuadros">
-            <span class="insignia paquete__n" aria-hidden="true">2</span>
-            <h3>Paquete Medio</h3>
-            <p class="paquete__desc">Bebida mediana, parfait y tostadas a tu elección.</p>
-            <ul>
-              <li>Reserva del espacio por 4 horas</li>
-              <li>Bebida mediana</li>
-              <li>Parfait</li>
-              <li>Tostadas a elegir: huevos, tomate o peperoni</li>
-            </ul>
-            <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
-            <a class="btn btn--primary" href="#cotiza" data-elegir="medio">Elegir<span class="sr-only"> el Paquete Medio</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <div class="paquete__tarjeta">
+              <div class="paquete__media">
+                <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1280"
+                     src="assets/img/v2/tostadas-1280.webp"
+                     srcset="assets/img/v2/tostadas-640.webp 640w, assets/img/v2/tostadas-1280.webp 1280w, assets/img/v2/tostadas-1920.webp 1920w"
+                     sizes="(min-width: 48rem) 30vw, 100vw"
+                     alt="Tostadas con guacamole y huevo sobre papel de cuadros">
+              </div>
+              <span class="insignia paquete__n" aria-hidden="true">2</span>
+              <h3 id="paquete-medio-titulo">Paquete Medio</h3>
+              <p class="paquete__desc">Bebida mediana, parfait y tostadas a tu elección.</p>
+              <ul>
+                <li>Reserva del espacio por 4 horas</li>
+                <li>Bebida mediana</li>
+                <li>Parfait</li>
+                <li>Tostadas a elegir: huevos, tomate o peperoni</li>
+              </ul>
+              <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
+              <a class="btn btn--primary" href="#cotiza" data-elegir="medio">Elegir<span class="sr-only"> el Paquete Medio</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            </div>
           </li>
           <li class="paquete paquete--favorito" data-paquete="full" data-reveal>
-            <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1280"
-                 src="assets/img/v2/wrap-pollo-1280.webp"
-                 srcset="assets/img/v2/wrap-pollo-640.webp 640w, assets/img/v2/wrap-pollo-1280.webp 1280w, assets/img/v2/wrap-pollo-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 30vw, 100vw"
-                 alt="Wrap de pollo sobre papel de cuadros">
-            <span class="insignia paquete__n" aria-hidden="true">3</span>
-            <p class="paquete__favorito">El favorito</p>
-            <h3>Paquete Full <span class="paquete__apodo">· Mimosa</span></h3>
-            <p class="paquete__desc">Con mimosa de bienvenida y wrap de pollo.</p>
-            <ul>
-              <li>Reserva del espacio por 4 horas</li>
-              <li>Mimosa de bienvenida</li>
-              <li>Wrap de pollo</li>
-              <li>Bebida mediana</li>
-              <li>Parfait</li>
-            </ul>
-            <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
-            <a class="btn btn--primary" href="#cotiza" data-elegir="full">Elegir<span class="sr-only"> el Paquete Full · Mimosa</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            <div class="paquete__tarjeta">
+              <div class="paquete__media">
+                <img class="paquete__foto" loading="lazy" decoding="async" width="1280" height="1280"
+                     src="assets/img/v2/wrap-pollo-1280.webp"
+                     srcset="assets/img/v2/wrap-pollo-640.webp 640w, assets/img/v2/wrap-pollo-1280.webp 1280w, assets/img/v2/wrap-pollo-1920.webp 1920w"
+                     sizes="(min-width: 48rem) 30vw, 100vw"
+                     alt="Wrap de pollo sobre papel de cuadros">
+              </div>
+              <span class="insignia paquete__n" aria-hidden="true">3</span>
+              <p class="paquete__favorito">El favorito</p>
+              <h3 id="paquete-full-titulo">Paquete Full <span class="paquete__apodo">· Mimosa</span></h3>
+              <p class="paquete__desc">Con mimosa de bienvenida y wrap de pollo.</p>
+              <ul>
+                <li>Reserva del espacio por 4 horas</li>
+                <li>Mimosa de bienvenida</li>
+                <li>Wrap de pollo</li>
+                <li>Bebida mediana</li>
+                <li>Parfait</li>
+              </ul>
+              <p class="paquete__precio" data-precio-out>Precio por persona: por confirmar</p>
+              <a class="btn btn--primary" href="#cotiza" data-elegir="full">Elegir<span class="sr-only"> el Paquete Full · Mimosa</span> <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+            </div>
           </li>
         </ul>
         <!-- PRECIOS POR PERSONA: el único lugar donde van. Pesos colombianos, número entero sin puntos (45000), o null
@@ -310,23 +330,24 @@
           <p class="lede" data-reveal>Inspirado en Nueva York y pensado para trabajar, conectar y compartir en el centro de Manizales.</p>
           <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quisiera+visitar+el+espacio+de+NY+Workcafe" target="_blank" rel="noopener" data-reveal>Coordinar una visita al espacio <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
-        <!-- Collage en espejo y con otras fotos que el de Nosotros: el salón listo para un evento primero. -->
+        <!-- Collage en espejo y con otras fotos que el de Nosotros: el salón listo para un evento primero. Las fotos con
+             data-vierte (también la de "En todos los paquetes") se revelan con una ola de café al entrar (privados.js). -->
         <div class="collage galeria galeria--espejo" data-reveal-group>
-          <figure class="galeria__a zoom-lento" data-reveal>
+          <figure class="galeria__a zoom-lento" data-vierte>
             <img loading="lazy" decoding="async" width="1280" height="858"
                  src="assets/img/v2/hero-bg-1280.webp"
                  srcset="assets/img/v2/hero-bg-640.webp 640w, assets/img/v2/hero-bg-1280.webp 1280w, assets/img/v2/hero-bg-1920.webp 1920w"
                  sizes="(min-width: 48rem) 55vw, 100vw"
                  alt="El salón vacío: barra al fondo, arcos en la pared negra y plantas colgantes">
           </figure>
-          <figure class="galeria__b" data-reveal>
+          <figure class="galeria__b" data-vierte>
             <img loading="lazy" decoding="async" width="1280" height="1706" data-parallax="0.12"
                  src="assets/img/v2/cafe5-1280.webp"
                  srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w, assets/img/v2/cafe5-1920.webp 1920w"
                  sizes="(min-width: 48rem) 30vw, 55vw"
                  alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
           </figure>
-          <figure class="galeria__c" data-reveal>
+          <figure class="galeria__c" data-vierte>
             <img loading="lazy" decoding="async" width="1280" height="960" data-parallax="0.08"
                  src="assets/img/v2/cafe1-1280.webp"
                  srcset="assets/img/v2/cafe1-640.webp 640w, assets/img/v2/cafe1-1280.webp 1280w, assets/img/v2/cafe1-1920.webp 1920w"
@@ -404,5 +425,6 @@
   <script src="assets/js/main.js"></script>
   <script src="assets/js/motion.js"></script>
   <script src="assets/js/cotiza.js"></script>
+  <!-- cotiza.js pide assets/js/privados.js (vertido, granos, vapor, inclinación) después del load, nunca con movimiento reducido. -->
 </body>
 </html>
