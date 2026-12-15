@@ -128,6 +128,14 @@ for (const nombre of ['frias', 'calientes', 'saludables', 'jugos', 'sodas', 'pan
   });
 }
 
+// La franja bajo el letrero de estación va sobre el carbón: >= 3:1 ahí en todas las líneas (el dueño pidió que se vea).
+for (const nombre of ['frias', 'calientes', 'saludables', 'jugos', 'sodas', 'panaderia', 'reposteria', 'brunch', 'cafe', 'bienestar', 'productividad', 'cultura', 'nosotros']) {
+  test(`línea ${nombre}: la franja del letrero >= 3:1 sobre el carbón`, () => {
+    const l = lineas.find((x) => x.nombre === nombre);
+    expect(razon(valor(l.cuerpo, '--metro-franja'), hex('--c-carbon'))).toBeGreaterThanOrEqual(3);
+  });
+}
+
 // Nosotros: su línea cruza secciones de lienzo, crema y carbón, así que su trazo llega a 3:1 también sobre el carbón.
 test('línea nosotros: trazo >= 3:1 también sobre el carbón', () => {
   const l = lineas.find((x) => x.nombre === 'nosotros');
