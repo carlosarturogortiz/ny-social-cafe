@@ -638,3 +638,19 @@ Pedido del dueño: que la sección sea como la de eventos de un restaurante de e
 
 Pendiente para el dueño: los precios por persona de los tres paquetes (en `#precios-paquetes` de `brunch-privados.html`, enteros en pesos, p. ej. `45000`).
 
+
+## 18. Brunch privados inmersivo: fotos con café y paquetes seleccionables (2026-12-15, rama `privados-inmersivo`)
+
+Pedido del dueño: "que toda la página de brunch … tenga los mismos lineamientos inmersivos …, que las fotos tengan alguna interacción con el café", y que los tres paquetes sean "seleccionables, inmersivos y que tengan respuesta al cursor". Diseño aprobado el 2026-12-15. Sin estudio ni gasto: los granos salen de los fotogramas ya renderizados de la intro (`tools/media/granos-sueltos.sh`). Detalle en `CLAUDE.md` (Brunch privados, "Immersive pass").
+
+- Paquetes: cada tarjeta es un botón `aria-pressed` (nombrado por su h3) que la cubre; elegida, sube un café con leche con su ola, el texto pasa a tinta (AA medido con el fondo que se ve) y aparece "✓ Elegido". Siempre en sincronía con las opciones Paquete del formulario (en los dos sentidos; "Aún no sé" las vacía; "Elegir" sigue llevando al formulario). Con ratón, inclinación hacia el cursor ≤ 7°, brillo de oro y sombra al levantarse; en táctil, solo tocar para elegir.
+- Fotos: las cuatro del café (En todos los paquetes y el collage) se revelan con una ola de café al entrar, una vez; granos del render a varias profundidades con parallax y que se apartan del cursor con muelle (≤ 8 en escritorio, ≤ 4 en móvil, nunca sobre un texto); vapor tenue sobre la foto del letrero; zoom leve al pasar el cursor, como la carta. Todo llega después del `load` (`privados.js` + `privados-efectos.css`); con movimiento reducido no se pide nada y la tarjeta elegida aparece llena, quieta.
+- LCP: recorte móvil `cafe4-banda-m-640` (56 KB en vez de los 109 KB de la vertical) y la foto del letrero precargada antes que las fuentes.
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1199 pasan, 76 omitidas, 0 fallos |
+| `... --project webkit` | 393 pasan, 32 omitidas, 0 fallos |
+| `lcp.mjs .../brunch-privados.html 5` (rama / `main`, misma sesión) | móvil 1,67 / 2,18 s, CLS 0 / 0; escritorio 2,32 / 2,44 s, CLS 0,001 / 0 (el 0,001 es el cambio de fuente: la imagen va antes que las fuentes) |
+
+Bytes: antes del LCP +10,5 KB sin comprimir (HTML +2,0, `privados.css` +4,2, `cotiza.js` +4,3) y −52,6 KB de foto en móvil; después del `load` +34 KB (`privados.js` 15,9, `privados-efectos.css` 7,8, cuatro granos 10,5).
