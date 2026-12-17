@@ -49,3 +49,11 @@ Each lesson follows this structure:
 ### Una foto de fondo a pantalla completa gana el LCP
 - **What happened**: Las fotos de Nueva York detrás de los banners: como `<img>` o background a pantalla completa, más grandes que el fotograma 0, pasaban a ser el LCP en cuanto llegaban. Con movimiento se pintan en un canvas (no es candidato), pero con reduced motion la foto quieta del banner 01, perezosa, fue el LCP a 2,65 s (perfil estricto); solo se vio midiendo también con reduced motion.
 - **Rule**: Una imagen nueva en la primera pantalla se mide con `lcp.mjs` con y sin reduced motion. Si es decorativa y grande: canvas tras `load` con movimiento; si sin movimiento es la mayor de la pantalla, sin lazy y con `fetchpriority="high"`.
+
+### Un `sizes` con condiciones de medio hizo que el emulador móvil pidiera la foto de escritorio
+- **What happened**: En Brunch privados (2026-12-17) el `sizes` de la foto del letrero pasó de `62vw` a `(min-width: 64rem) 42vw, 92vw` (más fiel al nuevo marco). Con Playwright "Desktop Chrome + isMobile" a 390 px, el escáner de precarga pedía `cafe4-banda-960` y luego lo cancelaba (`base.spec.js` falla con `ERR_ABORTED`); con `62vw` (el `<img>` y la precarga) no lo pide. En un teléfono real no se vio, pero la prueba es la regla.
+- **Rule**: En una `<picture>` con `<source media>` y su precarga, no cambies el `sizes` a uno con condiciones sin correr `base.spec.js` en `movil`; si el archivo elegido no cambia, deja el `sizes` simple.
+
+### La caja de un bloque de texto no es el texto
+- **What happened**: La prueba de AA del letrero medía la caja del `h1` y del `ul` de datos (todo el ancho de la columna); un grano que pasaba a la derecha, lejos de las letras, la hacía fallar. Y las cajas de línea de un `Range` son más altas que la línea (el área de la fuente) y tocaban el rótulo de encima.
+- **Rule**: El contraste de un texto se mide en sus líneas (`Range.getClientRects()` recortadas a la caja del elemento) o en cada `li`; lo decorativo se coloca con las mismas cajas de línea.
