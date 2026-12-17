@@ -186,7 +186,8 @@ test('las tres páginas abren con un solo h1 y usan fotos de v2', async ({ page 
   for (const p of ['brunch-privados.html', 'nosotros.html', 'blog.html']) {
     await page.goto(`/${p}`);
     await expect(page.locator('h1'), p).toHaveCount(1);
-    const fotos = await page.$$eval('main img', (is) => is.map((i) => i.getAttribute('src')));
+    // Las fotos del contenido (con alt); las capas decorativas (alt="", p. ej. la ventana de Brunch privados) no cuentan.
+    const fotos = await page.$$eval('main img:not([alt=""])', (is) => is.map((i) => i.getAttribute('src')));
     expect(fotos.length, p).toBeGreaterThan(1);
     for (const f of fotos) expect(f, p).toMatch(/^assets\/img\/v2\//);
     // La misma foto no se repite en una página.
