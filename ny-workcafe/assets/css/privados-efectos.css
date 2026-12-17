@@ -71,45 +71,6 @@
   html[data-motion="full"] .galeria [data-vierte]:hover img[data-parallax] { scale: 1.16; }
 }
 
-/* Granos del render de Blender flotando alrededor del collage (privados.js: pocos, a varias
-   profundidades, parallax de scroll y se apartan del cursor con muelle; la cabecera lleva ahora el saco, abajo). Decorativos: aria-hidden, sin eventos, nunca
-   sobre un texto (privados.js descarta el que pudiera tocarlo). */
-.granos { position: absolute; inset: 0; pointer-events: none; }
-/* El collage: la capa llega a los márgenes de la página (y 4 rem arriba y abajo), recortada: un grano empujado nunca
-   ensancha la página. */
-.granos--collage { inset: -4rem calc(-1 * var(--gutter)); overflow: hidden; }
-.granos--frente { z-index: 2; }
-.grano { opacity: 0; transition: opacity 0.9s var(--ease); }
-.granos.is-visible .grano { opacity: 1; }
-.galeria--espejo { position: relative; }
-.grano {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--g, 3rem);
-  will-change: transform;
-}
-.grano > span {
-  display: block;
-  aspect-ratio: 200 / var(--alto, 155);
-  background: center / contain no-repeat;
-  filter: drop-shadow(0 0.6rem 0.6rem rgb(0 0 0 / 0.35));
-  animation: grano-flota var(--flota, 7s) ease-in-out var(--retraso, 0s) infinite alternate;
-}
-.grano--s1 { --alto: 155; }
-.grano--s1 > span { background-image: url("../img/granos-sueltos/grano-1.webp"); }
-.grano--s2 { --alto: 154; }
-.grano--s2 > span { background-image: url("../img/granos-sueltos/grano-2.webp"); }
-.grano--s3 { --alto: 163; }
-.grano--s3 > span { background-image: url("../img/granos-sueltos/grano-3.webp"); }
-.grano--s4 { --alto: 139; }
-.grano--s4 > span { background-image: url("../img/granos-sueltos/grano-4.webp"); }
-.grano--lejos > span { filter: blur(1.5px) drop-shadow(0 0.4rem 0.5rem rgb(0 0 0 / 0.3)); opacity: 0.85; }
-@keyframes grano-flota {
-  from { transform: translateY(-0.35rem) rotate(var(--giro, 0deg)); }
-  to { transform: translateY(0.35rem) rotate(calc(var(--giro, 0deg) + 9deg)); }
-}
-
 /* Vapor: tres volutas borrosas y tenues que suben despacio sobre la foto del letrero, desde la mesa del centro y sobre la
    pared negra del letrero NY (sobre la ventana clara no se verían). */
 .vapor { position: absolute; top: 8%; left: 38%; width: 14%; height: 36%; pointer-events: none; }
@@ -132,42 +93,6 @@
   35% { opacity: 0.6; }
   100% { opacity: 0; transform: translate(18%, -75%) scale(1.5, 1.3); }
 }
-/* ---- El saco del letrero (privados.js, saco(); render de tools/blender/privados.py) ----
-   Escritorio: .saco--d cubre .privados__foto (contenedor de tamaño) y lleva el mismo zoom lento que la <img>
-   (privados.js iguala su startTime). .saco__caja va en la región de piso sin personas, en fracciones de la foto pintada
-   con object-fit: cover y object-position 50% 56% (como la <img>): W = ancho pintado, H = alto pintado.
-   Teléfono: .saco--m en la esquina de abajo a la derecha del letrero (ancho --saco-w, que privados.js reduce si
-   tocara un texto). La caída: una tira de N fotogramas en .saco__caida, con steps(). */
-@media (min-width: 48rem) { .privados__foto { container-type: size; } }
-.saco { position: absolute; pointer-events: none; }
-.saco--d { inset: 0; }
-.saco--d .saco__caja {
-  --W: max(100cqw, 149.95cqh);
-  --H: calc(var(--W) / 1.4995);
-  position: absolute;
-  left: calc((100cqw - var(--W)) * 0.5 + var(--W) * 0.565);
-  top: calc((100cqh - var(--H)) * 0.56 + var(--H) * 0.67);
-  width: calc(var(--W) * 0.22);
-  height: calc(var(--H) * 0.33);
-}
-.saco--m { right: max(0.5rem, calc(var(--gutter) - 0.25rem)); bottom: 0; width: var(--saco-w, 9.5rem); aspect-ratio: 480 / 300; }
-.saco--m .saco__caja { position: absolute; inset: 0; }
-.saco__mueve { position: absolute; inset: 0; }
-.saco__fijo, .saco__caida { position: absolute; background-repeat: no-repeat; opacity: 0; transition: opacity 0.9s var(--ease); }
-.saco__fijo { inset: 0; background-size: 100% 100%; }
-.saco.is-listo .saco__fijo, .saco.is-listo .saco__caida { opacity: 1; }
-.saco--d .saco__fijo { background-image: url("../img/privados/saco-d.webp"); }
-.saco--m .saco__fijo { background-image: url("../img/privados/saco-m.webp"); }
-.saco__caida { background-size: calc(var(--n) * 100%) 100%; background-position: 0 0; }
-/* Caja de la caída dentro del render (px del render: d 423x422 [129,96]-[187,323]; m 480x300 [193,54]-[236,226]). */
-.saco--d .saco__caida { --n: 34; left: 30.5%; top: 22.75%; width: 13.71%; height: 53.79%; background-image: url("../img/privados/caida-d.webp"); }
-.saco--m .saco__caida { --n: 34; left: 40.21%; top: 18%; width: 8.96%; height: 57.33%; background-image: url("../img/privados/caida-m.webp"); }
-.saco.is-cae .saco__caida { animation: saco-cae 2.83s steps(33, jump-none) both; }
-@keyframes saco-cae { from { background-position: 0 0; } to { background-position: 100% 0; } }
-@media (prefers-reduced-motion: no-preference) {
-  .saco--d { animation: zoom-cabecera 22s var(--ease) both; }
-}
-
 /* ---- "En todos los paquetes": el chorro y el gesto de cada icono al pasar el cursor (o .is-servido en táctil) ----
    privados.js cambia cada icono del sprite por uno en línea con sus partes (.ico__*). El círculo, el café que sube, la
    raya de oro, el texto corrido y el movimiento reducido están en privados-capas.css. */
@@ -227,4 +152,4 @@
 @keyframes ico-saluda { to { transform: translateY(-2.5px); } }
 
 /* Si el usuario activa el movimiento reducido con la página abierta: nada se mueve ni queda tapado. */
-@media (prefers-reduced-motion: reduce) { .vierte img { -webkit-mask: none; mask: none; } .vierte::after, .granos, .vapor, .saco { display: none; } }
+@media (prefers-reduced-motion: reduce) { .vierte img { -webkit-mask: none; mask: none; } .vierte::after, .vapor { display: none; } }
