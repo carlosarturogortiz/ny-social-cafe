@@ -6,21 +6,35 @@
  *  1. Vertido: cada foto [data-vierte] que aún no se ve se oculta (.vierte) y, al entrar en pantalla, una ola de café
  *     la revela de abajo arriba (.is-vertiendo, 1,5 s) y queda sin máscara (.is-vertido). Una vez por foto; las que ya
  *     están a la vista (o por encima) al arrancar se quedan como están.
- *  2. Granos: granos del render de Blender (assets/img/granos-sueltos, 4 ángulos) alrededor de la foto del letrero y del
- *     collage "Nuestro espacio", a varias profundidades (tamaño, desenfoque, velocidad de parallax distinta) y, con ratón,
- *     se apartan del cursor y vuelven con un muelle. Como mucho 8 en pantallas anchas y 4 en estrechas. Un grano cuyo
- *     recorrido posible (parallax + empuje, ambos acotados) tocara un texto no se pone: nunca tapa texto.
+ *  2. Granos: granos del render de Blender (assets/img/granos-sueltos, 4 ángulos) alrededor del collage "Nuestro
+ *     espacio", a varias profundidades (tamaño, desenfoque, velocidad de parallax distinta) y, con ratón, se apartan del
+ *     cursor y vuelven con un muelle. Como mucho 4 en pantallas anchas y 2 en estrechas. Un grano cuyo recorrido posible
+ *     (parallax + empuje, ambos acotados) tocara un texto no se pone: nunca tapa texto.
+ *  5. El saco (2026-12-15, el dueño: "los granos de café, sean más representativos, estéticos y tengan mucho más que ver
+ *     con la imagen"): en el letrero, un costal de fique de Blender (tools/blender/privados.py) en el piso del salón,
+ *     con la cámara y la luz de la foto, derramando granos, con cerezas y hojas (assets/img/privados/saco-d|m.webp).
+ *     Escritorio: dentro de .privados__foto, en el trozo de piso sin personas (fracciones de la foto, con el mismo
+ *     object-position que la <img> y su zoom lento sincronizado). Teléfono (la banda no enseña piso): en la esquina de
+ *     abajo a la derecha del letrero, junto a los botones. Aparece al decodificarse, unos granos ruedan del saco al
+ *     montón (tira de fotogramas caida-d|m.webp) y, con ratón, la capa se mueve ≤ 3 px con el cursor. Si su caja (más
+ *     el parallax) tocara un texto, se achica (teléfono) o no se pone.
+ *  6. La ventana de la finca (#incluye, [data-ventana]): los postigos se abren con el scroll (--abre 0 → 1: cerrados
+ *     cuando la ventana asoma, abiertos del todo cuando su centro llega al centro de la pantalla; reversible). Sin este
+ *     script (movimiento reducido, sin JS) la ventana queda abierta (privados.css).
+ *  7. "En todos los paquetes" en pantallas táctiles (sin hover): cada característica se sirve una vez al entrar en
+ *     pantalla (.is-servido, escalonado, se quita a los 1,9 s).
  *  3. Vapor: tres volutas tenues sobre la foto del letrero.
  *  4. Paquetes, solo con puntero fino: la tarjeta se inclina hacia el cursor (≤ 7°), se levanta con su sombra y un brillo
  *     de oro sigue al cursor (rAF; transform y opacity).
- * NYWPrivados.estado() → { listo, granos, vertidos, esperando, vapor, inclinacion } (diagnóstico y pruebas).
+ * NYWPrivados.estado() → { listo, granos, vertidos, esperando, vapor, inclinacion, saco: null | { enc, ancho, listo, cae,
+ * oculto }, ventana: null | abre (0..1), servidos } (diagnóstico y pruebas).
  */
 (function () {
   'use strict';
   if (window.NYWPrivados) return;
 
   const mq = (q) => window.matchMedia(q).matches;
-  const estado = { listo: false, granos: 0, vertidos: 0, esperando: 0, vapor: false, inclinacion: false };
+  const estado = { listo: false, granos: 0, vertidos: 0, esperando: 0, vapor: false, inclinacion: false, saco: null, ventana: null, servidos: 0 };
   window.NYWPrivados = { estado: () => ({ ...estado }) };
   if (mq('(prefers-reduced-motion: reduce)')) return;
 
@@ -37,11 +51,16 @@
       vertido();
       vapor();
       granos();
+      saco();
+      ventana();
+      servir();
       if (fino) inclinar();
       estado.listo = true;
     } catch (err) {
       // Ante cualquier fallo, que las fotos queden a la vista.
       document.querySelectorAll('.vierte').forEach((f) => f.classList.remove('vierte', 'is-vertiendo'));
+      const v = document.querySelector('[data-ventana]');
+      if (v) v.style.removeProperty('--abre');
       if (window.console) console.warn('NYWPrivados:', err);
     }
   };
@@ -100,21 +119,6 @@
   // (> 0, más rápido que la página: cerca; < 0, más lento: lejos); s: sprite; g: giro; lejos: desenfocado; atras: detrás de
   // las fotos del collage.
   const CANDIDATOS = {
-    cabecera: {
-      ancho: [
-        { x: 0.86, y: 0.1, t: 5.25, v: 0.16, s: 0, g: -18 },
-        { x: 0.71, y: 0.07, t: 2.4, v: -0.05, s: 1, g: 32, lejos: 1 },
-        { x: 0.9, y: 0.78, t: 3.5, v: 0.1, s: 2, g: 68 },
-        { x: 0.77, y: 0.8, t: 2.5, v: -0.04, s: 3, g: -40, lejos: 1 },
-        { x: 0.62, y: 0.12, t: 3, v: 0.08, s: 2, g: 14 },
-        { x: 0.96, y: 0.3, t: 2.2, v: -0.03, s: 1, g: -70, lejos: 1 },
-      ],
-      estrecho: [
-        { x: 0.76, y: 0.05, t: 3.5, v: 0.14, s: 0, g: -20 },
-        { x: 0.08, y: 0.07, t: 2.3, v: 0.06, s: 1, g: 40, lejos: 1 },
-        { x: 0.45, y: 0.03, t: 2.2, v: 0.05, s: 3, g: 10, lejos: 1 },
-      ],
-    },
     collage: {
       ancho: [
         { x: 0.27, y: 0.22, t: 5, v: 0.1, s: 0, g: -24 },
@@ -130,7 +134,7 @@
       ],
     },
   };
-  const MAX = { ancho: [4, 4], estrecho: [2, 2] }; // [cabecera, collage]: ≤ 8 / ≤ 4
+  const MAX = { ancho: 4, estrecho: 2 }; // solo el collage (la cabecera lleva el saco de Blender, saco())
   const PARALLAX = 64; // px: tope del desplazamiento de parallax
   const RADIO = 170; // px: alcance del cursor
   const TEXTO = 'h1, h2, h3, p, li, a, label, .btn, .estacion__linea';
@@ -139,14 +143,12 @@
   const raton = { x: 0, y: 0, activo: false };
 
   function granos() {
-    const cab = document.querySelector('.estacion--privados');
     const gal = document.querySelector('.galeria--espejo');
     const crear = () => {
       grupos.forEach((g) => g.capas.forEach((c) => c.remove()));
       grupos = [];
       const formato = mq('(max-width: 47.99rem)') ? 'estrecho' : 'ancho';
-      if (cab) grupos.push(grupo('cabecera', cab, cab, cab, MAX[formato][0], formato));
-      if (gal) grupos.push(grupo('collage', gal, gal, gal.closest('section') || gal, MAX[formato][1], formato));
+      if (gal) grupos.push(grupo('collage', gal, gal, gal.closest('section') || gal, MAX[formato], formato));
       estado.granos = grupos.reduce((n, g) => n + g.granos.length, 0);
       grupos.forEach((g) => io.observe(g.ref));
       requestAnimationFrame(() => grupos.forEach((g) => g.capas.forEach((c) => c.classList.add('is-visible'))));
@@ -278,6 +280,144 @@
     // Sigue mientras algo se mueve; si nada se mueve durante unos cuadros, para hasta el próximo scroll o movimiento.
     quietos = mueve ? 0 : quietos + 1;
     if (grupos.some((g) => g.visible) && quietos < 10) raf = requestAnimationFrame(bucle);
+  }
+
+
+  /* ── 5. El saco del letrero ─────────────────── */
+  // caja: la tira de la caída dentro del render (fracciones); n: fotogramas; anchos (teléfono): rem a probar.
+  const SACO = {
+    d: { fijo: 'saco-d.webp', caida: 'caida-d.webp' },
+    m: { fijo: 'saco-m.webp', caida: 'caida-m.webp', anchos: [9.5, 8.5, 7.5, 6.5] },
+  };
+  const SACO_PARALLAX = 3; // px
+  function saco() {
+    const cab = document.querySelector('.estacion--privados');
+    const foto = cab && cab.querySelector('.privados__foto');
+    if (!foto) return;
+    const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    let capa = null;
+    let mueve = null;
+    const textos = () => [...cab.querySelectorAll(TEXTO)]
+      .filter((el) => el.getClientRects().length)
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width && r.height);
+    const toca = (r, ts) => {
+      const m = SACO_PARALLAX + 4;
+      return ts.some((t) => t.left < r.right + m && t.right > r.left - m && t.top < r.bottom + m && t.bottom > r.top - m);
+    };
+    const crear = () => {
+      if (capa) capa.remove();
+      capa = null;
+      mueve = null;
+      const enc = mq('(max-width: 47.99rem)') ? 'm' : 'd';
+      const D = SACO[enc];
+      const c = document.createElement('div');
+      c.className = `saco saco--${enc}`;
+      c.setAttribute('aria-hidden', 'true');
+      c.innerHTML = '<span class="saco__caja"><span class="saco__mueve"><span class="saco__fijo"></span><span class="saco__caida"></span></span></span>';
+      (enc === 'd' ? foto : cab).appendChild(c);
+      const caja = c.firstChild;
+      const ts = textos();
+      let ok = true;
+      if (enc === 'm') {
+        ok = false;
+        for (const w of D.anchos) {
+          c.style.setProperty('--saco-w', `${w}rem`);
+          if (!toca(caja.getBoundingClientRect(), ts)) { ok = true; break; }
+        }
+      } else {
+        // El zoom lento de la foto, en el mismo punto que el de la <img> (la capa llega después del load).
+        const img = foto.querySelector('img');
+        const ai = img && img.getAnimations ? img.getAnimations()[0] : null;
+        const ac = c.getAnimations ? c.getAnimations()[0] : null;
+        if (ai && ac && ai.startTime !== null) ac.startTime = ai.startTime;
+        const r = caja.getBoundingClientRect();
+        ok = r.width > 0 && !toca(r, ts);
+      }
+      estado.saco = { enc, ancho: Math.round(caja.getBoundingClientRect().width), listo: false, cae: false, oculto: !ok };
+      if (!ok) { c.remove(); return; }
+      capa = c;
+      mueve = caja.firstChild;
+      const pide = (f) => {
+        const i = new Image();
+        i.src = `${base}img/privados/${f}`;
+        return i.decode ? i.decode().catch(() => {}) : new Promise((res) => { i.onload = i.onerror = res; });
+      };
+      Promise.all([pide(D.fijo), pide(D.caida)]).then(() => {
+        if (capa !== c) return;
+        c.classList.add('is-listo');
+        estado.saco.listo = true;
+        // Los granos ruedan cuando el saco ya se ve (tras su fundido).
+        setTimeout(() => { if (capa === c) { c.classList.add('is-cae'); estado.saco.cae = true; } }, 700);
+      });
+    };
+    crear();
+    let reloj = 0;
+    let ancho = window.innerWidth;
+    window.addEventListener('resize', () => {
+      clearTimeout(reloj);
+      reloj = setTimeout(() => { if (window.innerWidth !== ancho) { ancho = window.innerWidth; crear(); } }, 200);
+    });
+    if (!fino) return;
+    // Con ratón: la capa sigue al cursor muy poco (≤ 3 px), con un poco de inercia.
+    const s = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
+    const paso = () => {
+      s.raf = 0;
+      s.x += (s.tx - s.x) * 0.08;
+      s.y += (s.ty - s.y) * 0.08;
+      if (mueve) mueve.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0)`;
+      if (Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) > 0.02) s.raf = requestAnimationFrame(paso);
+    };
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || !mueve) return;
+      s.tx = clamp((e.clientX / window.innerWidth - 0.5) * 2, -1, 1) * SACO_PARALLAX;
+      s.ty = clamp((e.clientY / window.innerHeight - 0.5) * 2, -1, 1) * SACO_PARALLAX * 0.6;
+      if (!s.raf) s.raf = requestAnimationFrame(paso);
+    }, { passive: true });
+  }
+
+  /* ── 6. La ventana de la finca ──────────────── */
+  const VENTANA_GRADOS = 150; // abierta del todo (los postigos pasan de 90° y quedan por delante del marco)
+  function ventana() {
+    const fig = document.querySelector('[data-ventana]');
+    if (!fig) return;
+    let raf = 0;
+    const medir = () => {
+      raf = 0;
+      const r = fig.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const ini = vh * 0.9; // su borde de arriba asoma: cerrada
+      const fin = vh / 2 - r.height / 2; // su centro en el centro de la pantalla: abierta
+      const p = clamp((ini - r.top) / Math.max(1, ini - fin), 0, 1);
+      const e = p * p * (3 - 2 * p);
+      fig.style.setProperty('--abre', e.toFixed(4));
+      fig.classList.toggle('is-dentro', e * VENTANA_GRADOS < 90);
+      estado.ventana = +e.toFixed(4);
+    };
+    const pedir = () => { if (!raf) raf = requestAnimationFrame(medir); };
+    window.addEventListener('scroll', pedir, { passive: true });
+    window.addEventListener('resize', pedir);
+    fig.classList.add('is-viva');
+    medir();
+  }
+
+  /* ── 7. "En todos los paquetes" sin hover ───── */
+  function servir() {
+    if (mq('(hover: hover) and (pointer: fine)') || !('IntersectionObserver' in window)) return;
+    const items = [...document.querySelectorAll('#incluye .incluye li')];
+    const io = new IntersectionObserver((entradas) => {
+      for (const e of entradas) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        const k = items.indexOf(e.target);
+        setTimeout(() => {
+          e.target.classList.add('is-servido');
+          estado.servidos++;
+          setTimeout(() => e.target.classList.remove('is-servido'), 1900);
+        }, 140 * (k % 2) + 60 * k);
+      }
+    }, { rootMargin: '0px 0px -15% 0px', threshold: 0.6 });
+    items.forEach((li) => io.observe(li));
   }
 
   /* ── 4. Paquetes: inclinación hacia el cursor ─────── */
