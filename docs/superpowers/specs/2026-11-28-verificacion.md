@@ -654,3 +654,55 @@ Pedido del dueño: "que toda la página de brunch … tenga los mismos lineamien
 | `lcp.mjs .../brunch-privados.html 5` (rama / `main`, misma sesión) | móvil 1,67 / 2,18 s, CLS 0 / 0; escritorio 2,32 / 2,44 s, CLS 0,001 / 0 (el 0,001 es el cambio de fuente: la imagen va antes que las fuentes) |
 
 Bytes: antes del LCP +10,5 KB sin comprimir (HTML +2,0, `privados.css` +4,2, `cotiza.js` +4,3) y −52,6 KB de foto en móvil; después del `load` +34 KB (`privados.js` 15,9, `privados-efectos.css` 7,8, cuatro granos 10,5).
+
+
+## 19. Brunch privados: el saco del letrero, la ventana de la finca y las características (2026-12-15, rama `privados-finca`)
+
+Pedidos del dueño: los granos del letrero "más representativos, estéticos y que tengan mucho más que ver con la imagen";
+en "En todos los paquetes", "una ventana de una finca cafetera que se abre y da paso a la imagen de nuestro café" (madera
+natural); y que las características de "Elijas el paquete que elijas…" "tengan algún cambio al pasar el cursor". Diseño
+aprobado el 2026-12-15. Sin estudio ni gasto: todo sale de Blender (`tools/blender/privados.py`).
+
+- Letrero: los granos flotantes (varios sobre personas) se van; en su lugar un costal de fique de Blender derramando
+  granos, con cerezas rojas y hojas de café, con la cámara de la foto (1,25 m, 26 mm equivalentes, horizonte medido), la
+  luz del salón y sombras de contacto suaves, en el único trozo de piso sin personas (escritorio) o en la esquina del
+  letrero junto a los botones (teléfono, donde la banda no enseña piso). Llega después del `load`, se funde, tres granos
+  ruedan del saco al montón (34 fotogramas) y con ratón se mueve ≤ 3 px. Medido sobre sus píxeles opacos: nunca sobre
+  las personas (rectángulos medidos en la foto) ni sobre un texto a 1440x900, 1366x657, 1024x768, 820x1180, 390x844 y
+  360x740. Los granos del collage "Nuestro espacio" se quedan (flotan en los huecos oscuros, no tapan a nadie).
+- Ventana: marco de madera envejecida con alféizar, dos postigos de cuarterones con bisagras de hierro y una matera con
+  una mata de café; los postigos se abren con el scroll (CSS 3D, 0 → 150°: cerrados cuando la ventana asoma, abiertos
+  cuando su centro llega al centro; reversible) y por el vano se ve la foto `cafe6`. Con movimiento reducido o sin JS,
+  abierta. En WebKit sin composición acelerada (Playwright) el 3D se aplana: la cara visible la elige la clase
+  `.is-dentro`, no `backface-visibility`.
+- Características: icono en línea que se llena de café con su chorro y hace su gesto, subrayado de oro y texto corrido
+  (solo puntero fino); sin tab stops (no son controles); en táctil se sirven una vez al entrar en pantalla; con
+  movimiento reducido solo cambia el color.
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1216 pasan, 83 omitidas, 0 fallos |
+| `... --project webkit` | 399 pasan, 34 omitidas, 0 fallos |
+| `lcp.mjs .../brunch-privados.html 5`, rama (127.0.0.1:8097) / `main` servido igual (127.0.0.1:8094), misma sesión, dos rondas | móvil 1,66 y 1,65 s / 1,67 y 1,65 s, CLS 0 / 0; escritorio 2,33 y 2,32 s / 2,32 y 2,32 s, CLS ≤ 0,001 / ≤ 0,001 |
+| ídem contra `http://localhost:8080` | móvil 1,66 / 1,65 s; escritorio 2,32 / 2,24 s (el mismo `main` en 127.0.0.1 da 2,32: la diferencia es del origen, no del código) |
+
+LCP: una primera versión empeoraba el escritorio ~0,2 s. Tres causas, medidas por separado: las capas de la ventana como
+`<img loading="lazy">` (Chromium las pedía durante la carga: la sección está a menos de ~2500 px), su CSS en el que bloquea
+el render, y ~4 KB más de HTML (las capas y los iconos en línea), con los que Chromium (respuestas `no-store` y caché
+desactivada en `lcp.mjs`) pedía dos veces `tokens.css`, `fonts.css` y `styles.css` (+48 KB durante la foto). Por eso el
+HTML se queda casi como estaba (+0,2 KB) y la ventana y las tazas las pone `privados-capas.js` después del `load`.
+
+Bytes: antes del LCP +2,5 KB sin comprimir (HTML +0,2, `privados.css` +1,3, `cotiza.js` +1,0). Después del `load`: el saco
+48 KB en escritorio (`saco-d` 31 + `caida-d` 17) o 41 KB en el teléfono (23 + 18), la ventana 66 KB (marco 21, matera 14,
+cuatro caras de postigo 30), código +26,5 KB (`privados.js` +9,4, `privados-efectos.css` +6,8, `privados-capas.css` 7,0,
+`privados-capas.js` 3,3). Imágenes nuevas en el repo: 155 KB.
+
+**Segunda pasada del saco (2026-12-17, revisión: "parece una bolsa de ropa a cuadros rosada"; granos gris violáceo).**
+Costal de yute pesado con la boca doblada y floja, tejido irregular con fibras y pelusa, dorado-tostado a pardo; granos
+espresso con la ranura visible y algo de brillo; luz casi neutra con un ambiente cálido más fuerte (sombra de contacto y
+oclusión en el piso), desenfoque de 0,6 px y grano en la exportación. Más grande (40 cm hasta el doblez) y más atrás
+(base en fy 0,91: a 1366x657 se ve entero), derrame más generoso, cerezas de 1,9 cm. Comprobado el color: el PNG y el WebP
+dan los mismos píxeles (vista Standard, alfa sin premultiplicar); el tinte venía de los materiales y de los reflejos fríos.
+La tira de la caída limpia el ruido de alfa 1-3 del shadow catcher (de 50 a 12 KB). Capa: escritorio 47,5 KB (`saco-d` 35,4
++ `caida-d` 12,2), teléfono 29,2 KB. `brunch-privados.spec.js`: 105 pasan, 9 omitidas (+ WebKit 35 / 3); LCP igual
+(rama 1,67 / 2,32 s, `main` en 127.0.0.1 1,67 / 2,31 s).

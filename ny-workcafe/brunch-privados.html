@@ -112,12 +112,15 @@
               <li><svg class="icon" aria-hidden="true"><use href="#users"></use></svg>Grupos de 8 a 25 personas</li>
             </ul>
           </div>
-          <figure class="split__media arco zoom-lento" data-vierte>
-            <img loading="lazy" decoding="async" width="1280" height="1706"
-                 src="assets/img/v2/cafe6-1280.webp"
-                 srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 30rem, 100vw"
-                 alt="Clientes trabajando con portátil bajo el letrero NY en metal">
+          <!-- Ventana de una finca de Caldas (2026-12-15): sus capas de Blender las pone privados-capas.js después del load. -->
+          <figure class="split__media ventana" data-ventana>
+            <div class="ventana__marco">
+              <img class="ventana__foto" loading="lazy" decoding="async" width="1280" height="1706"
+                   src="assets/img/v2/cafe6-640.webp"
+                   srcset="assets/img/v2/cafe6-640.webp 640w, assets/img/v2/cafe6-1280.webp 1280w, assets/img/v2/cafe6-1920.webp 1920w"
+                   sizes="(min-width: 48rem) 16rem, 54vw"
+                   alt="Clientes trabajando con portátil bajo el letrero NY en metal">
+            </div>
           </figure>
         </div>
       </div>
@@ -331,7 +334,7 @@
           <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quisiera+visitar+el+espacio+de+NY+Workcafe" target="_blank" rel="noopener" data-reveal>Coordinar una visita al espacio <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
         <!-- Collage en espejo y con otras fotos que el de Nosotros: el salón listo para un evento primero. Las fotos con
-             data-vierte (también la de "En todos los paquetes") se revelan con una ola de café al entrar (privados.js). -->
+             data-vierte se revelan con una ola de café al entrar (privados.js). -->
         <div class="collage galeria galeria--espejo" data-reveal-group>
           <figure class="galeria__a zoom-lento" data-vierte>
             <img loading="lazy" decoding="async" width="1280" height="858"

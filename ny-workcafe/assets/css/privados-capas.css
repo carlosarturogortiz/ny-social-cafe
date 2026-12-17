@@ -1,0 +1,121 @@
+/* brunch-privados.html: lo que llega después del load (privados-capas.js, que cotiza.js pide en el load, también con
+   movimiento reducido: añade este <link> y, cuando carga, las capas de la ventana y las tazas de las características).
+   Fuera del HTML y del CSS que bloquea el render: la foto del letrero (el LCP) no compite con ello. */
+
+/* ---- La ventana de la finca (#incluye, figure[data-ventana]) ----
+   Capas (tools/blender/privados.py, cámara ortográfica de frente): la foto cafe6 en el vano (z 0), una sombra interior
+   (z 1), los dos postigos (z 2 mientras miran hacia dentro, z 4 cuando pasan de 90° (abiertos del todo, 150°) y quedan por delante del marco), el
+   marco con el alféizar (z 3) y la matera (z 5, siempre delante). El vano, en % del marco (960x1150 en el render):
+   x 18,18 %, y 11,95 %, 63,64 % x 71,70 %. Cada postigo es su mitad del vano, con dos caras (frente y dorso,
+   backface-visibility hidden) y gira desde su bisagra: rotateY(∓--ang), dentro de una caja con perspective cuyo
+   origen es el centro del vano. --abre (0..1) lo mueve privados.js con el scroll; por
+   defecto (sin JS, movimiento reducido) vale 1: abierta. */
+.ventana { --abre: 1; --ang: calc(var(--abre) * 150deg); --persp: 45rem; }
+.ventana__marco > :not(.ventana__foto) { display: block; }
+/* styles.css da a las fotos de .split__media 100 % x 100 % y 4:5: aquí cada capa lleva su caja (.ventana .x gana). */
+.ventana img { aspect-ratio: auto; }
+.ventana .ventana__foto { z-index: 0; }
+.ventana .ventana__sombra { left: 18.18%; top: 11.95%; width: 63.64%; height: 71.7%; }
+/* La penumbra del interior: honda con la ventana cerrada, se aclara al abrir. */
+.ventana .ventana__sombra {
+  z-index: 1;
+  box-shadow: inset 0 0.75rem 1.5rem rgb(27 18 10 / 0.55), inset 0 0 2.5rem rgb(27 18 10 / 0.45);
+  background: rgb(27 18 10 / calc(0.5 - var(--abre) * 0.5));
+  pointer-events: none;
+}
+/* Cada postigo: una caja con perspectiva (su origen, el centro del vano) y dentro la hoja que gira desde la bisagra. */
+.ventana .ventana__postigo { position: absolute; top: 11.95%; z-index: 4; width: 31.82%; height: 71.7%; perspective: var(--persp); pointer-events: none; }
+.ventana .ventana__postigo--i { left: 18.18%; perspective-origin: 100% 50%; }
+.ventana .ventana__postigo--d { left: 50%; perspective-origin: 0% 50%; }
+.ventana.is-dentro .ventana__postigo { z-index: 2; }
+.ventana__hoja { position: absolute; inset: 0; transform-style: preserve-3d; }
+.ventana__postigo--i .ventana__hoja { transform-origin: 0 50%; transform: rotateY(calc(-1 * var(--ang))); }
+.ventana__postigo--d .ventana__hoja { transform-origin: 100% 50%; transform: rotateY(var(--ang)); }
+.ventana .ventana__cara {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: rotateY(0deg); /* en WebKit la cara tiene que estar en 3D para que backface-visibility cuente */
+  /* sin filter: en WebKit un filter aplana la cara y backface-visibility deja de funcionar */
+}
+.ventana .ventana__cara--dorso { transform: rotateY(180deg); }
+/* Y además, qué cara se ve según el ángulo (por si el navegador aplana el 3D, como WebKit sin composición acelerada):
+   pasado 90° (abierta, y sin JS) el dorso; antes (.is-dentro, privados.js) el frente. */
+.ventana .ventana__cara:not(.ventana__cara--dorso), .ventana.is-dentro .ventana__cara--dorso { visibility: hidden; }
+.ventana.is-dentro .ventana__cara:not(.ventana__cara--dorso) { visibility: visible; }
+.ventana .ventana__madera { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.ventana .ventana__planta { position: absolute; z-index: 5; height: auto; pointer-events: none; left: 65.62%; top: 58.09%; width: 15.21%; }
+
+/* ---- En todos los paquetes: al pasar el cursor ----
+   Al pasar el cursor (solo puntero fino) o con .is-servido (privados.js, pantallas táctiles: una vez al entrar en
+   pantalla) el café sube con su crema en el círculo, la fila se subraya de oro y el texto se corre 0,375 rem; el
+   chorro y el gesto de cada icono están en privados-efectos.css. No son enlaces ni controles: no llevan foco (sin tab
+   stops falsos). Movimiento reducido: solo cambian los colores. */
+.incluye { --cafe-taza: #9a6236; --crema-taza: #e2c08f; }
+.incluye li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--c-oro);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.45s var(--ease);
+}
+.incluye li { position: relative; }
+.incluye__taza { position: relative; flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: rgb(244 229 211 / 0.12); }
+.incluye .incluye__taza .icon { position: relative; width: 1.25rem; height: 1.25rem; padding: 0; border-radius: 0; background: none; overflow: visible; }
+.incluye__cafe, .incluye__chorro { position: absolute; }
+.incluye__cafe { inset: 0; overflow: hidden; border-radius: 50%; }
+.incluye__cafe::before {
+  content: '';
+  position: absolute;
+  inset: -12% -10% 0;
+  background: linear-gradient(to bottom, var(--crema-taza) 0 9%, #b9844f 9% 14%, var(--cafe-taza) 14%);
+  border-radius: 45% 55% 0 0 / 14% 14% 0 0;
+  transform: translateY(105%);
+  transition: transform 0.7s cubic-bezier(.33, .8, .3, 1) 0.1s;
+}
+.incluye__chorro {
+  left: calc(50% - 1.5px);
+  bottom: 50%;
+  width: 3px;
+  height: 1.9rem;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, rgb(154 98 54 / 0), var(--cafe-taza) 35%);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+.incluye__txt { transition: transform 0.45s var(--ease); }
+
+/* Lleno (hover o servido): café arriba, crema al borde; colores primero, movimiento después. */
+@media (hover: hover) and (pointer: fine) {
+  .incluye li:hover .incluye__cafe::before { transform: translateY(0); }
+  .incluye li:hover::after { transform: scaleX(1); }
+}
+.incluye li.is-servido .incluye__cafe::before { transform: translateY(0); }
+.incluye li.is-servido::after { transform: scaleX(1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) { .incluye li:hover .incluye__txt { transform: translateX(0.375rem); } }
+  .incluye li.is-servido .incluye__txt { transform: translateX(0.375rem); }
+}
+/* Movimiento reducido: el círculo se colorea de café y la fila se subraya, sin movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .incluye li::after, .incluye__cafe::before, .incluye__txt { transition: none; }
+  .incluye__cafe::before { transform: none; opacity: 0; transition: opacity 0s; }
+  .incluye li::after { transform: none; background: transparent; }
+  @media (hover: hover) and (pointer: fine) {
+    .incluye li:hover .incluye__cafe::before { opacity: 1; }
+    .incluye li:hover::after { background: var(--c-oro); }
+  }
+  .incluye li.is-servido .incluye__cafe::before { opacity: 1; }
+  .incluye li.is-servido::after { background: var(--c-oro); }
+}
+

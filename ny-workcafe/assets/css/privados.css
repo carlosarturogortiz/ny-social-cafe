@@ -89,11 +89,26 @@
 @media (min-width: 40rem) { .eventos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .evento { padding: var(--s-5) var(--s-5) var(--s-5) var(--s-4); } }
 @media (min-width: 64rem) { .eventos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); } }
 
-/* ---- En todos los paquetes (sobre el café) ---- */
+/* ---- En todos los paquetes (sobre el café) ----
+   Al pasar el cursor el icono se llena de café: privados-capas.js (después del load) envuelve cada icono en
+   span.incluye__taza y el texto en span.incluye__txt (privados-capas.css), y privados.js cambia el icono por uno en
+   línea que se anima (privados-efectos.css). Aquí, como siempre: el icono en su círculo. */
 .incluye { display: grid; gap: 0 var(--s-6); list-style: none; border-top: 1px solid var(--linea); }
 .incluye li { display: flex; align-items: center; gap: var(--s-3); padding-block: var(--s-3); border-bottom: 1px solid var(--linea); font-size: var(--t-2); }
 .incluye .icon { flex: none; width: 2.25rem; height: 2.25rem; padding: 0.5rem; border-radius: 50%; background: rgb(244 229 211 / 0.12); color: var(--c-crema); }
 @media (min-width: 48rem) { .incluye { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- La ventana de la finca (#incluye, figure[data-ventana]) ----
+   Aquí, la caja (84 % de la figura, 960:1150 como el render) y la foto cafe6 en el vano (x 18,18 %, y 11,95 %,
+   63,64 % x 71,70 %). Las capas de Blender (sombra, postigos, marco, matera) las añade privados-capas.js después del
+   load, con su CSS (privados-capas.css); por si acaso, aquí no ocupan sitio hasta entonces. */
+.ventana { position: relative; width: 100%; max-width: 30rem; overflow: visible; border-radius: 0; }
+.split--reverse .split__media.ventana { justify-self: start; }
+.ventana__marco { position: relative; width: 84%; margin-inline: auto; aspect-ratio: 960 / 1150; }
+.ventana__marco > * { position: absolute; }
+.ventana__marco > :not(.ventana__foto) { display: none; }
+/* styles.css da a las fotos de .split__media 100 % x 100 % y 4:5: aquí la foto lleva la caja del vano. */
+.ventana .ventana__foto { left: 18.18%; top: 11.95%; width: 63.64%; height: 71.7%; aspect-ratio: auto; object-fit: cover; object-position: 50% 40%; }
 
 /* ---- Paquetes: boletos de la línea B (franja arriba, número sobre la foto) ----
    li.paquete (lleva el data-reveal: GSAP mueve su transform) > div.paquete__tarjeta (el boleto; privados.js lo inclina).
