@@ -192,82 +192,132 @@ def mat_receptor():
 
 # ======================================================================================================== materiales
 def mat_fique():
-    """Fique (cabuya) tejido en tafetán grueso: hilos de ~4 mm, beige dorado, fibras sueltas, algo gastado."""
+    """Yute/fique de costal: tafetán flojo e irregular (hilos de ~5 mm de grueso y separación desiguales, ondulados), huecos
+    oscuros entre hilos, vetas de fibra a lo largo de cada hilo, pelusa (sheen + relieve fino), dorado-tostado a pardo
+    cálido con manchas de uso. Sin patrón de cuadros: el color varía a lo largo del hilo, no por bloques."""
     m, nt, out = G.material_vacio("fique")
     uv = nd(nt, "ShaderNodeUVMap", uv_map="UVMap")
     sep = nd(nt, "ShaderNodeSeparateXYZ")
     ln(nt, uv.outputs["UV"], sep.inputs[0])
-    # coordenadas en metros (la UV del saco va en metros: u = arco, v = altura)
-    U = mate(nt, "MULTIPLY", sep.outputs["X"], 1 / 0.0042)
-    V = mate(nt, "MULTIPLY", sep.outputs["Y"], 1 / 0.0042)
-    # ondulación de los hilos (no son rectos)
+    paso = 0.0068
+    U0 = mate(nt, "MULTIPLY", sep.outputs["X"], 1 / paso)
+    V0 = mate(nt, "MULTIPLY", sep.outputs["Y"], 1 / paso)
     co = nd(nt, "ShaderNodeCombineXYZ")
-    ln(nt, U, co.inputs["X"])
-    ln(nt, V, co.inputs["Y"])
-    rn = nd(nt, "ShaderNodeTexNoise", Scale=0.05, Detail=2.0)
-    ln(nt, co.outputs[0], rn.inputs["Vector"])
-    U = mate(nt, "ADD", U, mate(nt, "MULTIPLY", rn.outputs["Fac"], 1.4))
-    V = mate(nt, "ADD", V, mate(nt, "MULTIPLY", rn.outputs["Fac"], 1.1))
-    # perfil de cada hilo: 0 en el borde, 1 en el centro
-    def perfil(x):
-        s = mate(nt, "SINE", mate(nt, "MULTIPLY", x, math.pi))
-        return mate(nt, "POWER", mate(nt, "ABSOLUTE", s), 0.6)
-    pu, pv = perfil(U), perfil(V)
-    # tafetán: en la celda (i, j) va arriba la urdimbre si i + j es par
-    iu = mate(nt, "FLOOR", U)
-    iv = mate(nt, "FLOOR", V)
-    par = mate(nt, "MODULO", mate(nt, "ADD", iu, iv), 2.0)
-    par = mate(nt, "ABSOLUTE", par)
-    # el hilo de arriba sube a la mitad de la celda del otro
-    cv = mate(nt, "SINE", mate(nt, "MULTIPLY", V, math.pi))
-    cu = mate(nt, "SINE", mate(nt, "MULTIPLY", U, math.pi))
-    urd = mate(nt, "MULTIPLY", pu, mate(nt, "ADD", 0.55, mate(nt, "MULTIPLY", mate(nt, "ABSOLUTE", cv), 0.45)))
-    tra = mate(nt, "MULTIPLY", pv, mate(nt, "ADD", 0.55, mate(nt, "MULTIPLY", mate(nt, "ABSOLUTE", cu), 0.45)))
-    alt = mezcla(nt, par, (0, 0, 0, 1), (1, 1, 1, 1))
-    altura = nd(nt, "ShaderNodeMix")
-    altura.data_type = "FLOAT"
-    ln(nt, par, altura.inputs[0])
-    ln(nt, urd, altura.inputs[2])
-    ln(nt, tra, altura.inputs[3])
-    h = altura.outputs[0]
-    # fibras: ruido fino estirado
-    est = nd(nt, "ShaderNodeVectorMath", operation="MULTIPLY")
-    ln(nt, co.outputs[0], est.inputs[0])
-    est.inputs[1].default_value = (3.0, 0.6, 1.0)
-    fib = nd(nt, "ShaderNodeTexNoise", Scale=6.0, Detail=8.0, Roughness=0.7)
-    ln(nt, est.outputs[0], fib.inputs["Vector"])
-    h = mate(nt, "ADD", mate(nt, "MULTIPLY", h, 0.85), mate(nt, "MULTIPLY", fib.outputs["Fac"], 0.3))
-    # color: beige dorado con hilos más y menos claros, manchas de uso y el fondo de los huecos oscuro
-    hilo = nd(nt, "ShaderNodeTexWhiteNoise")
-    hv = nd(nt, "ShaderNodeCombineXYZ")
-    ln(nt, mate(nt, "ADD", mate(nt, "MULTIPLY", iu, mate(nt, "SUBTRACT", 1.0, par)),
-                mate(nt, "MULTIPLY", mate(nt, "ADD", iv, 1000.0), par)), hv.inputs["X"])
-    ln(nt, mate(nt, "MULTIPLY", par, 77.0), hv.inputs["Y"])
-    ln(nt, hv.outputs[0], hilo.inputs["Vector"])
+    ln(nt, U0, co.inputs["X"])
+    ln(nt, V0, co.inputs["Y"])
+    # hilos ondulados y desiguales: desplazamiento lento + otro más rápido por hilo
+    d1 = nd(nt, "ShaderNodeTexNoise", Scale=0.05, Detail=4.0)
+    ln(nt, co.outputs[0], d1.inputs["Vector"])
+    d2 = nd(nt, "ShaderNodeTexNoise", Scale=0.22, Detail=2.0)
+    ln(nt, co.outputs[0], d2.inputs["Vector"])
+    U = mate(nt, "ADD", U0, mate(nt, "ADD", mate(nt, "MULTIPLY", d1.outputs["Fac"], 3.6), mate(nt, "MULTIPLY", d2.outputs["Fac"], 0.55)))
+    V = mate(nt, "ADD", V0, mate(nt, "ADD", mate(nt, "MULTIPLY", d1.outputs["Fac"], 3.0), mate(nt, "MULTIPLY", d2.outputs["Fac"], 0.5)))
+    iu, iv = mate(nt, "FLOOR", U), mate(nt, "FLOOR", V)
+    fu, fv = mate(nt, "FRACT", U), mate(nt, "FRACT", V)
+    # grueso de cada hilo (0,55..0,9 de la celda): por hilo, al azar
+    def grueso(i, sem):
+        w = nd(nt, "ShaderNodeTexWhiteNoise")
+        w.noise_dimensions = "1D"
+        ln(nt, mate(nt, "ADD", i, sem), w.inputs["W"])
+        return rango(nt, w.outputs["Value"], 0, 1, 0.45, 0.92)
+    gu, gv = grueso(iu, 13.0), grueso(iv, 71.0)
+    # nudos y adelgazamientos a lo largo de cada hilo (el yute es desparejo): el grueso varía con la posición
+    def desparejo(i, a_lo_largo, sem):
+        n = nd(nt, "ShaderNodeTexNoise", Scale=1.0, Detail=2.0)
+        v = nd(nt, "ShaderNodeCombineXYZ")
+        ln(nt, mate(nt, "ADD", mate(nt, "MULTIPLY", i, 3.7), sem), v.inputs["X"])
+        ln(nt, mate(nt, "MULTIPLY", a_lo_largo, 0.45), v.inputs["Y"])
+        ln(nt, v.outputs[0], n.inputs["Vector"])
+        return rango(nt, n.outputs["Fac"], 0.3, 0.7, 0.62, 1.3)
+    gu = mate(nt, "MINIMUM", mate(nt, "MULTIPLY", gu, desparejo(iu, V, 5.0)), 0.98)
+    gv = mate(nt, "MINIMUM", mate(nt, "MULTIPLY", gv, desparejo(iv, U, 9.0)), 0.98)
+    # perfil del hilo: 1 en el centro, 0 fuera de su grueso
+    def perfil(f, g):
+        x = mate(nt, "DIVIDE", mate(nt, "ABSOLUTE", mate(nt, "SUBTRACT", f, 0.5)), mate(nt, "MULTIPLY", g, 0.5))
+        return mate(nt, "SQRT", mate(nt, "MAXIMUM", mate(nt, "SUBTRACT", 1.0, mate(nt, "MULTIPLY", x, x)), 0.0))
+    pu, pv = perfil(fu, gu), perfil(fv, gv)
+    # tafetán: arriba la urdimbre si (iu + iv) es par; el de arriba sube en el centro de la celda del otro
+    par = mate(nt, "ABSOLUTE", mate(nt, "MODULO", mate(nt, "ADD", iu, iv), 2.0))
+    su = mate(nt, "ADD", 0.45, mate(nt, "MULTIPLY", mate(nt, "SINE", mate(nt, "MULTIPLY", fv, math.pi)), 0.55))
+    sv = mate(nt, "ADD", 0.45, mate(nt, "MULTIPLY", mate(nt, "SINE", mate(nt, "MULTIPLY", fu, math.pi)), 0.55))
+    hu = mate(nt, "MULTIPLY", pu, su)
+    hv = mate(nt, "MULTIPLY", pv, sv)
+    arriba_u = mate(nt, "MULTIPLY", hu, mate(nt, "SUBTRACT", 1.0, par))
+    arriba_v = mate(nt, "MULTIPLY", hv, par)
+    abajo = mate(nt, "MULTIPLY", mate(nt, "MAXIMUM", hu, hv), 0.55)
+    h = mate(nt, "MAXIMUM", mate(nt, "MAXIMUM", arriba_u, arriba_v), abajo)
+    # fibras a lo largo de cada hilo (estiradas en su dirección) y pelusa fina
+    fu_n = nd(nt, "ShaderNodeTexNoise", Scale=1.0, Detail=6.0, Roughness=0.7)
+    vu = nd(nt, "ShaderNodeCombineXYZ")
+    ln(nt, mate(nt, "MULTIPLY", U, 7.0), vu.inputs["X"])
+    ln(nt, mate(nt, "MULTIPLY", V, 0.5), vu.inputs["Y"])
+    ln(nt, vu.outputs[0], fu_n.inputs["Vector"])
+    fv_n = nd(nt, "ShaderNodeTexNoise", Scale=1.0, Detail=6.0, Roughness=0.7)
+    vv = nd(nt, "ShaderNodeCombineXYZ")
+    ln(nt, mate(nt, "MULTIPLY", U, 0.5), vv.inputs["X"])
+    ln(nt, mate(nt, "MULTIPLY", V, 7.0), vv.inputs["Y"])
+    ln(nt, vv.outputs[0], fv_n.inputs["Vector"])
+    fib = nd(nt, "ShaderNodeMix")
+    fib.data_type = "FLOAT"
+    ln(nt, par, fib.inputs[0])
+    ln(nt, fv_n.outputs["Fac"], fib.inputs[2])     # par = 0: arriba la urdimbre (va a lo largo de V)
+    ln(nt, fu_n.outputs["Fac"], fib.inputs[3])
+    fibra = fib.outputs[0]
+    pel = nd(nt, "ShaderNodeTexNoise", Scale=3.5, Detail=10.0, Roughness=0.8)
+    ln(nt, co.outputs[0], pel.inputs["Vector"])
+    altura = mate(nt, "ADD", mate(nt, "MULTIPLY", h, 0.5), mate(nt, "MULTIPLY", fibra, 0.35))
+    altura = mate(nt, "ADD", altura, mate(nt, "MULTIPLY", pel.outputs["Fac"], 0.2))
+    # color: dorado-tostado con vetas de fibra, manchas de uso grandes y huecos oscuros
     rampa = nd(nt, "ShaderNodeValToRGB")
     el = rampa.color_ramp.elements
-    el[0].position, el[0].color = 0.0, lin("#8c7d60")
-    el[1].position, el[1].color = 1.0, lin("#ab9a78")
-    ln(nt, hilo.outputs["Value"], rampa.inputs["Fac"])
+    el[0].position, el[0].color = 0.25, lin("#5c452a")
+    el[1].position, el[1].color = 0.8, lin("#a2845a")
+    e = el.new(0.52)
+    e.color = lin("#7f6342")
+    ln(nt, fibra, rampa.inputs["Fac"])
     col = rampa.outputs["Color"]
-    man = nd(nt, "ShaderNodeTexNoise", Scale=0.012, Detail=4.0)
+    man = nd(nt, "ShaderNodeTexNoise", Scale=0.012, Detail=6.0, Roughness=0.65)
     ln(nt, co.outputs[0], man.inputs["Vector"])
-    col = mezcla(nt, rango(nt, man.outputs["Fac"], 0.45, 0.7, 0.0, 0.35), col, lin("#7a6c52"), "MULTIPLY")
-    hueco = rango(nt, h, 0.0, 0.35, 1.0, 0.0)
-    col = mezcla(nt, mate(nt, "MULTIPLY", hueco, 0.8), col, lin("#262118"))
-    # la luz cálida del salón lo llevaba al naranja: un poco más amarillo y menos saturado (como el fique de verdad)
-    hs = nd(nt, "ShaderNodeHueSaturation", Hue=0.535, Saturation=0.7)
+    col = mezcla(nt, rango(nt, man.outputs["Fac"], 0.38, 0.72, 0.0, 0.55), col, lin("#574330"))
+    hueco = rango(nt, h, 0.0, 0.3, 1.0, 0.0)
+    col = mezcla(nt, mate(nt, "MULTIPLY", hueco, 0.5), col, lin("#2a1d12"))
+    # la luz del salón lo llevaba al naranja: más amarillo y algo menos saturado (yute de verdad, sin rosado)
+    hs = nd(nt, "ShaderNodeHueSaturation", Hue=0.53, Saturation=0.85)
     ln(nt, col, hs.inputs["Color"])
     col = hs.outputs["Color"]
-    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.92)
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=0.95)
     ln(nt, col, b.inputs["Base Color"])
-    b.inputs["Sheen Weight"].default_value = 0.35
-    b.inputs["Sheen Roughness"].default_value = 0.6
-    b.inputs["Sheen Tint"].default_value = lin("#dcd2b8")
-    bump = nd(nt, "ShaderNodeBump", Strength=0.6, Distance=0.0018)
-    ln(nt, h, bump.inputs["Height"])
+    b.inputs["Sheen Weight"].default_value = 0.45
+    b.inputs["Sheen Roughness"].default_value = 0.45
+    b.inputs["Sheen Tint"].default_value = lin("#cfc0a0")
+    b.inputs["Specular IOR Level"].default_value = 0.25
+    bump = nd(nt, "ShaderNodeBump", Strength=0.65, Distance=0.002)
+    ln(nt, altura, bump.inputs["Height"])
     ln(nt, bump.outputs["Normal"], b.inputs["Normal"])
     ln(nt, b.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def mat_grano_tostado():
+    """El grano de granos.py, más cálido y saturado (espresso / chocolate), con un poco menos de brillo azulado."""
+    m = G.mat_tostado("tostado", GRANO, relieve=0.45, cascarilla=0.45)
+    nt = m.node_tree
+    for n in nt.nodes:
+        if n.type == "VALTORGB" and len(n.color_ramp.elements) == 3:
+            el = sorted(n.color_ramp.elements, key=lambda e: e.position)
+            el[0].color, el[1].color, el[2].color = lin("#1d0a02"), lin("#3e1a07"), lin("#68300f")
+        if n.type == "HUE_SAT":
+            # el tono por grano iba de 0,485 a 0,515 (algunos al granate): ahora hacia el café anaranjado
+            for nombre, (lo, hi) in (("Hue", (0.505, 0.53)), ("Saturation", (0.9, 1.0))):
+                enl = n.inputs[nombre].links
+                if enl and enl[0].from_node.type == "MAP_RANGE":
+                    enl[0].from_node.inputs["To Min"].default_value = lo
+                    enl[0].from_node.inputs["To Max"].default_value = hi
+        if n.type == "BSDF_PRINCIPLED":
+            n.inputs["Coat Roughness"].default_value = 0.3
+            n.inputs["Coat IOR"].default_value = 1.2
+            n.inputs["Coat Tint"].default_value = lin("#d9a070")
+            n.inputs["Specular IOR Level"].default_value = 0.25
     return m
 
 
@@ -392,43 +442,47 @@ def tubo(nombre, puntos, radio, mat, n=8):
 
 
 # --------------------------------------------------------------------------------------------- el saco y el montón
-SACO_R = 0.165           # radio del costal (m)
-SACO_H = 0.36            # altura hasta el doblez
-GRANO = 0.0125           # largo de un grano (m): algo grande para que se lea a 3,5 m
+SACO_R = 0.19            # radio del costal (m)
+SACO_H = 0.40            # altura hasta el doblez
+GRANO = 0.0145           # largo de un grano (m): algo grande para que se lea a ~3,8 m
 
 
 def saco_malla(mat):
-    """Costal de fique lleno y sentado: panza ancha abajo, pliegues que se juntan bajo el doblez, bultos irregulares, y
-    la boca doblada hacia fuera (un rollo de ~3 cm que cuelga ~6 cm por fuera, de borde ondulado)."""
-    nu, nv = 120, 56
-    v_doblez = 0.78
+    """Costal de yute lleno y pesado: se asienta y se ensancha abajo, bultos irregulares, el cuello más estrecho con
+    pliegues flojos que se juntan bajo la boca, y la boca doblada hacia fuera en un rollo grueso y desigual que cuelga
+    por fuera con el borde ondulado. La boca no está a nivel (el saco se ha vencido un poco)."""
+    nu, nv = 140, 64
+    v_doblez = 0.76
     def f(i, j):
         th = 2 * math.pi * i / nu
         s = j / (nv - 1)
         c, sn = math.cos(th), math.sin(th)
-        n1 = noise.noise(Vector((c * 0.9, sn * 0.9, s * 1.6 + 7)))               # bultos grandes
-        n2 = noise.noise(Vector((c * 3.0, sn * 3.0, s * 4.0 + 3)))               # arrugas
-        n3 = noise.noise(Vector((c * 2.0 + 5, sn * 2.0, 1.0)))                   # por ángulo (doblez)
+        n1 = noise.noise(Vector((c * 0.9, sn * 0.9, s * 1.5 + 7)))               # bultos grandes
+        n2 = noise.noise(Vector((c * 3.2, sn * 3.2, s * 4.5 + 3)))               # arrugas
+        n3 = noise.noise(Vector((c * 1.6 + 5, sn * 1.6, 1.0)))                   # por ángulo (boca, pliegues)
+        alto = SACO_H * (1 + 0.05 * n3 + 0.035 * math.cos(th - 0.6))            # la boca, vencida
         if s <= v_doblez:
             t = s / v_doblez
-            z = SACO_H * t
-            r = SACO_R * (1.0 + 0.17 * (1 - t) ** 2.2 + 0.05 * math.sin(math.pi * t) - 0.07 * max(0, t - 0.8) / 0.2)
-            r *= 1 + 0.075 * n1 + 0.015 * n2
-            # pliegues que se juntan bajo el doblez (más marcados arriba) y diagonales suaves en la panza
-            pl = math.sin(th * 8 + 3.0 * n3)
-            r -= 0.016 * t ** 2.2 * max(0.0, pl) ** 3
-            r += 0.005 * math.sin(th * 5 + t * 5 + 2 * n1) * math.sin(math.pi * t)
-            if t < 0.05:
-                r *= 0.90 + 2.0 * t
+            z = alto * t
+            cuello = max(0.0, t - 0.72) / 0.28
+            r = SACO_R * (1.0 + 0.24 * (1 - t) ** 1.8 + 0.045 * math.sin(math.pi * t) - 0.13 * cuello ** 1.5)
+            r *= 1 + 0.09 * n1 + 0.018 * n2
+            # pliegues flojos que se juntan bajo la boca, y arrugas diagonales en la panza
+            pl = math.sin(th * 6 + 2.6 * n3)
+            r -= 0.028 * t ** 2.0 * max(0.0, pl) ** 2
+            r += 0.007 * math.sin(th * 4 + t * 6 + 2 * n1) * math.sin(math.pi * t)
+            if t < 0.07:                                       # asentado: se aplasta contra el piso
+                r *= 0.86 + 2.0 * t
         else:
             t = (s - v_doblez) / (1 - v_doblez)
             a = math.pi * min(1.0, t * 1.15)
-            r0 = SACO_R * (1.0 - 0.07) * (1 + 0.075 * n1)
-            rr = 0.02 * (1 + 0.35 * n3)
-            caida = 0.065 * (1 + 0.35 * n3) * max(0.0, t * 1.15 - 1.0) / 0.15
-            r = r0 + rr * (1 - math.cos(a)) + 0.006 * max(0, t - 0.5) + 0.004 * n2
-            z = SACO_H + 0.012 + rr * math.sin(a) * 1.1 - caida + 0.008 * n3
-            r += 0.006 * max(0.0, math.sin(th * 8 + 3.0 * n3)) * (1 - t)
+            r0 = SACO_R * (1.0 - 0.13) * (1 + 0.09 * n1)
+            rr = 0.03 * (1 + 0.4 * n3)
+            onda = 1 + 0.45 * math.sin(th * 3 + 2 * n1)
+            caida = 0.085 * onda * (1 + 0.3 * n3) * max(0.0, t * 1.15 - 1.0) / 0.15
+            r = r0 + rr * (1 - math.cos(a)) + 0.01 * max(0, t - 0.5) + 0.005 * n2
+            z = alto + 0.014 + rr * math.sin(a) * 1.15 - caida + 0.01 * n3
+            r += 0.012 * max(0.0, math.sin(th * 6 + 2.6 * n3)) * (1 - t)
         return (r * c, r * sn, z)
     vs, caras, _ = rejilla(nu, nv, f, cerrada_u=True)
     uv = []
@@ -525,7 +579,7 @@ def mat_relleno():
 
 
 def granos_malla(n_var=8):
-    mat = G.mat_tostado("tostado", GRANO, relieve=0.4)
+    mat = mat_grano_tostado()
     out = []
     for k in range(n_var):
         vs, caras, sur, _ = G.forma_grano(GRANO, 100 + k, n_l=12, n_v=16)
@@ -556,8 +610,9 @@ def poner_grano(col, mallas, nombre, pos, nrm, rnd, plano=0.8):
 
 # Disposición (metros, en el piso; el origen del saco en su centro). La cámara mira +Y desde (0, 0, 1,25).
 def disposicion(cam):
-    """Dónde va todo: el saco en el piso libre de la región d (dos tercios a la derecha, base a fy 0,94)."""
-    X, Y = banda_a_px(0.705, 0.935)
+    """Dónde va todo: el saco en el piso libre de la región d (dos tercios a la derecha, base a fy 0,91: así a 1366x657,
+    donde la foto se corta en fy 0,948, el saco se ve entero y solo se corta el derrame)."""
+    X, Y = banda_a_px(0.705, 0.91)
     p = rayo_suelo(cam, X, Y)
     return {"saco": Vector((p.x, p.y, 0.0))}
 
@@ -589,21 +644,21 @@ def construir_saco(cam, sin_caida=True):
     dir_l = (Mi.inverted().to_3x3() @ dir_w)
     th_s = math.atan2(dir_l.y, dir_l.x)
     # 1. la boca: un domo de granos dentro del doblez, más alto y desbordado del lado del derrame
-    Rb = SACO_R * 0.9
+    Rb = SACO_R * 0.8
     def h_boca(x, y):
         r2 = (x * x + y * y) / (Rb * Rb)
         if r2 > 1.0:
             return None
         a = math.atan2(y, x)
-        z = SACO_H - 0.012 + 0.032 * (1 - r2) + 0.016 * max(0.0, math.cos(a - th_s)) ** 2 * r2
+        z = SACO_H - 0.004 + 0.034 * (1 - r2) + 0.016 * max(0.0, math.cos(a - th_s)) ** 2 * r2
         return z + 0.004 * noise.noise(Vector((x * 30, y * 30, 3.0)))
     caja_b = (-Rb, -Rb, Rb, Rb)
     for k, (p, nr) in enumerate(montón_superficie(h_boca, caja_b, 900, 11)):
-        poner_grano(col, mallas, f"boca_{k}", Mi @ p, R3 @ nr, rnd, plano=0.6)
+        poner_grano(col, mallas, f"boca_{k}", Mi @ p, R3 @ nr, rnd, plano=0.5)
     relleno("relleno_boca", col, h_boca, caja_b, m_rel, n=60, matriz=Mi)
     # 2. el montón en el piso, recostado contra el saco del lado del derrame, y su lengua hacia fuera
     pared = S + dir_w * SACO_R * 1.08
-    lejos = S + dir_w * (SACO_R + 0.17) + Vector((-0.03, 0.04, 0))
+    lejos = S + dir_w * (SACO_R + 0.2) + Vector((-0.03, 0.04, 0))
     def h_piso(x, y):
         if (x - S.x) ** 2 + (y - S.y) ** 2 < (SACO_R * 1.02) ** 2:
             return None
@@ -614,17 +669,17 @@ def construir_saco(cam, sin_caida=True):
             q = (u / ra) ** 2 + (v / rb) ** 2
             return alto * max(0.0, 1 - q) ** 1.4
         ang = math.atan2(dir_w.y, dir_w.x)
-        z = max(lobulo(pared, 0.13, 0.15, 0.085, ang), lobulo(lejos, 0.17, 0.12, 0.032, ang + 0.25))
+        z = max(lobulo(pared, 0.16, 0.18, 0.10, ang), lobulo(lejos, 0.22, 0.15, 0.04, ang + 0.25))
         if z <= 0.0006:
             return None
         return z + 0.003 * noise.noise(Vector((x * 25, y * 25, 1.0))) * min(1.0, z / 0.01)
-    caja_p = (S.x - 0.55, S.y - 0.45, S.x + 0.1, S.y + 0.25)
-    for k, (p, nr) in enumerate(montón_superficie(h_piso, caja_p, 2600, 21)):
-        poner_grano(col, mallas, f"monton_{k}", p, nr, rnd, plano=0.72)
+    caja_p = (S.x - 0.7, S.y - 0.6, S.x + 0.12, S.y + 0.25)
+    for k, (p, nr) in enumerate(montón_superficie(h_piso, caja_p, 4200, 21)):
+        poner_grano(col, mallas, f"monton_{k}", p, nr, rnd, plano=0.5)
     relleno("relleno_piso", col, lambda x, y: h_piso(x, y), caja_p, m_rel, n=140, hundir=0.005)
     # 3. sueltos: rodaron lejos del montón, en el piso
     sueltos = 0
-    while sueltos < 55:
+    while sueltos < 80:
         a = rnd.uniform(0, 2 * math.pi)
         d = rnd.uniform(0.05, 0.24)
         p = lejos + Vector((math.cos(a) * d * 1.4, math.sin(a) * d, 0))
@@ -658,14 +713,14 @@ def construir_saco(cam, sin_caida=True):
     rama.location = izq + Vector((-0.07, 0.0, 0.006))
     rama.rotation_euler = (0, 0, math.radians(-20))
     for k, (dx, dy, dz) in enumerate([(0.035, 0.013, 0.01), (0.052, -0.009, 0.01), (0.068, 0.011, 0.014), (0.082, -0.006, 0.013)]):
-        o = G.objeto(f"racimo_{k}", cereza_malla(f"racimo_{k}", 0.0078, m_roja if k != 2 else m_pinton, 10 + k), col)
+        o = G.objeto(f"racimo_{k}", cereza_malla(f"racimo_{k}", 0.009, m_roja if k != 2 else m_pinton, 10 + k), col)
         o.parent = rama
         o.location = (dx, dy, dz)
         o.rotation_euler = (rnd.uniform(0.3, 1.2), rnd.uniform(-0.4, 0.4), rnd.uniform(0, 6.28))
     for k, (dx, dy) in enumerate([(-0.02, -0.12), (0.05, -0.17), (0.16, -0.08), (-0.12, 0.10), (0.24, -0.20)]):
         if not dentro(izq + Vector((dx, dy, 0)), 12):
             continue
-        o = G.objeto(f"cereza_{k}", cereza_malla(f"cereza_{k}", 0.0082, m_roja if k % 3 else m_pinton, k), col)
+        o = G.objeto(f"cereza_{k}", cereza_malla(f"cereza_{k}", 0.0095, m_roja if k % 3 else m_pinton, k), col)
         o.location = izq + Vector((dx, dy, 0.0086))
         o.rotation_euler = (rnd.uniform(1.2, 1.9), rnd.uniform(-0.4, 0.4), rnd.uniform(0, 6.28))
     # piso receptor de sombras
@@ -682,13 +737,13 @@ def construir_saco(cam, sin_caida=True):
 def luces_salon(col, S):
     """La luz del salón: lámparas del techo cálidas (la principal, alta y algo detrás del saco, hacia la ventana),
     la ventana del fondo (más fría, de contraluz), relleno desde la cámara y el rebote cálido del piso de roble."""
-    area("techo", col, S + Vector((0.3, 0.35, 1.8)), S + Vector((0, 0, 0.2)), 2.2, 2.2, 150, kelvin(5300))
+    area("techo", col, S + Vector((0.3, 0.35, 1.8)), S + Vector((0, 0, 0.2)), 2.2, 2.2, 150, kelvin(5400))
     area("techo2", col, S + Vector((-1.2, -0.6, 1.7)), S + Vector((0, 0, 0.2)), 1.2, 1.2, 40, kelvin(5000))
-    v = area("ventana", col, S + Vector((0.8, 3.5, 1.3)), S + Vector((0, 0, 0.25)), 3.0, 1.8, 200, kelvin(5800))
+    v = area("ventana", col, S + Vector((0.8, 3.5, 1.3)), S + Vector((0, 0, 0.25)), 3.0, 1.8, 170, kelvin(6000))
     G.sin_sombra(v)
-    r = area("relleno", col, Vector((0.0, 0.2, 1.3)), S + Vector((0, 0, 0.2)), 1.5, 1.0, 30, kelvin(5500))
+    r = area("relleno", col, Vector((0.0, 0.2, 1.3)), S + Vector((0, 0, 0.2)), 1.5, 1.0, 26, kelvin(5400))
     G.sin_sombra(r)
-    mundo(lin("#8a7560"), 0.30)
+    mundo(lin("#957559"), 0.55)
 
 
 def camara_movil(col, S):
@@ -696,11 +751,11 @@ def camara_movil(col, S):
     c = bpy.data.cameras.new("cam_m")
     c.sensor_fit = "HORIZONTAL"
     c.sensor_width = 36.0
-    c.lens = 58.0
+    c.lens = 50.0
     c.dof.use_dof = True
     c.dof.aperture_fstop = 2.8
     o = G.objeto("cam_m", c, col)
-    mira = S + Vector((-0.13, -0.08, 0.15))
+    mira = S + Vector((-0.17, -0.1, 0.2))
     pos = mira + Vector((0.20, -1.55, 0.62))
     o.location = pos
     o.rotation_euler = (mira - pos).to_track_quat("-Z", "Y").to_euler()

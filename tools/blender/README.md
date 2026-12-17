@@ -406,21 +406,29 @@ $B -b --python tools/blender/privados.py -- --prueba-foto d --prueba 50 32  # el
 tools/media/privados-export.sh                                       # -> ny-workcafe/assets/img/privados/*.webp
 ```
 
-**El saco (cabecera).** Costal de fique (tafetán procedural de hilos de ~4 mm, beige pardo; panza, pliegues bajo el
-doblez, boca doblada hacia fuera) con un domo de granos en la boca, un montón recostado contra el saco y una lengua hacia
-la cámara, granos sueltos, granos atorados en el doblez, cerezas rojas/pintonas y dos hojas de café con una ramita. Los
-granos de los montones son solo la capa de arriba (muestreo por dardos sobre una superficie z = h(x, y)) con un relleno
-oscuro debajo. La cámara es la de la foto `cafe4` (vertical 1920x2560): a 1,25 m, nivelada (−1,1°), focal 1924 px (26 mm
-equivalentes; cuadra con la altura de las sillas a ~3,2 m), horizonte en Y = 1242: el saco (36 cm hasta el doblez) queda
-a escala en el piso. Luces: techo neutro-cálido grande (sombras de contacto suaves en un *shadow catcher*), techo
-secundario, ventana del fondo (sin sombra) y relleno desde la cámara; los kelvin altos (5000-5800) porque la foto ya
-está balanceada. `REGION_D` (fracciones de `cafe4-banda`, Y 717-1997 del original): x 0,565-0,785, y 0,67-1 = el único
-piso sin personas (entre las sillas del centro y el señor de gris); nada se pone a menos de 10 px de sus bordes
-(`dentro()`), así la capa no se corta. La página la coloca en esas mismas fracciones de la foto pintada (cover, 50 % 56 %).
-Teléfono: la banda de 18 rem no enseña piso (el texto la tapa), así que `cam_m` (58 mm, desde arriba) hace un bodegón
-para la esquina de abajo a la derecha del letrero. Caída: tres granos que asoman por el doblez, ruedan, caen y rebotan
-dos veces hasta el montón (`CAIDA`, 34 fotogramas a 12 fps); todo lo demás es holdout sin sombra; `caja.json` = la caja
-de su recorrido en px del render (la tira de sprites se recorta a ella).
+**El saco (cabecera).** Costal de yute/fique pesado (segunda versión, 2026-12-17, tras la revisión: "parecía una bolsa de
+ropa a cuadros rosada"): se asienta y se ensancha abajo, cuello con pliegues flojos y la boca doblada hacia fuera en un
+rollo grueso y desigual, vencida. Tejido procedural de tafetán flojo e irregular (hilos de ~7 mm de paso, ondulados, de
+grueso desigual por hilo, huecos oscuros), vetas de fibra a lo largo de cada hilo, pelusa (sheen + relieve fino) y
+manchas de uso; dorado-tostado a pardo cálido (un Hue/Saturation final lo aleja del naranja/rosado que daba la luz
+cálida). Sin cuadros: el color varía a lo largo del hilo, no por bloques. Granos: el de `granos.py` con la rampa más
+oscura y cálida (espresso/chocolate) y menos brillo de laca (el gris violáceo venía de los reflejos fríos del entorno y
+la ventana, no de la exportación: el PNG y el WebP dan el mismo color, vista Standard, alfa sin premultiplicar); la
+mitad con la ranura hacia arriba. Un domo de granos en la boca, un montón generoso recostado contra el saco y su lengua
+hacia la cámara, granos sueltos, granos atorados en el doblez, cerezas rojas/pintonas (1,9 cm) y dos hojas de café con
+una ramita. Los granos de los montones son solo la capa de arriba (muestreo por dardos sobre una superficie z = h(x, y))
+con un relleno oscuro debajo. Luz del salón casi neutra (5000-6000 K: la foto ya está balanceada) y un mundo cálido más
+fuerte, que en el *shadow catcher* da la oclusión y la sombra de contacto en el piso. `privados-export.sh` lo desenfoca
+0,6 px y le pone grano de luminancia, como la foto. La cámara es la de la foto `cafe4` (vertical 1920x2560): a 1,25 m,
+nivelada (−1,1°), focal 1924 px (26 mm equivalentes; cuadra con la altura de las sillas a ~3,2 m), horizonte en Y = 1242:
+el saco (40 cm hasta el doblez, base en fy 0,91 para que a 1366x657, donde la foto se corta en fy 0,948, se vea entero)
+queda a escala en el piso. `REGION_D` (fracciones de `cafe4-banda`, Y 717-1997 del original): x 0,565-0,785, y 0,67-1 =
+el único piso sin personas (entre las sillas del centro y el señor de gris); nada suelto se pone a menos de 10 px de sus
+bordes (`dentro()`). La página la coloca en esas mismas fracciones de la foto pintada (cover, 50 % 56 %). Teléfono: la
+banda de 18 rem no enseña piso (el texto la tapa), así que `cam_m` (50 mm, desde arriba) hace un bodegón para la esquina
+de abajo a la derecha del letrero. Caída: tres granos que asoman por el doblez, ruedan, caen y rebotan dos veces hasta el
+montón (`CAIDA`, 34 fotogramas a 12 fps); todo lo demás es holdout sin sombra; `caja.json` = la caja de su recorrido en px
+del render (la tira de sprites se recorta a ella; sus porcentajes van en `privados-efectos.css`).
 
 **La ventana (En todos los paquetes).** Vano 0,84 x 1,14 m, marco de 8,5 cm con chambrana, cornisa y alféizar con
 ménsulas; postigos de cuarterones (largueros, tres travesaños, dos tableros con realce), bisagras en ese y pasador de

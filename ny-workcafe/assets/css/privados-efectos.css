@@ -159,9 +159,9 @@
 .saco--d .saco__fijo { background-image: url("../img/privados/saco-d.webp"); }
 .saco--m .saco__fijo { background-image: url("../img/privados/saco-m.webp"); }
 .saco__caida { background-size: calc(var(--n) * 100%) 100%; background-position: 0 0; }
-/* Caja de la caída dentro del render (px del render: d 423x422 [139,137]-[193,363]; m 480x300 [178,35]-[225,223]). */
-.saco--d .saco__caida { --n: 34; left: 32.86%; top: 32.46%; width: 12.77%; height: 53.55%; background-image: url("../img/privados/caida-d.webp"); }
-.saco--m .saco__caida { --n: 34; left: 37.08%; top: 11.67%; width: 9.79%; height: 62.67%; background-image: url("../img/privados/caida-m.webp"); }
+/* Caja de la caída dentro del render (px del render: d 423x422 [129,96]-[187,323]; m 480x300 [193,54]-[236,226]). */
+.saco--d .saco__caida { --n: 34; left: 30.5%; top: 22.75%; width: 13.71%; height: 53.79%; background-image: url("../img/privados/caida-d.webp"); }
+.saco--m .saco__caida { --n: 34; left: 40.21%; top: 18%; width: 8.96%; height: 57.33%; background-image: url("../img/privados/caida-m.webp"); }
 .saco.is-cae .saco__caida { animation: saco-cae 2.83s steps(33, jump-none) both; }
 @keyframes saco-cae { from { background-position: 0 0; } to { background-position: 100% 0; } }
 @media (prefers-reduced-motion: no-preference) {

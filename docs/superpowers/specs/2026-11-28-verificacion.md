@@ -696,3 +696,13 @@ Bytes: antes del LCP +2,5 KB sin comprimir (HTML +0,2, `privados.css` +1,3, `cot
 48 KB en escritorio (`saco-d` 31 + `caida-d` 17) o 41 KB en el teléfono (23 + 18), la ventana 66 KB (marco 21, matera 14,
 cuatro caras de postigo 30), código +26,5 KB (`privados.js` +9,4, `privados-efectos.css` +6,8, `privados-capas.css` 7,0,
 `privados-capas.js` 3,3). Imágenes nuevas en el repo: 155 KB.
+
+**Segunda pasada del saco (2026-12-17, revisión: "parece una bolsa de ropa a cuadros rosada"; granos gris violáceo).**
+Costal de yute pesado con la boca doblada y floja, tejido irregular con fibras y pelusa, dorado-tostado a pardo; granos
+espresso con la ranura visible y algo de brillo; luz casi neutra con un ambiente cálido más fuerte (sombra de contacto y
+oclusión en el piso), desenfoque de 0,6 px y grano en la exportación. Más grande (40 cm hasta el doblez) y más atrás
+(base en fy 0,91: a 1366x657 se ve entero), derrame más generoso, cerezas de 1,9 cm. Comprobado el color: el PNG y el WebP
+dan los mismos píxeles (vista Standard, alfa sin premultiplicar); el tinte venía de los materiales y de los reflejos fríos.
+La tira de la caída limpia el ruido de alfa 1-3 del shadow catcher (de 50 a 12 KB). Capa: escritorio 47,5 KB (`saco-d` 35,4
++ `caida-d` 12,2), teléfono 29,2 KB. `brunch-privados.spec.js`: 105 pasan, 9 omitidas (+ WebKit 35 / 3); LCP igual
+(rama 1,67 / 2,32 s, `main` en 127.0.0.1 1,67 / 2,31 s).

@@ -2,7 +2,7 @@
 # Brunch privados: exporta los renders de tools/blender/privados.py (gitignored, en tools/media/crudo/privados/) a
 # ny-workcafe/assets/img/privados/ (WebP con alfa). No renderiza nada ni llama a ningún servicio.
 #   saco-d.webp    la capa del letrero en escritorio (la región de piso de REGION_D, 423x422 = el original de la foto,
-#                  con un desenfoque de 0,55 px para igualar la blandura de la foto)
+#                  con un desenfoque de 0,6 px y grano de luminancia para igualar la foto)
 #   saco-m.webp    la del teléfono (480x300 -> 400 px de ancho)
 #   caida-d|m.webp la caída: los 34 fotogramas recortados a su caja (caida-*/caja.json) en una tira horizontal
 #   ventana-marco.webp, ventana-planta.webp (recortada a su alfa; imprime su caja en fracciones del marco para el CSS),
@@ -20,14 +20,21 @@ webp() { # entrada salida calidad [ancho]
   echo "$(basename "$2"): $(wc -c < "$2") bytes"
 }
 # --- el saco ---
-# en escritorio la foto del letrero (1600 px a ~2x) es más blanda que el render: un desenfoque leve lo funde con ella
-ffmpeg -loglevel error -y -i "$C/saco-d.png" -vf "format=rgba,gblur=sigma=0.55" "$T/saco-d-b.png"
+# Como fotografiado en el salón: la foto del letrero (1600 px a ~2x) es más blanda y tiene grano; el render se
+# desenfoca un poco y lleva un grano de luminancia fino (solo en el color: el alfa no se toca).
+FOTO="gblur=sigma=0.6,format=yuva444p,noise=c0s=7:c0f=u,format=rgba"
+FOTO_M="gblur=sigma=0.35,format=yuva444p,noise=c0s=5:c0f=u,format=rgba"
+ffmpeg -loglevel error -y -i "$C/saco-d.png" -vf "format=rgba,$FOTO" "$T/saco-d-b.png"
 webp "$T/saco-d-b.png" "$O/saco-d.webp" 82
-webp "$C/saco-m.png" "$O/saco-m.webp" 82 400
+ffmpeg -loglevel error -y -i "$C/saco-m.png" -vf "format=rgba,$FOTO_M" "$T/saco-m-b.png"
+webp "$T/saco-m-b.png" "$O/saco-m.webp" 82 400
 for e in d m; do
   read -r x0 y0 x1 y1 n < <(python3 -c "import json;d=json.load(open('$C/caida-$e/caja.json'));print(*d['caja'],d['n'])")
   w=$((x1 - x0)); h=$((y1 - y0))
-  ffmpeg -loglevel error -y -start_number 1 -i "$C/caida-$e/%04d.png" -vf "format=rgba,crop=$w:$h:$x0:$y0,tile=${n}x1" -frames:v 1 "$T/tira-$e.png"
+  # la caída solo con el desenfoque (granos de 3 px: el grano no se ve y triplicaba el peso de la tira)
+  # y sin el ruido de alfa 1-3 que deja el shadow catcher en CPU (77 000 píxeles que triplicaban el peso)
+  grano="colorlevels=aimin=0.03,gblur=sigma=0.6"; [ "$e" = m ] && grano="colorlevels=aimin=0.03,gblur=sigma=0.35"
+  ffmpeg -loglevel error -y -start_number 1 -i "$C/caida-$e/%04d.png" -vf "format=rgba,crop=$w:$h:$x0:$y0,$grano,tile=${n}x1" -frames:v 1 "$T/tira-$e.png"
   if [ "$e" = m ]; then
     # el teléfono va a 400/480 del render: la tira igual
     ffmpeg -loglevel error -y -i "$T/tira-$e.png" -vf "scale=iw*400/480:-1:flags=lanczos" "$T/tira-$e-r.png"
