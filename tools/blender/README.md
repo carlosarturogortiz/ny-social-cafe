@@ -384,3 +384,50 @@ $B -b --python tools/blender/granos.py -- --datos                       # recalc
   foto 3 por la lente, lienzo de granos, texto crema (bloques) sobre un velo oscuro (izquierda en d, abajo en m), 3
   puntos; costuras: la sección sube desde el crema `#f1e2d0` del banner con un degradado crema → transparente que se va
   con el scroll, y al final un degradado transparente → carbón `#1b1a18` y "La carta" debajo.
+
+# Brunch privados: el saco del letrero y la ventana de la finca (`privados.py`)
+
+`privados.py` (2026-12-15) arma dos escenas para `brunch-privados.html`; reutiliza de `granos.py` el grano tostado
+(`forma_grano`, `mat_tostado`) y de `latte.py` los ajustes de render (Cycles en GPU Metal, vista Standard). Todo con
+fondo transparente. Un render por proceso (como siempre con Metal); la caída va en CPU en un solo proceso (34 fotogramas
+pequeños, ~2 min).
+
+```sh
+cd "Sitio web Ny Workcafe"
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --python tools/blender/privados.py -- --saco d                  # crudo/privados/saco-d.png  (región de la foto, 423x422)
+$B -b --python tools/blender/privados.py -- --saco m                  # crudo/privados/saco-m.png  (480x300)
+$B -b --python tools/blender/privados.py -- --caida d --prueba 100 64 # crudo/privados/caida-d/0001..0034.png + caja.json (CPU)
+$B -b --python tools/blender/privados.py -- --caida m --prueba 100 64
+for c in marco planta postigo-i-frente postigo-i-dorso postigo-d-frente postigo-d-dorso; do
+  $B -b --python tools/blender/privados.py -- --ventana $c --prueba 100 96   # crudo/privados/ventana/<capa>.png
+done
+$B -b --python tools/blender/privados.py -- --prueba-foto d --prueba 50 32  # el saco en el encuadre entero de la foto (control)
+tools/media/privados-export.sh                                       # -> ny-workcafe/assets/img/privados/*.webp
+```
+
+**El saco (cabecera).** Costal de fique (tafetán procedural de hilos de ~4 mm, beige pardo; panza, pliegues bajo el
+doblez, boca doblada hacia fuera) con un domo de granos en la boca, un montón recostado contra el saco y una lengua hacia
+la cámara, granos sueltos, granos atorados en el doblez, cerezas rojas/pintonas y dos hojas de café con una ramita. Los
+granos de los montones son solo la capa de arriba (muestreo por dardos sobre una superficie z = h(x, y)) con un relleno
+oscuro debajo. La cámara es la de la foto `cafe4` (vertical 1920x2560): a 1,25 m, nivelada (−1,1°), focal 1924 px (26 mm
+equivalentes; cuadra con la altura de las sillas a ~3,2 m), horizonte en Y = 1242: el saco (36 cm hasta el doblez) queda
+a escala en el piso. Luces: techo neutro-cálido grande (sombras de contacto suaves en un *shadow catcher*), techo
+secundario, ventana del fondo (sin sombra) y relleno desde la cámara; los kelvin altos (5000-5800) porque la foto ya
+está balanceada. `REGION_D` (fracciones de `cafe4-banda`, Y 717-1997 del original): x 0,565-0,785, y 0,67-1 = el único
+piso sin personas (entre las sillas del centro y el señor de gris); nada se pone a menos de 10 px de sus bordes
+(`dentro()`), así la capa no se corta. La página la coloca en esas mismas fracciones de la foto pintada (cover, 50 % 56 %).
+Teléfono: la banda de 18 rem no enseña piso (el texto la tapa), así que `cam_m` (58 mm, desde arriba) hace un bodegón
+para la esquina de abajo a la derecha del letrero. Caída: tres granos que asoman por el doblez, ruedan, caen y rebotan
+dos veces hasta el montón (`CAIDA`, 34 fotogramas a 12 fps); todo lo demás es holdout sin sombra; `caja.json` = la caja
+de su recorrido en px del render (la tira de sprites se recorta a ella).
+
+**La ventana (En todos los paquetes).** Vano 0,84 x 1,14 m, marco de 8,5 cm con chambrana, cornisa y alféizar con
+ménsulas; postigos de cuarterones (largueros, tres travesaños, dos tableros con realce), bisagras en ese y pasador de
+hierro; matera de barro con una mata de café (ramas cruzadas, hojas opuestas, racimos rojos y verdes). Madera natural
+envejecida: veta de anillos distorsionados, poros, desgaste claro en aristas y parches, mugre en las juntas (AO), tonos
+habano/café. Luz de mañana: sol 4600 K desde arriba a la izquierda, cielo azulado y rebote del patio. Cámara ortográfica
+de frente, 6° desde arriba (se ve el alféizar); el vano en el marco (960x1150): x 18,18 %, y 11,95 %, 63,64 % x 71,70 %.
+Los postigos se renderizan de frente sin inclinar, cada uno del tamaño de su mitad del vano (304x829); el dorso, girado
+180° sobre su eje y con la madera interior (menos curtida). La matera se renderiza sola (el marco invisible a cámara) y se
+recorta a su alfa (`privados-export.sh` imprime su caja en fracciones del marco para el CSS).
