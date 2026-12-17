@@ -7,7 +7,10 @@
 #   caida-d|m.webp la caída: los 34 fotogramas recortados a su caja (caida-*/caja.json) en una tira horizontal
 #   ventana-marco.webp, ventana-planta.webp (recortada a su alfa; imprime su caja en fracciones del marco para el CSS),
 #   postigo-{i,d}-{frente,dorso}.webp
-# Uso: tools/media/privados-export.sh
+# 2026-12-17: el saco salió del letrero (el dueño: "quita el saco de la imagen"; el letrero pasó a crema con granos
+# flotando, tools/blender/granos_crema.py + granos-crema-export.sh). saco-* y caida-* ya no se exportan salvo con SACO=1
+# (por si se vuelve a él); la página no los usa y no están en el repo.
+# Uso: tools/media/privados-export.sh            (SACO=1 tools/media/privados-export.sh: también el saco y la caída)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 C=tools/media/crudo/privados
@@ -19,7 +22,8 @@ webp() { # entrada salida calidad [ancho]
   cwebp -quiet -q "$3" -alpha_q 90 -m 6 -sharp_yuv "$T/8bit.png" -o "$2"
   echo "$(basename "$2"): $(wc -c < "$2") bytes"
 }
-# --- el saco ---
+# --- el saco (retirado: solo con SACO=1) ---
+if [ "${SACO:-0}" = 1 ]; then
 # Como fotografiado en el salón: la foto del letrero (1600 px a ~2x) es más blanda y tiene grano; el render se
 # desenfoca un poco y lleva un grano de luminancia fino (solo en el color: el alfa no se toca).
 FOTO="gblur=sigma=0.6,format=yuva444p,noise=c0s=7:c0f=u,format=rgba"
@@ -42,6 +46,7 @@ for e in d m; do
   fi
   webp "$T/tira-$e.png" "$O/caida-$e.webp" 80
 done
+fi
 # --- la ventana ---
 V=$C/ventana
 webp "$V/marco.png" "$O/ventana-marco.webp" 78 840

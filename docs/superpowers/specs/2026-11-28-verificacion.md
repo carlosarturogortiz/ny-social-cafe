@@ -706,3 +706,64 @@ dan los mismos píxeles (vista Standard, alfa sin premultiplicar); el tinte ven�
 La tira de la caída limpia el ruido de alfa 1-3 del shadow catcher (de 50 a 12 KB). Capa: escritorio 47,5 KB (`saco-d` 35,4
 + `caida-d` 12,2), teléfono 29,2 KB. `brunch-privados.spec.js`: 105 pasan, 9 omitidas (+ WebKit 35 / 3); LCP igual
 (rama 1,67 / 2,32 s, `main` en 127.0.0.1 1,67 / 2,31 s).
+
+## 20. Brunch privados sobre crema: sin el saco, granos inmersivos en el letrero y en "Nuestro espacio" (2026-12-17, rama `privados-crema`)
+
+Pedido del dueño: "En el banner principal de Brunch privados, quita el saco de la imagen. Deja los granos de café con
+inmersión, pero que el diseño sea más atractivo, y ponlos sobre el fondo. Ahora mismo el fondo es negro y, como los granos
+son oscuros, no se ven: cambia el fondo a uno de nuestros tonos que los haga resaltar. Haz lo mismo en 'Nuestro espacio':
+más granos, y cambia el fondo igual." Eligió el **crema**. Sin estudio ni gasto: los sprites salen de Blender
+(`tools/blender/granos_crema.py`); ninguna foto con personas fue a un modelo.
+
+- Letrero: fondo crema con un fundido cálido a latte en los bordes; h1 café oscuro, rótulo habano hondo (el habano da
+  4,36:1 sobre crema), texto café, datos café oscuro con iconos habano, el círculo de la B café oscuro con letra crema,
+  franja café oscuro; "Ver los paquetes" sigue de oro (tinta, sombra cálida; al pasar, café oscuro y crema), "Cotiza tu
+  evento" en café. La barra del sitio no cambia. La foto (el LCP, mismos archivos, precargas y `sizes`) ya no se funde en
+  negro: arco a la derecha desde 64 rem (como los arcos del local), tarjeta redondeada encima del texto en tableta y
+  teléfono, con una sombra suave.
+- "Nuestro espacio": de carbón a latte (entre "Cómo funciona", crema, y las preguntas, lienzo), con una luz crema detrás
+  del collage; título tinta, texto y enlace café. Las fotos se siguen revelando con el café (vertido).
+- Granos (`privados-granos.js` + `privados-granos.css`, después del `load`; con movimiento reducido la misma composición,
+  quieta; sin JS, nada): un atlas de 8 granos tostados (ranura, tres cuartos, espalda, canto), una cereza, un par, una hoja
+  y una ramita. Escritorio: una corriente que sale de detrás del hombro izquierdo del arco (la ramita con cerezas ahí, una
+  hoja en el derecho), baja por el hueco entre el texto y la foto y acaba en granos grandes desenfocados recortados por
+  los bordes; tableta y teléfono: una cascada desde la esquina de la tarjeta, junto a las líneas cortas, y granos sobre
+  las esquinas de arriba de la foto (sin personas ahí). "Nuestro espacio": un racimo en el hueco grande junto a la foto
+  ancha, granos junto al título, otros asomando detrás de las fotos, una hoja y granos junto a la foto con personas,
+  nunca encima. Profundidad: tamaño, desenfoque de los cercanos, sombra de contacto (corta y oscura en los lejanos,
+  larga y clara en los cercanos), parallax de scroll (cercanos más rápido que la página, lejanos más despacio), cursor
+  (solo puntero fino, los cercanos más), flotación lenta; al llegar se asientan saliendo de la foto.
+- Fuera: el saco y su caída (`saco()`, su CSS, `saco-*`/`caida-*`), los granos oscuros del collage (`granos()` de
+  `privados.js`, `granos-sueltos/` y su script). `privados.py` sigue construyendo el saco; `privados-export.sh` solo lo
+  exporta con `SACO=1`.
+- Nada más dependía de que esas secciones fueran oscuras: `--c-linea-oscura` y los colores de iconos de la página son de
+  "En todos los paquetes" (café) y del formulario (carbón), que no cambian; el contexto claro se devuelve en
+  `.estacion--privados` (styles.css pone `.estacion` en el oscuro).
+- `sizes` de la foto: se probó `(min-width: 64rem) 42vw, 92vw` (más fiel al marco), pero con condiciones de medio el
+  emulador móvil de Playwright (Desktop Chrome + isMobile) pedía y cancelaba `cafe4-banda-960` (`base.spec.js` fallaba);
+  queda `62vw`, que elige los mismos archivos que antes.
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1250 pasan, 82 omitidas, 0 fallos |
+| `NYW_WEBKIT=1 ... --project webkit` | 410 pasan, 34 omitidas, 0 fallos |
+| `lcp.mjs .../brunch-privados.html 5`, rama (127.0.0.1:8097) / `main` 0f912b0 servido igual (127.0.0.1:8093), misma sesión, dos rondas | móvil 1,69 y 1,68 s / 1,67 y 1,66 s, CLS 0 / 0; escritorio 2,36 y 2,34 s / 2,34 y 2,34 s, CLS ≤ 0,001 / ≤ 0,001; LCP = la foto en los dos (`cafe4-banda-m-640` / `cafe4-banda-960`) |
+
+Bytes: antes del LCP +3,7 KB sin comprimir (`privados.css` +3,2, HTML +0,3, `cotiza.js` +0,2). Después del `load`: el atlas
+94 KB (uno para todos los tamaños), `privados-granos.js` 25,7 KB (8,7 gzip) y `privados-granos.css` 3,6 KB; se van el saco
+(47,5 KB en escritorio / 29,2 en el teléfono), los granos oscuros (10,5 KB), `privados.js` −13,7 KB y `privados-efectos.css`
+−4,4 KB. Imágenes en el repo: +94 KB, −87 KB.
+
+Pruebas nuevas (`brunch-privados.spec.js`): crema y latte aplicados, la foto en su marco sin fundido y nada del saco; AA de
+cada texto del letrero y de "Nuestro espacio" en sus píxeles reales, por líneas, con los granos asentados; los granos
+nunca sobre un texto ni (los de delante) sobre las personas a 1440x900, 1366x657, 1024x768, 820x1180, 390x844 y 360x740,
+con `NYWGranosCrema.forzar()` en los dos extremos del parallax de cada escena por las cuatro esquinas del cursor y en la
+posición de entrada (más 5 px de flotación); llegan después del `load` (un atlas ≤ 150 KB) y nunca son el LCP; se
+asientan; con scroll el cercano sube y el lejano baja; con ratón responden al cursor (el cercano más) y vuelven, en táctil
+no; con movimiento reducido, la misma composición quieta. `contraste.spec.js` lee de `privados.css` el color de cada texto
+del letrero y del espacio y lo mide sobre crema y latte, más el botón y su hover, el círculo de la B, la franja y los
+iconos. Granos puestos: letrero 15 (1440x900), 9 (1366x657 y 1024x768), 8 (820x1180), 7 (390 y 360); espacio 17, 16, 11,
+8, 6, 6.
+
+Entregables (vídeo 1440x900 de ~22 s y capturas a 1440, 1366, 390 y 360 con acercamientos de los granos) en el
+scratchpad de la sesión, fuera del repo.

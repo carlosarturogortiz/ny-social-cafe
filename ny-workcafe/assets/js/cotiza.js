@@ -7,7 +7,8 @@
  *    llevan el formulario a la vista y le dan el foco a ese control. Sin JS son enlaces a #cotiza.
  *  - Tarjetas de paquete seleccionables (botón aria-pressed que cubre cada tarjeta; se llena de café con leche), siempre
  *    en sincronía con las opciones "Paquete" del formulario, en los dos sentidos.
- *  - Después del load pide assets/js/privados-capas.js (la ventana de la finca y las tazas de las características) y
+ *  - Después del load pide assets/js/privados-capas.js (la ventana de la finca y las tazas de las características),
+ *    assets/js/privados-granos.js (los granos sobre el crema; quietos con movimiento reducido) y
  *    (nunca con movimiento reducido) assets/js/privados.js, los efectos inmersivos.
  *  - Envío: valida (mensajes propios, accesibles), arma el mensaje con el formato de siempre y abre WhatsApp en otra
  *    pestaña (el número de la casa, NYW.wa). No guarda nada ni habla con ningún servicio.
@@ -315,20 +316,23 @@
   window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete };
 
   /* ── Después del load, también con movimiento reducido: assets/js/privados-capas.js (la ventana de la finca y las
-     tazas de "En todos los paquetes", con su CSS). Fuera del HTML y del CSS iniciales: con las capas de la ventana como
+     tazas de "En todos los paquetes", con su CSS) y assets/js/privados-granos.js (los granos sobre el crema del letrero
+     y de "Nuestro espacio"; quietos con movimiento reducido). Fuera del HTML y del CSS iniciales: con las capas de la ventana como
      imágenes perezosas (Chromium las pedía durante la carga) y su CSS en el que bloquea el render, el LCP de
      escritorio (la foto del letrero) empeoraba ~0,2 s. ── */
   const guion = (document.currentScript && document.currentScript.src) || '';
   const capas = () => {
-    const sc = document.createElement('script');
-    sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, 'privados-capas.js') : 'assets/js/privados-capas.js';
-    document.body.appendChild(sc);
+    for (const f of ['privados-capas.js', 'privados-granos.js']) {
+      const sc = document.createElement('script');
+      sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, f) : `assets/js/${f}`;
+      document.body.appendChild(sc);
+    }
   };
   if (document.readyState === 'complete') capas();
   else window.addEventListener('load', capas, { once: true });
 
-  /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, granos, el saco del letrero, la ventana con
-     el scroll, vapor, inclinación de las tarjetas) se piden después del load, para no competir con la foto del LCP, y
+  /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, la ventana con el scroll, vapor,
+     inclinación de las tarjetas) se piden después del load, para no competir con la foto del LCP, y
      nunca con movimiento reducido. ── */
   if (!reducido()) {
     const base = (document.currentScript && document.currentScript.src) || '';

@@ -1,0 +1,59 @@
+/* brunch-privados.html: los granos que flotan sobre el crema del letrero y de "Nuestro espacio" (2026-12-17).
+   No va en el HTML: privados-granos.js (que cotiza.js pide después del load, también con movimiento reducido) añade este
+   <link> y espera a que cargue. Decorativos: aria-hidden, sin eventos. Solo transform y opacity (CLS 0).
+   .grano (privados-granos.js: posición + parallax + cursor en transform)
+     > .grano__sombra   la sombra de contacto sobre el crema (no flota: el grano sube y baja sobre ella)
+     > .grano__vuelo    la entrada (desde la foto hacia su sitio, con un leve rebote)
+       > .grano__img    el sprite del atlas, girado (--g) y flotando despacio */
+.granos { position: absolute; inset: 0; pointer-events: none; }
+/* El letrero: detrás de la foto (z −2) o delante de ella y detrás del texto. */
+.granos--cab.granos--atras { z-index: -3; }
+.granos--cab.granos--frente { z-index: -1; }
+/* Nuestro espacio (sección aislada): detrás de las fotos del collage o delante de todas (la del medio lleva z 1). */
+.granos--espacio.granos--atras { z-index: -1; }
+.granos--espacio.granos--frente { z-index: 2; }
+
+.grano { position: absolute; top: 0; left: 0; will-change: transform; }
+.grano__vuelo, .grano__img, .grano__sombra { position: absolute; inset: 0; }
+.grano__img {
+  background-image: url("../img/granos-crema/granos.webp");
+  background-repeat: no-repeat;
+  transform: rotate(var(--g, 0deg));
+}
+/* La sombra: una elipse café cálida en el crema, desplazada abajo a la derecha (privados-granos.js: más lejos, más
+   ancha y más clara cuanto más cerca de la vista está el grano). */
+.grano__sombra {
+  inset: auto;
+  left: calc(50% + var(--sx, 0px) - var(--sw, 0px) / 2);
+  top: calc(50% + var(--sy, 0px) - var(--sh, 0px) / 2);
+  width: var(--sw, 0px);
+  height: var(--sh, 0px);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(59 36 24 / 0.9), rgb(59 36 24 / 0.45) 45%, rgb(59 36 24 / 0) 100%);
+  opacity: var(--so, 0.3);
+}
+/* Profundidad: los cercanos, desenfocados; los lejanos, nítidos y apenas más tenues (el aire del salón). */
+.grano--medio .grano__img { filter: blur(0.6px); }
+.grano--cerca .grano__img { filter: blur(2.2px); }
+.grano--lejos .grano__img { opacity: 0.9; }
+
+/* Llegan: aparecen al decodificarse el atlas; con movimiento, salen de la foto y se asientan con un leve rebote. */
+.granos .grano__vuelo, .granos .grano__sombra { transition: opacity 0.9s var(--ease) var(--retraso, 0s), transform 1.6s cubic-bezier(.2, .9, .25, 1.12) var(--retraso, 0s); }
+.granos.is-fuera .grano__vuelo { opacity: 0; transform: translate(var(--ex, 0px), var(--ey, 0px)) rotate(-16deg) scale(0.82); }
+.granos.is-fuera .grano__sombra { opacity: 0; }
+.granos.sin-transicion .grano__vuelo, .granos.sin-transicion .grano__sombra { transition: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .grano__img { animation: grano-flota var(--dur, 7s) ease-in-out var(--fase, 0s) infinite alternate; }
+}
+@keyframes grano-flota {
+  from { transform: translateY(calc(-1 * var(--flo, 3px))) rotate(calc(var(--g, 0deg) - 2deg)); }
+  to { transform: translateY(var(--flo, 3px)) rotate(calc(var(--g, 0deg) + 3deg)); }
+}
+/* NYWGranosCrema.forzar() (pruebas): sin flotación, el grano en su giro de reposo; la prueba suma la flotación. */
+.granos.is-forzado .grano__img { animation: none; }
+/* Movimiento reducido: la composición, quieta (privados-granos.js no la mueve; aquí, ni entrada ni flotación). */
+@media (prefers-reduced-motion: reduce) {
+  .granos .grano__vuelo, .granos .grano__sombra { transition: none; }
+  .grano__img { animation: none; }
+}

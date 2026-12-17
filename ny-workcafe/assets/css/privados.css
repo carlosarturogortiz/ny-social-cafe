@@ -1,53 +1,81 @@
-/* brunch-privados.html: letrero de estación sobre la foto, tipos de evento, "En todos los paquetes", los tres paquetes
+/* brunch-privados.html: letrero de estación sobre crema con la foto enmarcada, tipos de evento, "En todos los paquetes", los tres paquetes
    y "Cotiza tu evento". Solo la carga esa página, después de metro.css e interiores.css (letrero .estacion, línea B
-   .linea--brunch, .insignia, .pasos--linea). Paleta de la casa: café, negro (carbón), habano, crema/blanco; el oro, poco. */
+   .linea--brunch, .insignia, .pasos--linea). Paleta de la casa: café, negro (carbón), habano, crema/blanco; el oro, poco. "Nuestro espacio" sobre latte (al final). */
 
-/* ---- Letrero de estación sobre la foto del salón (cafe4) ----
-   Móvil: la foto arriba, fundida hacia abajo en el carbón. Desde 48 rem: a la derecha, fundida hacia la izquierda,
-   con un velo de carbón detrás de la columna del texto (AA medido en tests/brunch-privados.spec.js). */
-.estacion--privados { isolation: isolate; overflow: hidden; }
+/* ---- Letrero de estación sobre crema, con la foto del salón (cafe4) enmarcada (2026-12-17) ----
+   El dueño: "quita el saco … deja los granos de café con inmersión … cambia el fondo a uno de nuestros tonos que los haga
+   resaltar" (eligió el crema). Fondo crema con una profundidad cálida hacia el latte en los bordes; textos en tonos
+   oscuros de la casa (AA medido en tests/brunch-privados.spec.js y tests/contraste.spec.js); la foto (el LCP) en un
+   marco: arco arriba (como los arcos del local) desde 64 rem, tarjeta redondeada encima del texto por debajo, con una
+   sombra suave. Los granos (privados-granos.js, después del load) flotan sobre el crema: detrás de la foto
+   (.granos--atras, z −3) o delante (z −1), nunca sobre un texto ni sobre las personas de la foto.
+   styles.css pone .estacion en el contexto oscuro: aquí se devuelve el claro. */
+.estacion--privados {
+  isolation: isolate;
+  overflow: hidden;
+  --borde: max(var(--gutter), (100% - 80rem) / 2); /* el borde del .container */
+  --foto-h: clamp(12.5rem, 52vw, 15rem);
+  --metro-franja: var(--c-cafe-oscuro);
+  --foco: var(--c-tinta);
+  --texto-suave: var(--c-cafe);
+  --linea: var(--c-linea);
+  --linea-fuerte: var(--c-tinta-suave);
+  --btn-bg: var(--c-oro);
+  --btn-fg: var(--c-tinta);
+  --btn-bg-hover: var(--c-cafe-oscuro);
+  background: radial-gradient(130% 95% at 22% 38%, var(--c-crema) 42%, var(--c-latte) 100%) var(--c-crema);
+  color: var(--c-cafe-oscuro);
+}
 .privados__foto {
   position: absolute;
-  inset: 0 0 auto;
+  top: var(--s-4);
+  left: var(--gutter);
+  right: var(--gutter);
   z-index: -2;
-  height: 18rem;
+  height: var(--foto-h);
   margin: 0;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--c-latte);
+  box-shadow: 0 1.75rem 2.5rem -1.5rem rgb(59 36 24 / 0.5), 0 0.375rem 1rem -0.375rem rgb(59 36 24 / 0.28);
 }
 .privados__foto picture, .privados__foto img { display: block; width: 100%; height: 100%; }
 .privados__foto img { object-fit: cover; object-position: 50% 52%; }
-.estacion--privados::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(to bottom, rgb(27 26 24 / 0.1) 0, rgb(27 26 24 / 0.35) 7rem, rgb(27 26 24 / 0.86) 12rem, var(--c-carbon) 16rem);
-}
-.estacion--privados .estacion__fila { position: relative; padding-block: 12rem var(--s-7); row-gap: var(--s-5); }
-.estacion--privados h1 { font-size: clamp(2.75rem, 1.9rem + 4.6vw, 6rem); line-height: 0.95; }
-.estacion--privados .estacion__ciudad { color: rgb(244 229 211 / 0.86); }
-.estacion--privados .lede { max-width: 38ch; color: rgb(244 229 211 / 0.9); }
+.estacion--privados .estacion__fila { position: relative; padding-block: calc(var(--foto-h) + var(--s-4) + var(--s-6)) calc(var(--s-8) + 0.375rem); row-gap: var(--s-5); }
+.estacion--privados .estacion__linea { --metro-fondo: var(--c-cafe-oscuro); --metro-letra: var(--c-crema); --metro-aro: var(--c-habano); box-shadow: inset 0 0 0 max(1.5px, 0.07em) var(--metro-aro), 0 0.5rem 1rem -0.5rem rgb(59 36 24 / 0.45); }
+.estacion--privados h1 { font-size: clamp(2.75rem, 1.9rem + 4.6vw, 6rem); line-height: 0.95; color: var(--c-cafe-oscuro); }
+.estacion--privados .estacion__ciudad { color: var(--c-habano-hondo); }
+.estacion--privados .lede { max-width: 38ch; color: var(--c-cafe); }
 .estacion--privados .estacion__texto > * + * { margin-top: var(--s-5); }
-.privados__datos { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); list-style: none; font-size: var(--t-1); font-weight: 600; color: var(--c-crema); }
+.privados__datos { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); list-style: none; font-size: var(--t-1); font-weight: 600; color: var(--c-cafe-oscuro); }
 .privados__datos li { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
-.privados__datos .icon { font-size: 1.125em; color: var(--c-crema); }
+.privados__datos .icon { font-size: 1.125em; color: var(--c-habano); }
+/* El botón de oro se separa del crema con una sombra cálida; al pasar, café oscuro con letra crema. */
+.estacion--privados .btn--primary { box-shadow: 0 0.625rem 1.25rem -0.625rem rgb(122 82 50 / 0.7), inset 0 0 0 1px rgb(122 82 50 / 0.25); }
+.estacion--privados .btn--primary:hover { color: var(--c-crema); }
+.estacion--privados .cta-link { color: var(--c-cafe); --subrayado: var(--c-habano); }
 
+/* Tableta (48-64 rem): la foto arriba, más alta; el texto debajo en una columna, con aire a la derecha para los granos. */
 @media (min-width: 48rem) {
-  .estacion--privados { display: flex; align-items: flex-end; min-height: clamp(30rem, 66svh, 42rem); }
-  .privados__foto {
-    inset: 0 0 0 auto;
-    width: min(62%, 62rem);
-    height: auto;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 40%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 40%);
-  }
+  .estacion--privados { --foto-h: clamp(19rem, 44vw, 26rem); }
+  .privados__foto { top: var(--s-5); left: var(--borde); right: var(--borde); border-radius: 1.75rem; }
   .privados__foto img { object-position: 50% 56%; }
-  .estacion--privados::before {
-    background: linear-gradient(90deg, rgb(27 26 24 / 0.94) 0, rgb(27 26 24 / 0.92) calc(var(--gutter) + 36rem), rgb(27 26 24 / 0) calc(var(--gutter) + 48rem));
-  }
-  .estacion--privados .estacion__fila { grid-template-columns: minmax(0, 38rem); padding-block: var(--s-8) var(--s-7); }
+  .estacion--privados .estacion__fila { grid-template-columns: minmax(0, 34rem); padding-top: calc(var(--foto-h) + var(--s-5) + var(--s-7)); }
 }
+/* Escritorio: texto a la izquierda, la foto a la derecha en un arco; entre los dos, el hueco por donde pasan los granos. */
+@media (min-width: 64rem) {
+  .estacion--privados { --col: 30rem; --hueco: clamp(4.5rem, 9vw, 9rem); display: flex; align-items: center; min-height: clamp(34rem, 84svh, 46rem); }
+  .privados__foto {
+    top: var(--s-6);
+    bottom: calc(var(--s-7) + 0.375rem);
+    left: calc(var(--borde) + var(--col) + var(--hueco));
+    right: var(--borde);
+    height: auto;
+    border-radius: 50% 50% 1.75rem 1.75rem / 30% 30% 1.75rem 1.75rem;
+  }
+  .estacion--privados .estacion__fila { grid-template-columns: minmax(0, var(--col)); padding-block: var(--s-8) calc(var(--s-8) + 0.375rem); }
+}
+@media (min-width: 80rem) { .estacion--privados { --col: 34rem; } }
 @media (prefers-reduced-motion: no-preference) {
   .privados__foto img { animation: zoom-cabecera 22s var(--ease) both; }
 }
@@ -305,3 +333,20 @@
 .form__estado { font-size: var(--t-1); color: var(--c-crema); }
 .form__estado:empty { display: none; }
 
+
+/* ---- Nuestro espacio sobre latte (2026-12-17; era carbón) ----
+   Entre "Cómo funciona" (crema) y las preguntas (lienzo): el latte las separa, con una luz crema suave detrás del collage
+   para darle fondo a los granos (privados-granos.js los pone en los huecos, nunca sobre personas ni textos). Contexto
+   claro: tinta para el título, café para el texto y el enlace (AA medido en tests/brunch-privados.spec.js). */
+.section--latte { background: var(--c-latte); }
+.espacio {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(70% 60% at 30% 55%, rgb(244 229 211 / 0.85), rgb(244 229 211 / 0) 100%), var(--c-latte);
+  color: var(--c-tinta);
+}
+.espacio .lede { color: var(--c-cafe); }
+.espacio .cta-link { color: var(--c-cafe); --subrayado: var(--c-habano); }
+.espacio .galeria--espejo { position: relative; }
+.espacio .galeria figure { box-shadow: 0 1.5rem 2.5rem -1.5rem rgb(59 36 24 / 0.45); border-radius: var(--r-2); }

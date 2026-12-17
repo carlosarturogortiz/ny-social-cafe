@@ -141,3 +141,41 @@ test('línea nosotros: trazo >= 3:1 también sobre el carbón', () => {
   const l = lineas.find((x) => x.nombre === 'nosotros');
   expect(razon(valor(l.cuerpo, '--metro'), hex('--c-carbon'))).toBeGreaterThanOrEqual(3);
 });
+
+// Brunch privados sobre crema (2026-12-17, privados.css): el letrero (crema con un fundido a latte en los bordes) y
+// "Nuestro espacio" (latte). Cada color de texto de esas dos secciones, contra los dos fondos: >= 4,5:1 (AA para texto
+// de cualquier tamaño). El color de cada selector se lee de privados.css (así, si cambia, esta prueba lo mide).
+// tests/brunch-privados.spec.js mide además los píxeles reales detrás de cada texto, con los granos puestos.
+const PRIVADOS = new URL('../ny-workcafe/assets/css/privados.css', import.meta.url);
+const reglas = [...readFileSync(PRIVADOS, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .map(([, sel, cuerpo]) => ({ sels: sel.split(',').map((x) => x.trim()), cuerpo }));
+const colorDe = (sel, prop = 'color') => {
+  const r = reglas.filter((x) => x.sels.includes(sel)).map((x) => x.cuerpo.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*var\\((--c-[\\w-]+)\\)`))).filter(Boolean);
+  if (!r.length) throw new Error(`privados.css: ${sel} no tiene ${prop}: var(--c-…)`);
+  return r[r.length - 1][1];
+};
+const TEXTOS_CREMA = ['.estacion--privados', '.estacion--privados h1', '.estacion--privados .estacion__ciudad', '.estacion--privados .lede',
+  '.privados__datos', '.estacion--privados .cta-link', '.espacio', '.espacio .lede', '.espacio .cta-link'];
+for (const sel of TEXTOS_CREMA) {
+  test(`brunch privados: ${sel} sobre crema y latte cumple AA (4,5:1)`, () => {
+    const token = colorDe(sel);
+    for (const fondo of ['--c-crema', '--c-latte']) expect(ratio(token, fondo), `${token} / ${fondo}`).toBeGreaterThanOrEqual(4.5);
+  });
+}
+test('brunch privados: botón de oro, su hover, el círculo de la B y la franja del letrero sobre crema', () => {
+  // "Ver los paquetes": tinta sobre oro; al pasar, crema sobre café oscuro (privados.css).
+  expect(ratio('--c-tinta', '--c-oro')).toBeGreaterThanOrEqual(4.5);
+  expect(colorDe('.estacion--privados', '--btn-bg-hover')).toBe('--c-cafe-oscuro');
+  expect(colorDe('.estacion--privados .btn--primary:hover')).toBe('--c-crema');
+  expect(ratio('--c-crema', '--c-cafe-oscuro')).toBeGreaterThanOrEqual(4.5);
+  // El círculo de la B: relleno café oscuro, letra crema; se distingue del crema (>= 3:1).
+  expect(colorDe('.estacion--privados .estacion__linea', '--metro-fondo')).toBe('--c-cafe-oscuro');
+  expect(colorDe('.estacion--privados .estacion__linea', '--metro-letra')).toBe('--c-crema');
+  for (const fondo of ['--c-crema', '--c-latte']) expect(ratio('--c-cafe-oscuro', fondo)).toBeGreaterThanOrEqual(3);
+  // La franja bajo el letrero (café oscuro) entre el crema y el lienzo de la sección siguiente: >= 3:1 con los dos.
+  expect(colorDe('.estacion--privados', '--metro-franja')).toBe('--c-cafe-oscuro');
+  for (const fondo of ['--c-crema', '--c-lienzo']) expect(ratio('--c-cafe-oscuro', fondo)).toBeGreaterThanOrEqual(3);
+  // Los iconos de los datos (habano) son gráficos: >= 3:1 sobre crema y latte.
+  expect(colorDe('.privados__datos .icon')).toBe('--c-habano');
+  for (const fondo of ['--c-crema', '--c-latte']) expect(ratio('--c-habano', fondo)).toBeGreaterThanOrEqual(3);
+});
