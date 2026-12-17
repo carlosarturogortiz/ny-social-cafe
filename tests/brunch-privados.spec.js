@@ -333,20 +333,45 @@ test('con un solo precio (fixture): los demás siguen "por confirmar"', async ({
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const L = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 
-test('contraste AA: el letrero sobre la foto', async ({ page }) => {
+// Desde 2026-12-17 el letrero y "Nuestro espacio" van sobre crema/latte con granos flotando: cada texto se mide contra
+// el píxel de peor contraste de su caja, con los granos (y sus sombras) ya asentados.
+test('contraste AA: el letrero y "Nuestro espacio" sobre crema, con los granos', async ({ page }) => {
   await page.goto(URL_PAGINA, { waitUntil: 'load' });
   const foto = page.locator('.privados__foto img');
   await expect.poll(() => foto.evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
   await foto.evaluate((e) => e.decode());
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(900); // fin de la entrada (data-reveal)
-  for (const sel of ['#bp-title', '.estacion--privados .estacion__ciudad', '.estacion--privados .lede', '.privados__datos', '.estacion--privados .acciones .cta-link']) {
+  await page.waitForFunction(() => window.NYWGranosCrema && NYWGranosCrema.estado().listo, null, { timeout: 10000 });
+  await page.waitForTimeout(2600); // fin de la entrada (data-reveal) y los granos asentados
+  const SELS = ['#bp-title', '.estacion--privados .estacion__ciudad', '.estacion--privados .lede', '.privados__datos', '.estacion--privados .acciones .btn', '.estacion--privados .acciones .cta-link',
+    '#local-title', '.espacio .section__head .lede', '.espacio .section__head .cta-link'];
+  for (const sel of SELS) {
     const el = page.locator(sel);
+    if (sel.startsWith('#local') || sel.startsWith('.espacio')) {
+      await el.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(1200);
+    }
     const est = await el.evaluate((e) => { const c = getComputedStyle(e); return { c: c.color.match(/[\d.]+/g).map(Number), px: parseFloat(c.fontSize), peso: +c.fontWeight }; });
-    const caja = await el.boundingBox();
+    // Los bloques de texto (h1, p) por líneas: su caja llega al ancho de la columna y ahí, fuera del texto, puede pasar
+    // un grano; lo que se lee son las líneas. Los demás, por su caja.
+    const cajas = await el.evaluate((e) => {
+      const caja = (r) => ({ x: r.x, y: r.y, width: r.width, height: r.height });
+      if (e.tagName === 'UL') return [...e.children].map((li) => caja(li.getBoundingClientRect())); // cada dato, no la lista entera
+      if (!/^(H1|H2|P)$/.test(e.tagName)) return [caja(e.getBoundingClientRect())];
+      const rg = document.createRange();
+      rg.selectNodeContents(e);
+      // cada línea, recortada a la caja del elemento (el área de la fuente es más alta que la línea y tocaría el rótulo)
+      const b = e.getBoundingClientRect();
+      return [...rg.getClientRects()].map((r) => {
+        const y0 = Math.max(r.top, b.top), y1 = Math.min(r.bottom, b.bottom);
+        return { x: r.x, y: y0, width: r.width, height: y1 - y0 };
+      }).filter((r) => r.width > 1 && r.height > 1);
+    });
     const tapa = await page.addStyleTag({ content: `${sel}, ${sel} * { color: transparent !important; }` });
-    const png = (await page.screenshot({ clip: caja, animations: 'disabled' })).toString('base64');
+    const pngs = [];
+    for (const caja of cajas) pngs.push((await page.screenshot({ clip: caja, animations: 'disabled' })).toString('base64'));
     await tapa.evaluate((e) => e.remove());
+    for (const png of pngs) {
     const peor = await page.evaluate(async ([b64, c]) => {
       const img = new Image();
       img.src = 'data:image/png;base64,' + b64;
@@ -369,6 +394,7 @@ test('contraste AA: el letrero sobre la foto', async ({ page }) => {
     }, [png, est.c]);
     const grande = est.px >= 24 || (est.px >= 18.66 && est.peso >= 700);
     expect(peor, `${sel} (${est.px}px)`).toBeGreaterThanOrEqual(grande ? 3 : 4.5);
+    }
   }
 });
 
@@ -556,16 +582,6 @@ const vigilarCLS = (page) => page.addInitScript(() => {
   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
 });
 const solapa = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-// Rectángulos de los granos y de los textos de su caja (letrero y sección del collage), en coordenadas de la pantalla.
-const granosYTextos = (page) => page.evaluate(() => {
-  const rect = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
-  const cajas = [document.querySelector('.estacion--privados'), document.querySelector('.galeria--espejo').closest('section')];
-  const textos = cajas.flatMap((c) => [...c.querySelectorAll('h1, h2, h3, p, li, a, label, .btn, .estacion__linea')])
-    .filter((e) => !e.closest('.granos') && e.getClientRects().length).map((e) => ({ t: e.textContent.trim().slice(0, 30), ...rect(e) }));
-  const granos = [...document.querySelectorAll('.grano > span')].map((g) => rect(g));
-  return { textos, granos };
-});
-
 test.describe('paquetes seleccionables', () => {
   test('tarjeta ↔ formulario en los dos sentidos; otra tarjeta vacía la anterior y "Aún no sé" las vacía todas', async ({ page }) => {
     await page.goto(URL_PAGINA);
@@ -681,90 +697,17 @@ test.describe('paquetes seleccionables', () => {
 });
 
 test.describe('efectos inmersivos', () => {
-  test('llegan después del load: privados.js, su CSS y los granos; nada de terceros', async ({ page }) => {
+  test('llegan después del load: privados.js y su CSS; nada de terceros', async ({ page }) => {
     await page.goto(URL_PAGINA, { waitUntil: 'load' });
     await efectosListos(page);
     const r = await page.evaluate(() => {
       const nav = performance.getEntriesByType('navigation')[0];
-      const rec = performance.getEntriesByType('resource').filter((e) => /privados\.js|privados-efectos\.css|granos-sueltos\/|img\/privados\/(saco|caida)-/.test(e.name));
-      return { load: nav.loadEventStart, rec: rec.map((e) => [e.name.split('/').pop(), e.startTime, e.transferSize || e.encodedBodySize]) };
+      const rec = performance.getEntriesByType('resource').filter((e) => /privados\.js|privados-efectos\.css/.test(e.name));
+      return { load: nav.loadEventStart, rec: rec.map((e) => [e.name.split('/').pop(), e.startTime]), terceros: performance.getEntriesByType('resource').filter((e) => !e.name.startsWith(location.origin)).length };
     });
-    const nombres = r.rec.map((x) => x[0]);
-    expect(nombres).toContain('privados.js');
-    expect(nombres).toContain('privados-efectos.css');
-    expect(nombres.some((n) => /^grano-\d\.webp$/.test(n))).toBe(true);
-    expect(nombres.some((n) => /^saco-[dm]\.webp$/.test(n))).toBe(true);
+    expect(r.rec.map((x) => x[0]).sort()).toEqual(['privados-efectos.css', 'privados.js']);
     for (const [n, t] of r.rec) expect(t, n).toBeGreaterThanOrEqual(r.load);
-    // Los granos pesan poco: ≤ 15 KB cada uno.
-    for (const f of readdirSync(new URL('../ny-workcafe/assets/img/granos-sueltos/', import.meta.url))) {
-      expect(statSync(new URL(`../ny-workcafe/assets/img/granos-sueltos/${f}`, import.meta.url)).size, f).toBeLessThanOrEqual(15 * 1024);
-    }
-  });
-
-  test('granos: decorativos (aria-hidden, sin eventos), pocos y nunca sobre un texto, también al hacer scroll y con el cursor', async ({ page }, info) => {
-    await page.goto(URL_PAGINA, { waitUntil: 'load' });
-    await efectosListos(page);
-    const estrecho = page.viewportSize().width < 768;
-    const n = await page.locator('.grano').count();
-    expect(n).toBeGreaterThan(0);
-    expect(n).toBeLessThanOrEqual(estrecho ? 2 : 4); // solo en el collage: la cabecera lleva el saco
-    await expect(page.locator('.estacion--privados .grano')).toHaveCount(0);
-    for (const c of await page.locator('.granos').all()) {
-      await expect(c).toHaveAttribute('aria-hidden', 'true');
-      expect(await c.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
-    }
-    await expect(page.locator('.granos img')).toHaveCount(0); // de fondo: no son imágenes del contenido
-    const fino = !info.project.use.hasTouch;
-    const revisar = async (momento) => {
-      const { textos, granos } = await granosYTextos(page);
-      expect(granos.length).toBe(n);
-      for (const g of granos) for (const t of textos) expect(solapa(g, t), `${momento}: un grano sobre "${t.t}"`).toBe(false);
-    };
-    await revisar('al cargar');
-    // El cursor pasa por encima de cada grano del letrero (los empuja) y la página baja hasta el collage.
-    const pasarPorGranos = async () => {
-      if (!fino) return;
-      for (const g of await page.locator('.grano').all()) {
-        const b = await g.boundingBox();
-        if (!b || b.y < 0 || b.y > page.viewportSize().height) continue;
-        await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.3, { steps: 4 });
-        await page.waitForTimeout(250);
-        await revisar('con el cursor encima');
-      }
-    };
-    await pasarPorGranos();
-    for (const y of [150, 400]) {
-      await page.evaluate((v) => window.scrollTo(0, v), y);
-      await page.waitForTimeout(300);
-      await revisar(`scroll ${y}`);
-    }
-    await page.locator('.galeria--espejo').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    await page.waitForTimeout(500);
-    await revisar('en el collage');
-    await pasarPorGranos();
-    await page.locator('.galeria--espejo').evaluate((e) => e.scrollIntoView({ block: 'start' }));
-    await page.waitForTimeout(400);
-    await revisar('el collage arriba');
-    // Y la página no se ensancha.
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-  });
-
-  test('con ratón un grano se aparta del cursor y vuelve a su sitio', async ({ page }, info) => {
-    test.skip(!!info.project.use.hasTouch, 'sin ratón no hay empuje');
-    await page.goto(URL_PAGINA, { waitUntil: 'load' });
-    await efectosListos(page);
-    const g = page.locator('.granos--collage.granos--frente .grano').first();
-    const centro = async () => { const b = await g.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-    await g.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    await page.waitForTimeout(900);
-    const [x0, y0] = await centro();
-    await page.mouse.move(x0 - 30, y0 - 10, { steps: 3 });
-    await page.waitForTimeout(700);
-    const [x1, y1] = await centro();
-    expect(Math.hypot(x1 - x0, y1 - y0)).toBeGreaterThan(12);
-    expect(x1).toBeGreaterThan(x0); // se aleja del cursor (que está a su izquierda)
-    await page.mouse.move(5, page.viewportSize().height - 5, { steps: 3 });
-    await expect.poll(async () => { const [x, y] = await centro(); return Math.hypot(x - x0, y - y0); }, { timeout: 4000 }).toBeLessThan(2);
+    expect(r.terceros).toBe(0);
   });
 
   test('vertido: cada foto del café se revela una sola vez y queda entera, sin máscara ni corrimientos', async ({ page }) => {
@@ -855,13 +798,12 @@ test.describe('efectos inmersivos', () => {
 
 test.describe('táctil', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('sin inclinación ni empuje; tocar la tarjeta la elige', async ({ page, browserName }) => {
+  test('sin inclinación; tocar la tarjeta la elige', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'isMobile no se emula en Safari de escritorio');
     await page.goto(URL_PAGINA, { waitUntil: 'load' });
     await efectosListos(page);
     expect((await page.evaluate(() => NYWPrivados.estado())).inclinacion).toBe(false);
     await expect(page.locator('.paquete__brillo')).toHaveCount(0);
-    expect(await page.locator('.grano').count()).toBeLessThanOrEqual(2);
     const t = tarjeta(page, 'full');
     await t.scrollIntoViewIfNeeded();
     await expect.poll(() => t.evaluate((e) => +getComputedStyle(e).opacity)).toBe(1);
@@ -876,13 +818,13 @@ test.describe('táctil', () => {
 
 test.describe('inmersivo con movimiento reducido', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('sin efectos (ni se piden): fotos a la vista, sin granos ni vapor; la tarjeta elegida aparece llena, quieta', async ({ page }) => {
+  test('sin efectos (ni se piden): fotos a la vista, sin vapor; la tarjeta elegida aparece llena, quieta', async ({ page }) => {
     const pedidos = [];
     page.on('request', (r) => pedidos.push(r.url()));
     await page.goto(URL_PAGINA, { waitUntil: 'load' });
     await page.waitForTimeout(800);
     expect(pedidos.filter((u) => /privados\.js|privados-efectos\.css|granos-sueltos|img\/privados\/(saco|caida)-/.test(u))).toEqual([]);
-    await expect(page.locator('.granos, .grano, .vapor, .vierte, .paquete__brillo, .saco')).toHaveCount(0);
+    await expect(page.locator('.vapor, .vierte, .paquete__brillo, .saco')).toHaveCount(0); // los granos del crema sí, quietos (abajo)
     for (const f of await page.locator('[data-vierte]').all()) {
       await f.evaluate((e) => e.scrollIntoView({ block: 'center' }));
       expect(await f.locator('img').evaluate((i) => [+getComputedStyle(i).opacity, getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage])).toEqual([1, 'none']);
@@ -903,10 +845,11 @@ test.describe('inmersivo con movimiento reducido', () => {
   });
 });
 
-// ── Saco, ventana y características (2026-12-15) ──
-// El saco del letrero (privados.js, saco()): render de Blender en el piso de la foto (escritorio) o en la esquina del
-// letrero (teléfono). Personas de la foto del letrero, en fracciones de cafe4-banda (x0, y0, x1, y1), medidas sobre la
-// foto: el saco nunca va encima de ellas (ni de un texto), con el parallax del cursor (≤ 3 px) incluido.
+// ── Saco → granos sobre crema (2026-12-17) ──
+// El dueño: "quita el saco de la imagen … deja los granos de café con inmersión … sobre el fondo", con el letrero y
+// "Nuestro espacio" en crema. assets/js/privados-granos.js (lo pide cotiza.js después del load, también con movimiento
+// reducido) pone granos, cerezas y hojas de un atlas de Blender. Personas de la foto del letrero, en fracciones de
+// cafe4-banda (x0, y0, x1, y1), medidas sobre la foto: ningún grano de delante va encima de ellas (ni de un texto).
 const PERSONAS = [
   [0, 0.4, 0.245, 1], // la señora de rosado
   [0.235, 0.41, 0.48, 0.86], // rizos y blusa estampada, con sus sillas y zapatos
@@ -914,124 +857,214 @@ const PERSONAS = [
   [0.52, 0.36, 1, 0.665], // las mesas del fondo, contra la ventana (pies incluidos)
   [0.79, 0.5, 1, 1], // el señor de gris
 ];
-const PARALLAX_SACO = 3;
-// Caja opaca del saco (alfa > 24 en su imagen, sin las sombras suaves) y lo protegido, en coordenadas de la pantalla.
-const sacoYProtegido = (page, personas) => page.evaluate(async (P) => {
-  const caja = document.querySelector('.saco__caja');
-  const saco = caja.closest('.saco');
-  const url = getComputedStyle(caja.querySelector('.saco__fijo')).backgroundImage.slice(5, -2);
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  const cv = document.createElement('canvas');
-  cv.width = img.naturalWidth; cv.height = img.naturalHeight;
-  const x = cv.getContext('2d');
-  x.drawImage(img, 0, 0);
-  const d = x.getImageData(0, 0, cv.width, cv.height).data;
-  let x0 = cv.width, y0 = cv.height, x1 = 0, y1 = 0;
-  for (let j = 0; j < cv.height; j++) for (let i = 0; i < cv.width; i++) if (d[(j * cv.width + i) * 4 + 3] > 24) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
-  const r = caja.getBoundingClientRect();
-  const sx = r.width / cv.width, sy = r.height / cv.height;
-  const opaco = { left: r.left + x0 * sx, right: r.left + (x1 + 1) * sx, top: r.top + y0 * sy, bottom: r.top + (y1 + 1) * sy };
-  const rect = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
-  const cab = document.querySelector('.estacion--privados');
-  const textos = [...cab.querySelectorAll('h1, h2, h3, p, li, a, label, .btn, .estacion__linea')].filter((e) => e.getClientRects().length).map((e) => ({ t: e.textContent.trim().slice(0, 30), ...rect(e) }));
-  const foto = document.querySelector('.privados__foto img');
-  const protegidos = [];
-  if (saco.classList.contains('saco--d')) {
-    // La foto pintada: object-fit cover con su object-position, sobre la caja (ya escalada por el zoom lento).
-    const b = foto.getBoundingClientRect();
-    const k = Math.max(b.width / 1600, b.height / 1067);
-    const W = 1600 * k, H = 1067 * k;
-    const [px, py] = getComputedStyle(foto).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
-    const L = b.left + (b.width - W) * px, T = b.top + (b.height - H) * py;
-    P.forEach(([a, c, e, f], n) => protegidos.push({ t: `persona ${n + 1}`, left: L + a * W, right: L + e * W, top: T + c * H, bottom: T + f * H }));
-  } else {
-    protegidos.push({ t: 'la foto del letrero', ...rect(document.querySelector('.privados__foto')) });
+const FLOTA = 5; // px: la flotación más amplia de un grano (privados-granos.js); la prueba la suma arriba y abajo
+const granosListos = (page) => page.waitForFunction(() => window.NYWGranosCrema && NYWGranosCrema.estado().listo, null, { timeout: 10000 });
+const TAMANOS = [[1440, 900], [1366, 657], [1024, 768], [820, 1180], [390, 844], [360, 740]];
+// Lo que se mide de una escena (raíz = el letrero o "Nuestro espacio"), en coordenadas de la pantalla:
+//  - textos: h1-h3 y p por líneas (Range); li, a, label, .btn y el círculo de la línea por su caja;
+//  - personas: las de la foto del letrero (cover + object-position + el zoom que lleve, recortadas al marco) o la foto
+//    con personas del collage (.galeria__c);
+//  - granos: la caja de cada sprite (girado), con su capa (delante o detrás de las fotos).
+const granosYProtegido = (page, [sel, personas]) => page.evaluate(([sel, P]) => {
+  const raiz = document.querySelector(sel);
+  const plano = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+  const textos = [];
+  for (const el of raiz.querySelectorAll('h1, h2, h3, p')) {
+    if (el.closest('.granos') || !el.getClientRects().length) continue;
+    const rg = document.createRange();
+    rg.selectNodeContents(el);
+    for (const r of rg.getClientRects()) if (r.width > 1 && r.height > 1) textos.push({ t: el.textContent.trim().slice(0, 30), ...plano(r) });
   }
-  return { opaco, textos, protegidos, enc: saco.classList.contains('saco--d') ? 'd' : 'm' };
-}, personas);
-const amplia = (r, m) => ({ left: r.left - m, right: r.right + m, top: r.top - m, bottom: r.bottom + m });
+  for (const el of raiz.querySelectorAll('li, a, label, .btn, .estacion__linea')) {
+    if (el.closest('.granos') || !el.getClientRects().length) continue;
+    textos.push({ t: el.textContent.trim().slice(0, 30), ...plano(el.getBoundingClientRect()) });
+  }
+  const personas = [];
+  const foto = raiz.querySelector('.privados__foto');
+  if (foto) {
+    const img = foto.querySelector('img');
+    const marco = foto.getBoundingClientRect();
+    const b = img.getBoundingClientRect(); // con el zoom lento que lleve en este momento
+    const k = Math.max(b.width / img.naturalWidth, b.height / img.naturalHeight);
+    const W = img.naturalWidth * k, H = img.naturalHeight * k;
+    const [px, py] = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+    const L = b.left + (b.width - W) * px, T = b.top + (b.height - H) * py;
+    // cafe4-banda = Y 717-1997 del original; el teléfono carga cafe4-banda-m = Y 489-2109.
+    const m = /banda-m/.test(img.currentSrc) ? (f) => (717 + f * 1280 - 489) / 1620 : (f) => f;
+    P.forEach(([a, c, e, f], n) => {
+      const r = { left: Math.max(marco.left, L + a * W), right: Math.min(marco.right, L + e * W), top: Math.max(marco.top, T + m(c) * H), bottom: Math.min(marco.bottom, T + m(f) * H) };
+      if (r.right > r.left && r.bottom > r.top) personas.push({ t: `persona ${n + 1}`, ...r });
+    });
+  }
+  const conGente = raiz.querySelector('.galeria__c');
+  if (conGente) personas.push({ t: 'la foto con personas del collage', ...plano(conGente.getBoundingClientRect()) });
+  const granos = [...raiz.querySelectorAll('.grano')].map((g) => ({ delante: !!g.closest('.granos--frente'), ...plano(g.querySelector('.grano__img').getBoundingClientRect()) }));
+  return { textos, personas, granos };
+}, [sel, personas]);
+const conFlota = (g) => ({ left: g.left - 3, right: g.right + 3, top: g.top - FLOTA - 3, bottom: g.bottom + FLOTA + 3 });
 
-test.describe('el saco del letrero', () => {
-  test('nunca sobre las personas de la foto ni sobre un texto (1440x900, 1366x657, 1024x768, 820x1180, 390x844, 360x740)', async ({ page }, info) => {
+test.describe('granos sobre crema', () => {
+  test('el letrero y "Nuestro espacio" sobre crema y latte, la foto en su marco sin fundido, sin el saco', async ({ page }) => {
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    const cab = await page.locator('.estacion--privados').evaluate((e) => { const s = getComputedStyle(e); return { fondo: s.backgroundColor, img: s.backgroundImage, color: s.color }; });
+    expect(cab.fondo).toBe('rgb(244, 229, 211)'); // --c-crema
+    expect(cab.img).toMatch(/radial-gradient\(.*rgb\(244, 229, 211\).*rgb\(236, 223, 204\)/); // crema → latte
+    const esp = page.locator('section:has(#local-title)');
+    await expect(esp).not.toHaveClass(/section--carbon/);
+    const fe = await esp.evaluate((e) => { const s = getComputedStyle(e); return { fondo: s.backgroundColor, img: s.backgroundImage }; });
+    expect(fe.fondo).toBe('rgb(236, 223, 204)'); // --c-latte
+    expect(fe.img).toMatch(/rgba?\(244, 229, 211/); // la luz crema detrás del collage
+    const foto = await page.locator('.privados__foto').evaluate((e) => { const s = getComputedStyle(e); return { mask: s.maskImage || s.webkitMaskImage, radio: parseFloat(s.borderTopLeftRadius), sombra: s.boxShadow, overflow: s.overflow }; });
+    expect(foto.mask).toBe('none');
+    expect(foto.radio).toBeGreaterThan(10);
+    expect(foto.sombra).not.toBe('none');
+    expect(foto.overflow).toBe('hidden');
+    await granosListos(page);
+    await expect(page.locator('.saco, .saco__caja, .saco__caida')).toHaveCount(0);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /img\/privados\/(saco|caida)-|granos-sueltos/.test(e.name)).length)).toBe(0);
+  });
+
+  test('nunca sobre un texto ni sobre las personas, en los extremos del parallax, del cursor y de la entrada (6 tamaños)', async ({ page }, info) => {
     test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'recorre los tamaños él mismo');
-    for (const [w, h] of [[1440, 900], [1366, 657], [1024, 768], [820, 1180], [390, 844], [360, 740]]) {
+    test.setTimeout(120000);
+    for (const [w, h] of TAMANOS) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(URL_PAGINA, { waitUntil: 'load' });
-      await efectosListos(page);
-      const est = (await page.evaluate(() => NYWPrivados.estado())).saco;
-      expect(est, `${w}x${h}`).not.toBeNull();
-      if (est.oculto) continue; // no cabía sin tocar un texto: no se pone (vale)
-      await expect(page.locator('.saco')).toHaveAttribute('aria-hidden', 'true');
-      expect(await page.locator('.saco').evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
-      for (const momento of ['al aparecer', 'tras la caída']) {
-        if (momento === 'tras la caída') await page.waitForTimeout(3600);
-        const { opaco, textos, protegidos, enc } = await sacoYProtegido(page, PERSONAS);
-        expect(enc).toBe(w < 768 ? 'm' : 'd');
-        const zona = amplia(opaco, PARALLAX_SACO);
-        for (const t of textos) expect(solapa(zona, t), `${w}x${h} ${momento}: el saco sobre "${t.t}"`).toBe(false);
-        for (const p of protegidos) expect(solapa(zona, p), `${w}x${h} ${momento}: el saco sobre ${p.t}`).toBe(false);
+      await granosListos(page);
+      const est = await page.evaluate(() => NYWGranosCrema.estado());
+      expect(est.cab, `${w}x${h}: granos en el letrero`).toBeGreaterThanOrEqual(w < 768 ? 4 : 6);
+      expect(est.espacio, `${w}x${h}: granos en Nuestro espacio`).toBeGreaterThanOrEqual(w < 768 ? 4 : 8);
+      for (const [esc, sel] of [['cab', '.estacion--privados'], ['espacio', 'section:has(#local-title)']]) {
+        if (esc === 'cab') await page.evaluate(() => window.scrollTo(0, 0));
+        else await page.locator(sel).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+        await page.waitForTimeout(1600); // las entradas de los textos (data-reveal) terminan
+        const [p0, p1] = est.rangos[esc];
+        const cursores = w >= 1024 ? [[-1, -1], [1, 1], [-1, 1], [1, -1]] : [[0, 0]];
+        const casos = [...[p0, p1].flatMap((p) => cursores.map(([cx, cy]) => ({ p, cx, cy }))), { p: p0, cx: 0, cy: 0, entrada: true }, { p: p1, cx: 0, cy: 0, entrada: true }];
+        for (const f of casos) {
+          await page.evaluate((f) => NYWGranosCrema.forzar(f), f);
+          const { textos, personas, granos } = await granosYProtegido(page, [sel, PERSONAS]);
+          expect(granos.length).toBe(est[esc]);
+          const momento = `${w}x${h} ${esc} p=${f.p} cursor=${f.cx},${f.cy}${f.entrada ? ' entrada' : ''}`;
+          for (const g of granos) {
+            const z = conFlota(g);
+            for (const t of textos) expect(solapa(z, t), `${momento}: un grano sobre "${t.t}"`).toBe(false);
+            if (g.delante) for (const p of personas) expect(solapa(z, p), `${momento}: un grano sobre ${p.t}`).toBe(false);
+          }
+        }
+        await page.evaluate(() => NYWGranosCrema.forzar(null));
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${w}`).toBeLessThanOrEqual(w);
     }
   });
 
-  test('llega después del load, pesa poco (≤ 150 KB por formato) y el LCP sigue siendo la foto', async ({ page, browserName }) => {
+  test('llegan después del load (atlas ≤ 150 KB, una sola imagen) y nunca son el LCP', async ({ page, browserName }) => {
     await page.addInitScript(() => {
       window.__lcp = [];
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lcp.push(e.element ? e.element.tagName + '.' + (e.element.className || '') + (e.url || '') : e.url); }).observe({ type: 'largest-contentful-paint', buffered: true });
     });
     await page.goto(URL_PAGINA, { waitUntil: 'load' });
-    await efectosListos(page);
-    await expect.poll(() => page.evaluate(() => NYWPrivados.estado().saco && NYWPrivados.estado().saco.listo)).toBe(true);
+    await granosListos(page);
     const r = await page.evaluate(() => {
       const nav = performance.getEntriesByType('navigation')[0];
-      return { load: nav.loadEventStart, rec: performance.getEntriesByType('resource').filter((e) => /img\/privados\/(saco|caida)-/.test(e.name)).map((e) => [e.name.split('/').pop(), e.startTime]) };
+      return { load: nav.loadEventStart, rec: performance.getEntriesByType('resource').filter((e) => /privados-granos\.(js|css)|granos-crema\//.test(e.name)).map((e) => [e.name.split('/').pop(), e.startTime]) };
     });
-    expect(r.rec.length).toBeGreaterThanOrEqual(2);
+    expect(r.rec.map((x) => x[0]).sort()).toEqual(['granos.webp', 'privados-granos.css', 'privados-granos.js']);
     for (const [n, t] of r.rec) expect(t, n).toBeGreaterThanOrEqual(r.load);
-    // Solo el formato de esta pantalla.
-    const enc = page.viewportSize().width < 768 ? 'm' : 'd';
-    expect(r.rec.every(([n]) => n.endsWith(`-${enc}.webp`))).toBe(true);
-    const dir = new URL('../ny-workcafe/assets/img/privados/', import.meta.url);
-    for (const e of ['d', 'm']) {
-      const kb = (statSync(new URL(`saco-${e}.webp`, dir)).size + statSync(new URL(`caida-${e}.webp`, dir)).size) / 1024;
-      expect(kb, `saco + caída (${e})`).toBeLessThanOrEqual(150);
-    }
+    // Un solo atlas para todos los tamaños: ≤ 150 KB.
+    const dir = new URL('../ny-workcafe/assets/img/granos-crema/', import.meta.url);
+    expect(readdirSync(dir)).toEqual(['granos.webp']);
+    expect(statSync(new URL('granos.webp', dir)).size / 1024).toBeLessThanOrEqual(150);
+    await expect(page.locator('.granos img')).toHaveCount(0); // de fondo: no son imágenes del contenido
     if (browserName === 'webkit') return; // Safari no expone largest-contentful-paint aquí
-    // El saco nunca es el LCP; en escritorio sigue siendo la foto del letrero (en el teléfono, como antes, el lede).
     const lcp = await page.evaluate(() => window.__lcp);
-    expect(lcp.join(' ')).not.toMatch(/saco|caida/);
-    if (enc === 'd') expect(lcp[lcp.length - 1]).toMatch(/cafe4-banda/);
+    expect(lcp.join(' ')).not.toMatch(/grano/);
+    expect(lcp[lcp.length - 1]).toMatch(/cafe4-banda/);
   });
 
-  test('aparece, unos granos caen al montón (la tira llega a su último fotograma) y con ratón se mueve ≤ 3 px', async ({ page }, info) => {
+  test('decorativos, se asientan desde la foto y, con scroll, los cercanos van más deprisa que los lejanos', async ({ page }) => {
     await page.goto(URL_PAGINA, { waitUntil: 'load' });
-    await efectosListos(page);
-    await expect.poll(() => page.evaluate(() => NYWPrivados.estado().saco.cae), { timeout: 6000 }).toBe(true);
-    const caida = page.locator('.saco__caida');
-    expect(await caida.evaluate((e) => getComputedStyle(e).animationName)).toBe('saco-cae');
-    await expect.poll(() => caida.evaluate((e) => getComputedStyle(e).backgroundPosition), { timeout: 6000 }).toMatch(/^100% /);
-    expect(+(await page.locator('.saco__fijo').evaluate((e) => getComputedStyle(e).opacity))).toBe(1);
-    if (info.project.use.hasTouch) return;
-    // En escritorio el zoom lento va en el mismo punto que el de la foto.
-    if (page.viewportSize().width >= 768) {
-      const [a, b] = await page.evaluate(() => [document.querySelector('.privados__foto img'), document.querySelector('.saco--d')].map((e) => new DOMMatrix(getComputedStyle(e).transform).a));
-      expect(Math.abs(a - b)).toBeLessThan(0.002);
+    await granosListos(page);
+    for (const c of await page.locator('.granos').all()) {
+      await expect(c).toHaveAttribute('aria-hidden', 'true');
+      expect(await c.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
     }
-    const mueve = page.locator('.saco__mueve');
+    // Se asientan: la entrada termina con cada grano en su sitio, opaco.
+    await expect.poll(() => page.locator('.granos--cab .grano__vuelo').evaluateAll((vs) => vs.every((v) => getComputedStyle(v).transform === 'none' && +getComputedStyle(v).opacity === 1)), { timeout: 6000 }).toBe(true);
+    // Flotan despacio.
+    expect(await page.locator('.grano__img').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('grano-flota');
+    // Parallax: en "Nuestro espacio", al bajar la página el más cercano sube respecto a la sección y el más lejano baja.
+    const sec = page.locator('section:has(#local-title)');
+    const relativos = () => sec.evaluate((s) => {
+      const r = s.getBoundingClientRect();
+      const gs = [...s.querySelectorAll('.grano')];
+      const pick = (sel) => s.querySelector(sel);
+      const cerca = pick('.grano--cerca') || gs[gs.length - 1];
+      const lejos = pick('.grano--lejos') || gs[0];
+      return [cerca, lejos].map((g) => g.getBoundingClientRect().top - r.top);
+    });
+    await sec.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.6));
+    await page.waitForTimeout(400);
+    const a = await relativos();
+    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 0.5));
+    await page.waitForTimeout(400);
+    const b = await relativos();
+    expect(b[0]).toBeLessThan(a[0] - 4); // cerca: sube
+    expect(b[1]).toBeGreaterThan(a[1] + 1); // lejos: baja
+  });
+
+  test('con ratón responden al cursor (los cercanos más) y vuelven; sin ratón, no', async ({ page }, info) => {
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await granosListos(page);
+    await page.waitForTimeout(2600);
+    // El grano más cercano y el más lejano del letrero (--z: su profundidad, 0 lejos … 1 cerca).
+    const pos = () => page.evaluate(() => {
+      const gs = [...document.querySelectorAll('.granos--cab .grano')].sort((a, b) => parseFloat(b.style.getPropertyValue('--z')) - parseFloat(a.style.getPropertyValue('--z')));
+      return [gs[0], gs[gs.length - 1]].map((g) => { const m = new DOMMatrix(getComputedStyle(g).transform); return [m.e, m.f]; });
+    });
     const vp = page.viewportSize();
-    for (const [x, y] of [[1, 1], [vp.width - 2, vp.height - 2], [1, vp.height - 2]]) {
-      await page.mouse.move(x, y, { steps: 4 });
-      await page.waitForTimeout(1200);
-      const m = await mueve.evaluate((e) => { const t = new DOMMatrix(getComputedStyle(e).transform); return [t.e, t.f]; });
-      expect(Math.abs(m[0])).toBeGreaterThan(1);
-      expect(Math.max(Math.abs(m[0]), Math.abs(m[1]))).toBeLessThanOrEqual(PARALLAX_SACO + 0.01);
+    await page.mouse.move(vp.width / 2, vp.height / 2, { steps: 2 });
+    await page.waitForTimeout(1500);
+    const c0 = await pos();
+    await page.mouse.move(2, vp.height / 2, { steps: 4 });
+    await page.waitForTimeout(1500);
+    const c1 = await pos();
+    const dc = c1[0][0] - c0[0][0], dl = c1[1][0] - c0[1][0];
+    if (info.project.use.hasTouch) {
+      expect(Math.abs(dc) + Math.abs(dl)).toBeLessThan(0.5);
+      return;
     }
+    expect(dc).toBeGreaterThan(4); // el cursor a la izquierda: van a la derecha
+    expect(dl).toBeGreaterThan(0.5);
+    expect(dc).toBeGreaterThan(dl * 1.5); // el cercano se mueve más
+    await page.mouse.move(vp.width / 2, vp.height / 2, { steps: 4 });
+    await expect.poll(async () => { const c = await pos(); return Math.abs(c[0][0] - c0[0][0]); }, { timeout: 5000 }).toBeLessThan(1);
   });
 });
 
+test.describe('granos con movimiento reducido', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('la misma composición, quieta: sin entrada, sin flotación, sin parallax ni cursor', async ({ page }) => {
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await granosListos(page);
+    const est = await page.evaluate(() => NYWGranosCrema.estado());
+    expect(est.reducido).toBe(true);
+    expect(est.cab).toBeGreaterThan(0);
+    expect(est.espacio).toBeGreaterThan(0);
+    const foto = () => page.locator('.grano').evaluateAll((gs) => gs.map((g) => {
+      const v = g.querySelector('.grano__vuelo'), i = g.querySelector('.grano__img');
+      return [g.style.transform, getComputedStyle(v).transform, +getComputedStyle(v).opacity, getComputedStyle(i).animationName, parseFloat(getComputedStyle(v).transitionDuration)];
+    }));
+    const a = await foto();
+    for (const [, vuelo, op, anim, dur] of a) expect([vuelo, op, anim, dur]).toEqual(['none', 1, 'none', 0]);
+    await page.mouse.move(10, 10);
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('#local-title').getBoundingClientRect().top + window.scrollY - 200));
+    await page.waitForTimeout(500);
+    expect(await foto()).toEqual(a);
+  });
+});
+
+// ── Ventana y características (2026-12-15) ──
 // La ventana de la finca (#incluye): cerrada cuando asoma, abierta cuando su centro llega al centro de la pantalla.
 // cotiza.js añade privados-capas.css después del load y, cuando carga, las capas de la ventana.
 const capasListas = (page) => page.waitForFunction(() => document.documentElement.dataset.capas === 'listas', null, { timeout: 10000 });
