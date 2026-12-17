@@ -21,8 +21,9 @@
  *  6. La ventana de la finca (#incluye, [data-ventana]): los postigos se abren con el scroll (--abre 0 → 1: cerrados
  *     cuando la ventana asoma, abiertos del todo cuando su centro llega al centro de la pantalla; reversible). Sin este
  *     script (movimiento reducido, sin JS) la ventana queda abierta (privados.css).
- *  7. "En todos los paquetes" en pantallas táctiles (sin hover): cada característica se sirve una vez al entrar en
- *     pantalla (.is-servido, escalonado, se quita a los 1,9 s).
+ *  7. "En todos los paquetes": cambia cada icono del sprite por uno en línea cuyas partes se animan (privados-efectos.css:
+ *     el chorro y el gesto de cada uno al pasar el cursor; las tazas son de privados-capas.js). En pantallas táctiles
+ *     (sin hover) cada característica se sirve una vez al entrar en pantalla (.is-servido, escalonado, 1,9 s).
  *  3. Vapor: tres volutas tenues sobre la foto del letrero.
  *  4. Paquetes, solo con puntero fino: la tarjeta se inclina hacia el cursor (≤ 7°), se levanta con su sombra y un brillo
  *     de oro sigue al cursor (rAF; transform y opacity).
@@ -53,6 +54,7 @@
       granos();
       saco();
       ventana();
+      iconos();
       servir();
       if (fino) inclinar();
       estado.listo = true;
@@ -399,6 +401,24 @@
     window.addEventListener('resize', pedir);
     fig.classList.add('is-viva');
     medir();
+  }
+
+
+  /* ── 7a. Los iconos de "En todos los paquetes", en línea (para animar sus partes .ico__*) ──
+     Los mismos trazos que el sprite (assets/img/icons.svg), con clases en las partes que se mueven. */
+  const ICONOS = {
+    'door-open': '<path d="M10 21H2"/><path d="M10 3H7a2 2 0 00-2 2v16"/><path d="M22 21h-3"/><g class="ico__hoja"><path d="M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z"/><path d="M14 12h.01"/></g>',
+    'wifi': '<path d="M12 20h.01"/><path class="ico__ola ico__ola--1" d="M8.5 16.429a5 5 0 0 1 7 0"/><path class="ico__ola ico__ola--2" d="M5 12.859a10 10 0 0 1 14 0"/><path class="ico__ola ico__ola--3" d="M2 8.82a15 15 0 0 1 20 0"/>',
+    'tv': '<path d="m17 2-5 5-5-5"/><rect class="ico__luz" width="20" height="15" x="2" y="7" rx="2"/><path class="ico__haz" d="M10 11.5v6l5-3z"/>',
+    'speaker': '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 6h.01"/><circle class="ico__cono" cx="12" cy="14" r="4"/><path d="M12 14h.01"/><path class="ico__son ico__son--1" d="M22 11a4 4 0 0 1 0 6"/><path class="ico__son ico__son--2" d="M2 11a4 4 0 0 0 0 6"/>',
+    'cookie': '<g class="ico__galleta"><path d="M11 17h.01"/><path d="M11.496 2c.324-.016.558.292.529.615a4 4 0 004.235 4.368.713.713 0 01.758.757 4 4 0 004.366 4.237c.323-.03.63.204.614.527a10 10 0 01-2.915 6.566A1 1 0 114.93 4.918 10 10 0 0111.496 2"/><path d="M12 12h.01"/><path d="M16 16h.01"/><path d="M7 14h.01"/><path d="M9 8h.01"/></g><path class="ico__miga ico__miga--1" d="M16 3h.01"/><path class="ico__miga ico__miga--2" d="M21 4h.01"/><path class="ico__miga ico__miga--3" d="M21 8h.01"/>',
+    'users': '<g class="ico__uno"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></g><g class="ico__otro"><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></g>',
+  };
+  function iconos() {
+    for (const u of document.querySelectorAll('#incluye .incluye li svg.icon > use')) {
+      const id = (u.getAttribute('href') || '').replace('#', '');
+      if (ICONOS[id]) u.parentNode.innerHTML = ICONOS[id];
+    }
   }
 
   /* ── 7. "En todos los paquetes" sin hover ───── */

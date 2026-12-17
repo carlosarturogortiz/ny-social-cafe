@@ -168,5 +168,63 @@
   .saco--d { animation: zoom-cabecera 22s var(--ease) both; }
 }
 
+/* ---- "En todos los paquetes": el chorro y el gesto de cada icono al pasar el cursor (o .is-servido en táctil) ----
+   privados.js cambia cada icono del sprite por uno en línea con sus partes (.ico__*). El círculo, el café que sube, la
+   raya de oro, el texto corrido y el movimiento reducido están en privados-capas.css. */
+.incluye .icon * { transform-box: view-box; }
+.ico__haz { fill: currentColor; stroke: none; opacity: 0; transform-origin: 12px 14.5px; }
+.ico__luz { fill: rgb(226 192 143 / 0); }
+.ico__son { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    .incluye li:hover .incluye__chorro { animation: chorro-cae 0.9s var(--ease) both; }
+    .incluye li:hover .ico__hoja { animation: ico-puerta 1.3s var(--ease) 0.35s both; }
+    .incluye li:hover .ico__ola { animation: ico-ola 0.9s ease-out 0.35s 2 both; }
+    .incluye li:hover .ico__ola--2 { animation-delay: 0.5s; }
+    .incluye li:hover .ico__ola--3 { animation-delay: 0.65s; }
+    .incluye li:hover .ico__luz { animation: ico-enciende 0.8s steps(1, end) 0.35s both; }
+    .incluye li:hover .ico__haz { animation: ico-play 0.6s var(--ease) 0.55s both; }
+    .incluye li:hover .ico__cono { animation: ico-bajo 0.36s ease-in-out 0.35s 4 alternate; }
+    .incluye li:hover .ico__son { animation: ico-son 0.72s ease-out 0.35s 2 both; }
+    .incluye li:hover .ico__galleta { animation: ico-galleta 0.9s var(--ease) 0.35s both; }
+    .incluye li:hover .ico__miga { animation: ico-miga 0.9s ease-in 0.45s both; }
+    .incluye li:hover .ico__miga--2 { animation-delay: 0.55s; }
+    .incluye li:hover .ico__miga--3 { animation-delay: 0.65s; }
+    .incluye li:hover .ico__otro { animation: ico-saluda 0.5s ease-in-out 0.35s 2 alternate both; }
+  }
+  .incluye li.is-servido .incluye__chorro { animation: chorro-cae 0.9s var(--ease) both; }
+  .incluye li.is-servido .ico__hoja { animation: ico-puerta 1.3s var(--ease) 0.35s both; }
+  .incluye li.is-servido .ico__ola { animation: ico-ola 0.9s ease-out 0.35s 2 both; }
+  .incluye li.is-servido .ico__ola--2 { animation-delay: 0.5s; }
+  .incluye li.is-servido .ico__ola--3 { animation-delay: 0.65s; }
+  .incluye li.is-servido .ico__luz { animation: ico-enciende 0.8s steps(1, end) 0.35s both; }
+  .incluye li.is-servido .ico__haz { animation: ico-play 0.6s var(--ease) 0.55s both; }
+  .incluye li.is-servido .ico__cono { animation: ico-bajo 0.36s ease-in-out 0.35s 4 alternate; }
+  .incluye li.is-servido .ico__son { animation: ico-son 0.72s ease-out 0.35s 2 both; }
+  .incluye li.is-servido .ico__galleta { animation: ico-galleta 0.9s var(--ease) 0.35s both; }
+  .incluye li.is-servido .ico__miga { animation: ico-miga 0.9s ease-in 0.45s both; }
+  .incluye li.is-servido .ico__otro { animation: ico-saluda 0.5s ease-in-out 0.35s 2 alternate both; }
+}
+.ico__hoja { transform-origin: 10px 12px; }
+.ico__cono { transform-origin: 12px 14px; }
+.ico__galleta { transform-origin: 12px 12px; }
+@keyframes chorro-cae {
+  0% { transform: scaleY(0); transform-origin: 50% 0; }
+  22%, 70% { transform: scaleY(1); transform-origin: 50% 0; }
+  70.1% { transform: scaleY(1); transform-origin: 50% 100%; }
+  100% { transform: scaleY(0); transform-origin: 50% 100%; }
+}
+@keyframes ico-puerta { 0% { transform: none; } 45% { transform: scaleX(0.55) skewY(6deg); } 100% { transform: none; } }
+@keyframes ico-ola { 0% { opacity: 0.2; } 40% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes ico-enciende { 0% { fill: rgb(226 192 143 / 0.45); } 15% { fill: rgb(226 192 143 / 0); } 30%, 100% { fill: rgb(226 192 143 / 0.5); } }
+@keyframes ico-play { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes ico-bajo { to { transform: scale(1.16); } }
+@keyframes ico-son { 0% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+.ico__son--1 { transform-origin: 20px 14px; }
+.ico__son--2 { transform-origin: 4px 14px; }
+@keyframes ico-galleta { 0% { transform: none; } 30% { transform: rotate(-14deg); } 60% { transform: rotate(8deg); } 100% { transform: none; } }
+@keyframes ico-miga { 0% { transform: none; opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+@keyframes ico-saluda { to { transform: translateY(-2.5px); } }
+
 /* Si el usuario activa el movimiento reducido con la página abierta: nada se mueve ni queda tapado. */
 @media (prefers-reduced-motion: reduce) { .vierte img { -webkit-mask: none; mask: none; } .vierte::after, .granos, .vapor, .saco { display: none; } }

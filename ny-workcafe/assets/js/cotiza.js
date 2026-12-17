@@ -7,7 +7,8 @@
  *    llevan el formulario a la vista y le dan el foco a ese control. Sin JS son enlaces a #cotiza.
  *  - Tarjetas de paquete seleccionables (botón aria-pressed que cubre cada tarjeta; se llena de café con leche), siempre
  *    en sincronía con las opciones "Paquete" del formulario, en los dos sentidos.
- *  - Después del load (y nunca con movimiento reducido) pide assets/js/privados.js, los efectos inmersivos.
+ *  - Después del load pide assets/js/privados-capas.js (la ventana de la finca y las tazas de las características) y
+ *    (nunca con movimiento reducido) assets/js/privados.js, los efectos inmersivos.
  *  - Envío: valida (mensajes propios, accesibles), arma el mensaje con el formato de siempre y abre WhatsApp en otra
  *    pestaña (el número de la casa, NYW.wa). No guarda nada ni habla con ningún servicio.
  * Sin JS el formulario valida con el navegador y su action abre WhatsApp con un saludo (ver el comentario del HTML).
@@ -313,8 +314,22 @@
   sincronizar();
   window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete };
 
-  /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, granos, vapor, inclinación de las tarjetas)
-     se piden después del load, para no competir con la foto del LCP, y nunca con movimiento reducido. ── */
+  /* ── Después del load, también con movimiento reducido: assets/js/privados-capas.js (la ventana de la finca y las
+     tazas de "En todos los paquetes", con su CSS). Fuera del HTML y del CSS iniciales: con las capas de la ventana como
+     imágenes perezosas (Chromium las pedía durante la carga) y su CSS en el que bloquea el render, el LCP de
+     escritorio (la foto del letrero) empeoraba ~0,2 s. ── */
+  const guion = (document.currentScript && document.currentScript.src) || '';
+  const capas = () => {
+    const sc = document.createElement('script');
+    sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, 'privados-capas.js') : 'assets/js/privados-capas.js';
+    document.body.appendChild(sc);
+  };
+  if (document.readyState === 'complete') capas();
+  else window.addEventListener('load', capas, { once: true });
+
+  /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, granos, el saco del letrero, la ventana con
+     el scroll, vapor, inclinación de las tarjetas) se piden después del load, para no competir con la foto del LCP, y
+     nunca con movimiento reducido. ── */
   if (!reducido()) {
     const base = (document.currentScript && document.currentScript.src) || '';
     const pedir = () => {
