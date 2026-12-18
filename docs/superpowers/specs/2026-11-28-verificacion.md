@@ -814,3 +814,55 @@ o `escena-m.svg` 34 KB (9,3 gzip), `ritual.js` 8,8 KB (3,7), `ritual.css` 3,8 KB
 Pruebas nuevas: `tests/ritual.spec.js` (en los tres proyectos y WebKit; ver CLAUDE.md) y en `brunch-privados.spec.js` "la
 ventana, más grande" (anchos del marco por tamaño, la foto en el vano, cada característica en una línea, sin solaparse
 con la lista ni el título) y el "abierta del todo, sin desbordar" ampliado a 820 y 1024.
+
+## 22. La oferta de 24 oz: el metro elevado de Nueva York, fotorrealista (2026-12-18, rama `home-metro`)
+
+Pedido del dueño: que la inmersión del metro de Nueva York en "Bebidas calientes de 24 oz por $10.000" "se vea REAL";
+compartió tres fotos de referencia (un tren elevado al atardecer, el andén de 57 St, el letrero "Subway" de una
+entrada). Eligió recrearlo en 3D (Blender 5.3, Cycles, Metal). Las fotos fueron solo referencia: no se calcaron, no se
+subieron a ningún lado, no están en el sitio; sin estudio ni gasto. Reemplaza la escena SVG de la sección 21 (su
+generador, sus SVG y `ritual.css` se borraron; quedan en git).
+
+- **Look-dev** (punto de control, aprobado por el dueño: "Aprobado"): fijos del tren llegando y parado (escritorio),
+  parado (móvil) y el letrero de cerca, compuestos a mano en la sección a 1440 y 390. Con la aprobación, cuatro ajustes:
+  el punto de fuga a x ≈ 0,56 con desplazamiento de lente (el tren llega a la vista, nunca bajo la tarjeta) y la foto a
+  22 rem; las fachadas cercanas con marcos, dinteles, alféizares, aires acondicionados, cornisas con dentículos,
+  aparejo de ladrillo con hollín y chorreones, y 5 veces más bruma; el tren con uso (chorreones, faldón y bajos sucios,
+  frente menos limpio, acero apagado entre brillos); y la comprobación de los bordes placa + capa sobre una placa real.
+- **La escena** (`tools/blender/metro.py`, README): andén elevado al aire libre (franja amarilla táctil, bancas
+  naranjas, faroles), dos vías (durmientes, rieles, tercer riel con su tabla, semáforos), pasarela de baranda naranja,
+  avenida de ladrillo con tanques de agua y escaleras de incendio, skyline genérico con bruma cálida y una aguja tipo
+  Empire State; sol a 3,5° casi en la línea de la vía (el costado de acero se enciende rasante). El tren: 6 carros de acero
+  inoxidable cepillado, puertas y ventanas con hueco, interior iluminado, frente negro con faros y el letrero LED ámbar
+  "24 oz Express"; ni MTA, ni "New York City Transit", ni rutas reales. Su sombra (larga, hacia la cámara) es una malla
+  proyectada según el sol dentro de la capa del tren.
+- **Secuencia**: placa (todo menos el tren; la cámara no se mueve) + capas del tren con alfa recortadas a su caja.
+  Escritorio 72 fotogramas 1600x900, móvil 48 fotogramas 720x1560 (su propia cámara en retrato). Render: placa ~28 s,
+  capa ~6 s (128 muestras), un proceso por imagen. Bytes: d 1217 KB (primera pasada 368 KB), m 698 KB (226 KB); fijos
+  52 / 38 KB; letrero 11 KB; `ritual.js` 10,2 KB.
+- **Bordes placa + capa**: compuestos con ffmpeg sobre la placa real (frente, ruedas sobre los rieles, canto del andén
+  delante de los bogies): sin halos ni huecos. El receptor de sombras de Cycles se descartó (recoge la bruma y la luz
+  indirecta: 106–215 KB por fotograma; lecciones).
+- **El letrero de la entrada**: render ortográfico (fundición verde con friso de rombos y puntas, farol de globo verde y
+  blanco, panel negro vacío) y encima, en HTML, "Subway" y el círculo de la línea C con "24 oz · Express"; decorativo.
+  Contraste medido sobre los píxeles del panel (texto transparente, percentil 2 del fondo): "Subway" 15,2:1 y la
+  línea "24 oz · Express" 15,4:1; el título, la entradilla y el enlace sobre la tarjeta / el velo, 11,8–14,3:1.
+- **Acomodo**: escritorio, la escena a todo el ancho (16:9, `min-height: 56.25vw`), la foto abajo a la izquierda y el
+  texto en una tarjeta crema arriba a la derecha; el tren entre las dos. Retrato y tablet: el texto arriba sobre un velo
+  crema, el tren parado debajo y la foto al pie. Sin JS y con movimiento reducido: el mismo acomodo con el tren parado.
+- **Motor** (`ritual.js`, las reglas de `banners.js`): después del `load`, a 1,5 pantallas; primero una capa de cada 4,
+  luego el resto en una ventana; decodificar antes de dibujar; sonda del primer dibujo; svh; reintentos; con o sin Lenis;
+  al subir, retrocede.
+- **Pruebas** (`tests/ritual.spec.js`, reemplazada): ver CLAUDE.md. Suites (la rama en :8097): Chromium (escritorio, móvil, tablet) 1279 pasan, 89 omitidas, 0 fallan; WebKit 420
+  pasan, 36 omitidas, 0 fallan.
+- **LCP / CLS** (`node tools/medicion/lcp.mjs <url> 5`, 127.0.0.1, la rama en :8097 y `main` en :8094, misma sesión):
+
+  | | `main` LCP | rama LCP | `main` CLS | rama CLS |
+  |---|---|---|---|---|
+  | móvil (390, DPR 3) | 1,60 s | 1,62 s | 0,003 | 0,003 |
+  | escritorio (1440) | 1,62 s | 1,63 s | 0 | 0 |
+
+  Mismo elemento LCP (el fotograma 0 de los banners) y los mismos fotogramas pedidos; la diferencia (+0,01–0,02 s) está
+  dentro de la variación entre corridas. Nada del metro se pide antes del `load` (probado).
+- **Entregables**: video de 20 s a 1440x900 (el tren llega y frena con el scroll y retrocede al subir) y capturas a
+  1440, 1366, 390 y 360 en `scratchpad/home-metro/`.
