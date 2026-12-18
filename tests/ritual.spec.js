@@ -65,6 +65,9 @@ const distintos = (page, a, b, cajas, clip) => page.evaluate(async ([a, b, cajas
 
 test.describe('la escena de Nueva York de la oferta de 24 oz', () => {
   test('el letrero, el texto y la foto de siempre; la escena decorativa con sus cinco capas, detrás', async ({ page }) => {
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
     await page.goto('/index.html', { waitUntil: 'load' });
     // El letrero de estación "24 oz · Express" con el círculo de la línea C, decorativo (repite el título).
     const letrero = page.locator('.ritual__xl .ny-letrero');
@@ -92,6 +95,8 @@ test.describe('la escena de Nueva York de la oferta de 24 oz', () => {
     // Ni una imagen de contenido ni un control dentro de la escena; no deja la página más ancha.
     expect(await ny.locator('img, a, button, [tabindex]').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    // la escena se monta sin errores ni avisos en la consola (p. ej., un atributo SVG inválido)
+    expect(errores).toEqual([]);
   });
 
   test('los combos de abajo no cambian (el mismo marcado que main)', () => {

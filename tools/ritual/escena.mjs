@@ -386,6 +386,7 @@ function tren({ vagones }) {
     // ventanas entre puertas
     const tramos = [[x0 + culo + 8, x0 + 36], [x0 + 74, x0 + 106], [x0 + 144, x0 + 176], [x0 + 214, x0 + L - (frente ? 40 : 8)]];
     for (const [a, b] of tramos) {
+      if (b - a < 8) continue; // en el primer vagón, la cabina ocupa el último tramo
       const n = b - a > 26 ? 2 : 1;
       const w = (b - a - (n - 1) * 3) / n;
       for (let k = 0; k < n; k++) luz.push(`<rect x="${r1(a + k * (w + 3))}" y="15" width="${r1(w)}" height="14" rx="2"/>`);
