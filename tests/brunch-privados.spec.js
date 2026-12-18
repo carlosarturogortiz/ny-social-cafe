@@ -1119,9 +1119,9 @@ test.describe('la ventana de la finca', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   });
 
-  test('abierta del todo, sin desbordar la página a 360, 390 y 1440', async ({ page }, info) => {
+  test('abierta del todo, sin desbordar la página a 360, 390, 820, 1024 y 1440', async ({ page }, info) => {
     test.skip(info.project.name !== 'escritorio', 'recorre los tamaños él mismo');
-    for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
+    for (const [w, h] of [[360, 740], [390, 844], [820, 1180], [1024, 768], [1440, 900]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(URL_PAGINA, { waitUntil: 'load' });
       await efectosListos(page);
@@ -1133,6 +1133,40 @@ test.describe('la ventana de la finca', () => {
       for (const [l, rr] of r.postigos) { expect(l, `${w}`).toBeGreaterThanOrEqual(0); expect(rr, `${w}`).toBeLessThanOrEqual(w); }
     }
   });
+});
+
+// Más grande (2026-12-17): antes el marco medía 84 % de 30 rem (403 px a 1440); ahora ~30 % más en escritorio, apilada y
+// grande en tablet; en el teléfono, lo más que cabe con los postigos abiertos dentro de la pantalla (77,5vw). La foto sigue en el vano y la lista cabe sin partir sus filas.
+test('la ventana, más grande: escritorio +25-35 %, tablet y teléfono lo que cabe; la foto en el vano y la lista entera', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escritorio' && info.project.name !== 'webkit', 'recorre los tamaños él mismo');
+  // [ancho, alto, ancho mínimo del marco, ancho máximo del marco] (antes: 403 a 1440 y 1366, 355 a 1024, 275 a 820, 301 a 390, 277 a 360)
+  for (const [w, h, min, max] of [[1440, 900, 504, 545], [1366, 657, 504, 545], [1024, 768, 410, 545], [820, 1180, 440, 520], [390, 844, 298, 310], [360, 740, 275, 285]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(URL_PAGINA, { waitUntil: 'load' });
+    await capasListas(page);
+    await page.locator('[data-ventana]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const caja = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
+      const lis = [...document.querySelectorAll('#incluye .incluye li')].map((li) => { const t = li.querySelector('.incluye__txt') || li; const rg = document.createRange(); rg.selectNodeContents(t); return [...rg.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top)); });
+      return { marco: caja('.ventana__marco'), foto: caja('.ventana__foto'), lista: caja('#incluye .incluye'), titulo: caja('#incluye-title'), lineas: lis.map((ts) => new Set(ts).size) };
+    });
+    const m = r.marco;
+    expect(m.w, `${w}: ancho del marco`).toBeGreaterThanOrEqual(min);
+    expect(m.w, `${w}`).toBeLessThanOrEqual(max);
+    expect(m.r, `${w}: dentro de la pantalla`).toBeLessThanOrEqual(w);
+    expect(m.l).toBeGreaterThanOrEqual(0);
+    // la foto en el vano: x 18,18 %, y 11,95 %, 63,64 % x 71,70 % del marco
+    expect(Math.abs((r.foto.l - m.l) / m.w - 0.1818)).toBeLessThan(0.004);
+    expect(Math.abs((r.foto.t - m.t) / m.h - 0.1195)).toBeLessThan(0.004);
+    expect(Math.abs(r.foto.w / m.w - 0.6364)).toBeLessThan(0.004);
+    expect(Math.abs(r.foto.h / m.h - 0.717)).toBeLessThan(0.004);
+    // cada característica en una sola línea, y la ventana sin pisar la lista ni el título
+    for (const n of r.lineas) expect(n, `${w}: una característica partida en dos líneas`).toBe(1);
+    const solapa = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    expect(solapa(m, r.lista), `${w}`).toBe(false);
+    expect(solapa(m, r.titulo), `${w}`).toBe(false);
+  }
 });
 
 // "En todos los paquetes": al pasar el cursor, el icono se llena de café y hace su gesto, la fila se subraya de oro y el

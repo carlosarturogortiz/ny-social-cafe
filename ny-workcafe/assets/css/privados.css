@@ -130,9 +130,26 @@
    Aquí, la caja (84 % de la figura, 960:1150 como el render) y la foto cafe6 en el vano (x 18,18 %, y 11,95 %,
    63,64 % x 71,70 %). Las capas de Blender (sombra, postigos, marco, matera) las añade privados-capas.js después del
    load, con su CSS (privados-capas.css); por si acaso, aquí no ocupan sitio hasta entonces. */
-.ventana { position: relative; width: 100%; max-width: 30rem; overflow: visible; border-radius: 0; }
+/* Más grande (owner 2026-12-17, "un poco más grande"): en escritorio la columna de la ventana pesa 1,12 frente a la de la
+   lista y el marco llega a 92 % de 36 rem (~530 px; antes 84 % de 30 rem, ~403 px); la lista pasa a una columna mientras
+   la suya no da para dos sin partir "WiFi de alta velocidad". En tablet (48-64 rem) se apila: el texto y debajo la
+   ventana, grande y centrada. */
+.ventana { position: relative; width: 100%; max-width: 36rem; overflow: visible; border-radius: 0; }
 .split--reverse .split__media.ventana { justify-self: start; }
-.ventana__marco { position: relative; width: 84%; margin-inline: auto; aspect-ratio: 960 / 1150; }
+/* En el teléfono manda el postigo abierto: sobresale ~14 % del marco por cada lado, así que el marco llega a 77,5vw (el
+   máximo sin que la hoja salga de la pantalla; ya estaba casi ahí). */
+.ventana__marco { position: relative; width: min(100%, 77.5vw); margin-inline: auto; aspect-ratio: 960 / 1150; }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  #incluye .split { grid-template-columns: minmax(0, 1fr); }
+  #incluye .split--reverse > :first-child { order: 0; }
+  #incluye .split__media.ventana { justify-self: center; max-width: 32rem; }
+  #incluye .ventana__marco { width: 92%; }
+}
+@media (min-width: 64rem) {
+  #incluye .split { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: var(--s-7); }
+  #incluye .ventana__marco { width: 92%; }
+}
+@media (min-width: 64rem) and (max-width: 74.99rem) { #incluye .incluye { grid-template-columns: minmax(0, 1fr); } }
 .ventana__marco > * { position: absolute; }
 .ventana__marco > :not(.ventana__foto) { display: none; }
 /* styles.css da a las fotos de .split__media 100 % x 100 % y 4:5: aquí la foto lleva la caja del vano. */
