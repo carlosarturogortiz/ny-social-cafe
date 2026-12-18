@@ -57,3 +57,7 @@ Each lesson follows this structure:
 ### La caja de un bloque de texto no es el texto
 - **What happened**: La prueba de AA del letrero medía la caja del `h1` y del `ul` de datos (todo el ancho de la columna); un grano que pasaba a la derecha, lejos de las letras, la hacía fallar. Y las cajas de línea de un `Range` son más altas que la línea (el área de la fuente) y tocaban el rótulo de encima.
 - **Rule**: El contraste de un texto se mide en sus líneas (`Range.getClientRects()` recortadas a la caja del elemento) o en cada `li`; lo decorativo se coloca con las mismas cajas de línea.
+
+### Lo que se monta tarde no lo vigila la prueba de la consola al cargar
+- **What happened**: La escena de la oferta de 24 oz (SVG generado) traía un `<rect>` con ancho negativo (la última ventana del primer vagón, comida por la cabina). `base.spec.js` mira la consola solo al cargar, cuando la escena aún no se ha pedido; lo cazaron por casualidad las pruebas de la intro, que bajan por la home y recogen los errores.
+- **Rule**: Lo que llega después del `load` o al acercarse (escenas, capas) lleva su propia comprobación de consola en su prueba; y un generador de SVG valida lo que escribe (`xmllint` y sin dimensiones negativas).

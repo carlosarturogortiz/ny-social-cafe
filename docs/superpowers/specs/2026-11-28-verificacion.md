@@ -767,3 +767,50 @@ iconos. Granos puestos: letrero 15 (1440x900), 9 (1366x657 y 1024x768), 8 (820x1
 
 Entregables (vídeo 1440x900 de ~22 s y capturas a 1440, 1366, 390 y 360 con acercamientos de los granos) en el
 scratchpad de la sesión, fuera del repo.
+
+## 21. La oferta de 24 oz con Nueva York ("Skyline y metro") y la ventana de la finca más grande (2026-12-17, rama `home-skyline`)
+
+Pedidos del dueño: la sección "Bebidas calientes de 24 oz por $10.000" de la home "se siente muy plana": que sea inmersiva,
+con elementos representativos de Nueva York, "como hicimos con los granos de café"; de tres conceptos eligió **"Skyline y
+metro"**. Y en Brunch privados, la ventana de la finca de "En todos los paquetes", "un poco más grande". Sin estudio ni
+gasto: la escena es SVG generado (`tools/ritual/escena.mjs`); ninguna foto fue a un modelo.
+
+- **La escena** (detrás de la foto en arco, en los tonos de la casa sobre el lienzo): de lejos a cerca, una silueta plana
+  casi del color del lienzo; el skyline en línea fina habano con relleno crema (el Empire State entre la foto y el texto,
+  una corona escalonada a lo Chrysler y torres asomando sobre el arco, depósitos de agua en los techos bajos, ventanas
+  que se encienden al final); el puente colgante (torres de piedra con dos arcos ojivales, cables, tirantes en abanico,
+  péndolas, tablero de celosía, el río en rayas); la vía elevada; y el tren (cuatro vagones en escritorio, tres en
+  retrato): caja café, filete de oro, ventanas encendidas con halo, faro y el círculo de la línea C. Se dibuja con el
+  scroll (stroke-dash, de la foto hacia fuera; los rellenos llegan al cerrarse cada contorno) y se deshace al subir;
+  parallax por capas (lo lejano se queda más atrás); el tren entra por la izquierda cuando asoma la vía, frena y espera
+  en el centro, sale por la derecha, y al subir vuelve. Vapor suave del vaso, solo con la sección en pantalla.
+- **El letrero** "24 oz · Express" (como `.estacion`; la home no carga `metro.css`): panel de carbón con el filete claro,
+  círculo de la línea C (Bebidas calientes), el punto de oro. Decorativo (`aria-hidden`), repite el título.
+- **Acomodo** (en el `<style>` de la home, bajo `html[data-motion]`: desde el primer pintado, sin CLS; sin JS, el split de
+  siempre): escritorio, la foto abajo a la izquierda sobre la banda de la vía y el texto arriba a la derecha, por encima
+  de 21 rem donde pasan el puente y la ciudad baja; retrato y tablet, el texto arriba y la foto (64vw, máx. 25 rem) debajo,
+  flanqueada por las dos torres del puente, con el skyline asomando sobre el arco y el tren al pie.
+- **Carga**: `ritual.js` llega después del `load`; la escena (una variante: `escena-d.svg` desde 64 rem, `escena-m.svg`
+  por debajo) y `ritual.css`, cuando la sección está a 1,5 pantallas. Movimiento reducido: todo dibujado, quieto, el tren
+  parado en el centro, sin vapor.
+- **Combos**, debajo: el mismo marcado que `main` (prueba con sha256).
+- **La ventana**: escritorio, columna `1,12fr | 1fr` y marco al 92 % de 36 rem: 530 px a 1440 y 1366 (antes 403, +32 %),
+  425 a 1024 (antes 355, +20 %; ahí la lista pasa a una columna para que ninguna fila se parta); tablet, apilada y centrada:
+  471 px a 820 (antes 275, +71 %); teléfono, 77,5vw: 304 a 390 y 279 a 360 (antes 301 y 277): los postigos abiertos
+  sobresalen ~14 % del marco por lado, así que ya estaba en el máximo que no los saca de la pantalla. Siguen la apertura
+  con el scroll, la foto en el vano y los hovers; `sizes` de la foto ajustado.
+
+Bytes: antes del LCP, la home +3,6 KB de HTML (+1,0 KB gzip: el letrero y el CSS del acomodo); Brunch privados +0 KB de
+HTML y `privados.css` +1,2 KB (+0,4 gzip). Después del `load`, solo cerca de la sección: `escena-d.svg` 68 KB (17,5 gzip)
+o `escena-m.svg` 34 KB (9,3 gzip), `ritual.js` 8,8 KB (3,7), `ritual.css` 3,8 KB (1,7).
+
+| Comando | Resultado |
+|---|---|
+| `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` | 1279 pasan, 86 omitidas, 0 fallos |
+| `NYW_WEBKIT=1 ... --project webkit` | 421 pasan, 34 omitidas, 0 fallos |
+| `lcp.mjs http://127.0.0.1:8097/ 5`, rama / `main` c9b7845 servido igual en `127.0.0.1:8093`, misma sesión, dos rondas | móvil 1,60 y 1,60 s / 1,60 y 1,60 s, CLS 0,003 / 0,003; escritorio 1,62 y 1,62 s / 1,60 y 1,60 s, CLS 0 / 0; LCP = `f-000.webp` (el fotograma 0 de los banners) en las 40 cargas |
+| `lcp.mjs .../brunch-privados.html 5`, rama / `main`, una ronda | móvil 1,68 / 1,65 s, CLS 0 / 0; escritorio 2,34 / 2,32 s, CLS 0,001 / 0,001; LCP = la foto del letrero en las dos |
+
+Pruebas nuevas: `tests/ritual.spec.js` (en los tres proyectos y WebKit; ver CLAUDE.md) y en `brunch-privados.spec.js` "la
+ventana, más grande" (anchos del marco por tamaño, la foto en el vano, cada característica en una línea, sin solaparse
+con la lista ni el título) y el "abierta del todo, sin desbordar" ampliado a 820 y 1024.
