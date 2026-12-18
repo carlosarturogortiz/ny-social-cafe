@@ -104,6 +104,54 @@
       .ritual__xl.split { grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); column-gap: var(--s-9); }
       .ritual__xl .split__media.arco { justify-self: stretch; }
     }
+    /* El letrero de estación "24 oz · Express" (como .estacion de metro.css, que la home no carga): panel de carbón con
+       el filete claro arriba y el círculo de la línea C (Bebidas calientes: café oscuro, letra crema, aro habano).
+       Decorativo (aria-hidden): repite lo que dice el título. */
+    .ny-letrero {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-3);
+      padding: 0.625rem 1.125rem 0.5rem 0.625rem;
+      border-radius: var(--r-1);
+      background: linear-gradient(var(--c-carbon) 0 0.3125rem, rgb(244 229 211 / 0.85) 0.3125rem 0.4375rem, var(--c-carbon) 0.4375rem);
+      color: var(--c-crema);
+      font-size: var(--t-3);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .ny-letrero__linea {
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--c-cafe-oscuro);
+      box-shadow: inset 0 0 0 2px var(--c-habano);
+      color: var(--c-crema);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .ny-letrero__punto { color: var(--c-oro); }
+    /* La escena de Nueva York (ritual.js + ritual.css, después del load) detrás de la foto: aquí solo el acomodo, que
+       tiene que estar desde el primer pintado (html[data-motion] lo pone el script del <head>; sin JS, el split de
+       siempre). Escritorio (>= 64 rem): la foto abajo a la izquierda, de pie sobre la banda de la vía (7 rem), y el texto
+       arriba a la derecha, por encima de una banda de 21 rem donde pasan el puente y la ciudad baja. Retrato y tablet:
+       el texto arriba y debajo la foto (--wp de ancho) con el skyline asomando sobre el arco y la vía al pie. */
+    html[data-motion] .ritual { overflow: hidden; }
+    html[data-motion] .ritual__xl { position: relative; }
+    html[data-motion] .ritual__xl > .split__body, html[data-motion] .ritual__xl > .split__media { position: relative; z-index: 2; }
+    @media (min-width: 64rem) {
+      html[data-motion] .ritual__xl.split { grid-template-columns: 30rem minmax(0, 1fr); grid-template-rows: auto 21rem; row-gap: 0; align-items: start; }
+      html[data-motion] .ritual__xl > .split__body { grid-column: 2; grid-row: 1; align-self: end; }
+      html[data-motion] .ritual__xl > .split__media { grid-column: 1; grid-row: 1 / 3; align-self: end; margin-bottom: 7rem; }
+    }
+    @media (max-width: 63.99rem) {
+      html[data-motion] .ritual__xl.split { --wp: min(64vw, 25rem); display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+      html[data-motion] .ritual__xl > .split__body { order: 0; }
+      html[data-motion] .ritual__xl > .split__media { order: 1; width: var(--wp); align-self: center; margin: calc(var(--wp) * 0.54) 0 calc(var(--wp) * 0.3); }
+    }
     .combos { list-style: none; border-top: 1px solid var(--linea); }
     .combos li {
       display: grid;
@@ -426,11 +474,13 @@
       </div>
     </section>
 
-    <!-- 4 · RITUAL: la oferta de 24 oz y los combos del día -->
+    <!-- 4 · RITUAL: la oferta de 24 oz y los combos del día. Detrás de la foto de 24 oz, la escena de Nueva York (skyline,
+         puente, vía y tren; ritual.js la pide después del load, cuando la sección está cerca). -->
     <section class="section section--lienzo ritual" data-section="ritual" aria-labelledby="ritual-title">
       <div class="container ritual__stack">
         <div class="split split--reverse ritual__xl" data-reveal-group>
           <div class="split__body">
+            <p class="ny-letrero" aria-hidden="true" data-reveal><span class="ny-letrero__linea">C</span>24 oz <span class="ny-letrero__punto">·</span> Express</p>
             <h2 id="ritual-title" data-reveal>Bebidas calientes de 24&nbsp;oz por $10.000</h2>
             <p class="lede" data-reveal>Cappuccino, latte, chocolate o Milo, con crema chantilly incluida.</p>
             <a class="link-u cta-link" href="bebidas-calientes.html#promo-xl" data-reveal>Pedir una de 24 oz <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
@@ -609,6 +659,14 @@
       canvas: document.querySelector('.banners__lienzo'),
       manifest: 'assets/img/banners/manifest.json',
     });
+  </script>
+  <script>
+    // La escena de Nueva York de la oferta de 24 oz: ritual.js llega después del load (y la escena, cuando la sección está
+    // cerca); sin JS o si falla, la sección se queda con su foto y su texto.
+    (function () {
+      function va() { var s = document.createElement('script'); s.src = 'assets/js/ritual.js'; document.body.appendChild(s); }
+      if (document.readyState === 'complete') va(); else addEventListener('load', va, { once: true });
+    })();
   </script>
   <!-- defer: la intro está a más de tres pantallas; su motor no compite con el fotograma 0 de los banners (el LCP). -->
   <script src="assets/js/granos.js" defer></script>
