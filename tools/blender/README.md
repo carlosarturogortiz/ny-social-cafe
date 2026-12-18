@@ -439,3 +439,46 @@ de frente, 6° desde arriba (se ve el alféizar); el vano en el marco (960x1150)
 Los postigos se renderizan de frente sin inclinar, cada uno del tamaño de su mitad del vano (304x829); el dorso, girado
 180° sobre su eje y con la madera interior (menos curtida). La matera se renderiza sola (el marco invisible a cámara) y se
 recorta a su alfa (`privados-export.sh` imprime su caja en fracciones del marco para el CSS).
+
+# El metro de la oferta de 24 oz (`metro.py`, 2026-12-18)
+
+El metro elevado de Nueva York al atardecer detrás de "Bebidas calientes de 24 oz por $10.000" (home, `section.ritual`):
+andén al aire libre con la franja amarilla táctil, dos vías (durmientes, rieles con la cara de rodadura pulida, tercer
+riel con su tabla), pasarela de baranda naranja, avenida de ladrillo (fachadas con marcos, dinteles, alféizares, aires
+acondicionados, cornisas, escaleras de incendio y tanques de agua; bruma 5x para que se queden atrás) y un skyline
+genérico con bruma cálida y una aguja tipo Empire State. Sin logos ni marcas (el letrero LED dice "24 oz Express"; ni
+MTA ni rutas reales). El tren: 6 carros de acero inoxidable cepillado (anisótropo, chapa ondulada, chorreones, faldón
+sucio, parches apagados), puertas y ventanas con huecos de verdad (booleana sobre una carcasa con grosor), interior
+iluminado, frente negro con puerta de acero, faros (bloom en el compositor) y marcadores ámbar. Llega desde 250 m y frena
+con desaceleración constante hasta `Y_PARADA` (90 % de los fotogramas), con un leve cabeceo que se asienta.
+
+Luz: un cielo físico (`MULTIPLE_SCATTERING`) por un tinte de atardecer por altura y un halo hacia el sol (`grupo_color_cielo`),
+el sol a 3,5° casi en la línea de la vía (12° a la derecha del punto de fuga: el costado del tren se enciende rasante y la
+ciudad queda a contraluz). La bruma es un grupo de shader en cada material (`bruma`): mezcla con el color del cielo en la
+dirección de la vista según la distancia (sin volúmenes: sin ruido, determinista). AgX, contraste medio-alto.
+
+Cámaras: **d** 1600x900, 32 mm, mirando a lo largo de la vía con desplazamiento de lente (`shift_x` −0,06): el punto de
+fuga en x ≈ 0,56 (a la izquierda de la tarjeta de texto) y el frente parado en x 0,33–0,50 (entre la foto y la tarjeta).
+**m** 720x1560, 25 mm, su propio encuadre en retrato (no un recorte): cielo arriba para el texto, el tren parado en la
+franja del medio (techo en el 38 % del render) y la vía y la franja amarilla abajo, bajo la foto.
+
+```sh
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --python tools/blender/metro.py -- --foto d-parado          # look-dev (también d-llega, m-parado, m-llega)
+$B -b --python tools/blender/metro.py -- --letrero                # el letrero de la entrada (alfa, ortográfico)
+sh tools/blender/metro-render.sh d m                              # placas + capas del tren (un proceso por imagen)
+$B -b --factory-startup --python tools/media/metro-export.py      # -> ny-workcafe/assets/img/metro/ + manifest.json
+```
+
+- **Placa + capa del tren.** La cámara no se mueve: `--placa v` renderiza todo menos el tren (256 muestras, ~28 s) y
+  `--tren v --frame N` solo el tren con película transparente y la colección `fondo` en *holdout* (tapa al tren donde va
+  delante; 128 muestras, ~6 s). El receptor de sombras NO sirve: también recoge la emisión de la bruma y deja alfa en toda
+  la vía (157 KB por fotograma en vez de 4–20). Se pierde la sombra de contacto del tren (el sol va delante: cae debajo y
+  detrás) y la luz de los faros sobre los rieles.
+- **Exportar** (`metro-export.py`): placa WebP q78; cada capa recortada a su caja de alfa (+2 px) con `cwebp -crop`
+  (q80, alfa q85); `fijo.webp` = placa + el último fotograma (movimiento reducido / sin JS); `letrero.webp` a 720 px. El
+  manifest guarda por fotograma `[x, y, w, h, sx, sy]` (la caja y un punto opaco para la sonda del primer dibujo).
+- **El letrero** (`--letrero`): el panel negro va VACÍO (el texto es HTML); `letrero()` devuelve las fracciones del panel
+  en el cuadro (izq 9,78 %, arriba 53,85 %, ancho 86,96 %, alto 39,74 %), que usa `.metro-letrero__panel` en `index.html`.
+- Las fotos de referencia del dueño (tren elevado, andén de 57 St, letrero "Subway") fueron solo referencia: no se
+  calcaron, no se suben a ningún lado ni están en el sitio.

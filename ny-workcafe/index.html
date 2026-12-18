@@ -104,53 +104,47 @@
       .ritual__xl.split { grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); column-gap: var(--s-9); }
       .ritual__xl .split__media.arco { justify-self: stretch; }
     }
-    /* El letrero de estación "24 oz · Express" (como .estacion de metro.css, que la home no carga): panel de carbón con
-       el filete claro arriba y el círculo de la línea C (Bebidas calientes: café oscuro, letra crema, aro habano).
-       Decorativo (aria-hidden): repite lo que dice el título. */
-    .ny-letrero {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--s-3);
-      padding: 0.625rem 1.125rem 0.5rem 0.625rem;
-      border-radius: var(--r-1);
-      background: linear-gradient(var(--c-carbon) 0 0.3125rem, rgb(244 229 211 / 0.85) 0.3125rem 0.4375rem, var(--c-carbon) 0.4375rem);
-      color: var(--c-crema);
-      font-size: var(--t-3);
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      line-height: 1;
-      white-space: nowrap;
-    }
-    .ny-letrero__linea {
-      display: grid;
-      place-items: center;
-      width: 2.25rem;
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: var(--c-cafe-oscuro);
-      box-shadow: inset 0 0 0 2px var(--c-habano);
-      color: var(--c-crema);
-      font-size: 1.25rem;
-      font-weight: 700;
-    }
-    .ny-letrero__punto { color: var(--c-oro); }
-    /* La escena de Nueva York (ritual.js + ritual.css, después del load) detrás de la foto: aquí solo el acomodo, que
-       tiene que estar desde el primer pintado (html[data-motion] lo pone el script del <head>; sin JS, el split de
-       siempre). Escritorio (>= 64 rem): la foto abajo a la izquierda, de pie sobre la banda de la vía (7 rem), y el texto
-       arriba a la derecha, por encima de una banda de 21 rem donde pasan el puente y la ciudad baja. Retrato y tablet:
-       el texto arriba y debajo la foto (--wp de ancho) con el skyline asomando sobre el arco y la vía al pie. */
-    html[data-motion] .ritual { overflow: hidden; }
-    html[data-motion] .ritual__xl { position: relative; }
-    html[data-motion] .ritual__xl > .split__body, html[data-motion] .ritual__xl > .split__media { position: relative; z-index: 2; }
+    /* El metro elevado de Nueva York al atardecer (2026-12-18; render de Blender, tools/blender/metro.py): la escena
+       ocupa el ancho de la pantalla detrás del bloque (.metro, decorativa). .metro__escena es su caja con la proporción
+       del render (d 16:9 "cover" sobre el bloque, anclada abajo; m 720:1560 al ancho, anclada abajo, con el cielo
+       continuado arriba). Sin JS o con movimiento reducido, el <picture> pone el tren parado (fijo.webp); con
+       movimiento, ritual.js (después del load, cuando el bloque está cerca) pone la placa y el lienzo con el tren. */
+    .ritual { overflow: hidden; }
+    .ritual__xl.split { position: relative; isolation: isolate; }
+    .ritual__xl > .split__body, .ritual__xl > .split__media { position: relative; z-index: 2; }
+    .metro { position: absolute; z-index: 0; inset: 0 auto; left: 50%; width: 100vw; transform: translateX(-50%); overflow: hidden; pointer-events: none; container-type: size; background: #d9cdc0; }
+    .metro__escena { position: absolute; bottom: 0; aspect-ratio: 16 / 9; width: max(100cqw, 100cqh * 16 / 9); left: calc((100cqw - max(100cqw, 100cqh * 16 / 9)) / 2); }
+    .metro__escena > *, .metro__fijo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    .metro__placa, .metro__lienzo { opacity: 0; transition: opacity 0.4s ease; }
+    .metro.is-placa .metro__placa, .metro.is-placa.is-pintado .metro__lienzo { opacity: 1; }
+    .metro::after { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--c-lienzo), rgb(247 242 236 / 0) 7%, rgb(247 242 236 / 0) 93%, var(--c-lienzo)); }
+    /* El letrero de la entrada (decorativo, repite el título): la baranda de fundición verde con el farol de globo
+       (render, letrero.webp) y, en su panel negro, el texto en HTML: "Subway" y el círculo de la línea C (Bebidas
+       calientes) con "24 oz · Express". El panel va en fracciones de la imagen; las letras, en cqi del letrero. */
+    .metro-letrero { position: relative; container-type: inline-size; width: min(100%, 22rem); filter: drop-shadow(0 0.6rem 1rem rgb(27 26 24 / 0.32)); }
+    .metro-letrero img { display: block; width: 100%; height: auto; }
+    .metro-letrero__panel { position: absolute; left: 9.78%; top: 53.85%; width: 86.96%; height: 39.74%; margin: 0; color: var(--c-blanco, #fff); font-weight: 600; line-height: 1; white-space: nowrap; }
+    .metro-letrero__nombre { position: absolute; left: 4.2cqi; top: 4.4cqi; font-size: 11.6cqi; font-weight: 640; letter-spacing: -0.012em; }
+    .metro-letrero__linea { position: absolute; right: 2.4cqi; bottom: 1.7cqi; display: flex; align-items: center; gap: 1.2cqi; font-size: 3.4cqi; }
+    .metro-letrero__c { display: grid; place-items: center; width: 5.6cqi; aspect-ratio: 1; border-radius: 50%; background: var(--c-cafe-oscuro); box-shadow: inset 0 0 0 0.35cqi var(--c-habano); color: var(--c-crema); font-size: 3.3cqi; font-weight: 700; }
+    .metro-letrero__punto { color: var(--c-oro); }
+    /* Escritorio: la foto abajo a la izquierda (--rf), el texto en una tarjeta crema arriba a la derecha (--rc) y, entre
+       las dos, el tren (para en x 0,33-0,50 del render; el punto de fuga en 0,56, a la izquierda de la tarjeta). */
     @media (min-width: 64rem) {
-      html[data-motion] .ritual__xl.split { grid-template-columns: 30rem minmax(0, 1fr); grid-template-rows: auto 21rem; row-gap: 0; align-items: start; }
-      html[data-motion] .ritual__xl > .split__body { grid-column: 2; grid-row: 1; align-self: end; }
-      html[data-motion] .ritual__xl > .split__media { grid-column: 1; grid-row: 1 / 3; align-self: end; margin-bottom: 7rem; }
+      .ritual__xl.split { --rf: clamp(15rem, 22vw, 22rem); --rc: clamp(24rem, 33vw, 29rem); display: grid; grid-template-columns: var(--rf) minmax(0, 1fr) var(--rc); min-height: 56.25vw; align-items: start; gap: 0; padding-block: var(--s-7) var(--s-8); }
+      .ritual__xl > .split__media { grid-column: 1; grid-row: 1; align-self: end; width: var(--rf); margin: 0; }
+      .ritual__xl > .split__body { grid-column: 3; grid-row: 1; padding: var(--s-6) var(--s-7) var(--s-7); border-radius: var(--r-1); background: rgb(247 241 233 / 0.92); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 1.2rem 2.5rem -1.25rem rgb(27 26 24 / 0.45); }
+      .ritual__xl h2 { font-size: clamp(2.2rem, 2.9vw, 2.9rem); }
     }
+    /* Retrato y tablet: el texto arriba sobre un velo crema, el tren parado debajo (su techo en el 38 % del render) y la
+       foto al pie. El margen de la foto deja ese hueco: 62 % del render (216,67vw) menos la foto, el pie y 1 rem. */
     @media (max-width: 63.99rem) {
-      html[data-motion] .ritual__xl.split { --wp: min(64vw, 25rem); display: flex; flex-direction: column; align-items: stretch; gap: 0; }
-      html[data-motion] .ritual__xl > .split__body { order: 0; }
-      html[data-motion] .ritual__xl > .split__media { order: 1; width: var(--wp); align-self: center; margin: calc(var(--wp) * 0.54) 0 calc(var(--wp) * 0.3); }
+      .ritual__xl.split { --wp: min(52vw, 22rem); display: flex; flex-direction: column; align-items: stretch; gap: 0; padding-bottom: var(--s-7); }
+      .metro { background: #818fa2; } /* el cielo de arriba del render m, continuado */
+      .metro__escena { aspect-ratio: 720 / 1560; width: 100cqw; left: 0; }
+      .metro::after { background: linear-gradient(rgb(247 242 236 / 0) 94%, var(--c-lienzo)); }
+      .ritual__xl > .split__body { margin-inline: calc(-1 * var(--gutter)); padding: var(--s-5) var(--gutter) var(--s-8); background: linear-gradient(rgb(247 241 233 / 0.97), rgb(247 241 233 / 0.93) 78%, rgb(247 241 233 / 0)); }
+      .ritual__xl > .split__media { width: var(--wp); align-self: center; margin: calc(134.33vw - 1rem - var(--wp) * 1.3344 - var(--s-7)) 0 0; }
     }
     .combos { list-style: none; border-top: 1px solid var(--linea); }
     .combos li {
@@ -474,13 +468,25 @@
       </div>
     </section>
 
-    <!-- 4 · RITUAL: la oferta de 24 oz y los combos del día. Detrás de la foto de 24 oz, la escena de Nueva York (skyline,
-         puente, vía y tren; ritual.js la pide después del load, cuando la sección está cerca). -->
+    <!-- 4 · RITUAL: la oferta de 24 oz y los combos del día. Detrás, el metro elevado de Nueva York al atardecer (render;
+         sin JS o con movimiento reducido, el tren parado; con movimiento, ritual.js lo hace llegar con el scroll). -->
     <section class="section section--lienzo ritual" data-section="ritual" aria-labelledby="ritual-title">
       <div class="container ritual__stack">
         <div class="split split--reverse ritual__xl" data-reveal-group>
+          <div class="metro" aria-hidden="true">
+            <div class="metro__escena">
+              <picture class="metro__fijo">
+                <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+                <source media="(min-width: 64rem)" srcset="assets/img/metro/d/fijo.webp" width="1600" height="900">
+                <img loading="lazy" decoding="async" width="720" height="1560" src="assets/img/metro/m/fijo.webp" alt="">
+              </picture>
+            </div>
+          </div>
           <div class="split__body">
-            <p class="ny-letrero" aria-hidden="true" data-reveal><span class="ny-letrero__linea">C</span>24 oz <span class="ny-letrero__punto">·</span> Express</p>
+            <div class="metro-letrero" aria-hidden="true" data-reveal>
+              <img loading="lazy" decoding="async" width="720" height="407" src="assets/img/metro/letrero.webp" alt="">
+              <p class="metro-letrero__panel"><span class="metro-letrero__nombre">Subway</span><span class="metro-letrero__linea"><span class="metro-letrero__c">C</span>24 oz <span class="metro-letrero__punto">·</span> Express</span></p>
+            </div>
             <h2 id="ritual-title" data-reveal>Bebidas calientes de 24&nbsp;oz por $10.000</h2>
             <p class="lede" data-reveal>Cappuccino, latte, chocolate o Milo, con crema chantilly incluida.</p>
             <a class="link-u cta-link" href="bebidas-calientes.html#promo-xl" data-reveal>Pedir una de 24 oz <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
@@ -489,7 +495,7 @@
             <img loading="lazy" decoding="async" width="1280" height="1708"
                  src="assets/img/v2/extra-ta-1280.webp"
                  srcset="assets/img/v2/extra-ta-640.webp 640w, assets/img/v2/extra-ta-1280.webp 1280w, assets/img/v2/extra-ta-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 30rem, 100vw"
+                 sizes="(min-width: 64rem) 22vw, (min-width: 42.3rem) 22rem, 52vw"
                  alt="Bebida caliente de 24 oz frente al letrero NY de metal">
           </figure>
         </div>
@@ -661,8 +667,8 @@
     });
   </script>
   <script>
-    // La escena de Nueva York de la oferta de 24 oz: ritual.js llega después del load (y la escena, cuando la sección está
-    // cerca); sin JS o si falla, la sección se queda con su foto y su texto.
+    // El metro de la oferta de 24 oz: ritual.js llega después del load (y la secuencia, cuando el bloque está cerca);
+    // sin JS o si falla, el bloque se queda con su foto, su texto y el tren parado (o el fondo, con movimiento).
     (function () {
       function va() { var s = document.createElement('script'); s.src = 'assets/js/ritual.js'; document.body.appendChild(s); }
       if (document.readyState === 'complete') va(); else addEventListener('load', va, { once: true });

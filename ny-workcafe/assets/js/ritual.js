@@ -1,190 +1,245 @@
 /**
- * NY WORKCAFE — la home, "Bebidas calientes de 24 oz por $10.000" (section.ritual): la escena de Nueva York (2026-12-17,
- * el dueño eligió "Skyline y metro"). Lo pide un script en línea de index.html después del load; aquí:
- *  1. Cuando la sección está a ~1,5 pantallas, pide assets/css/ritual.css y la escena de su variante
- *     (assets/img/ritual/escena-d.svg desde 64 rem, escena-m.svg por debajo; tools/ritual/escena.mjs las genera) y
- *     reparte sus capas (fondo, ciudad, puente, vía, tren) en div.ny > div.ny__capa, cada una con su propia capa de
- *     composición. Nada de esto se pide antes (ni compite con el LCP de los banners).
- *  2. Con la sección en pantalla, en cada rAF (con o sin Lenis): el dibujo (--D, de 0 a 1,2, según lo que ha entrado la
- *     foto; ritual.css lo traduce a stroke-dashoffset por trazo), el parallax (lo lejano se queda atrás: el fondo más que la
- *     ciudad y esta más que el puente) y el tren, que entra por la izquierda cuando asoma la vía, se detiene en el centro,
- *     sale por la derecha y vuelve al subir.
- *  3. Movimiento reducido: la escena entera dibujada, sin parallax y con el tren parado en el centro.
- * NYWRitual.estado() y NYWRitual.forzar({ D, u, par }) son para las pruebas (tests/home.spec.js).
+ * NY WORKCAFE — la home, "Bebidas calientes de 24 oz por $10.000" (section.ritual): el metro elevado de Nueva York al
+ * atardecer (2026-12-18, el dueño: "que la inmersión del metro de Nueva York se vea REAL"). Render de Blender
+ * (tools/blender/metro.py, exportado por tools/media/metro-export.py a assets/img/metro/). Lo pide un script en línea de
+ * index.html después del load; aquí:
+ *  1. Cuando el bloque está a ~1,5 pantallas, pide el manifest, la placa de su variante (d desde 64 rem, m por debajo: la
+ *     escena sin el tren; la cámara no se mueve) y las capas del tren (alfa, recortadas a su caja): primero una de cada 4
+ *     (y la última), luego el resto, dentro de una ventana alrededor del fotograma que toca; las lejanas se sueltan (la
+ *     caché HTTP guarda los bytes) y una que falla se reintenta (1,5 s, 6 s, 24 s y luego cada 30 s, y al volver online).
+ *  2. En cada rAF mientras está cerca (con o sin Lenis): el tren llega y frena según el scroll, medido contra la pantalla
+ *     en svh (la barra del navegador móvil no lo hace saltar): fotograma 0 cuando la franja del tren parado asoma por
+ *     abajo, el último cuando su centro llega al 62 % de la pantalla; al subir, retrocede. Se dibuja el fotograma
+ *     cargado más cercano (decodificado antes: nunca un hueco), solo si está más cerca del objetivo que el que ya está.
+ *     El primer dibujo se comprueba en un punto opaco del tren (sonda, hasta 4 rAF) antes de mostrar el lienzo.
+ *  3. Movimiento reducido o sin JS: no corre nada; el <picture> muestra el tren parado (fijo.webp).
+ * NYWRitual.estado() y NYWRitual.forzar(p | null) son para las pruebas (tests/ritual.spec.js).
  */
 (function () {
   'use strict';
   if (window.NYWRitual) return;
-  const raiz = document.documentElement;
   const sec = document.querySelector('[data-section="ritual"]');
   const bloque = sec && sec.querySelector('.ritual__xl');
-  const foto = bloque && bloque.querySelector('.split__media');
+  const metro = bloque && bloque.querySelector('.metro');
+  const escena = metro && metro.querySelector('.metro__escena');
   const script = document.currentScript;
-  const base = script && script.src ? script.src.replace(/js\/ritual\.js(\?.*)?$/, '') : 'assets/';
+  const base = (script && script.src ? script.src.replace(/js\/ritual\.js(\?.*)?$/, '') : 'assets/') + 'img/metro/';
   const mqD = window.matchMedia('(min-width: 64rem)');
-  const mqR = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // se lee una vez, como motion.js
+  const VENTANA = 14, SUELTA = 22, VUELO = 4, PARA = 0.62;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const DMAX = 1.2; // el último trazo (las ventanas encendidas) termina en 1,2
-  // Parallax en px de la variante d (en m, a la escala de la foto): cuánto se queda atrás cada capa.
-  const PAR = { fondo: 26, ciudad: 15, puente: 6 };
 
-  const est = { variante: null, estado: 'lejos', pedidos: [], fallos: 0, D: 0, u: -1, x: 0, par: 0, visible: false, forzado: null };
-  let ny = null;
-  let capas = {};
-  let tren = null;
-  let css = null;
-  let raf = 0;
-  let ultimo = { D: -1, x: NaN, par: NaN };
+  const est = { estado: 'lejos', variante: null, n: 0, objetivo: 0, dibujado: -1, p: 0, forzado: null,
+    pedidos: 0, fallos: 0, sondas: 0, pintado: false, placa: false };
+  let man = null, V = null, ctx = null, lienzo = null, placa = null, raf = 0, cerca = false, gen = 0, svh = 0;
+  let cuadros = [];
 
   window.NYWRitual = {
-    estado: () => Object.assign({}, est, { reducido: mqR.matches, capas: Object.keys(capas) }),
-    forzar(f) { est.forzado = f || null; pintar(true); },
+    estado: () => Object.assign({}, est, {
+      reducido,
+      cargados: cuadros.map((c, i) => (c && c.listo ? i : -1)).filter((i) => i >= 0),
+      retenidos: cuadros.filter((c) => c && c.img).length,
+    }),
+    forzar: (p) => { est.forzado = p == null ? null : clamp(+p, 0, 1); pedirCuadro(); },
   };
-  if (!bloque || !foto) return;
+  if (!escena) return;
+  if (reducido) { est.estado = 'reducido'; return; }
+
+  // svh: la altura de la pantalla sin la barra del navegador (una caja de 100svh; 100vh donde no hay svh).
+  const regla = document.createElement('div');
+  regla.setAttribute('aria-hidden', 'true');
+  regla.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.appendChild(regla);
+  const medir = () => { svh = regla.offsetHeight || window.innerHeight; };
+  medir();
 
   const variante = () => (mqD.matches ? 'd' : 'm');
+  const esperar = (k) => (k < 3 ? [1500, 6000, 24000][k] : 30000);
 
-  function pedirCss() {
-    if (css) return css;
-    css = new Promise((ok, mal) => {
-      const l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = base + 'css/ritual.css';
-      l.onload = ok;
-      l.onerror = () => { css = null; l.remove(); mal(new Error('ritual.css')); };
-      document.head.appendChild(l);
-    });
-    est.pedidos.push('ritual.css');
-    return css;
+  function reiniciar() {
+    gen++;
+    for (const c of cuadros) if (c && c.img && !c.listo) c.img.src = '';
+    cuadros = [];
+    est.dibujado = -1; est.pintado = false; est.placa = false; est.sondas = 0;
+    metro.classList.remove('is-pintado', 'is-placa');
+    if (ctx) ctx.clearRect(0, 0, lienzo.width, lienzo.height);
   }
 
-  function cargar() {
+  function preparar() {
     const v = variante();
-    if (est.variante === v && (est.estado === 'cargando' || est.estado === 'lista')) return;
+    if (est.variante === v && V) return;
+    reiniciar();
     est.variante = v;
-    est.estado = 'cargando';
-    const archivo = 'escena-' + v + '.svg';
-    est.pedidos.push(archivo);
-    Promise.all([pedirCss(), fetch(base + 'img/ritual/' + archivo).then((r) => { if (!r.ok) throw new Error(archivo + ' ' + r.status); return r.text(); })])
-      .then(([, txt]) => { if (est.variante === v) montar(txt, v); })
-      .catch((err) => {
-        if (est.variante !== v) return;
-        est.estado = 'error';
-        est.fallos++;
-        if (window.console) console.warn('NYWRitual:', err);
-        if (est.fallos < 4) setTimeout(cargar, 1500 * est.fallos * est.fallos);
-      });
+    V = man[v];
+    est.n = V.n;
+    if (!lienzo) {
+      placa = new Image();
+      placa.className = 'metro__placa';
+      placa.alt = '';
+      placa.decoding = 'async';
+      lienzo = document.createElement('canvas');
+      lienzo.className = 'metro__lienzo';
+      escena.append(placa, lienzo);
+      ctx = lienzo.getContext('2d');
+    }
+    lienzo.width = V.w;
+    lienzo.height = V.h;
+    cargarPlaca(gen, 0);
+    bomba();
+    pedirCuadro();
   }
 
-  function montar(txt, v) {
-    const svg = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement;
-    if (!svg || svg.nodeName !== 'svg') throw new Error('escena sin svg');
-    const nuevo = document.createElement('div');
-    nuevo.className = 'ny';
-    nuevo.dataset.variante = v;
-    nuevo.setAttribute('aria-hidden', 'true');
-    const estilo = svg.querySelector(':scope > style');
-    if (estilo) nuevo.appendChild(document.importNode(estilo, true));
-    const nuevas = {};
-    for (const s of svg.querySelectorAll(':scope > svg[data-capa]')) {
-      const capa = s.getAttribute('data-capa');
-      const div = document.createElement('div');
-      div.className = capa === 'tren' ? 'ny__tren' : 'ny__capa ny__capa--' + capa;
-      div.appendChild(document.importNode(s, true));
-      nuevo.appendChild(div);
-      nuevas[capa] = div;
-    }
-    if (ny) ny.remove();
-    ny = nuevo;
-    // el vapor que sube del vaso (solo con movimiento; ritual.css)
-    if (!foto.querySelector('.ny-vapor')) {
-      foto.insertAdjacentHTML('beforeend', '<span class="ny-vapor" aria-hidden="true"><svg viewBox="0 0 100 160">'
-        + '<path d="M50 160c-14-22 12-40 0-62s10-38 2-62"/><path d="M36 160c-10-18 10-32 0-50s8-30 2-48"/><path d="M64 160c-12-20 12-34 2-54s8-30 0-50"/></svg></span>');
-    }
-    capas = nuevas;
-    tren = capas.tren || null;
-    bloque.insertBefore(ny, bloque.firstChild);
-    bloque.classList.add('tiene-ny');
-    est.estado = 'lista';
-    ultimo = { D: -1, x: NaN, par: NaN };
-    pintar(true);
+  function cargarPlaca(g, k) {
+    placa.src = base + est.variante + '/placa.webp';
+    est.pedidos++;
+    placa.decode().then(() => {
+      if (g !== gen) return;
+      est.placa = true;
+      metro.classList.add('is-placa');
+    }).catch(() => {
+      if (g !== gen) return;
+      est.fallos++;
+      setTimeout(() => { if (g === gen) cargarPlaca(g, k + 1); }, esperar(k));
+    });
   }
 
-  // u: el avance de la vía (el pie del bloque) por la pantalla: 0 cuando asoma abajo, 1 cuando sale arriba.
-  // El tren: entra frenando (u 0 → 0,16), espera en el centro avanzando apenas (→ 0,4), sale acelerando (→ 0,86).
-  const T = [0.16, 0.4, 0.86];
-  function xTren(u, vw, L) {
-    const c = (vw - L) / 2;
-    const lento = Math.min(28, vw * 0.02);
-    if (u <= 0) return -L - 40;
-    if (u < T[0]) { const t = u / T[0]; return -L - 40 + (c + L + 40) * (1 - (1 - t) * (1 - t)); }
-    if (u < T[1]) return c + ((u - T[0]) / (T[1] - T[0])) * lento;
-    if (u < T[2]) { const t = (u - T[1]) / (T[2] - T[1]); return c + lento + (vw + 40 - c - lento) * t * t; }
-    return vw + 40;
+  // ¿Qué fotograma toca? La franja del tren parado (su caja en el último fotograma, sin la sombra) contra la pantalla.
+  function objetivo() {
+    if (est.forzado != null) return est.forzado;
+    const r = escena.getBoundingClientRect();
+    const f = V.f[V.n - 1]; // la caja del tren parado, sin su sombra: [.., tx, ty, tw, th]
+    const arriba = r.top + r.height * (f[7] / V.h);
+    const alto = r.height * (f[9] / V.h);
+    const fin = svh * PARA - alto / 2; // el borde de arriba cuando el centro de la franja llega al 62 %
+    return clamp((svh - arriba) / Math.max(1, svh - fin), 0, 1);
   }
 
-  function pintar(forzar) {
-    if (!ny) return;
-    const vh = window.innerHeight;
-    const vw = raiz.clientWidth;
-    const rb = bloque.getBoundingClientRect();
-    const rf = foto.getBoundingClientRect();
-    const escala = est.variante === 'm' ? rf.width / 280 : 1;
-    let D, u, par;
-    if (mqR.matches) { D = DMAX; u = 0.3; par = 0; } else {
-      // el dibujo: desde que asoma la foto hasta que ha entrado del todo (y un poco más)
-      const a = (vh - rf.top) / (vh + rf.height);
-      D = clamp((a - 0.04) / 0.42, 0, 1) * DMAX;
-      u = (vh - rb.bottom) / vh;
-      par = clamp((rb.top + rb.height / 2 - vh / 2) / vh, -1, 1);
+  const clave = (i) => i % 4 === 0 || i === est.n - 1;
+  const quiere = (i) => clave(i) || Math.abs(i - est.objetivo) <= VENTANA;
+
+  function cargar(i, g) {
+    const c = cuadros[i] || (cuadros[i] = { img: null, listo: false, vuelo: false, intentos: 0, hasta: 0 });
+    const img = new Image();
+    img.decoding = 'async';
+    c.img = img; c.vuelo = true;
+    img.src = base + est.variante + '/f-' + String(i).padStart(3, '0') + '.webp';
+    est.pedidos++;
+    img.decode().then(() => {
+      if (g !== gen || c.img !== img) return;
+      c.vuelo = false; c.listo = true;
+      bomba();
+      pedirCuadro();
+    }).catch(() => {
+      if (g !== gen || c.img !== img) return;
+      c.vuelo = false; c.img = null;
+      est.fallos++;
+      const t = esperar(c.intentos++);
+      c.hasta = performance.now() + t;
+      setTimeout(bomba, t + 20);
+    });
+  }
+
+  // Pide lo que falta (las claves primero, luego por cercanía al objetivo) y suelta lo lejano.
+  function bomba() {
+    if (!V || !cerca) return;
+    const g = gen, ahora = performance.now();
+    let vuelo = 0;
+    for (let i = 0; i < est.n; i++) {
+      const c = cuadros[i];
+      if (!c) continue;
+      const d = Math.abs(i - est.objetivo);
+      if (!clave(i) && i !== est.dibujado) {
+        if (c.vuelo && d > VENTANA + 2) { c.img.src = ''; c.img = null; c.vuelo = false; }
+        else if (c.listo && d > SUELTA) { c.img = null; c.listo = false; }
+      }
+      if (c.vuelo) vuelo++;
     }
-    const f = est.forzado;
-    if (f) { if (f.D != null) D = f.D; if (f.u != null) u = f.u; if (f.par != null) par = f.par; }
-    est.D = D; est.u = u; est.par = par;
-    if (forzar || Math.abs(D - ultimo.D) > 0.002 || (D !== ultimo.D && (D === 0 || D === DMAX))) {
-      ny.style.setProperty('--D', D.toFixed(4));
-      ultimo.D = D;
-    }
-    if (forzar || Math.abs(par - ultimo.par) > 0.001) {
-      for (const k in PAR) if (capas[k]) capas[k].style.transform = `translate3d(0, ${(-par * PAR[k] * escala).toFixed(2)}px, 0)`;
-      ultimo.par = par;
-    }
-    if (tren) {
-      const L = tren.offsetWidth;
-      const x = Math.round(xTren(u, vw, L) - rb.left);
-      est.x = x + rb.left;
-      if (forzar || x !== ultimo.x) { tren.style.transform = `translate3d(${x}px, 0, 0)`; ultimo.x = x; }
+    const orden = [];
+    for (let i = 0; i < est.n; i++) if (quiere(i)) orden.push(i);
+    orden.sort((a, b) => (clave(b) - clave(a)) || (Math.abs(a - est.objetivo) - Math.abs(b - est.objetivo)));
+    for (const i of orden) {
+      if (vuelo >= VUELO) break;
+      const c = cuadros[i];
+      if (c && (c.listo || c.vuelo || c.hasta > ahora)) continue;
+      cargar(i, g);
+      vuelo++;
     }
   }
 
-  function enPantalla(v) {
-    est.visible = v;
-    sec.classList.toggle('ny-en-pantalla', v);
+  function dibujar(i) {
+    const f = V.f[i];
+    ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+    ctx.drawImage(cuadros[i].img, f[0], f[1], f[2], f[3]);
+    est.dibujado = i;
+    if (!est.pintado) sonda(0);
   }
 
-  function bucle() {
+  // La primera vez: ¿quedó el tren en el lienzo? (Safari a veces no pinta una imagen recién decodificada.)
+  function sonda(k) {
+    const i = est.dibujado, f = V.f[i];
+    est.sondas++;
+    let a = 0;
+    try {
+      const d = ctx.getImageData(f[4] - 2, f[5] - 2, 4, 4).data;
+      for (let j = 3; j < d.length; j += 4) a += d[j];
+    } catch (e) { a = 1; }
+    if (a > 0 || k >= 4) { est.pintado = true; metro.classList.add('is-pintado'); return; }
+    const g = gen;
+    requestAnimationFrame(() => {
+      const j = est.dibujado;
+      if (g !== gen || j < 0 || !cuadros[j] || !cuadros[j].listo) return;
+      ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(cuadros[j].img, V.f[j][0], V.f[j][1], V.f[j][2], V.f[j][3]);
+      sonda(k + 1);
+    });
+  }
+
+  function cuadro() {
     raf = 0;
-    if (!est.visible || mqR.matches) return;
-    pintar(false);
-    raf = requestAnimationFrame(bucle);
+    if (!V || !cerca) return;
+    est.p = objetivo();
+    const t = Math.round(est.p * (est.n - 1));
+    if (t !== est.objetivo) { est.objetivo = t; bomba(); }
+    let mejor = -1;
+    for (let d = 0; d < est.n && mejor < 0; d++) {
+      if (t - d >= 0 && cuadros[t - d] && cuadros[t - d].listo) mejor = t - d;
+      else if (t + d < est.n && cuadros[t + d] && cuadros[t + d].listo) mejor = t + d;
+    }
+    const actual = est.dibujado >= 0 && cuadros[est.dibujado] && cuadros[est.dibujado].listo;
+    if (mejor >= 0 && mejor !== est.dibujado && (!actual || Math.abs(mejor - t) < Math.abs(est.dibujado - t))) dibujar(mejor);
+    pedirCuadro();
   }
-  function arrancar() { if (!raf && est.visible && !mqR.matches) raf = requestAnimationFrame(bucle); }
 
-  // Cerca: pedir. En pantalla: el bucle.
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) cargar(); }, { rootMargin: '150% 0px 150% 0px' }).observe(bloque);
-    new IntersectionObserver((es) => {
-      enPantalla(es.some((e) => e.isIntersecting));
-      if (est.visible) { pintar(true); arrancar(); }
-    }, { rootMargin: '10% 0px 10% 0px' }).observe(bloque);
-  } else { cargar(); enPantalla(true); arrancar(); }
+  function pedirCuadro() { if (!raf && cerca && V) raf = requestAnimationFrame(cuadro); }
 
-  const alCambiar = () => {
-    if (est.estado !== 'lejos' && est.variante !== variante()) cargar();
-    pintar(true);
-    arrancar();
-  };
-  window.addEventListener('resize', alCambiar);
-  if (mqD.addEventListener) { mqD.addEventListener('change', alCambiar); mqR.addEventListener('change', alCambiar); }
-  // la fuente o algo de arriba cambia el alto: el tren y el dibujo se recalculan solos en el siguiente rAF
+  function traerManifest(k) {
+    est.estado = 'cargando';
+    fetch(base + 'manifest.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((m) => {
+      man = m;
+      est.estado = 'lista';
+      preparar();
+    }).catch(() => {
+      est.fallos++;
+      if (k < 3) setTimeout(() => traerManifest(k + 1), esperar(k));
+      else est.estado = 'error';
+    });
+  }
+
+  new IntersectionObserver((es) => {
+    for (const e of es) {
+      cerca = e.isIntersecting;
+      if (cerca && !man && est.estado === 'lejos') traerManifest(0);
+      if (cerca && V) { bomba(); pedirCuadro(); }
+    }
+  }, { rootMargin: '150% 0px 150% 0px' }).observe(bloque);
+
+  const alCambiar = () => { if (man) preparar(); };
+  if (mqD.addEventListener) mqD.addEventListener('change', alCambiar); else mqD.addListener(alCambiar);
+  window.addEventListener('resize', () => { medir(); pedirCuadro(); });
+  window.addEventListener('online', () => {
+    for (const c of cuadros) if (c) c.hasta = 0;
+    if (man && V && !est.placa) cargarPlaca(gen, 0);
+    if (!man && est.estado === 'error') traerManifest(0);
+    bomba();
+  });
 })();

@@ -61,3 +61,11 @@ Each lesson follows this structure:
 ### Lo que se monta tarde no lo vigila la prueba de la consola al cargar
 - **What happened**: La escena de la oferta de 24 oz (SVG generado) traía un `<rect>` con ancho negativo (la última ventana del primer vagón, comida por la cabina). `base.spec.js` mira la consola solo al cargar, cuando la escena aún no se ha pedido; lo cazaron por casualidad las pruebas de la intro, que bajan por la home y recogen los errores.
 - **Rule**: Lo que llega después del `load` o al acercarse (escenas, capas) lleva su propia comprobación de consola en su prueba; y un generador de SVG valida lo que escribe (`xmllint` y sin dimensiones negativas).
+
+### El receptor de sombras de Cycles no sirve para una capa con alfa sobre una placa
+- **What happened**: Para el metro de la home (2026-12-18) la capa del tren (película transparente) se probó con la escena como receptor de sombras: además de la sombra del tren recogía la emisión de la bruma (un grupo de shader en cada material), la luz indirecta y las sombras de las barandas y bancos que ya estaban en la placa, y dejaba alfa en toda la vía y el andén (106–215 KB por fotograma en vez de 4–35). `Object.is_holdout` por objeto tampoco tuvo efecto en Blender 5.3; el *holdout* de la colección (`layer_collection.holdout`) sí.
+- **Rule**: Capa sobre placa = el resto en *holdout* de colección; la sombra del objeto que se mueve va como malla propia (su volumen proyectado según el sol, negro semitransparente, núcleo + penumbra) dentro de la capa. Compón placa + capa con ffmpeg y míralo antes de renderizar la secuencia.
+
+### Una maqueta inyectada pierde contra las reglas con más especificidad
+- **What happened**: La primera maqueta del metro (CSS inyectado con Playwright) salió con la tarjeta tapando el tren: las reglas de la página bajo `html[data-motion] .ritual__xl` ganaban a las inyectadas sin ese prefijo.
+- **Rule**: En una maqueta inyectada, usa la misma especificidad que las reglas que reemplazas (o quítalas), y mide la geometría antes de juzgar la composición.
