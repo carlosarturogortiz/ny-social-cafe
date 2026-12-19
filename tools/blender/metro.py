@@ -7,6 +7,11 @@ acero inoxidable cepillado (6 carros: puertas, ventanas, interior iluminado, fre
 "24 oz Express") llega por la vía A y frena hasta detenerse junto al andén. El sol, bajo (≈4,5°), entra por detrás a la
 derecha: roza el costado del tren que se ve y deja la ciudad a contraluz.
 
+Segunda vuelta (2026-12-18, "metro real"): el tren con frente moldeado (nariz de acero, paneles negros con parabrisas,
+faros, puerta con ventana, defensa, enganche), costados con juntas, remaches, letreros y números, fuelles entre carros,
+bogies con resortes y frenos, acero anisótropo y un leve desenfoque de movimiento; y a la izquierda, en la medianera de
+un edificio de ladrillo, la valla gigante con la foto de 24 oz (la del sitio, como textura local) y sus reflectores.
+
 Aparte, el letrero de la entrada (--letrero): baranda de fundición verde con friso, puntas y farol de globo verde y
 blanco, y el panel negro VACÍO con su filete blanco: el texto ("Subway", "24 oz · Express" y el círculo de la línea C) lo
 pone la página en HTML encima (el render es de frente, ortográfico, para que el panel sea un rectángulo exacto).
@@ -20,6 +25,8 @@ Uso (un render por proceso: Metal tumba Blender 5.3 si se encadenan varios en un
     $B -b --python tools/blender/metro.py -- --foto d-parado            # look-dev: compuesto entero (tren incluido)
     $B -b --python tools/blender/metro.py -- --foto d-llega
     $B -b --python tools/blender/metro.py -- --foto m-parado
+    $B -b --python tools/blender/metro.py -- --foto f-frente            # look-dev: el frente de cerca
+    $B -b --python tools/blender/metro.py -- --foto v-valla             # look-dev: la valla de cerca (sin el tren)
     $B -b --python tools/blender/metro.py -- --letrero                  # el letrero de la entrada, fondo transparente
     $B -b --python tools/blender/metro.py -- --placa d                  # la placa (todo menos el tren)
     $B -b --python tools/blender/metro.py -- --tren d --frame 12        # capa del tren (alfa + sombras), fotograma 12
@@ -51,7 +58,7 @@ SOL_AZ = math.radians(12.0)       # a la derecha de +Y (desde arriba, de +Y haci
 NIEBLA_D = 3200.0                 # distancia de la bruma (1 - e^(-d/D))
 
 N_FRAMES = {"d": 72, "m": 48}
-RES = {"d": (1600, 900), "m": (720, 1560)}
+RES = {"d": (1600, 900), "m": (720, 1560), "f": (1600, 900), "v": (1600, 900)}
 
 
 def sol_dir():
@@ -482,11 +489,8 @@ def ROT_CIELO():
 CIELO_OFFSET = 0.0
 
 
-def materiales():
-    M = {}
-
-    # acero inoxidable cepillado (los carros): cepillado a lo largo (u = y), ondulación de chapa, mugre abajo
-    m, n, b = nuevo_mat("acero_inox")
+def mat_acero(nombre, remaches=False):
+    m, n, b = nuevo_mat(nombre)
     co = n.coords("Object")
     tan = n.add("ShaderNodeTangent", direction_type="UV_MAP")
     try:
@@ -494,34 +498,119 @@ def materiales():
     except Exception:
         pass
     conectar(n, tan.outputs[0], b, "Tangent")
-    rayas = n.ruido(1.0, n.escalar(co, (90.0, 0.6, 90.0)), det=6, rough=0.6)
+    rayas = n.ruido(1.0, n.escalar(co, (140.0, 0.5, 140.0)), det=8, rough=0.65)    # el cepillado (a lo largo)
+    rayas2 = n.ruido(1.0, n.escalar(co, (420.0, 2.0, 420.0)), det=3, rough=0.5)
     onda = n.ruido(0.9, co, det=2, rough=0.5)
-    z = n.sep(co)[2]
+    sx = n.sep(co)
+    z = sx[2]
     sucio = n.rampa(z, 1.15, 2.0, 1.0, 0.0)
     manchas = n.ruido(3.5, co, det=5, rough=0.65)
     sucio = n.math("MULTIPLY", sucio, n.rampa(manchas, 0.3, 0.65, 0.6, 1.0))
-    # chorreones verticales (bajo las ventanas y desde el techo), más fuertes abajo
     chorro = n.ruido(1.0, n.escalar(co, (2.0, 26.0, 0.7)), det=5, rough=0.6)
     chorro = n.math("MULTIPLY", n.rampa(chorro, 0.56, 0.7), n.rampa(z, 1.0, 3.4, 0.75, 0.25))
-    # zonas apagadas entre brillos (parches grandes)
     apagado = n.rampa(n.ruido(0.35, co, det=3), 0.35, 0.65)
-    base = n.mix(n.rampa(rayas, 0.3, 0.7), (0.62, 0.61, 0.585, 1), (0.76, 0.745, 0.72, 1))
-    base = n.mix(n.math("MULTIPLY", apagado, 0.5), base, (0.46, 0.44, 0.41, 1))
-    base = n.mix(n.math("MULTIPLY", chorro, 0.55), base, (0.28, 0.25, 0.21, 1))
+    base = n.mix(n.rampa(rayas, 0.3, 0.7), (0.6, 0.59, 0.565, 1), (0.78, 0.765, 0.74, 1))
+    base = n.mix(n.math("MULTIPLY", apagado, 0.45), base, (0.47, 0.45, 0.42, 1))
+    base = n.mix(n.math("MULTIPLY", chorro, 0.5), base, (0.3, 0.27, 0.23, 1))
     base = n.mix(sucio, base, (0.16, 0.135, 0.11, 1))
-    conectar(n, base, b, "Base Color")
-    P(b, metal=1.0, aniso=0.45, aniso_rot=0.0)
-    rough = n.rampa(rayas, 0.25, 0.75, 0.11, 0.21)
-    rough = n.math("ADD", rough, n.math("MULTIPLY", apagado, 0.12))
-    rough = n.math("ADD", rough, n.math("MULTIPLY", chorro, 0.18))
+    rough = n.rampa(rayas, 0.25, 0.75, 0.13, 0.24)
+    rough = n.math("ADD", rough, n.math("MULTIPLY", rayas2, 0.05))
+    rough = n.math("ADD", rough, n.math("MULTIPLY", apagado, 0.1))
+    rough = n.math("ADD", rough, n.math("MULTIPLY", chorro, 0.16))
     rough = n.math("ADD", rough, n.math("MULTIPLY", sucio, 0.4))
+    alt = n.math("ADD", onda, n.math("MULTIPLY", rayas, 0.05))
+    if remaches:
+        # filas de remaches (cada 7,5 cm) en las juntas horizontales de los costados: sobre el piso, bajo las ventanas,
+        # sobre ellas y bajo el techo; solo en los costados (|x| > 1,2)
+        fy = n.math("SUBTRACT", n.math("FRACT", n.math("DIVIDE", sx[1], 0.075)), 0.5)
+        dy = n.math("MULTIPLY", fy, 0.075)
+        punto = None
+        for zr in (1.11, 1.86, 2.93, 3.2):
+            dz = n.math("SUBTRACT", z, zr)
+            d = n.math("SQRT", n.math("ADD", n.math("MULTIPLY", dy, dy), n.math("MULTIPLY", dz, dz)))
+            r = n.rampa(d, 0.0035, 0.0065, 1.0, 0.0)
+            punto = r if punto is None else n.math("MAXIMUM", punto, r)
+        lado = n.rampa(n.math("ABSOLUTE", sx[0]), 1.2, 1.25)
+        punto = n.math("MULTIPLY", punto, lado)
+        alt = n.math("ADD", alt, n.math("MULTIPLY", punto, 0.6))
+        base = n.mix(n.math("MULTIPLY", punto, 0.35), base, (0.3, 0.28, 0.25, 1))
+    conectar(n, base, b, "Base Color")
     conectar(n, rough, b, "Roughness")
-    alt = n.math("ADD", n.math("MULTIPLY", onda, 1.0), n.math("MULTIPLY", rayas, 0.06))
-    conectar(n, n.bump(alt, 0.05, 0.004), b, "Normal")
-    M["acero"] = m
+    P(b, metal=1.0, aniso=0.85, aniso_rot=0.0)
+    conectar(n, n.bump(alt, 0.06, 0.004), b, "Normal")
+    return m
 
-    # acero liso (puertas, bordes): el mismo, algo más brillante
-    m2 = m.copy(); m2.name = "acero_puerta"; M["acero_puerta"] = m2
+
+FOTO_VALLA = os.path.join(RAIZ, "ny-workcafe", "assets", "img", "v2", "extra-ta-1920.webp")
+
+
+def materiales_valla():
+    """La foto de 24 oz (la del sitio, solo como textura local) impresa en lona; el marco de acero pintado, la pasarela
+    de rejilla y las lámparas de cuello de cisne. Con la bruma de las fachadas cercanas y algo de mugre."""
+    M = {}
+    m, n, b = nuevo_mat("valla_foto")
+    co = n.coords("Object")
+    uv = n.add("ShaderNodeTexCoord").outputs["UV"]
+    tex = n.add("ShaderNodeTexImage", interpolation="Cubic")
+    tex.image = bpy.data.images.load(FOTO_VALLA, check_existing=True)
+    n.link(uv, tex.inputs["Vector"])
+    sx = n.sep(co)
+    # mugre leve: parches, chorreones desde el borde de arriba y polvo abajo (sobre la lona, no la tapa)
+    parche = n.rampa(n.ruido(2.2, co, det=5), 0.35, 0.75, 1.0, 0.86)
+    chorro = n.rampa(n.ruido(1.0, n.escalar(co, (5.0, 5.0, 0.35)), det=5), 0.55, 0.72, 0.0, 0.16)
+    arriba = n.rampa(n.sep(uv)[1], 0.75, 1.0, 0.4, 1.0)
+    chorro = n.math("MULTIPLY", chorro, arriba)
+    k = n.math("SUBTRACT", parche, chorro)
+    kk = n.add("ShaderNodeCombineColor")
+    for i in range(3):
+        n.link(k, kk.inputs[i])
+    c = n.mix(1.0, tex.outputs["Color"], kk.outputs[0], modo="MULTIPLY")
+    conectar(n, c, b, "Base Color")
+    conectar(n, n.rampa(n.ruido(6.0, co, det=4), 0.3, 0.7, 0.42, 0.6), b, "Roughness")
+    P(b, spec=0.35)
+    bruma(m, 4.0)
+    M["valla_foto"] = m
+
+    m, n, b = nuevo_mat("valla_acero")
+    co = n.coords("Object")
+    chorreo = n.ruido(2.0, n.escalar(co, (3.0, 3.0, 0.25)), det=6)
+    r = n.ruido(7.0, co, det=6)
+    c = n.mix(n.rampa(chorreo, 0.5, 0.72), (0.045, 0.05, 0.048, 1), (0.1, 0.045, 0.022, 1))
+    c = n.mix(n.rampa(r, 0.6, 0.75, 0.0, 0.5), c, (0.12, 0.11, 0.1, 1))
+    conectar(n, c, b, "Base Color")
+    conectar(n, n.rampa(r, 0.3, 0.7, 0.4, 0.75), b, "Roughness")
+    P(b, metal=0.3)
+    bruma(m, 4.0)
+    M["valla_acero"] = m
+
+    m, n, b = nuevo_mat("valla_rejilla")
+    co = n.coords("Object")
+    sx = n.sep(co)
+    fa = n.math("FRACT", n.math("DIVIDE", sx[0], 0.04))
+    fb = n.math("FRACT", n.math("DIVIDE", sx[1], 0.04))
+    hueco = n.math("MULTIPLY", n.rampa(fa, 0.12, 0.16), n.rampa(fb, 0.12, 0.16))
+    P(b, color=(0.06, 0.06, 0.058), metal=0.5, rough=0.6)
+    conectar(n, n.math("SUBTRACT", 1.0, hueco), b, "Alpha")
+    bruma(m, 4.0)
+    M["valla_rejilla"] = m
+
+    m, n, b = nuevo_mat("valla_pantalla")
+    P(b, color=lin("#1f3a2e")[:3], rough=0.35, coat=0.5, metal=0.2)
+    bruma(m, 4.0)
+    M["valla_pantalla"] = m
+    m, n, b = nuevo_mat("valla_foco")
+    P(b, color=(1, 1, 1), emi=(1.0, 0.84, 0.62), emi_f=220.0)
+    M["valla_foco"] = m
+    return M
+
+
+def materiales():
+    M = {}
+
+    # acero inoxidable cepillado (los carros): anisótropo a lo largo (la tangente de la UV: u = y), el cepillado fino en
+    # la aspereza, ondulación de chapa, chorreones, zonas apagadas y mugre abajo; en la caja, filas de remaches.
+    M["acero"] = mat_acero("acero_inox", remaches=True)
+    M["acero_puerta"] = mat_acero("acero_puerta", remaches=False)
 
     # frente negro (fibra de vidrio pintada con laca)
     m, n, b = nuevo_mat("frente_negro")
@@ -839,6 +928,45 @@ def materiales():
     P(b, color=(0.02, 0.02, 0.02), rough=0.1, emi=(1.0, 0.72, 0.45), emi_f=1.6)
     bruma(m, 5.0)
     M["ventana_luz"] = m
+    # --- el tren (2026-12-18, "más realista, como el metro"): parabrisas, cabina, juntas, placas, fuelles
+    m, n, b = nuevo_mat("parabrisas")
+    P(b, color=(0.36, 0.37, 0.355), trans=1.0, rough=0.0, ior=1.52)
+    M["parabrisas"] = m
+    m, n, b = nuevo_mat("cabina")
+    co = n.coords("Object")
+    conectar(n, n.mix(n.rampa(n.ruido(5.0, co, det=4), 0.3, 0.7), (0.018, 0.018, 0.019, 1), (0.04, 0.038, 0.036, 1)), b,
+             "Base Color")
+    P(b, rough=0.6)
+    M["cabina"] = m
+    m, n, b = nuevo_mat("instrumentos")
+    P(b, color=(0.02, 0.02, 0.02), emi=(0.35, 1.0, 0.55), emi_f=1.5)
+    M["instrumentos"] = m
+    m, n, b = nuevo_mat("luz_cabina")
+    P(b, color=(0.05, 0.05, 0.05), emi=(1.0, 0.86, 0.66), emi_f=0.15)
+    M["luz_cabina"] = m
+    m, n, b = nuevo_mat("costura")
+    P(b, color=(0.035, 0.032, 0.03), rough=0.5, metal=0.4)
+    M["costura"] = m
+    m, n, b = nuevo_mat("placa_negra")
+    P(b, color=(0.01, 0.01, 0.01), rough=0.35, coat=0.6)
+    M["placa_negra"] = m
+    m, n, b = nuevo_mat("letra_blanca")
+    P(b, color=(0.85, 0.85, 0.82), rough=0.3)
+    M["letra_blanca"] = m
+    m, n, b = nuevo_mat("fuelle")
+    co = n.coords("Object")
+    conectar(n, n.mix(n.rampa(n.ruido(8.0, co, det=5), 0.4, 0.7), (0.02, 0.02, 0.02, 1), (0.05, 0.045, 0.04, 1)), b,
+             "Base Color")
+    P(b, rough=0.75)
+    M["fuelle"] = m
+    m, n, b = nuevo_mat("muelle")
+    P(b, color=(0.05, 0.045, 0.04), rough=0.45, metal=0.7)
+    M["muelle"] = m
+    m, n, b = nuevo_mat("lente")
+    P(b, color=(1.0, 1.0, 1.0), trans=1.0, rough=0.05, ior=1.49)
+    M["lente"] = m
+    # --- la valla publicitaria (la foto de 24 oz) sobre la medianera de ladrillo
+    M.update(materiales_valla())
     M["led"] = material_led()
     return M
 
@@ -1215,6 +1343,284 @@ def ciudad(M, col, rnd):
     cajas("calle", [(0, 2000, CALLE_Z - 0.5, 8000, 8000, 1.0)], M["asfalto"], col)
 
 
+# --- la valla de 24 oz en la medianera de ladrillo (2026-12-18) ------------------------------------------------------
+# Una valla gigante de Nueva York: un edificio de ladrillo pegado al elevado, a la izquierda (su fachada a la vía con
+# ventanas y escalera de incendios); en su medianera, que mira a la cámara, la foto de 24 oz (8 x 10 m, recortada a 4:5)
+# en una estructura de acero pesada: marco hondo con bisel, pasarela de rejilla abajo con baranda y ménsulas, escalera
+# de gato, caja eléctrica con su tubo; cinco reflectores industriales en brazos largos que salen de la pasarela,
+# inclinados hacia arriba: sus lentes brillan, la luz cae cálida sobre la lona (más fuerte abajo, cerca de los focos,
+# y menos arriba), se derrama sobre el ladrillo y se ve, tenue, en la bruma del atardecer (un volumen). La medianera está
+# a contraluz del sol bajo: la valla se lee por sus reflectores. La foto es la del sitio (extra-ta-1920.webp), solo como
+# textura local. Las dos cámaras ven la misma valla (la del móvil está pensada para que quepa con el tren al lado).
+VALLA = dict(x1=-8.4, ancho=8.0, z0=1.3, y=31.0,
+             luz=2600.0,       # W de cada reflector
+             relleno=300.0,    # W del relleno de frente (la luz que rebota del reflector; no se ve)
+             bruma=1.2,        # la bruma sobre la lona (las fachadas cercanas llevan 5)
+             haz=0.03)         # densidad del volumen de los haces
+EDIFICIO_VALLA = dict(x_via=-7.85, x_fondo=-29.0, largo=22.0, alto=24.0)
+FOTO_PROPORCION = 0.8              # ancho / alto en la valla (la foto de 1280 x 1708, recortada arriba y abajo)
+FOTO_V = (48 / 1708, 1 - 60 / 1708)  # la franja de la foto que se ve (v de la textura)
+N_REFLECTORES = 5
+
+
+def mat_haz(densidad):
+    """El volumen de los haces: dispersión cálida con densidad que se apaga hacia los bordes del volumen (sin caja
+    visible)."""
+    m = bpy.data.materials.new("valla_haz")
+    try:
+        m.use_nodes = True
+    except Exception:
+        pass
+    t = m.node_tree
+    for nd in list(t.nodes):
+        if nd.type != "OUTPUT_MATERIAL":
+            t.nodes.remove(nd)
+    out = next(nd for nd in t.nodes if nd.type == "OUTPUT_MATERIAL")
+    gen = t.nodes.new("ShaderNodeTexCoord")
+    grad = t.nodes.new("ShaderNodeTexGradient")
+    grad.gradient_type = "QUADRATIC_SPHERE"
+    mp = t.nodes.new("ShaderNodeMapping")
+    mp.inputs["Location"].default_value = (-1.0, -1.0, -1.0)
+    mp.inputs["Scale"].default_value = (2.0, 2.0, 2.0)
+    t.links.new(gen.outputs["Generated"], mp.inputs["Vector"])
+    t.links.new(mp.outputs["Vector"], grad.inputs["Vector"])
+    mul = t.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = densidad
+    t.links.new(grad.outputs["Fac"], mul.inputs[0])
+    vs = t.nodes.new("ShaderNodeVolumeScatter")
+    vs.inputs["Color"].default_value = (1.0, 0.86, 0.7, 1.0)
+    try:
+        vs.inputs["Anisotropy"].default_value = 0.35
+    except KeyError:
+        pass
+    t.links.new(mul.outputs[0], vs.inputs["Density"])
+    t.links.new(vs.outputs[0], out.inputs["Volume"])
+    return m
+
+
+def mat_halo():
+    """El resplandor de cada reflector en la bruma: emisión de volumen cálida que cae hacia los bordes (esfera)."""
+    m = bpy.data.materials.new("valla_halo")
+    try:
+        m.use_nodes = True
+    except Exception:
+        pass
+    t = m.node_tree
+    for nd in list(t.nodes):
+        if nd.type != "OUTPUT_MATERIAL":
+            t.nodes.remove(nd)
+    out = next(nd for nd in t.nodes if nd.type == "OUTPUT_MATERIAL")
+    gen = t.nodes.new("ShaderNodeTexCoord")
+    mp = t.nodes.new("ShaderNodeMapping")
+    mp.inputs["Location"].default_value = (-1.0, -1.0, -1.0)
+    mp.inputs["Scale"].default_value = (2.0, 2.0, 2.0)
+    grad = t.nodes.new("ShaderNodeTexGradient")
+    grad.gradient_type = "QUADRATIC_SPHERE"
+    t.links.new(gen.outputs["Generated"], mp.inputs["Vector"])
+    t.links.new(mp.outputs["Vector"], grad.inputs["Vector"])
+    pw = t.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = 3.0
+    t.links.new(grad.outputs["Fac"], pw.inputs[0])
+    mul = t.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = VALLA_HALO
+    t.links.new(pw.outputs[0], mul.inputs[0])
+    em = t.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (1.0, 0.8, 0.55, 1.0)
+    t.links.new(mul.outputs[0], em.inputs["Strength"])
+    t.links.new(em.outputs[0], out.inputs["Volume"])
+    return m
+
+
+VALLA_HALO = 14.0
+
+
+def valla(M, col, clave, rnd):
+    V = VALLA
+    E = EDIFICIO_VALLA
+    yw = V["y"]
+    gb = next(nd for nd in M["valla_foto"].node_tree.nodes if nd.type == "GROUP")
+    gb.inputs["Densidad"].default_value = V["bruma"]
+    # el edificio: caja de ladrillo, pretil y cornisa; ventanas en la fachada a la vía; escalera de incendios
+    x0, x1 = E["x_fondo"], E["x_via"]
+    z0, h = CALLE_Z, E["alto"]
+    cajas("valla_edificio", [((x0 + x1) / 2, yw + E["largo"] / 2, z0 + h / 2, x1 - x0, E["largo"], h),
+                             ((x0 + x1) / 2, yw + E["largo"] / 2, z0 + h + 0.5, x1 - x0, E["largo"], 1.0)],
+          M["ladrillo_av"], col)
+    FB = {k: bmesh.new() for k in ("piedra_marco", "marco_ventana", "aire", "vidrio_ventana", "ventana_luz", "negro_mate")}
+    fachada(FB, rnd, True, 1, x1, yw, yw + E["largo"], h)
+    caja_eje(FB["piedra_marco"], False, (x0 + x1) / 2, yw - 0.15, z0 + h - 0.4, x1 - x0 + 0.6, 0.3, 0.5)
+    caja_eje(FB["piedra_marco"], False, (x0 + x1) / 2, yw - 0.08, z0 + h - 0.9, x1 - x0 + 0.3, 0.16, 0.25)
+    for k, bm in FB.items():
+        bm_a_objeto("valla_fachada_" + k, bm, [M[k]], col)
+    esc = bmesh.new()
+    escalera_incendio(esc, x1, 1, yw + E["largo"] * 0.6, h)
+    bm_a_objeto("valla_escalera", esc, [M["negro_mate"]], col, normales=False)
+    bm = bmesh.new()
+    cilindro_bm(bm, (x1 - 0.3, yw - 0.12, z0), 0.06, h, "Z", 10)
+    bm_a_objeto("valla_bajante", bm, [M["negro_mate"]], col)
+
+    # la lona: un plano con su UV (la franja FOTO_V de la foto), 60 cm delante de la pared
+    W = V["ancho"]
+    H = W / FOTO_PROPORCION
+    xa, xb = V["x1"] - W, V["x1"]
+    za, zb = V["z0"], V["z0"] + H
+    yf = yw - 0.6
+    vs = [(xa, yf, za), (xb, yf, za), (xb, yf, zb), (xa, yf, zb)]
+    me = malla("valla_foto", vs, [(0, 1, 2, 3)], [M["valla_foto"]])
+    lay = me.uv_layers.new(name="UVMap")
+    for li, l in enumerate(me.loops):
+        co = me.vertices[l.vertex_index].co
+        lay.data[li].uv = ((co.x - xa) / W, FOTO_V[0] + (FOTO_V[1] - FOTO_V[0]) * (co.z - za) / H)
+    objeto("valla_foto", me, col)
+    A = M["valla_acero"]
+    # el marco hondo: canto exterior (35 cm, 45 de hondo) y el bisel que baja hasta la lona
+    m, e, bis = 0.35, 0.45, 0.16
+    cajas("valla_marco", [
+        ((xa + xb) / 2, yf + 0.05, zb + m - 0.05, W + 2 * m, e, 0.1), ((xa + xb) / 2, yf + 0.05, za - m + 0.05, W + 2 * m, e, 0.1),
+        (xa - m + 0.05, yf + 0.05, (za + zb) / 2, 0.1, e, H + 2 * m), (xb + m - 0.05, yf + 0.05, (za + zb) / 2, 0.1, e, H + 2 * m),
+        ((xa + xb) / 2, yf + 0.12, (za + zb) / 2, W + 2 * m, 0.06, H + 2 * m),    # el fondo
+        ] + [((xa + xb) / 2, yw - 0.25, za + H * f, W + 0.6, 0.16, 0.2) for f in (0.12, 0.5, 0.88)]
+          + [(xa + W * f, yw - 0.3, (za + zb) / 2, 0.18, 0.5, H + 0.4) for f in (0.15, 0.5, 0.85)], A, col)
+    bm = bmesh.new()
+    # bisel: cuatro trapecios del canto interior del marco (al frente, yf - e/2 + 0.05) a la lona (yf)
+    yb_ = yf - e / 2 + 0.05 - 0.002
+    ext = [(xa - m + 0.1, za - m + 0.1), (xb + m - 0.1, za - m + 0.1), (xb + m - 0.1, zb + m - 0.1), (xa - m + 0.1, zb + m - 0.1)]
+    inn = [(xa - 0.02, za - 0.02), (xb + 0.02, za - 0.02), (xb + 0.02, zb + 0.02), (xa - 0.02, zb + 0.02)]
+    ve = [bm.verts.new((x, yb_, z)) for (x, z) in ext]
+    vi = [bm.verts.new((x, yf - 0.004, z)) for (x, z) in inn]
+    for k in range(4):
+        j = (k + 1) % 4
+        bm.faces.new((ve[k], ve[j], vi[j], vi[k]))
+    # el frente del canto (tapa entre el borde de afuera y el bisel)
+    eo = [(xa - m, za - m), (xb + m, za - m), (xb + m, zb + m), (xa - m, zb + m)]
+    vo = [bm.verts.new((x, yb_, z)) for (x, z) in eo]
+    for k in range(4):
+        j = (k + 1) % 4
+        bm.faces.new((vo[k], vo[j], ve[j], ve[k]))
+    bm_a_objeto("valla_bisel", bm, [A], col)
+
+    # la pasarela: rejilla (con alfa) de 1,2 m, ménsulas en diagonal a la pared, baranda y rodapié
+    zp = za - m - 0.35
+    ya, yb = yf - 1.25, yf - e / 2
+    cajas("valla_pasarela", [((xa + xb) / 2, (ya + yb) / 2, zp, W + 1.2, yb - ya, 0.035)], M["valla_rejilla"], col)
+    bm = bmesh.new()
+    for yy in (ya, yb - 0.05):
+        caja_bm(bm, (xa + xb) / 2, yy, zp - 0.06, W + 1.2, 0.07, 0.12)
+    caja_bm(bm, (xa + xb) / 2, ya + 0.02, zp + 0.08, W + 1.2, 0.02, 0.12)     # rodapié
+    for k in range(6):
+        xx = xa - 0.5 + (W + 1.0) * k / 5
+        barra_bm(bm, (xx, ya, zp - 0.06), (xx, yw - 0.05, zp - 1.7), 0.045, 6)    # ménsula
+        barra_bm(bm, (xx, ya, zp - 0.05), (xx, yw - 0.05, zp - 0.05), 0.04, 6)
+    xx = xa - 0.55
+    while xx <= xb + 0.6:
+        barra_bm(bm, (xx, ya + 0.04, zp), (xx, ya + 0.04, zp + 1.05), 0.025, 6)
+        xx += 1.15
+    for zr in (0.55, 1.05):
+        barra_bm(bm, (xa - 0.6, ya + 0.04, zp + zr), (xb + 0.6, ya + 0.04, zp + zr), 0.025, 6)
+        for xx in (xa - 0.6, xb + 0.6):
+            barra_bm(bm, (xx, ya + 0.04, zp + zr), (xx, yb, zp + zr), 0.022, 6)
+    # escalera de gato a la derecha: de la pasarela hacia abajo, pegada a la pared, con su jaula de aros
+    xl = xb + 0.95
+    for s_ in (-0.22, 0.22):
+        barra_bm(bm, (xl + s_, yw - 0.25, zp - 5.0), (xl + s_, yw - 0.25, zp + 1.1), 0.025, 6)
+    zz = zp - 5.0 + 0.15
+    while zz < zp + 1.0:
+        barra_bm(bm, (xl - 0.22, yw - 0.25, zz), (xl + 0.22, yw - 0.25, zz), 0.016, 6)
+        zz += 0.3
+    zz = zp - 2.6
+    while zz < zp:
+        pts = [(xl + 0.36 * math.cos(a), yw - 0.25 - 0.36 * math.sin(a) - 0.0, zz) for a in
+               [math.pi * i / 8 for i in range(9)]]
+        tubo_bm(bm, pts, 0.014, 5)
+        zz += 0.6
+    bm_a_objeto("valla_pasarela_acero", bm, [A], col)
+    # caja eléctrica en la pared, junto a la escalera, con su tubo hasta la pasarela
+    cajas("valla_caja_electrica", [(xb + 1.6, yw - 0.14, zp - 1.0, 0.6, 0.25, 0.8), (xb + 1.6, yw - 0.28, zp - 0.75, 0.12, 0.04, 0.12)],
+          M["aire"], col)
+    bm = bmesh.new()
+    tubo_bm(bm, [(xb + 1.6, yw - 0.1, zp - 0.6), (xb + 1.6, yw - 0.1, zp - 0.1), (xb + 1.2, yw - 0.1, zp - 0.1),
+                 (xb + 0.6, yb - 0.1, zp - 0.1), (xa - 0.3, yb - 0.1, zp - 0.1)], 0.03, 6)
+    bm_a_objeto("valla_conducto", bm, [M["negro_mate"]], col)
+
+    # reflectores: brazo largo desde la baranda hacia afuera y arriba; carcasa con aletas, lente que brilla
+    brazos, carc, lentes = bmesh.new(), bmesh.new(), bmesh.new()
+    for k in range(N_REFLECTORES):
+        xx = xa + W * (k + 0.5) / N_REFLECTORES
+        p0 = Vector((xx, ya + 0.04, zp + 1.05))
+        cab = Vector((xx, ya - 1.75, zp + 0.55))
+        tubo_bm(brazos, [p0, p0 + Vector((0, -0.6, 0.12)), p0 + Vector((0, -1.3, 0.0)), cab + Vector((0, 0.18, -0.05))], 0.045, 8)
+        barra_bm(brazos, (xx, ya + 0.04, zp + 0.1), (xx, ya - 1.0, zp + 0.95), 0.03, 6)     # tornapunta
+        objetivo = Vector((xx, yf, za + H * 0.62))
+        d = (objetivo - cab).normalized()
+        q = d.to_track_quat("Z", "Y")
+        # carcasa: caja 0,56 x 0,42 x 0,3 orientada al eje, con la lente en la cara de adelante y aletas atrás
+        def cajaq(bmx, c, sx, sy, sz):
+            vs_ = []
+            for a in (-1, 1):
+                for b_ in (-1, 1):
+                    for cz in (-1, 1):
+                        vs_.append(bmx.verts.new(c + q @ Vector((a * sx / 2, b_ * sy / 2, cz * sz / 2))))
+            for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+                bmx.faces.new([vs_[i] for i in f])
+        cajaq(carc, cab, 0.56, 0.42, 0.3)
+        for j in range(5):
+            cajaq(carc, cab - d * (0.19 + 0.0) + q @ Vector((0, -0.16 + 0.08 * j, 0)), 0.5, 0.02, 0.1)
+        cajaq(carc, cab + d * 0.155, 0.6, 0.46, 0.03)       # el bisel de la lente
+        cajaq(lentes, cab + d * 0.17, 0.5, 0.36, 0.03)      # la lente
+        barra_bm(carc, tuple(cab - q @ Vector((0.3, 0, 0))), tuple(cab + q @ Vector((0.3, 0, 0))), 0.03, 6)  # horquilla
+        ld = bpy.data.lights.new(f"valla_reflector_{k}", "SPOT")
+        ld.energy = V["luz"]
+        ld.color = (1.0, 0.8, 0.58)
+        ld.spot_size = math.radians(78)
+        ld.spot_blend = 0.55
+        ld.shadow_soft_size = 0.2
+        lo = objeto(f"valla_reflector_{k}", ld, col, loc=tuple(cab + d * 0.2))
+        lo.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+    # el resplandor de cada lente en la bruma (las lentes miran a la lona: desde la calle se ve su halo)
+    mh = mat_halo()
+    for k in range(N_REFLECTORES):
+        xx = xa + W * (k + 0.5) / N_REFLECTORES
+        cab = Vector((xx, ya - 1.75, zp + 0.55))
+        d = (Vector((xx, yf, za + H * 0.62)) - cab).normalized()
+        me = malla(f"valla_halo_{k}", [], [])
+        bmh = bmesh.new()
+        c = cab + d * 0.35
+        caja_bm(bmh, c.x, c.y, c.z, 1.1, 1.1, 1.1)
+        bmh.to_mesh(me)
+        bmh.free()
+        me.materials.append(mh)
+        oh = objeto(f"valla_halo_{k}", me, col)
+        oh.visible_shadow = False
+    bm_a_objeto("valla_brazos", brazos, [A], col)
+    bm_a_objeto("valla_reflectores", carc, [M["valla_pantalla"]], col)
+    bm_a_objeto("valla_lentes", lentes, [M["valla_foco"]], col)
+    # el relleno: luz de área grande de frente, invisible a la cámara (el rebote de los reflectores en la lona)
+    la = bpy.data.lights.new("valla_relleno", "AREA")
+    la.energy = V["relleno"]
+    la.color = (1.0, 0.84, 0.66)
+    enum(la, "shape", "RECTANGLE")
+    la.size, la.size_y = W, 2.0
+    lo = objeto("valla_relleno", la, col, loc=((xa + xb) / 2, yf - 6.0, za + H * 0.35))
+    lo.rotation_euler = (Vector(((xa + xb) / 2, yf, za + H * 0.55)) - lo.location).to_track_quat("-Z", "Y").to_euler()
+    try:
+        lo.visible_camera = False
+        lo.visible_glossy = False
+    except AttributeError:
+        pass
+    # los haces en la bruma: un volumen delante de la valla (densidad que se apaga a los bordes)
+    me = malla("valla_haz", [], [])
+    bmv = bmesh.new()
+    caja_bm(bmv, (xa + xb) / 2, yf - 1.6, (za + zb) / 2 - 0.6, W + 3.0, 3.4, H + 3.0)
+    bmv.to_mesh(me)
+    bmv.free()
+    me.materials.append(mat_haz(V["haz"]))
+    oh = objeto("valla_haz", me, col)
+    oh.visible_shadow = False
+
+
 # --- el tren -----------------------------------------------------------------------------------------------------
 def perfil_carro():
     der = [(0.0, 3.62), (0.45, 3.612), (0.8, 3.588), (1.0, 3.555), (1.12, 3.51), (1.2, 3.455), (1.26, 3.385),
@@ -1290,23 +1696,120 @@ def carro_malla(M):
     return me
 
 
+def barra_bm(bm, p0, p1, r, n=8):
+    """Cilindro entre dos puntos (cerrado)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    eje = p1 - p0
+    if eje.length < 1e-6:
+        return
+    q = eje.normalized().to_track_quat("Z", "Y")
+    a, b = [], []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        d = q @ Vector((r * math.cos(t), r * math.sin(t), 0))
+        a.append(bm.verts.new(p0 + d))
+        b.append(bm.verts.new(p1 + d))
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(list(reversed(a)))
+    bm.faces.new(b)
+
+
+def tubo_bm(bm, pts, r, n=8):
+    """Tubo por una polilínea (anillos perpendiculares, tapas en los extremos). r: número o función de u (0..1)."""
+    pts = [Vector(p) for p in pts]
+    rf = r if callable(r) else (lambda u: r)
+    anillos = []
+    ref = Vector((0, 0, 1))
+    for k, p in enumerate(pts):
+        t = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
+        if abs(t.dot(ref)) > 0.95:
+            ref = Vector((1, 0, 0))
+        e1 = t.cross(ref).normalized()
+        e2 = t.cross(e1).normalized()
+        rr = rf(k / (len(pts) - 1))
+        anillos.append([bm.verts.new(p + rr * (math.cos(2 * math.pi * i / n) * e1 + math.sin(2 * math.pi * i / n) * e2))
+                        for i in range(n)])
+    for a, b in zip(anillos, anillos[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(list(reversed(anillos[0])))
+    bm.faces.new(anillos[-1])
+
+
+def helice_bm(bm, c, radio, alto, vueltas, r_alambre, n_paso=10):
+    """Resorte helicoidal vertical (c = centro de la base)."""
+    pts = []
+    tot = int(vueltas * n_paso)
+    for i in range(tot + 1):
+        a = 2 * math.pi * i / n_paso
+        pts.append((c[0] + radio * math.cos(a), c[1] + radio * math.sin(a), c[2] + alto * i / tot))
+    tubo_bm(bm, pts, r_alambre, 6)
+
+
+def techo_z(x):
+    """Altura del techo del perfil en x (interpolada)."""
+    der = [(px, pz) for (px, pz) in perfil_carro()[:12]]
+    x = abs(x)
+    for (x0, z0), (x1, z1) in zip(der, der[1:]):
+        if x0 <= x <= x1:
+            return z0 + (z1 - z0) * (x - x0) / max(x1 - x0, 1e-6)
+    return der[-1][1]
+
+
+def bogie(B, caja, yb):
+    """Un bogie: bastidores laterales con su perfil, cajas de grasa, resortes primarios y secundarios, ruedas con pestaña,
+    ejes, motores de tracción, zapatas y cilindros de freno, travesaño y la zapata del tercer riel."""
+    perfil_bast = [(-1.45, 0.47), (-1.45, 0.6), (-1.05, 0.66), (-0.6, 0.58), (0.6, 0.58), (1.05, 0.66), (1.45, 0.6),
+                   (1.45, 0.47), (1.05, 0.38), (0.55, 0.44), (-0.55, 0.44), (-1.05, 0.38)]
+    for s in (-1, 1):
+        xb = s * 0.98
+        prisma_bm(B["bajos"], [(yb + y, z) for (y, z) in perfil_bast], "YZ", xb - 0.05, xb + 0.05)
+        for ya in (-1.1, 1.1):
+            yy = yb + ya
+            # rueda: banda de rodadura, pestaña adentro, cubo
+            xr = s * (MEDIA_TROCHA - 0.065)
+            cilindro_bm(B["riel"], (xr - 0.06, yy, 0.43), 0.43, 0.12, "X", 32)
+            cilindro_bm(B["riel"], (xr - s * 0.06 - 0.0125, yy, 0.43), 0.455, 0.025, "X", 32)
+            cilindro_bm(B["bajos"], (xr - 0.075, yy, 0.43), 0.14, 0.15, "X", 16)
+            # caja de grasa y su tapa, dos resortes primarios encima
+            caja("bajos", s * 0.9, yy, 0.43, 0.2, 0.3, 0.26)
+            cilindro_bm(B["bajos"], (s * 0.99 - 0.04, yy, 0.43), 0.1, 0.08, "X", 16)
+            for dy in (-0.11, 0.11):
+                helice_bm(B["muelle"], (s * 0.9, yy + dy, 0.56), 0.055, 0.12, 3.5, 0.012)
+            # zapata de freno contra la rueda (del lado de adentro del bogie) y su cilindro
+            yz = yy - math.copysign(0.47, ya)
+            caja("bajos", xr, yz, 0.43, 0.1, 0.07, 0.32)
+            barra_bm(B["bajos"], (xr, yz - math.copysign(0.02, ya), 0.43),
+                     (s * 0.78, yb - math.copysign(0.25, ya), 0.5), 0.018)
+            cilindro_bm(B["bajos"], (s * 0.78, yb - math.copysign(0.32, ya), 0.5), 0.075, 0.18, "Y", 14)
+        # resortes secundarios (bajo el travesaño)
+        for dy in (-0.22, 0.22):
+            helice_bm(B["muelle"], (xb, yb + dy, 0.45), 0.085, 0.2, 4.0, 0.016)
+        caja("bajos", s * 1.2, yb, 0.36, 0.12, 0.35, 0.06)   # zapata del tercer riel
+        caja("bajos", s * 1.12, yb, 0.42, 0.18, 0.08, 0.08)
+    for ya in (-1.1, 1.1):
+        barra_bm(B["bajos"], (-0.72, yb + ya, 0.43), (0.72, yb + ya, 0.43), 0.075, 12)   # eje
+        cilindro_bm(B["bajos"], (-0.42, yb + ya * 0.52, 0.46), 0.22, 0.84, "X", 18)        # motor de tracción
+    caja("bajos", 0, yb, 0.7, 2.2, 0.5, 0.2)    # travesaño
+    caja("bajos", 0, yb, 0.84, 1.4, 1.0, 0.1)
+
+
 def detalles_carro(M, delantero):
     """Piezas del carro (local) agrupadas por material: dict mat -> bmesh."""
     L = CARRO_L
     B = {k: bmesh.new() for k in ("acero_puerta", "vidrio", "caucho", "interior", "piso", "asientos", "luz_techo",
-                                  "bajos", "riel", "cromo", "negro", "faro", "ambar", "rojo", "led", "acero")}
+                                  "bajos", "riel", "cromo", "negro", "faro", "ambar", "rojo", "led", "acero",
+                                  "parabrisas", "cabina", "instrumentos", "costura", "placa_negra", "fuelle", "muelle",
+                                  "lente", "luz_cabina")}
 
     def caja(clave, cx, cy, cz, dx, dy, dz):
-        bm = B[clave]
-        verts = []
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                for sz in (-1, 1):
-                    verts.append(bm.verts.new((cx + sx * dx / 2, cy + sy * dy / 2, cz + sz * dz / 2)))
-        for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
-            bm.faces.new([verts[i] for i in f])
+        caja_bm(B[clave], cx, cy, cz, dx, dy, dz)
 
     xs = 1.345
+    yc0 = -L / 2 + (1.7 if delantero else 0.1)    # donde empieza el salón (la cabina va delante)
     for s in (-1, 1):
         # hojas de puerta (rebajadas 3 cm) con su ventana, la goma del centro y la guía de abajo
         for yc in PUERTAS:
@@ -1321,34 +1824,62 @@ def detalles_carro(M, delantero):
                 prisma_bm(B["vidrio"], inn, "YZ", xh - 0.004, xh + 0.004)
             caja("caucho", s * (xs - 0.04), yc, (PUERTA_Z0 + PUERTA_Z1) / 2, 0.03, 0.035, PUERTA_Z1 - PUERTA_Z0 - 0.02)
             caja("caucho", s * (xs - 0.07), yc, (PUERTA_Z0 + PUERTA_Z1) / 2, 0.02, PUERTA_W, PUERTA_Z1 - PUERTA_Z0)
+            # marco de la puerta (acero, 1 cm afuera) y las juntas de los bolsillos donde corren las hojas
+            zc = (PUERTA_Z0 + PUERTA_Z1) / 2
+            anillo_bm(B["acero_puerta"], rrect(yc, zc + 0.02, PUERTA_W + 0.12, PUERTA_Z1 - PUERTA_Z0 + 0.1, 0.06),
+                      rrect(yc, zc, PUERTA_W, PUERTA_Z1 - PUERTA_Z0, 0.06), "YZ", s * xs - 0.004, s * xs + 0.008)
+            for k in (-1, 1):
+                caja("costura", s * (xs + 0.002), yc + k * (PUERTA_W * 1.02), 2.0, 0.006, 0.008, 1.8)
+            # caja de la señal de puerta (luz de cortesía) arriba
+            caja("ambar", s * (xs + 0.01), yc + PUERTA_W / 2 + 0.12, PUERTA_Z1 + 0.06, 0.02, 0.06, 0.04)
         # ventanas fijas: vidrio a media pared y su goma
         for (yc, w) in ventanas_laterales():
             inn = rrect(yc, (VENT_Z0 + VENT_Z1) / 2, w - 0.06, VENT_Z1 - VENT_Z0 - 0.06, 0.07)
             prisma_bm(B["vidrio"], inn, "YZ", s * (xs - 0.032), s * (xs - 0.024))
             anillo_bm(B["caucho"], rrect(yc, (VENT_Z0 + VENT_Z1) / 2, w, VENT_Z1 - VENT_Z0, 0.09), inn, "YZ",
                       s * (xs - 0.05), s * (xs - 0.012))
-        # costura vertical de los paneles y el larguero de abajo
+        # juntas verticales de los paneles (a mitad de los tramos de ventanas) y en los extremos
+        for yj in (-3.9, 0.0, 3.9, -L / 2 + 0.14, L / 2 - 0.14):
+            caja("costura", s * (xs + 0.002), yj, 2.0, 0.006, 0.008, 1.84)
+        # bandas de roce: bajo las ventanas y sobre el piso (cortadas en las puertas)
+        tramos = [-L / 2 + 0.1] + sum([[yc - PUERTA_W / 2 - 0.08, yc + PUERTA_W / 2 + 0.08] for yc in PUERTAS], []) + [L / 2 - 0.1]
+        for a, b in zip(tramos[::2], tramos[1::2]):
+            caja("acero_puerta", s * (xs + 0.008), (a + b) / 2, 1.86, 0.018, b - a, 0.05)
+            caja("acero_puerta", s * (xs + 0.006), (a + b) / 2, 1.13, 0.014, b - a, 0.035)
+        # el larguero de abajo (faldón)
         caja("bajos", s * 1.30, 0, 0.9, 0.08, L - 0.6, 0.12)
-    # interior: piso, techo con dos franjas de luz, bancas, barras
+    # el letrero lateral (LED ámbar) en la ventana junto a la puerta central, del lado que se ve (+x)
+    zl, yl = 2.66, 0.54
+    bm = B["led"]
+    xl = xs - 0.07
+    v = [bm.verts.new((xl, yl - 0.4, zl - 0.055)), bm.verts.new((xl, yl + 0.4, zl - 0.055)),
+         bm.verts.new((xl, yl + 0.4, zl + 0.055)), bm.verts.new((xl, yl - 0.4, zl + 0.055))]
+    f = bm.faces.new(v)
+    uvl = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    for lp, uvv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        lp[uvl].uv = uvv
+    caja("placa_negra", xl - 0.012, yl, zl, 0.01, 0.86, 0.15)
+    # interior: piso, techo con dos franjas de luz, bancas, barras verticales y pasamanos
     caja("piso", 0, 0, 1.12, 2.5, L - 0.2, 0.04)
     caja("interior", 0, 0, 3.32, 2.3, L - 0.2, 0.02)
     for s in (-1, 1):
-        caja("luz_techo", s * 0.52, 0, 3.3, 0.16, L - 1.4, 0.02)
+        caja("luz_techo", s * 0.52, (yc0 + L / 2 - 0.7) / 2, 3.3, 0.16, L / 2 - 0.7 - yc0, 0.02)
         for (ya, yb) in ((-5.2, -2.6), (-1.3, 1.3), (2.6, 5.2)):
             caja("asientos", s * 1.05, (ya + yb) / 2, 1.55, 0.45, yb - ya, 0.08)
             caja("asientos", s * 1.26, (ya + yb) / 2, 1.85, 0.06, yb - ya, 0.55)
+            for yy in (ya + 0.05, yb - 0.05):      # mamparas junto a las puertas
+                caja("cromo", s * 0.95, yy, 1.85, 0.6, 0.03, 0.9)
     for yc in PUERTAS:
         cilindro_bm(B["cromo"], (0, yc, 1.14), 0.02, 2.15, "Z", 10)
-    cilindro_bm(B["cromo"], (0.62, -L / 2 + 0.3, 2.95), 0.018, L - 0.6, "Y", 8)
-    cilindro_bm(B["cromo"], (-0.62, -L / 2 + 0.3, 2.95), 0.018, L - 0.6, "Y", 8)
-    # testeros (cierres de los extremos) con su ventana de paso
+        for s in (-1, 1):
+            cilindro_bm(B["cromo"], (s * 0.8, yc - 0.9, 1.6), 0.018, 1.6, "Z", 8)
+    for s in (-1, 1):
+        cilindro_bm(B["cromo"], (s * 0.62, yc0 + 0.2, 2.95), 0.018, L / 2 - yc0 - 0.5, "Y", 8)
+    # testeros (cierres de los extremos) con su puerta de paso; fuelle y barreras entre carros
     for ye, sgn in ((-L / 2 + 0.025, -1), (L / 2 - 0.025, 1)):
         if delantero and sgn < 0:
             continue
-        perfil = [(x, z) for (x, z) in perfil_carro()]
-        ext = [(x * 0.995, z) for (x, z) in perfil]
-        inn = rrect(0, 2.1, 0.78, 1.9, 0.05)
-        # testero: placa con hueco (anillo entre el perfil y la puerta de paso)
+        ext = [(x * 0.995, z) for (x, z) in perfil_carro()]
         bm = B["acero"]
         a = [bm.verts.new((x, ye - 0.02, z)) for (x, z) in ext]
         b = [bm.verts.new((x, ye + 0.02, z)) for (x, z) in ext]
@@ -1358,90 +1889,227 @@ def detalles_carro(M, delantero):
         bm.faces.new(a)
         bm.faces.new(list(reversed(b)))
         prisma_bm(B["vidrio"], rrect(0, 2.4, 0.5, 0.8, 0.05), "XZ", ye + sgn * 0.022, ye + sgn * 0.03)
-    # bogies: bastidor, ruedas, cajas de grasa; bajos: cajas de equipos
-    for yb in (-5.5, 5.5):
-        caja("bajos", 0, yb, 0.58, 2.3, 2.7, 0.32)
-        caja("bajos", 0, yb, 0.82, 1.4, 1.2, 0.18)
+        anillo_bm(B["acero_puerta"], rrect(0, 2.1, 0.74, 1.9, 0.04), rrect(0, 2.4, 0.5, 0.8, 0.05), "XZ",
+                  ye + sgn * 0.02, ye + sgn * 0.035)
+        # fuelle de goma (la mitad: se junta con la del carro vecino), pliegues alternos
+        n_pl = 6
+        loops = []
+        for k in range(n_pl + 1):
+            g = 0.06 if k % 2 else 0.0
+            yy = ye + sgn * (0.035 + (ENTRE / 2 + 0.03) * k / n_pl)
+            loops.append([bm_v for bm_v in [B["fuelle"].verts.new((x, yy, z)) for (x, z) in
+                                            rrect(0, 2.13, 1.06 + g, 2.08 + g, 0.12, 3)]])
+        for la, lb in zip(loops, loops[1:]):
+            for i in range(len(la)):
+                j = (i + 1) % len(la)
+                B["fuelle"].faces.new((la[i], la[j], lb[j], lb[i]))
+        # barreras entre carros (postes con resorte) a los dos lados, y el cable de enlace que cuelga
         for s in (-1, 1):
-            for ya in (-1.1, 1.1):
-                cilindro_bm(B["riel"], (s * (MEDIA_TROCHA - 0.065), yb + ya, 0.43), 0.43, 0.13, "X", 28)
-                cilindro_bm(B["bajos"], (s * 1.08, yb + ya, 0.43), 0.13, 0.16, "X", 14)
-            caja("bajos", s * 1.2, yb, 0.36, 0.12, 0.35, 0.06)  # zapata del tercer riel
-            for ya in (-0.55, 0.55):
-                cilindro_bm(B["bajos"], (s * 1.05, yb + ya, 0.62), 0.09, 0.26, "Z", 12)
+            for dy in (0.12, 0.24):
+                yy = ye + sgn * dy
+                barra_bm(B["bajos"], (s * 1.18, yy, 1.25), (s * 1.18, yy, 2.25), 0.018, 8)
+                helice_bm(B["muelle"], (s * 1.18, yy, 1.1), 0.03, 0.15, 4, 0.006)
+            m0 = ye + sgn * 0.02
+            m1 = ye + sgn * (ENTRE / 2 + 0.01)
+            tubo_bm(B["caucho"], [(s * 0.85, m0, 1.0), (s * 0.85, (m0 + m1) / 2, 0.86), (s * 0.85, m1, 0.82)], 0.025, 6)
+        # barra de acoplamiento
+        barra_bm(B["bajos"], (0, ye, 0.72), (0, ye + sgn * (ENTRE / 2 + 0.01), 0.72), 0.07, 10)
+    # bogies y equipos de abajo
+    for yb in (-5.5, 5.5):
+        bogie(B, caja, yb)
     rnd = random.Random(7)
     y = -3.8
     while y < 3.8:
         w = rnd.uniform(0.5, 1.4)
         caja("bajos", rnd.uniform(-0.3, 0.3), y + w / 2, 0.73, rnd.uniform(1.6, 2.3), w, rnd.uniform(0.25, 0.4))
+        # rejillas y tapas de los equipos (líneas)
+        for k in range(int(w / 0.12)):
+            caja("costura", 1.16, y + 0.08 + k * 0.12, 0.73, 0.01, 0.02, 0.2)
         y += w + rnd.uniform(0.08, 0.3)
-    # techo: canalones
+    # techo: canalones, nervaduras a lo largo y dos equipos de aire acondicionado
     for s in (-1, 1):
         caja("acero", s * 1.27, 0, 3.38, 0.04, L - 0.4, 0.03)
+    for xn in (-0.95, -0.62, -0.31, 0.31, 0.62, 0.95):
+        caja("acero_puerta", xn, 0, techo_z(xn) + 0.008, 0.05, L - 0.5, 0.02)
+    for ya in (-L / 2 + 2.4, L / 2 - 2.4):
+        if delantero and ya < 0:
+            ya += 0.3
+        z0 = techo_z(0.0)
+        prisma_bm(B["acero_puerta"], rrect(0, z0 + 0.12, 1.9, 0.3, 0.1, 3), "XZ", ya - 1.3, ya + 1.3)
+        for k in range(9):
+            caja("costura", 0, ya - 1.0 + k * 0.25, z0 + 0.275, 1.5, 0.05, 0.02)
+        for s in (-1, 1):
+            for k in range(6):
+                caja("costura", s * 0.955, ya - 0.9 + k * 0.36, z0 + 0.12, 0.01, 0.2, 0.16)
     if delantero:
         frente(B, caja)
     return B
 
 
 def frente(B, caja):
-    """La cabina: máscara negra, puerta de acero con ventana, parabrisas, letrero LED, faros, defensa."""
+    """La cabina (2026-12-18): nariz de acero con borde redondeado, dos paneles negros brillantes con el parabrisas y los
+    faros, puerta de acero con ventana y su marco, letrero LED con marcadores ámbar, limpiaparabrisas, placa con el
+    número, agarraderas, defensa antitrepadora estriada, enganche, bocinas y mangueras; detrás de los vidrios, la cabina
+    oscura (consola con luces, asiento, tabique con la luz del salón)."""
     L = CARRO_L
     yf = -L / 2
     perfil = perfil_carro()
-    # máscara negra: el perfil, adelantado 14 cm con el borde redondeado (dos anillos)
-    bm = B["negro"]
-    capas = [(0.0, 1.0), (-0.07, 0.985), (-0.12, 0.955), (-0.14, 0.93)]
+    zc = 2.29
+    # la nariz: anillos del perfil que se encogen hacia adelante (borde redondeado), en acero
+    capas = [(0.0, 1.0), (-0.035, 0.995), (-0.065, 0.984), (-0.088, 0.968), (-0.102, 0.95), (-0.11, 0.93)]
+    bm = B["acero"]
     loops = []
     for (dy, k) in capas:
-        loops.append([bm.verts.new((x * k, yf + dy, 0.955 + (z - 0.955) * (k if z > 2 else 1.0)
-                                    if False else z - (1 - k) * (z - 2.3) * 0.15)) for (x, z) in perfil])
+        kz = 1 - (1 - k) * 0.55
+        loops.append([bm.verts.new((x * k, yf + dy, zc + (z - zc) * kz)) for (x, z) in perfil])
     for a, b in zip(loops, loops[1:]):
         for i in range(len(perfil)):
             j = (i + 1) % len(perfil)
             bm.faces.new((a[i], a[j], b[j], b[i]))
-    bm.faces.new(list(reversed(loops[-1])))
-    yc = yf - 0.14   # cara frontal
-    # puerta de acero inoxidable con ventana
-    anillo_bm(B["acero_puerta"], rrect(0, 2.08, 0.74, 1.88, 0.04), rrect(0, 2.42, 0.44, 0.78, 0.05), "XZ",
-              yc - 0.025, yc + 0.005)
-    anillo_bm(B["caucho"], rrect(0, 2.42, 0.48, 0.82, 0.06), rrect(0, 2.42, 0.44, 0.78, 0.05), "XZ",
-              yc - 0.03, yc + 0.005)
-    prisma_bm(B["vidrio"], rrect(0, 2.42, 0.45, 0.79, 0.05), "XZ", yc - 0.012, yc - 0.004)
+    yc = yf - 0.11   # cara frontal
+    cara = [(x * capas[-1][1], zc + (z - zc) * (1 - (1 - capas[-1][1]) * 0.55)) for (x, z) in perfil]
+    # (la cara con sus huecos la arma tren() con un booleano: FRENTE_HUECOS)
+    # paneles negros (fibra con laca) con el hueco del parabrisas; abajo, los faros
     for s in (-1, 1):
-        # parabrisas
-        cx = s * 0.83
-        anillo_bm(B["caucho"], rrect(cx, 2.5, 0.68, 0.9, 0.08), rrect(cx, 2.5, 0.62, 0.84, 0.06), "XZ",
-                  yc - 0.02, yc + 0.005)
-        prisma_bm(B["vidrio"], rrect(cx, 2.5, 0.63, 0.85, 0.06), "XZ", yc - 0.01, yc - 0.002)
-        # limpiaparabrisas
-        caja("negro", cx - s * 0.05, yc - 0.022, 2.18, 0.5, 0.012, 0.018)
-        # faros (abajo) con su carcasa y el piloto rojo apagado
-        anillo_bm(B["cromo"], rrect(s * 0.86, 1.48, 0.46, 0.2, 0.09), rrect(s * 0.86, 1.48, 0.4, 0.15, 0.07), "XZ",
-                  yc - 0.03, yc + 0.005)
-        cilindro_bm(B["faro"], (s * 0.76, yc - 0.012, 1.48), 0.062, 0.02, "Y", 24)
-        cilindro_bm(B["cromo"], (s * 0.76, yc - 0.006, 1.48), 0.072, 0.012, "Y", 24)
-        cilindro_bm(B["rojo"], (s * 0.97, yc - 0.012, 1.48), 0.045, 0.02, "Y", 20)
-        # marcadores ámbar arriba (Express)
-        cilindro_bm(B["ambar"], (s * 1.08, yc + 0.02, 3.2), 0.04, 0.03, "Y", 16)
-        # agarraderas
-        cilindro_bm(B["cromo"], (s * 0.42, yc - 0.06, 1.5), 0.015, 0.9, "Z", 8)
-    # letrero LED: panel negro con el texto ámbar y su bisel
-    ancho, alto, zc = 1.92, 0.29, 3.21
+        cx = s * 0.81
+        anillo_bm(B["negro"], rrect(cx, 2.27, 0.8, 1.6, 0.09), rrect(cx, 2.62, 0.62, 0.8, 0.07), "XZ",
+                  yc - 0.016, yc + 0.004)
+        # goma del parabrisas y el vidrio
+        anillo_bm(B["caucho"], rrect(cx, 2.62, 0.66, 0.84, 0.08), rrect(cx, 2.62, 0.59, 0.77, 0.06), "XZ",
+                  yc - 0.024, yc + 0.006)
+        prisma_bm(B["parabrisas"], rrect(cx, 2.62, 0.6, 0.78, 0.06), "XZ", yc - 0.01, yc - 0.004)
+        # limpiaparabrisas: eje abajo, brazo en diagonal y escobilla
+        piv = Vector((cx + s * 0.2, yc - 0.03, 2.26))
+        punta = Vector((cx - s * 0.2, yc - 0.03, 2.66))
+        cilindro_bm(B["negro"], (piv.x, yc - 0.0, piv.z), 0.025, 0.035, "Y", 12)
+        barra_bm(B["caucho"], piv + Vector((0, -0.03, 0)), punta + Vector((0, -0.02, 0)), 0.008, 6)
+        d = (punta - piv).normalized()
+        barra_bm(B["caucho"], punta - d * 0.28 + Vector((0, -0.012, 0)), punta + d * 0.08 + Vector((0, -0.012, 0)), 0.007, 6)
+        # faros: carcasa cromada, el faro blanco (con su lente) y el piloto rojo
+        hx = s * 0.68
+        anillo_bm(B["cromo"], rrect(s * 0.8, 1.72, 0.52, 0.22, 0.1), rrect(s * 0.8, 1.72, 0.46, 0.17, 0.08), "XZ",
+                  yc - 0.035, yc + 0.0)
+        prisma_bm(B["negro"], rrect(s * 0.8, 1.72, 0.47, 0.18, 0.08), "XZ", yc - 0.018, yc - 0.0)
+        cilindro_bm(B["faro"], (hx, yc - 0.02, 1.72), 0.06, 0.012, "Y", 24)
+        cilindro_bm(B["lente"], (hx, yc - 0.012, 1.72), 0.07, 0.04, "Y", 24, r2=0.05)
+        cilindro_bm(B["cromo"], (hx, yc - 0.012, 1.72), 0.078, 0.014, "Y", 24)
+        cilindro_bm(B["rojo"], (s * 0.93, yc - 0.022, 1.72), 0.05, 0.02, "Y", 20)
+        cilindro_bm(B["cromo"], (s * 0.93, yc - 0.015, 1.72), 0.056, 0.012, "Y", 20)
+        # marcadores ámbar (Express) arriba, en los rincones
+        cilindro_bm(B["cromo"], (s * 1.06, yc - 0.012, 3.29), 0.055, 0.016, "Y", 18)
+        cilindro_bm(B["ambar"], (s * 1.06, yc - 0.02, 3.29), 0.045, 0.02, "Y", 18)
+        # agarraderas en las esquinas
+        for (z0, z1) in ((1.2, 2.0),):
+            barra_bm(B["cromo"], (s * 1.18, yc - 0.07, z0), (s * 1.18, yc - 0.07, z1), 0.014, 8)
+            for zz in (z0, z1):
+                barra_bm(B["cromo"], (s * 1.18, yc, zz), (s * 1.18, yc - 0.07, zz), 0.012, 6)
+        # estribo
+        caja("bajos", s * 1.0, yc - 0.1, 0.92, 0.3, 0.2, 0.02)
+    # la puerta de la cabina: marco (junta negra), hoja de acero con ventana y bisagra
+    anillo_bm(B["caucho"], rrect(0, 2.07, 0.8, 1.96, 0.05), rrect(0, 2.07, 0.74, 1.9, 0.04), "XZ", yc - 0.006, yc + 0.006)
+    anillo_bm(B["acero_puerta"], rrect(0, 2.07, 0.73, 1.89, 0.04), rrect(0, 2.55, 0.44, 0.74, 0.05), "XZ",
+              yc - 0.022, yc + 0.004)
+    anillo_bm(B["caucho"], rrect(0, 2.55, 0.48, 0.78, 0.06), rrect(0, 2.55, 0.42, 0.72, 0.05), "XZ", yc - 0.03, yc + 0.004)
+    prisma_bm(B["parabrisas"], rrect(0, 2.55, 0.43, 0.73, 0.05), "XZ", yc - 0.016, yc - 0.01)
+    for zb in (1.4, 2.7):
+        caja("cromo", -0.36, yc - 0.024, zb, 0.03, 0.02, 0.22)    # bisagras
+    barra_bm(B["cromo"], (0.27, yc - 0.06, 1.85), (0.27, yc - 0.06, 2.15), 0.012, 8)   # manija
+    for zz in (1.85, 2.15):
+        barra_bm(B["cromo"], (0.27, yc - 0.022, zz), (0.27, yc - 0.06, zz), 0.01, 6)
+    caja("acero", 0, yc - 0.024, 1.55, 0.5, 0.012, 0.18)    # placa de patada (abajo de la puerta)
+    # letrero LED: carcasa negra, el texto ámbar y el bisel
+    ancho, alto, zl = 1.62, 0.25, 3.29
+    caja("negro", 0, yc - 0.005, zl, ancho + 0.2, 0.02, alto + 0.12)
     bm = B["led"]
-    v = [bm.verts.new((-ancho / 2, yc - 0.012, zc - alto / 2)), bm.verts.new((ancho / 2, yc - 0.012, zc - alto / 2)),
-         bm.verts.new((ancho / 2, yc - 0.012, zc + alto / 2)), bm.verts.new((-ancho / 2, yc - 0.012, zc + alto / 2))]
+    v = [bm.verts.new((-ancho / 2, yc - 0.017, zl - alto / 2)), bm.verts.new((ancho / 2, yc - 0.017, zl - alto / 2)),
+         bm.verts.new((ancho / 2, yc - 0.017, zl + alto / 2)), bm.verts.new((-ancho / 2, yc - 0.017, zl + alto / 2))]
     f = bm.faces.new(v)
-    uvl = bm.loops.layers.uv.new("UVMap")
+    uvl = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
     for lp, uvv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         lp[uvl].uv = uvv
-    anillo_bm(B["cromo"], rrect(0, zc, ancho + 0.06, alto + 0.06, 0.02), rrect(0, zc, ancho, alto, 0.005), "XZ",
-              yc - 0.03, yc + 0.005)
-    # defensa (antitrepadora estriada) y enganche
-    for k in range(4):
-        caja("acero_puerta", 0, yc - 0.06, 1.0 + k * 0.035, 2.5, 0.12, 0.022)
-    caja("bajos", 0, yc + 0.05, 0.8, 2.4, 0.2, 0.3)
-    caja("bajos", 0, yc - 0.35, 0.72, 0.22, 0.7, 0.2)
-    caja("bajos", 0, yc - 0.66, 0.72, 0.3, 0.12, 0.3)
+    anillo_bm(B["cromo"], rrect(0, zl, ancho + 0.05, alto + 0.05, 0.02), rrect(0, zl, ancho, alto, 0.005), "XZ",
+              yc - 0.03, yc + 0.0)
+    prisma_bm(B["lente"], rrect(0, zl, ancho, alto, 0.005), "XZ", yc - 0.026, yc - 0.022)
+    # placa del número (el texto va aparte, en tren())
+    caja("placa_negra", 0.8, yc - 0.01, 1.4, 0.36, 0.012, 0.12)
+    # defensa antitrepadora estriada (cinco nervios), su placa y el faldón
+    caja("acero_puerta", 0, yc - 0.04, 1.03, 2.5, 0.08, 0.2)
+    for k in range(5):
+        caja("acero_puerta", 0, yc - 0.12, 0.95 + k * 0.04, 2.46, 0.1, 0.018)
+    caja("bajos", 0, yc + 0.05, 0.78, 2.4, 0.2, 0.28)
+    # enganche: caja de tiro, vástago, cabeza con la mandíbula y la caja eléctrica debajo
+    caja("bajos", 0, yc - 0.06, 0.72, 0.34, 0.2, 0.24)
+    barra_bm(B["bajos"], (0, yc - 0.1, 0.72), (0, yc - 0.48, 0.72), 0.06, 12)
+    caja("bajos", 0, yc - 0.56, 0.72, 0.3, 0.18, 0.26)
+    cilindro_bm(B["bajos"], (0.06, yc - 0.66, 0.62), 0.06, 0.2, "Z", 12)
+    caja("bajos", -0.04, yc - 0.67, 0.77, 0.12, 0.06, 0.06)
+    caja("bajos", 0, yc - 0.5, 0.5, 0.3, 0.14, 0.14)
+    # bocinas (dos trompetas bajo la defensa, a la izquierda) y mangueras de aire
+    for k, xh in enumerate((-0.55, -0.72)):
+        cilindro_bm(B["cromo"], (xh, yc + 0.02, 0.82 - k * 0.04), 0.025, 0.12 + 0.03 * k, "Y", 12, r2=0.065)
+    for s in (-1, 1):
+        tubo_bm(B["caucho"], [(s * 0.32, yc - 0.06, 0.78), (s * 0.34, yc - 0.18, 0.6), (s * 0.3, yc - 0.12, 0.48)], 0.02, 6)
+    # la cabina por dentro: piso, tabique con ventana (la luz del salón), consola con luces, asiento
+    yt = yf + 1.6
+    caja("cabina", 0, yt, 2.2, 2.55, 0.04, 2.2)
+    prisma_bm(B["luz_cabina"], rrect(0.0, 2.45, 0.5, 0.7, 0.05), "XZ", yt - 0.03, yt - 0.025)
+    for s in (-1, 1):
+        caja("cabina", s * 0.8, yf + 0.35, 1.95, 0.75, 0.5, 0.12)          # consola bajo el parabrisas
+        for k in range(5):
+            caja("instrumentos", s * 0.8 + (k - 2) * 0.1, yf + 0.3, 2.02, 0.03, 0.02, 0.012)
+        caja("cabina", s * 0.8, yf + 0.55, 1.5, 0.75, 0.6, 0.8)
+        caja("cabina", s * 1.25, yf + 0.8, 2.2, 0.05, 1.6, 2.2)
+    caja("asientos", -0.8, yf + 1.0, 1.6, 0.5, 0.45, 0.08)
+    caja("asientos", -0.8, yf + 1.22, 1.95, 0.5, 0.06, 0.6)
+    caja("cabina", 0, yf + 0.8, 3.25, 2.5, 1.6, 0.04)
+
+
+FRENTE_HUECOS = [rrect(0.81, 2.62, 0.6, 0.78, 0.06), rrect(-0.81, 2.62, 0.6, 0.78, 0.06), rrect(0, 2.55, 0.43, 0.73, 0.05)]
+
+
+def cara_frente(M, col):
+    """La cara frontal de acero (una placa con el perfil de la nariz) con los huecos de los parabrisas y la ventana de la
+    puerta, por un booleano; local al carro delantero."""
+    L = CARRO_L
+    yf = -L / 2
+    zc, k = 2.29, 0.93
+    kz = 1 - (1 - k) * 0.55
+    cara = [(x * k, zc + (z - zc) * kz) for (x, z) in perfil_carro()]
+    yc = yf - 0.11
+    bm = bmesh.new()
+    prisma_bm(bm, cara, "XZ", yc, yc + 0.03)
+    tmp = coleccion("_tmp")
+    o = bm_a_objeto("frente_cara", bm, [M["acero"]], tmp)
+    cb = bmesh.new()
+    for h in FRENTE_HUECOS:
+        prisma_bm(cb, h, "XZ", yc - 0.1, yc + 0.2)
+    corte = bm_a_objeto("frente_cortes", cb, [M["acero"]], tmp)
+    bo = o.modifiers.new("huecos", "BOOLEAN")
+    bo.operation = "DIFFERENCE"
+    bo.object = corte
+    enum(bo, "solver", "EXACT", "MANIFOLD", "FAST")
+    aplicar(o)
+    me = o.data
+    lay = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    for li, l in enumerate(me.loops):
+        co = me.vertices[l.vertex_index].co
+        lay.data[li].uv = (co.x * 0.35, co.z * 0.35)    # el cepillado del frente, horizontal
+    bpy.data.objects.remove(o)
+    bpy.data.objects.remove(corte)
+    return me
+
+
+def texto(nombre, cuerpo, tam, mat, col, padre, loc, rot):
+    cu = bpy.data.curves.new(nombre, "FONT")
+    cu.body = cuerpo
+    cu.size = tam
+    cu.align_x = "CENTER"
+    cu.align_y = "CENTER"
+    cu.extrude = 0.0015
+    cu.materials.append(mat)
+    o = objeto(nombre, cu, col, padre, loc)
+    o.rotation_euler = [math.radians(a) for a in rot]
+    return o
 
 
 def _envolvente(pts):
@@ -1489,10 +2157,14 @@ def sombra_tren(col, raiz):
         o.visible_shadow = False
 
 
+NUMERO_0 = 2412     # números de los carros (genéricos)
+
+
 def tren(M, col):
     me_caja = carro_malla(M)
     piezas_d = detalles_carro(M, True)
     piezas = detalles_carro(M, False)
+    me_cara = cara_frente(M, col)
 
     def mallas(B, sufijo):
         out = []
@@ -1506,10 +2178,13 @@ def tren(M, col):
             bm.free()
             me.materials.append(M[clave] if clave in M else M["acero"])
             if clave in ("acero_puerta", "acero"):
+                # el cepillado: a lo largo del carro en los costados y el techo, horizontal en las caras de frente
                 lay = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
-                for li, l in enumerate(me.loops):
-                    co = me.vertices[l.vertex_index].co
-                    lay.data[li].uv = (co.y * 0.35, co.z * 0.35)
+                for p in me.polygons:
+                    frontal = abs(p.normal.y) > 0.7
+                    for li in p.loop_indices:
+                        co = me.vertices[me.loops[li].vertex_index].co
+                        lay.data[li].uv = (co.x * 0.35, co.z * 0.35) if frontal else (co.y * 0.35, co.z * 0.35)
             out.append(me)
         return out
 
@@ -1517,23 +2192,46 @@ def tren(M, col):
     mr = mallas(piezas, "")
     raiz = objeto("tren", None, col)
     carros = []
+    xs = 1.345
     for i in range(N_CARROS):
         c = objeto(f"carro_{i}", None, col, raiz)
         c.location = (VIA_A, CARRO_L / 2 + i * (CARRO_L + ENTRE), 0)
-        cuerpo = objeto(f"carro_{i}_caja", me_caja, col, c)
+        objeto(f"carro_{i}_caja", me_caja, col, c)
         for me in (md if i == 0 else mr):
             objeto(f"carro_{i}_{me.name}", me, col, c)
+        if i == 0:
+            objeto("carro_0_cara", me_cara, col, c)
+            texto("numero_frente", str(NUMERO_0), 0.085, M["letra_blanca"], col, c,
+                  (0.8, -CARRO_L / 2 - 0.11 - 0.018, 1.4), (90, 0, 0))
+        # el número del carro en los dos extremos del costado que se ve (placa negra, letras blancas)
+        for k, yp in enumerate((-CARRO_L / 2 + 0.75, CARRO_L / 2 - 0.75)):
+            if i == 0 and k == 0:
+                continue
+            pl = objeto(f"carro_{i}_placa{k}", bpy.data.meshes.get("placa_lateral") or
+                        malla("placa_lateral", [(0, -0.17, -0.055), (0, 0.17, -0.055), (0, 0.17, 0.055), (0, -0.17, 0.055),
+                                                (-0.01, -0.17, -0.055), (-0.01, 0.17, -0.055), (-0.01, 0.17, 0.055),
+                                                (-0.01, -0.17, 0.055)],
+                              [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)],
+                              [M["placa_negra"]]), col, c, (xs + 0.012, yp, 3.06))
+            texto(f"carro_{i}_num{k}", str(NUMERO_0 + i * 2 + k), 0.075, M["letra_blanca"], col, c,
+                  (xs + 0.014, yp, 3.06), (90, 0, 90))
         carros.append(c)
     sombra_tren(col, raiz)
     return raiz, carros
 
 
-def pose_tren(raiz, carros, t):
+# la llegada en tiempo real (para el desenfoque de movimiento): frena con desaceleración constante desde V0
+V0 = 17.0              # m/s al entrar en cuadro
+OBTURADOR = 1 / 25     # s
+
+
+def pose_tren(raiz, carros, t, desenfoque=True):
     """t en 0..1: el frente desde Y_ARRANQUE hasta Y_PARADA, frenando (desaceleración constante hasta t = 0,9; luego
-    detenido, con un leve cabeceo que se asienta)."""
+    detenido, con un leve cabeceo que se asienta). Con desenfoque, la posición se anima en los cuadros 0-1-2 de la
+    escena (la velocidad de ese momento por el obturador) y Cycles hace el desenfoque de movimiento en el cuadro 1."""
     tm = min(t / 0.9, 1.0)
     y = Y_PARADA + (Y_ARRANQUE - Y_PARADA) * (1 - tm) ** 2
-    raiz.location = (0, y, 0)
+    v = V0 * (1 - tm)
     if t < 0.9:
         cab = 0.0018
     else:
@@ -1541,6 +2239,29 @@ def pose_tren(raiz, carros, t):
         cab = 0.0018 * math.cos(u * math.pi * 1.6) * math.exp(-u * 3.0)
     for c in carros:
         c.rotation_euler = (cab, 0, 0)
+    sc = bpy.context.scene
+    raiz.animation_data_clear()
+    if desenfoque and v > 0.05:
+        d = v * OBTURADOR
+        for fr, yy in ((0, y + d), (1, y), (2, y - d)):
+            raiz.location = (0, yy, 0)
+            raiz.keyframe_insert("location", index=1, frame=fr)
+        try:
+            for fc in raiz.animation_data.action.fcurves:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+        except Exception:
+            pass
+        sc.frame_set(1)
+        sc.render.use_motion_blur = True
+        sc.render.motion_blur_shutter = 1.0
+        try:
+            sc.cycles.motion_blur_position = "CENTER"
+        except Exception:
+            pass
+    else:
+        sc.render.use_motion_blur = False
+    raiz.location = (0, y, 0)
     return y
 
 
@@ -1576,7 +2297,14 @@ SOL_COLOR = (1.0, 0.62, 0.36)
 CAMARAS = {
     # pos, yaw (grados, + = a la izquierda), pitch, lente, shift_x, shift_y
     "d": dict(pos=(2.3, -2.5, 2.3), yaw=0.0, pitch=0.0, lente=32.0, sx=-0.06, sy=0.03),
-    "m": dict(pos=(2.25, 4.0, 2.3), yaw=12.5, pitch=0.0, lente=25.0, sx=0.0, sy=0.0),
+    # m (2026-12-18): al borde del andén, mirando 15,5° a la izquierda, 27 mm: la valla a la izquierda (u 0,01-0,40) y el
+    # frente del tren parado a la derecha, grande (u 0,42-0,80), sin taparse; el punto de fuga en u 0,94 (el tren llega
+    # a la vista desde el fondo)
+    "m": dict(pos=(1.9, 0.0, 2.4), yaw=15.5, pitch=0.0, lente=27.0, sx=0.0, sy=0.04),
+    # look-dev: el frente de cerca (tren parado)
+    "f": dict(pos=(2.3, 3.6, 1.85), yaw=17.0, pitch=1.0, lente=40.0, sx=0.0, sy=-0.03),
+    # look-dev: la valla de cerca (desde el andén)
+    "v": dict(pos=(-1.6, 11.0, 2.2), yaw=31.0, pitch=9.0, lente=30.0, sx=0.0, sy=0.0),
 }
 
 
@@ -1679,7 +2407,7 @@ def limpiar():
         bpy.data.collections.remove(c)
 
 
-def construir():
+def construir(clave="d"):
     limpiar()
     t0 = time.time()
     M = materiales()
@@ -1691,6 +2419,7 @@ def construir():
     senales(M, fondo)
     anden(M, fondo, rnd)
     ciudad(M, fondo, rnd)
+    valla(M, fondo, clave, random.Random(77))
     ctren = coleccion("tren")
     raiz, carros = tren(M, ctren)
     tmp = bpy.data.collections.get("_tmp")
@@ -1867,7 +2596,8 @@ def letrero():
 
 
 # --- CLI ---------------------------------------------------------------------------------------------------------
-FOTOS = {"d-parado": ("d", 1.0), "d-llega": ("d", 0.62), "m-parado": ("m", 1.0), "m-llega": ("m", 0.55)}
+FOTOS = {"d-parado": ("d", 1.0), "d-llega": ("d", 0.62), "m-parado": ("m", 1.0), "m-llega": ("m", 0.55),
+         "f-frente": ("f", 1.0), "v-valla": ("v", 1.0)}
 
 
 def capa_tren():
@@ -1875,6 +2605,11 @@ def capa_tren():
     El receptor de sombras no sirve: recoge también luz indirecta y la bruma y deja alfa en toda la vía y el andén
     (106-215 KB por fotograma); la sombra del tren es una malla propia (sombra_tren)."""
     bpy.context.view_layer.layer_collection.children["fondo"].holdout = True
+    # los volúmenes de la valla (haces y halos) no se dejan recortar por el holdout: dejan un ruido de alfa en toda su
+    # caja (≈100 KB por capa); el tren nunca pasa por delante de ellos, así que en la capa no se renderizan
+    for o in bpy.data.objects:
+        if o.name.startswith(("valla_haz", "valla_halo")):
+            o.hide_render = True
 
 
 def guardar(ruta):
@@ -1929,7 +2664,11 @@ if __name__ == "__main__" and "--" in sys.argv:
         print("LETRERO", info)
         guardar(salida or os.path.join(CRUDO, "lookdev", "letrero.png"))
     else:
-        raiz, carros = construir()
+        if "--foto" in args:
+            variante = FOTOS[arg(args, "--foto")][0]
+        else:
+            variante = arg(args, "--placa") or arg(args, "--tren") or "d"
+        raiz, carros = construir("d" if variante in ("f", "v") else variante)
         render_ajustes(spp)
         componer()
         sc = bpy.context.scene
@@ -1940,6 +2679,8 @@ if __name__ == "__main__" and "--" in sys.argv:
             camara(clave)
             y = pose_tren(raiz, carros, t)
             print(f"frente del tren en y = {y:.1f}")
+            if clave == "v":     # la valla de cerca: sin el tren delante
+                bpy.data.collections["tren"].hide_render = True
             guardar(salida or os.path.join(CRUDO, "lookdev", nombre + ".png"))
         elif "--placa" in args:
             clave = arg(args, "--placa")

@@ -6,7 +6,10 @@ import { createHash } from 'node:crypto';
 // (2026-12-18, render de Blender: tools/blender/metro.py -> tools/media/metro-export.py -> assets/img/metro/).
 // ritual.js (después del load) pide, cuando el bloque está cerca, el manifest, la placa de su variante (d desde 64 rem,
 // m por debajo) y las capas del tren (alfa, recortadas), y hace llegar el tren con el scroll. Sin JS o con movimiento
-// reducido: el tren parado (fijo.webp) en un <picture>.
+// reducido: el tren parado (fijo.webp) en un <picture>. Desde la segunda vuelta ("metro real"): el tren con frente
+// moldeado, la foto de 24 oz DENTRO de la escena como valla gigante con reflectores (manifest[v].valla = la caja de su
+// marco en px del render; la foto en arco de HTML ya no está: la escena es role="img" con su descripción) y la tarjeta
+// con el marco de café (adornos en ::before / ::after y la taza .marco-taza, decorativos).
 
 const TAMANOS = [[1440, 900], [1366, 657], [1024, 768], [820, 1180], [390, 844], [360, 740]];
 const IMG = new URL('../ny-workcafe/assets/img/metro/', import.meta.url);
@@ -73,7 +76,7 @@ const medirContraste = async (page) => {
 };
 
 test.describe('el metro de la oferta de 24 oz', () => {
-  test('el letrero, el texto y la foto de siempre; la escena decorativa detrás; sin errores', async ({ page }) => {
+  test('el letrero, el texto y la escena descrita (la valla de 24 oz) detrás de la tarjeta; sin errores', async ({ page }) => {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
@@ -87,14 +90,22 @@ test.describe('el metro de la oferta de 24 oz', () => {
     await expect(page.locator('#ritual-title')).toHaveText('Bebidas calientes de 24 oz por $10.000');
     await expect(page.locator('.ritual__xl .lede')).toHaveText('Cappuccino, latte, chocolate o Milo, con crema chantilly incluida.');
     await expect(page.locator('.ritual__xl .cta-link')).toHaveAttribute('href', 'bebidas-calientes.html#promo-xl');
-    const foto = page.locator('.ritual__xl .split__media img');
-    await expect(foto).toHaveAttribute('alt', 'Bebida caliente de 24 oz frente al letrero NY de metal');
-    await expect(foto).toHaveAttribute('src', 'assets/img/v2/extra-ta-1280.webp');
-    // la escena: decorativa, detrás del texto y de la foto
-    await expect(page.locator('.ritual__xl > .metro')).toHaveAttribute('aria-hidden', 'true');
-    const z = await page.evaluate(() => ['.metro', '.ritual__xl > .split__body', '.ritual__xl > .split__media'].map((s) => +getComputedStyle(document.querySelector(s)).zIndex));
+    // la foto de 24 oz ya no es un <img> en arco: está en la escena (la valla), descrita por la escena misma
+    await expect(page.locator('.ritual__xl .split__media')).toHaveCount(0);
+    await expect(page.locator('section.ritual img[src*="extra-ta"]')).toHaveCount(0);
+    const escena = page.locator('.ritual__xl > .metro');
+    await expect(escena).toHaveAttribute('role', 'img');
+    await expect(escena).toHaveAttribute('aria-label', /^Bebida caliente de 24 oz frente al letrero NY de metal/);
+    expect(await escena.getAttribute('aria-hidden')).toBe(null);
+    await expect(page.getByRole('img', { name: /Bebida caliente de 24 oz/ })).toHaveCount(1);
+    // el marco de café: decorativo (la taza aria-hidden; los adornos son pseudoelementos con sus imágenes)
+    await expect(page.locator('.ritual__xl .marco-taza')).toHaveAttribute('aria-hidden', 'true');
+    const adornos = await page.evaluate(() => ['::before', '::after'].map((p) => getComputedStyle(document.querySelector('.ritual__xl > .split__body'), p).backgroundImage));
+    expect(adornos[0]).toContain('marco-cafe/ne.webp');
+    expect(adornos[1]).toContain('marco-cafe/so.webp');
+    // la escena, detrás de la tarjeta
+    const z = await page.evaluate(() => ['.metro', '.ritual__xl > .split__body'].map((s) => +getComputedStyle(document.querySelector(s)).zIndex));
     expect(z[0]).toBeLessThan(z[1]);
-    expect(z[0]).toBeLessThan(z[2]);
     await expect(page.locator('.ny, .ny-letrero, .ny-vapor')).toHaveCount(0); // la escena SVG de antes
     await listo(page);
     await alBloque(page);
@@ -110,7 +121,7 @@ test.describe('el metro de la oferta de 24 oz', () => {
     expect(createHash('sha256').update(html.slice(a, b)).digest('hex')).toBe('348e7eaa33889e3c3c3ba5e93742174536c93896983df23c19cf49177cd3e873');
   });
 
-  test('nada tapa el h2, la entradilla, el enlace ni el letrero; la foto no toca el texto (6 tamaños, tren en tres puntos)', async ({ page }, info) => {
+  test('nada tapa el h2, la entradilla, el enlace ni el letrero; los adornos no tocan el texto ni se recortan (6 tamaños, tren en tres puntos)', async ({ page }, info) => {
     test.skip(info.project.name !== 'escritorio', 'recorre los tamaños él solo');
     test.setTimeout(180000);
     for (const [w, h] of TAMANOS) {
@@ -135,26 +146,104 @@ test.describe('el metro de la oferta de 24 oz', () => {
                 const x = b.left + b.width * fx, y = b.top + b.height * fy;
                 if (y < 0 || y > innerHeight) continue;
                 const el = document.elementFromPoint(x, y);
-                // tapado = algo de la sección encima (la escena, la foto, la tarjeta); la cabecera fija y el grupo flotante
-                // del sitio no cuentan (no son de esta sección)
+                // tapado = algo de la sección encima (la escena, la tarjeta, la taza); la cabecera fija y el grupo
+                // flotante del sitio no cuentan (no son de esta sección)
                 const sec = document.querySelector('section.ritual');
                 res.push({ sel, ok: !!el && (e === el || e.contains(el) || !sec.contains(el)) });
               }
             }
           }
-          const f = document.querySelector('.ritual__xl > .split__media').getBoundingClientRect();
-          return { res, foto: { left: f.left, right: f.right, top: f.top, bottom: f.bottom }, ancho: document.documentElement.scrollWidth, vw: innerWidth };
+          return { res, ancho: document.documentElement.scrollWidth, vw: innerWidth };
         });
         for (const x of r.res) expect(x.ok, `${w}x${h} p=${p}: ${x.sel} tapado`).toBe(true);
-        for (const t of await cajasTexto(page)) expect(solapa(t, r.foto), `${w}x${h}: la foto toca ${t.t}`).toBe(false);
         expect(r.ancho, `${w}x${h}: scroll horizontal`).toBeLessThanOrEqual(r.vw);
+      }
+      // los adornos de las esquinas (sus píxeles con alfa) no tocan ningún texto; ni ellos ni la taza se recortan
+      const textos = await cajasTexto(page);
+      const a = await page.evaluate(async (textos) => {
+        const body = document.querySelector('.ritual__xl > .split__body');
+        const b = body.getBoundingClientRect();
+        const cs = getComputedStyle(body);
+        const bl = parseFloat(cs.borderLeftWidth), bt = parseFloat(cs.borderTopWidth);
+        const sec = document.querySelector('section.ritual').getBoundingClientRect();
+        const out = [];
+        for (const ps of ['::before', '::after']) {
+          const c = getComputedStyle(body, ps);
+          const lado = parseFloat(c.width);
+          const left = c.left !== 'auto' ? b.left + bl + parseFloat(c.left) : b.right - bl - parseFloat(c.right) - lado;
+          const top = c.top !== 'auto' ? b.top + bt + parseFloat(c.top) : b.bottom - bt - parseFloat(c.bottom) - lado;
+          const img = new Image();
+          img.src = c.backgroundImage.match(/url\("?(.*?)"?\)/)[1];
+          await img.decode();
+          const cv = document.createElement('canvas');
+          cv.width = img.width; cv.height = img.height;
+          const x = cv.getContext('2d');
+          x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, cv.width, cv.height).data;
+          const k = img.width / lado;
+          let toca = null;
+          for (const t of textos) {
+            const x0 = Math.max(t.left, left), x1 = Math.min(t.right, left + lado);
+            const y0 = Math.max(t.top, top), y1 = Math.min(t.bottom, top + lado);
+            for (let yy = y0; yy < y1 && !toca; yy += 1) for (let xx = x0; xx < x1; xx += 1) {
+              if (d[(Math.floor((yy - top) * k) * cv.width + Math.floor((xx - left) * k)) * 4 + 3] > 25) { toca = t.t; break; }
+            }
+          }
+          // la caja de sus píxeles opacos (la imagen tiene margen transparente): dentro de la sección y de la pantalla
+          let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+          for (let yy = 0; yy < cv.height; yy++) for (let xx = 0; xx < cv.width; xx++) {
+            if (d[(yy * cv.width + xx) * 4 + 3] > 25) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy); }
+          }
+          const o = { left: left + x0 / k, right: left + (x1 + 1) / k, top: top + y0 / k, bottom: top + (y1 + 1) / k };
+          out.push({ ps, toca, dentro: o.top >= sec.top - 0.5 && o.bottom <= sec.bottom + 0.5 && o.left >= -0.5 && o.right <= innerWidth + 0.5 });
+        }
+        const tz = document.querySelector('.marco-taza').getBoundingClientRect();
+        out.push({ ps: 'taza', toca: null, dentro: tz.top >= sec.top - 0.5 && tz.left >= 0 && tz.right <= innerWidth });
+        return out;
+      }, textos);
+      for (const o of a) {
+        expect(o.toca, `${w}x${h}: el adorno ${o.ps} toca ${o.toca}`).toBe(null);
+        expect(o.dentro, `${w}x${h}: el adorno ${o.ps} se recorta`).toBe(true);
       }
     }
   });
 
-  test('escritorio: el tren llega a la vista (nunca bajo la tarjeta) y, parado, no toca la foto', async ({ page }, info) => {
+  test('la valla de 24 oz: entera en la pantalla, sin la tarjeta encima y nunca tapada por el tren (las dos variantes)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'escritorio', 'recorre los tamaños él solo');
+    test.setTimeout(120000);
+    for (const [w, h] of TAMANOS) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/index.html', { waitUntil: 'load' });
+      await listo(page);
+      await alBloque(page);
+      await secuencia(page);
+      const v = await variante(page);
+      const M = MAN[v];
+      const [x0, y0, x1, y1] = M.valla;
+      // el tren (su caja sin la sombra) no entra en la caja de la valla en ningún fotograma
+      for (const [i, f] of M.f.entries()) {
+        const choca = f[6] < x1 - 2 && f[6] + f[8] > x0 + 2 && f[7] < y1 - 2 && f[7] + f[9] > y0 + 2;
+        expect(choca, `${v} fotograma ${i}: el tren tapa la valla`).toBe(false);
+      }
+      const r = await page.evaluate(([x0, y0, x1, y1, W]) => {
+        const e = document.querySelector('.metro__escena').getBoundingClientRect();
+        const k = e.width / W;
+        const c = document.querySelector('.ritual__xl > .split__body').getBoundingClientRect();
+        const m = document.querySelector('.metro').getBoundingClientRect();
+        return { v: { left: e.left + x0 * k, right: e.left + x1 * k, top: e.top + y0 * k, bottom: e.top + y1 * k },
+          card: { left: c.left, right: c.right, top: c.top, bottom: c.bottom }, metro: { top: m.top, bottom: m.bottom }, vw: innerWidth };
+      }, [x0, y0, x1, y1, M.w]);
+      expect(r.v.left, `${w}x${h}: la valla se sale por la izquierda`).toBeGreaterThanOrEqual(0);
+      expect(r.v.right, `${w}x${h}: la valla se sale por la derecha`).toBeLessThanOrEqual(r.vw);
+      expect(r.v.top, `${w}x${h}: la valla se sale del bloque`).toBeGreaterThanOrEqual(r.metro.top);
+      expect(r.v.bottom).toBeLessThanOrEqual(r.metro.bottom);
+      expect(solapa(r.v, r.card), `${w}x${h}: la tarjeta tapa la valla`).toBe(false);
+    }
+  });
+
+  test('escritorio: el tren llega a la vista (nunca bajo la tarjeta)', async ({ page }, info) => {
     test.skip(info.project.name !== 'escritorio', 'escritorio');
-    for (const [w, h] of [[1440, 900], [1366, 657]]) {
+    for (const [w, h] of [[1440, 900], [1366, 657], [1024, 768]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto('/index.html', { waitUntil: 'load' });
       await listo(page);
@@ -164,15 +253,13 @@ test.describe('el metro de la oferta de 24 oz', () => {
         const e = document.querySelector('.metro__escena').getBoundingClientRect();
         const k = e.width / 1600;
         const card = document.querySelector('.ritual__xl > .split__body').getBoundingClientRect();
-        const foto = document.querySelector('.ritual__xl > .split__media').getBoundingClientRect();
         return { cajas: f.map((c) => ({ left: e.left + c[6] * k, right: e.left + (c[6] + c[8]) * k, top: e.top + c[7] * k })),
-          card: { left: card.left, bottom: card.bottom }, foto: { right: foto.right } };
+          card: { left: card.left, bottom: card.bottom } };
       }, MAN.d.f);
       // la caja del tren (sin su sombra) no entra en la tarjeta (más de 2 px) en ningún fotograma
       for (const [i, c] of r.cajas.entries()) {
         expect(c.right > r.card.left + 2 && c.top < r.card.bottom - 2, `${w}x${h} fotograma ${i}: bajo la tarjeta`).toBe(false);
       }
-      expect(r.cajas.at(-1).left, `${w}x${h}: el frente parado toca la foto`).toBeGreaterThanOrEqual(r.foto.right - 2);
     }
   });
 
@@ -299,7 +386,7 @@ test.describe('el metro de la oferta de 24 oz', () => {
       expect(existsSync(new URL(p, import.meta.url)), p).toBe(false);
   });
 
-  test('sin JS: el tren parado (el fijo de su variante), el texto y la foto, sin lienzo', async ({ browser }) => {
+  test('sin JS: el tren parado (el fijo de su variante, con la valla), el texto y la descripción, sin lienzo', async ({ browser }) => {
     for (const [w, h, v] of [[1440, 900, 'd'], [390, 844, 'm']]) {
       const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: w, height: h } });
       const page = await ctx.newPage();
@@ -309,7 +396,7 @@ test.describe('el metro de la oferta de 24 oz', () => {
       await expect.poll(() => img.evaluate((i) => (i.complete && i.naturalWidth > 1 ? i.currentSrc : ''))).toContain(`metro/${v}/fijo.webp`);
       await expect(page.locator('.metro__lienzo')).toHaveCount(0);
       await expect(page.locator('#ritual-title')).toBeVisible();
-      await expect(page.locator('.ritual__xl .split__media img')).toBeVisible();
+      await expect(page.getByRole('img', { name: /Bebida caliente de 24 oz/ })).toHaveCount(1);
       await ctx.close();
     }
   });

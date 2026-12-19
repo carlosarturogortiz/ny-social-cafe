@@ -96,14 +96,9 @@
 
     /* 4 · Ritual: oferta 24 oz y combos, split alternado 50/50 */
     .ritual__stack > * + * { margin-top: var(--s-8); }
-    /* 24 oz: la foto en arco a su ancho (30 rem) y el texto ocupa el resto, más grande, para que
-       la columna de texto no quede corta junto a la foto. */
+    /* 24 oz: el texto en la tarjeta con el marco de café (la foto de la bebida está en la escena, en la valla). */
     .ritual__xl h2 { max-width: 15ch; font-size: var(--t-6); }
     .ritual__xl .lede { max-width: 34ch; }
-    @media (min-width: 48rem) {
-      .ritual__xl.split { grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); column-gap: var(--s-9); }
-      .ritual__xl .split__media.arco { justify-self: stretch; }
-    }
     /* El metro elevado de Nueva York al atardecer (2026-12-18; render de Blender, tools/blender/metro.py): la escena
        ocupa el ancho de la pantalla detrás del bloque (.metro, decorativa). .metro__escena es su caja con la proporción
        del render (d 16:9 "cover" sobre el bloque, anclada abajo; m 720:1560 al ancho, anclada abajo, con el cielo
@@ -111,7 +106,7 @@
        movimiento, ritual.js (después del load, cuando el bloque está cerca) pone la placa y el lienzo con el tren. */
     .ritual { overflow: hidden; }
     .ritual__xl.split { position: relative; isolation: isolate; }
-    .ritual__xl > .split__body, .ritual__xl > .split__media { position: relative; z-index: 2; }
+    .ritual__xl > .split__body { position: relative; z-index: 2; }
     .metro { position: absolute; z-index: 0; inset: 0 auto; left: 50%; width: 100vw; transform: translateX(-50%); overflow: hidden; pointer-events: none; container-type: size; background: #d9cdc0; }
     .metro__escena { position: absolute; bottom: 0; aspect-ratio: 16 / 9; width: max(100cqw, 100cqh * 16 / 9); left: calc((100cqw - max(100cqw, 100cqh * 16 / 9)) / 2); }
     .metro__escena > *, .metro__fijo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -128,23 +123,43 @@
     .metro-letrero__linea { position: absolute; right: 2.4cqi; bottom: 1.7cqi; display: flex; align-items: center; gap: 1.2cqi; font-size: 3.4cqi; }
     .metro-letrero__c { display: grid; place-items: center; width: 5.6cqi; aspect-ratio: 1; border-radius: 50%; background: var(--c-cafe-oscuro); box-shadow: inset 0 0 0 0.35cqi var(--c-habano); color: var(--c-crema); font-size: 3.3cqi; font-weight: 700; }
     .metro-letrero__punto { color: var(--c-oro); }
-    /* Escritorio: la foto abajo a la izquierda (--rf), el texto en una tarjeta crema arriba a la derecha (--rc) y, entre
-       las dos, el tren (para en x 0,33-0,50 del render; el punto de fuga en 0,56, a la izquierda de la tarjeta). */
+    /* El marco de café de la tarjeta (2026-12-18, el dueño: "un marco con diseño cafetero"): filete habano por fuera,
+       marco café oscuro, una franja crema y un filete de oro por dentro (sombras interiores: no cambian el tamaño); en
+       dos esquinas opuestas, ramitas de café con hojas, un racimo de cerezas y granos tostados (render de Blender,
+       tools/blender/marco_cafe.py; la esquina de la tarjeta cae en el 70 % / 30 % de la imagen), y arriba al centro una
+       taza con vapor en oro. Todo decorativo: el texto queda libre y en HTML. */
+    .ritual__xl > .split__body { --orn: clamp(10rem, 13.5vw, 13.5rem); --marco: 0.375rem; border: var(--marco) solid var(--c-cafe-oscuro); border-radius: var(--r-1); background: rgb(247 241 233 / 0.94); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: inset 0 0 0 0.3125rem rgb(247 241 233 / 0.96), inset 0 0 0 calc(0.3125rem + 1px) var(--c-oro), 0 0 0 1px var(--c-habano), 0 1.2rem 2.5rem -1.25rem rgb(27 26 24 / 0.45); }
+    .ritual__xl > .split__body::before, .ritual__xl > .split__body::after { content: ''; position: absolute; z-index: 1; width: var(--orn); aspect-ratio: 1; background: center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.2rem 0.35rem rgb(27 26 24 / 0.3)); }
+    .ritual__xl > .split__body::before { top: calc(-0.3 * var(--orn) - var(--marco)); right: calc(-0.3 * var(--orn) - var(--marco)); background-image: url(assets/img/marco-cafe/ne.webp); }
+    .ritual__xl > .split__body::after { bottom: calc(-0.3 * var(--orn) - var(--marco)); left: calc(-0.3 * var(--orn) - var(--marco)); background-image: url(assets/img/marco-cafe/so.webp); }
+    .marco-taza { position: absolute; z-index: 1; top: calc(-1 * var(--marco) - 1.05rem); left: 50%; width: 3.25rem; height: 2.1rem; transform: translateX(-50%); padding: 0.2rem 0.45rem; border-radius: 1.2rem; background: var(--c-cafe-oscuro); box-shadow: 0 0 0 1px var(--c-habano); color: var(--c-oro); }
+    .marco-taza svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    /* Escritorio: la tarjeta arriba a la derecha (--rc), bajada lo que asoma el adorno de arriba (nunca se recorta); a
+       la izquierda, la escena: la valla de 24 oz en la medianera (x 0,045-0,28 del render) y el tren, que para en
+       x 0,33-0,50 (el punto de fuga en 0,56, a la izquierda de la tarjeta). La escena va al ancho (no "cover"). */
     @media (min-width: 64rem) {
-      .ritual__xl.split { --rf: clamp(15rem, 22vw, 22rem); --rc: clamp(24rem, 33vw, 29rem); display: grid; grid-template-columns: var(--rf) minmax(0, 1fr) var(--rc); min-height: 56.25vw; align-items: start; gap: 0; padding-block: var(--s-7) var(--s-8); }
-      .ritual__xl > .split__media { grid-column: 1; grid-row: 1; align-self: end; width: var(--rf); margin: 0; }
-      .ritual__xl > .split__body { grid-column: 3; grid-row: 1; padding: var(--s-6) var(--s-7) var(--s-7); border-radius: var(--r-1); background: rgb(247 241 233 / 0.92); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 1.2rem 2.5rem -1.25rem rgb(27 26 24 / 0.45); }
+      .ritual__xl.split { --rc: clamp(24rem, 33vw, 29rem); display: grid; grid-template-columns: minmax(0, 1fr) var(--rc); min-height: 56.25vw; align-items: start; gap: 0; padding-block: var(--s-7) var(--s-8); }
+      .ritual__xl > .split__body { grid-column: 2; grid-row: 1; margin-top: calc(var(--orn) * 0.3 + var(--marco) + 0.25rem); padding: var(--s-6) var(--s-7) var(--s-7); box-shadow: inset 0 0 0 0.3125rem rgb(247 241 233 / 0.96), inset 0 0 0 calc(0.3125rem + 1px) var(--c-oro), 0 0 0 1px var(--c-habano), 0 1.2rem 2.5rem -1.25rem rgb(27 26 24 / 0.45); }
       .ritual__xl h2 { font-size: clamp(2.2rem, 2.9vw, 2.9rem); }
+      /* la escena siempre a todo el ancho (sin recorte a los lados: la valla entera y el punto de fuga a la izquierda de
+         la tarjeta en todos los anchos); cuando la tarjeta alarga el bloque (1024-1279), arriba sigue el cielo del render,
+         que se funde desde su borde de arriba */
+      .metro { background: #e3dad5; }
+      .metro__escena { width: 100cqw; left: 0; -webkit-mask-image: linear-gradient(transparent, #000 6%); mask-image: linear-gradient(transparent, #000 6%); }
     }
-    /* Retrato y tablet: el texto arriba sobre un velo crema, el tren parado debajo (su techo en el 38 % del render) y la
-       foto al pie. El margen de la foto deja ese hueco: 62 % del render (216,67vw) menos la foto, el pie y 1 rem. */
+    /* Retrato y tablet: la tarjeta arriba (con su marco) y debajo la escena de la cámara m: la valla a la izquierda
+       (u 0,03-0,43, v 0,31-0,57 del render, con sus reflectores) y el frente del tren parado a la derecha (u 0,49-0,87,
+       v 0,46-0,68). El render (216,67vw de alto) va anclado abajo y 18 % más abajo del bloque (el andén de delante
+       sobra); el relleno de abajo deja ver 57 % del render bajo la tarjeta (la valla entera bajo el adorno). */
     @media (max-width: 63.99rem) {
-      .ritual__xl.split { --wp: min(52vw, 22rem); display: flex; flex-direction: column; align-items: stretch; gap: 0; padding-bottom: var(--s-7); }
-      .metro { background: #818fa2; } /* el cielo de arriba del render m, continuado */
-      .metro__escena { aspect-ratio: 720 / 1560; width: 100cqw; left: 0; }
-      .metro::after { background: linear-gradient(rgb(247 242 236 / 0) 94%, var(--c-lienzo)); }
-      .ritual__xl > .split__body { margin-inline: calc(-1 * var(--gutter)); padding: var(--s-5) var(--gutter) var(--s-8); background: linear-gradient(rgb(247 241 233 / 0.97), rgb(247 241 233 / 0.93) 78%, rgb(247 241 233 / 0)); }
-      .ritual__xl > .split__media { width: var(--wp); align-self: center; margin: calc(134.33vw - 1rem - var(--wp) * 1.3344 - var(--s-7)) 0 0; }
+      .ritual__xl.split { --orn: clamp(7.5rem, 24vw, 9rem); display: flex; flex-direction: column; align-items: stretch; gap: 0; padding-block: calc(var(--orn) * 0.32 + 0.75rem) calc(216.67vw * 0.57); }
+      .metro { background: #7e8da1; } /* el cielo de arriba del render m, continuado */
+      .metro__escena { -webkit-mask-image: linear-gradient(transparent, #000 5%); mask-image: linear-gradient(transparent, #000 5%); }
+      .metro__escena { aspect-ratio: 720 / 1560; width: 100cqw; left: 0; bottom: calc(-216.67vw * 0.18); }
+      .metro::after { background: linear-gradient(rgb(247 242 236 / 0) 92%, var(--c-lienzo)); }
+      .ritual__xl > .split__body { --orn: clamp(7.5rem, 24vw, 9rem); margin-inline: calc(var(--orn) * 0.06); padding: var(--s-6) var(--s-6) var(--s-7); }
+      .ritual__xl > .split__body::before { right: calc(-0.22 * var(--orn) - var(--marco)); }
+      .ritual__xl > .split__body::after { left: calc(-0.22 * var(--orn) - var(--marco)); }
     }
     .combos { list-style: none; border-top: 1px solid var(--linea); }
     .combos li {
@@ -473,7 +488,7 @@
     <section class="section section--lienzo ritual" data-section="ritual" aria-labelledby="ritual-title">
       <div class="container ritual__stack">
         <div class="split split--reverse ritual__xl" data-reveal-group>
-          <div class="metro" aria-hidden="true">
+          <div class="metro" role="img" aria-label="Bebida caliente de 24 oz frente al letrero NY de metal, en una valla sobre el metro elevado de Nueva York">
             <div class="metro__escena">
               <picture class="metro__fijo">
                 <source media="(prefers-reduced-motion: no-preference) and (scripting: enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
@@ -483,6 +498,7 @@
             </div>
           </div>
           <div class="split__body">
+            <span class="marco-taza" aria-hidden="true"><svg viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.5c-1.4-1.6 1.4-2.9 0-4.6M21.5 6.5c-1.4-1.6 1.4-2.9 0-4.6"/><path d="M10.5 9.5h17.5v3.2a7 7 0 0 1-7 7h-3.5a7 7 0 0 1-7-7z"/><path d="M28 11.2h1.6a2.6 2.6 0 0 1 0 5.2H27"/><path d="M7.5 21.8h24"/><path d="M16 13.4c1.6-1.6 4.4-1.6 6 0"/></svg></span>
             <div class="metro-letrero" aria-hidden="true" data-reveal>
               <img loading="lazy" decoding="async" width="720" height="407" src="assets/img/metro/letrero.webp" alt="">
               <p class="metro-letrero__panel"><span class="metro-letrero__nombre">Subway</span><span class="metro-letrero__linea"><span class="metro-letrero__c">C</span>24 oz <span class="metro-letrero__punto">·</span> Express</span></p>
@@ -491,13 +507,6 @@
             <p class="lede" data-reveal>Cappuccino, latte, chocolate o Milo, con crema chantilly incluida.</p>
             <a class="link-u cta-link" href="bebidas-calientes.html#promo-xl" data-reveal>Pedir una de 24 oz <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           </div>
-          <figure class="split__media arco" data-reveal>
-            <img loading="lazy" decoding="async" width="1280" height="1708"
-                 src="assets/img/v2/extra-ta-1280.webp"
-                 srcset="assets/img/v2/extra-ta-640.webp 640w, assets/img/v2/extra-ta-1280.webp 1280w, assets/img/v2/extra-ta-1920.webp 1920w"
-                 sizes="(min-width: 64rem) 22vw, (min-width: 42.3rem) 22rem, 52vw"
-                 alt="Bebida caliente de 24 oz frente al letrero NY de metal">
-          </figure>
         </div>
 
         <div class="split" data-reveal-group>
