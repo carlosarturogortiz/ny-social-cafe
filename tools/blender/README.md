@@ -482,3 +482,55 @@ $B -b --factory-startup --python tools/media/metro-export.py      # -> ny-workca
   en el cuadro (izq 9,78 %, arriba 53,85 %, ancho 86,96 %, alto 39,74 %), que usa `.metro-letrero__panel` en `index.html`.
 - Las fotos de referencia del dueño (tren elevado, andén de 57 St, letrero "Subway") fueron solo referencia: no se
   calcaron, no se suben a ningún lado ni están en el sitio.
+
+## Segunda vuelta: "metro real" (2026-12-18, rama `metro-real`)
+
+El dueño: "que el tren que llega sea un poco más realista, como el metro"; "integra bien la foto que había, la de la
+mano con el vaso, en la inmersión"; y luego "ponle reflectores a la imagen … que parezca una valla gigante".
+
+- **El tren.** `frente()`: nariz de acero con borde redondeado (anillos del perfil) y cara frontal con los huecos de
+  verdad (`cara_frente()`: booleana EXACT); dos paneles negros con laca, parabrisas con goma y vidrio oscuro
+  (`parabrisas`), limpiaparabrisas, faros bajo lente con bisel cromado y piloto rojo, marcadores ámbar, puerta de acero
+  con ventana, bisagras y manija, letrero LED en su carcasa, placa "2412" (texto de Blender), agarraderas, estribos,
+  defensa antitrepadora de cinco nervios, enganche (vástago, cabeza, caja eléctrica), bocinas y mangueras; detrás, la
+  cabina oscura (consola con luces, asiento, tabique con la luz tenue del salón). Costados (`detalles_carro`): marcos de
+  puerta, juntas de los bolsillos y de los paneles, bandas de roce, filas de remaches (en el shader: `mat_acero`),
+  letrero LED lateral, números de carro en placas, mamparas y pasamanos. Techo: nervaduras y dos equipos de aire. Entre
+  carros: fuelle de goma, barreras con resorte, cables y barra de acoplamiento. Bogies (`bogie()`): bastidores con perfil,
+  cajas de grasa, resortes primarios y secundarios (hélices), ruedas con pestaña, ejes, motores, zapatas y cilindros de
+  freno. Acero anisótropo 0,85 con la tangente de la UV (a lo largo en los costados, horizontal en las caras de frente).
+- **Desenfoque de movimiento**: `pose_tren` anima la raíz en los cuadros 0-1-2 de la escena con la velocidad de ese
+  momento de la frenada (`V0` 17 m/s por `1 - tm`) y un obturador de 1/25 s; Cycles desenfoca en el cuadro 1. Es leve:
+  el tren viene casi de frente a la cámara.
+- **La valla** (`valla()`, `VALLA`): un edificio de ladrillo pegado al elevado (x −7,85) con su medianera hacia la
+  cámara en y = 31; la foto de 24 oz (`extra-ta-1920.webp`, la del sitio, como textura local; recortada a 4:5 quitando
+  48 px abajo y 60 arriba: la mano y el vaso enteros) de 8 x 10 m en un marco hondo con bisel, pasarela de rejilla con
+  baranda, rodapié y ménsulas, escalera de gato con aros, caja eléctrica con su tubo, y cinco reflectores en brazos
+  largos desde la baranda, inclinados hacia arriba (luces spot de 2600 W, 3000 K aprox.). La medianera está a contraluz
+  del sol: la valla se lee por sus reflectores (más luz abajo, menos arriba, derrame en el ladrillo), un relleno de área
+  invisible a la cámara (el rebote), un volumen tenue delante (`mat_haz`: dispersión con densidad que se apaga a los
+  bordes, para los haces en la bruma) y un halo de emisión de volumen en cada reflector (`mat_halo`: las lentes miran a
+  la lona; desde la calle se ve su resplandor). La lona lleva bruma 1,2 (las fachadas cercanas, 5) y algo de mugre.
+  Las dos cámaras ven la misma valla; el volumen está en `fondo` (holdout en las capas del tren).
+- **Cámaras.** **d** sin cambios (la valla en x 0,045–0,28 y y 0,10–0,62 del render; el frente parado en 0,33–0,50).
+  **m** nueva: al borde del andén (1,9, 0, 2,4), 27 mm, 15,5° a la izquierda, `shift_y` 0,04: la valla a la izquierda
+  (u 0,03–0,43) y el frente del tren parado a la derecha, más grande que antes (u 0,49–0,87); el punto de fuga en
+  u 0,94, así el tren llega a la vista desde el fondo. **f** (el frente de cerca) y **v** (la valla de cerca, sin el
+  tren) son de look-dev: `--foto f-frente`, `--foto v-valla`.
+- `metro-export.py` guarda además `manifest[v].valla` = la caja [x0, y0, x1, y1] del marco de la valla en px del render
+  (proyectada con la cámara y `VALLA`): las pruebas comprueban que ningún fotograma del tren la tapa y que se ve entera.
+
+# El marco de café de la tarjeta de 24 oz (`marco_cafe.py`, 2026-12-18)
+
+Los adornos de dos esquinas opuestas de la tarjeta (arriba a la derecha, `ne`; abajo a la izquierda, `so`, la misma
+composición girada media vuelta con otra semilla): dos ramitas leñosas que nacen en la esquina (dos pares de hojas cada
+una, las de afuera más grandes), un racimo de cerezas ovaladas de varias maduraciones (rojas, carmín, pintona, verde),
+granos tostados y cerezas sueltas derramados por los cantos. Piezas y materiales de `granos_crema.py` / `privados.py` /
+`granos.py`; cámara cenital ortográfica (0,30 m, 720 px), fondo transparente, sin sombra (la pone la página). La esquina de
+la tarjeta cae en el 70 % / 30 % de la imagen (`ESQUINA`).
+
+```sh
+$B -b --python tools/blender/marco_cafe.py -- --esquina ne --prueba 100 256
+$B -b --python tools/blender/marco_cafe.py -- --esquina so --prueba 100 256
+sh tools/media/marco-cafe-export.sh      # -> ny-workcafe/assets/img/marco-cafe/{ne,so}.webp (480 px)
+```

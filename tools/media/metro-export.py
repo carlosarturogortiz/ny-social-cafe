@@ -10,9 +10,11 @@ Por variante (d = 1600x900, m = 720x1560):
     pesa poco y ocupa poca memoria decodificada; el manifest guarda [x, y, w, h, sx, sy, tx, ty, tw, th]: la caja en
     píxeles del render, un punto opaco del tren para la sonda del primer dibujo y la caja del tren solo (sin la sombra);
   - fijo.webp: placa + el último fotograma (el tren parado): movimiento reducido y sin JS.
-Y letrero.webp (el letrero de la entrada, 720 px de ancho, alfa). Escribe manifest.json con los bytes.
+Y letrero.webp (el letrero de la entrada, 720 px de ancho, alfa). Escribe manifest.json con los bytes y, por variante,
+"valla": la caja [x0, y0, x1, y1] (px del render) del marco de la valla de 24 oz, proyectada con la cámara de metro.py
+(las pruebas comprueban que el tren no la tapa y que se ve entera).
 """
-import bpy, json, os, subprocess, numpy as np
+import bpy, importlib.util, json, os, subprocess, numpy as np
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
@@ -35,6 +37,29 @@ def alfa(ruta):
 
 def run(*a):
     subprocess.run(list(a), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def caja_valla(v):
+    """La caja del marco de la valla en px del render de la variante v (la cámara y la valla de metro.py)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+    spec = importlib.util.spec_from_file_location("metro", os.path.join(RAIZ, "tools", "blender", "metro.py"))
+    M = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(M)
+    M.limpiar()
+    cam = M.camara(v)
+    bpy.context.view_layer.update()
+    V = M.VALLA
+    W = V["ancho"]
+    H = W / M.FOTO_PROPORCION
+    m = 0.35
+    yf = V["y"] - 0.6 - 0.45 / 2 + 0.05
+    pts = [Vector((x, yf, z)) for x in (V["x1"] + m, V["x1"] - W - m) for z in (V["z0"] - m, V["z0"] + H + m)]
+    w, h = M.RES[v]
+    uv = [world_to_camera_view(bpy.context.scene, cam, p) for p in pts]
+    xs = [c.x * w for c in uv]
+    ys = [(1 - c.y) * h for c in uv]
+    return [int(min(xs)), int(min(ys)), int(round(max(xs))), int(round(max(ys)))]
 
 
 def variante(v):
@@ -70,7 +95,7 @@ def variante(v):
     tam = lambda p: os.path.getsize(os.path.join(dst, p))
     tren = [tam(f"f-{f:03d}.webp") for f in range(N[v])]
     primera = tam("placa.webp") + sum(tren[f] for f in range(0, N[v], 4)) + tren[-1]
-    return {"w": W, "h": H, "n": N[v], "f": cuadros,
+    return {"w": W, "h": H, "n": N[v], "f": cuadros, "valla": caja_valla(v),
             "bytes": {"placa": tam("placa.webp"), "fijo": tam("fijo.webp"), "tren": sum(tren), "primera": primera,
                       "total": tam("placa.webp") + sum(tren)}}
 

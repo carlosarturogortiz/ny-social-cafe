@@ -866,3 +866,59 @@ generador, sus SVG y `ritual.css` se borraron; quedan en git).
   dentro de la variación entre corridas. Nada del metro se pide antes del `load` (probado).
 - **Entregables**: video de 20 s a 1440x900 (el tren llega y frena con el scroll y retrocede al subir) y capturas a
   1440, 1366, 390 y 360 en `scratchpad/home-metro/`.
+
+## 23. El metro real: tren más realista, la foto de 24 oz como valla gigante y la tarjeta con marco de café (2026-12-18, rama `metro-real`)
+
+Pedidos del dueño: "que el tren que llega sea un poco más realista, como el metro"; "integra bien la foto que había, la
+de la mano con el vaso, en la inmersión; no se ve bien"; "el cuadro blanco con la información de la bebida debería tener
+un marco con diseño cafetero"; y, en la segunda vuelta, "ponle reflectores a la imagen que integraste en la pared del
+edificio, que parezca una valla gigante". Sin estudio ni gasto; la foto de 24 oz solo como textura local de Blender
+(nunca a un modelo ni a un servicio); las fotos de referencia del dueño, solo referencia.
+
+- **Look-dev** (punto de control; el dueño: "continua"): fijos del tren llegando y parado (escritorio), parado (móvil),
+  el frente de cerca y la tarjeta con su marco a 1440 y 390. Con la aprobación: la valla más clara (más luz, menos
+  bruma, sobre todo en el móvil), los adornos nunca recortados, la valla entera a 1024, el tren más grande en el móvil,
+  adornos más de café (menos hojas, más granos y cerezas de varias maduraciones, tallos leñosos); y la valla gigante con
+  reflectores.
+- **El tren** (`metro.py`: `frente`, `cara_frente`, `detalles_carro`, `bogie`, `mat_acero`): nariz de acero con borde
+  redondeado y cara con huecos de verdad; paneles negros con parabrisas, gomas y limpiaparabrisas; faros con lente y
+  bisel, pilotos y marcadores; puerta de acero con ventana; letrero LED; placa 2412; defensa estriada, enganche,
+  bocinas; cabina oscura detrás del vidrio. Costados con marcos de puerta, juntas, remaches, bandas de roce, letrero
+  lateral y números; techo con nervaduras y aire acondicionado; fuelles y barreras entre carros; bogies con resortes,
+  zapatas, cilindros y motores. Acero anisótropo; desenfoque de movimiento leve (la velocidad de la frenada, 1/25 s).
+  Ni MTA ni rutas reales.
+- **La valla** (`valla`): la foto en una medianera de ladrillo junto al elevado, 8 x 10 m (4:5: la mano y el vaso
+  enteros), marco hondo con bisel, pasarela con baranda y ménsulas, escalera de gato, caja eléctrica, cinco reflectores
+  en brazos largos con su resplandor, derrame en el ladrillo y haces tenues en la bruma. Nunca la tapa el tren (probado
+  con la caja de su marco en el manifest, en todos los fotogramas de las dos variantes) ni la tarjeta.
+- **El marco de café** (`marco_cafe.py`, CSS): filete habano, marco café oscuro, franja crema y filete de oro; ramitas,
+  cerezas y granos en dos esquinas (render de Blender) y una taza dorada arriba al centro. Probado: los píxeles opacos de
+  los adornos no tocan ningún texto y nada se recorta, en 6 tamaños.
+- **La foto en arco de HTML ya no está**: la escena es `role="img"` con la descripción de siempre ("Bebida caliente de
+  24 oz frente al letrero NY de metal, …"). Ningún LCP ni prueba depende de ella.
+- **Acomodo**: escritorio, la escena siempre al ancho (sin recorte a los lados; si la tarjeta alarga el bloque,
+  1024-1279, arriba se funde en el cielo): la valla entera y el punto de fuga a la izquierda de la tarjeta en todos los
+  anchos. Móvil: cámara nueva al borde del andén (27 mm): la valla a la izquierda y el frente del tren parado a la
+  derecha, más grande que antes; el punto de fuga dentro del cuadro (el tren se ve llegar desde el fondo).
+- **Render**: placa d ~59 s, m ~40 s (256 muestras); capa del tren ~6-7 s (128). Los volúmenes de la valla (haces y
+  halos) se ocultan en las capas del tren: el holdout no los recorta y dejaban ~100 KB de ruido de alfa por capa
+  (primer intento: d 8,3 MB); sin ellos, lo de abajo.
+- **Bytes**: d 72 capas + placa = 1176 KB (primera pasada 363 KB; presupuesto 2,5 MB / 600 KB); m 48 + placa = 723 KB
+  (239 KB; presupuesto 1,5 MB); fijos d 62 KB / m 45 KB; esquinas del marco 21 + 20 KB; `ritual.js` sin cambios.
+- **Pruebas** (`tests/ritual.spec.js`, actualizada: la escena descrita como `role="img"`, sin la foto en arco; los adornos
+  sin tocar texto ni recortarse en 6 tamaños; la valla entera, sin la tarjeta encima y nunca tapada por el tren, en las
+  dos variantes, con `manifest[v].valla`; el tren nunca bajo la tarjeta a 1440, 1366 y 1024). Suites (la rama en
+  :8097): Chromium (escritorio, móvil, tablet) 1280 pasan, 91 omitidas, 0 fallan; WebKit 420 pasan, 37 omitidas, 0
+  fallan.
+- **LCP / CLS** (`node tools/medicion/lcp.mjs <url> 5`, 127.0.0.1, la rama en :8097 y `main` (exportado con `git
+  archive`) en :8094, misma sesión):
+
+  | | `main` LCP | rama LCP | `main` CLS | rama CLS |
+  |---|---|---|---|---|
+  | móvil (390, DPR 3) | 1,60 s | 1,56 s | 0,003 | 0,003 |
+  | escritorio (1440) | 1,62 s | 1,58 s | 0 | 0 |
+
+  Mismo elemento LCP (el fotograma 0 de los banners) y los mismos fotogramas pedidos; nada del metro antes del `load`.
+- **Entregables** (`scratchpad/metro-real/`): `metro-1440.mp4` (22 s a 1440x900: llega, frena, retrocede al subir),
+  capturas a 1440, 1366, 1024, 390 y 360 (parado y llegando; el bloque entero en móvil), `valla-detalle.jpg` y
+  `frente-detalle.jpg`, y los fijos del look-dev en `lookdev/`.
