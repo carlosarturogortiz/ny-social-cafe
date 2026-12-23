@@ -8,8 +8,10 @@
  *     (y la última), luego el resto, dentro de una ventana alrededor del fotograma que toca; las lejanas se sueltan (la
  *     caché HTTP guarda los bytes) y una que falla se reintenta (1,5 s, 6 s, 24 s y luego cada 30 s, y al volver online).
  *  2. En cada rAF mientras está cerca (con o sin Lenis): el tren llega y frena según el scroll, medido contra la pantalla
- *     en svh (la barra del navegador móvil no lo hace saltar): fotograma 0 cuando la franja del tren parado asoma por
- *     abajo, el último cuando su centro llega al 62 % de la pantalla; al subir, retrocede. Se dibuja el fotograma
+ *     en svh (la barra del navegador móvil no lo hace saltar): fotograma 0 cuando el centro de la franja del tren parado
+ *     llega al borde de abajo de la pantalla, el último cuando llega al 72 %; al subir, retrocede. Scroll corto
+ *     (2026-12-23): ~0,28 pantallas de recorrido; antes, del borde de arriba de la franja asomando al centro en el 62 %
+ *     (~0,5 pantallas). Se dibuja el fotograma
  *     cargado más cercano (decodificado antes: nunca un hueco), solo si está más cerca del objetivo que el que ya está.
  *     El primer dibujo se comprueba en un punto opaco del tren (sonda, hasta 4 rAF) antes de mostrar el lienzo.
  *  3. Movimiento reducido o sin JS: no corre nada; el <picture> muestra el tren parado (fijo.webp).
@@ -26,7 +28,8 @@
   const base = (script && script.src ? script.src.replace(/js\/ritual\.js(\?.*)?$/, '') : 'assets/') + 'img/metro/';
   const mqD = window.matchMedia('(min-width: 64rem)');
   const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // se lee una vez, como motion.js
-  const VENTANA = 14, SUELTA = 22, VUELO = 4, PARA = 0.62;
+  const VENTANA = 14, SUELTA = 22, VUELO = 4;
+  const PARA = 0.72; // el tren parado cuando el centro de su franja llega a este alto de la pantalla (0 arriba, 1 abajo)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const est = { estado: 'lejos', variante: null, n: 0, objetivo: 0, dibujado: -1, p: 0, forzado: null,
@@ -103,15 +106,14 @@
     });
   }
 
-  // ¿Qué fotograma toca? La franja del tren parado (su caja en el último fotograma, sin la sombra) contra la pantalla.
+  // ¿Qué fotograma toca? El centro de la franja del tren parado (su caja en el último fotograma, sin la sombra) contra
+  // la pantalla: 0 en el borde de abajo, 1 en PARA.
   function objetivo() {
     if (est.forzado != null) return est.forzado;
     const r = escena.getBoundingClientRect();
     const f = V.f[V.n - 1]; // la caja del tren parado, sin su sombra: [.., tx, ty, tw, th]
-    const arriba = r.top + r.height * (f[7] / V.h);
-    const alto = r.height * (f[9] / V.h);
-    const fin = svh * PARA - alto / 2; // el borde de arriba cuando el centro de la franja llega al 62 %
-    return clamp((svh - arriba) / Math.max(1, svh - fin), 0, 1);
+    const centro = r.top + r.height * ((f[7] + f[9] / 2) / V.h);
+    return clamp((svh - centro) / Math.max(1, svh * (1 - PARA)), 0, 1);
   }
 
   const clave = (i) => i % 4 === 0 || i === est.n - 1;

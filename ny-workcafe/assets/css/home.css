@@ -25,9 +25,16 @@
   --bn-boton-texto: #fbf3e6;
   --f-titulo: 'Bodoni Moda NYW', 'Bodoni NYW Georgia', 'Bodoni NYW Times', Georgia, 'Times New Roman', serif; /* solo los títulos; las de reserva, ajustadas a la Didone en fonts.css */
   --esc-h: max(32rem, calc(100svh - var(--header-h)));
-  --bn-paso: calc(var(--esc-h) * 0.7); /* recorrido del banner 02 (el 01 mide un escenario) */
-  --bn-aterriza: calc(var(--esc-h) * 0.35); /* tras el reposo del 03 (el título se lee), el vaso se posa en este recorrido y se suelta el escenario (ATERRIZA en banners.js) */
-  --bn-ult: calc(var(--esc-h) * 0.85 + var(--bn-aterriza)); /* el 03, el último: su contenido mide 0,85 escenarios (≈ 70 svh entre reposos) y debajo queda el aterrizaje */
+  --bn-paso: calc(var(--esc-h) * 0.7); /* alto del banner 02 (el 01 mide un escenario) */
+  --bn-aterriza: calc(var(--esc-h) * 0.18); /* tras el reposo del 03 (el título se lee), el vaso se posa en este recorrido y se suelta el escenario (ATERRIZA en banners.js) */
+  --bn-ult: calc(var(--esc-h) * 0.85 + var(--bn-aterriza)); /* el 03, el último: su contenido mide 0,85 escenarios y debajo queda el aterrizaje */
+  /* Scroll corto (2026-12-23, el dueño: "que los efectos necesiten menos scroll"): el 02 y el 03 suben sobre el banner
+     anterior (margin-top negativo, solo con movimiento) y los reposos quedan a ~0,42 y ~0,36 escenarios (antes 0,85 y
+     0,7): el sticky entero pide ~0,96 escenarios de scroll, no 1,9. Cada banner conserva su alto, así en su reposo se
+     ve igual que antes; lo que se solapa del anterior ya está fundido (banners.js: TITULO, TEXTO_*), y antes de que
+     banners.js tome las capas los títulos y textos del 02 y del 03 no se ven (.banners:not(.is-capas), abajo). */
+  --bn-solapa-2: calc(var(--esc-h) * 0.43);
+  --bn-solapa-3: calc(var(--esc-h) * 0.34);
   --bn-ancho: min(100vw - 2 * var(--gutter), 84rem); /* ancho útil de los títulos */
   /* Los componentes compartidos (.btn, .link-u, el foco) leen estas variables. */
   --btn-bg: var(--bn-boton);
@@ -225,6 +232,17 @@
 }
 :root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-3) { min-height: var(--esc-h); justify-content: space-between; }
 :root[data-motion]:not([data-motion="reduced"]) #banner-3 { min-height: var(--bn-ult); padding-bottom: calc(var(--bn-aterriza) + var(--s-6)); } /* el contenido arriba; debajo, el recorrido en que se posa el vaso */
+/* El solape, solo donde banners.js funde las capas (ALTO_FUNDIDO, 30rem de alto): más bajo (móvil apaisado) nada se
+   funde y los títulos se verían unos sobre otros. */
+@media (min-height: 30rem) {
+  :root[data-motion]:not([data-motion="reduced"]) #banner-2 { margin-top: calc(-1 * var(--bn-solapa-2)); }
+  :root[data-motion]:not([data-motion="reduced"]) #banner-3 { margin-top: calc(-1 * var(--bn-solapa-3)); }
+}
+/* Hasta que banners.js toma las capas (.is-capas en la sección, en init), el título y el texto del 02 y del 03, que
+   con el solape ya están bajo la primera pantalla, no se ven: en una red lenta el primer pintado puede llegar antes que
+   el script. Si el script no llega nunca, a los 4 s la animación termina y se ven. */
+:root[data-motion]:not([data-motion="reduced"]) .banners:not(.is-capas) :is(#banner-2, #banner-3) :is(.banner__titulo, .banner__texto) { animation: bn-espera 4s step-end; }
+@keyframes bn-espera { from { opacity: 0; } }
 :root[data-motion]:not([data-motion="reduced"]) :is(#banner-1, #banner-3) .banner__titulo { margin-block: auto; }
 :root[data-motion]:not([data-motion="reduced"]) .banner__fijo { display: none; }
 
@@ -338,7 +356,7 @@
   --esc-h: max(32rem, calc(100svh - var(--header-h)));
   --in-crema: #f1e2d0; /* el crema de los banners (de donde nace la sección) */
   --in-velo: 27 26 24; /* --c-carbon en rgb, para el velo y la costura de abajo */
-  --costura: calc(var(--esc-h) * 0.42);
+  --costura: calc(var(--esc-h) * 0.32); /* 0,42 antes del scroll corto (2026-12-23): las pausas de la foto 1 y la 3 (TRAMOS de granos.js) la cubren */
   --in-funde: 2rem; /* la costura de arriba empieza un poco antes, sobre el borde del banner 03 */
   --foco: var(--c-oro);
   --subrayado: var(--c-oro);
@@ -408,7 +426,7 @@
 @media (min-height: 36.5rem) {
   :root[data-motion]:not([data-motion="reduced"]) .intro__cuadro { display: contents; } /* la <img> va directa en la caja */
   :root[data-motion]:not([data-motion="reduced"]) .intro {
-    height: calc(var(--esc-h) * 5.15); /* el escenario + 4,15 pantallas de recorrido (la suma de TRAMOS de granos.js) */
+    height: calc(var(--esc-h) * 3.1); /* el escenario + 2,1 pantallas de recorrido (la suma de TRAMOS de granos.js; 4,15 antes del scroll corto) */
   }
   :root[data-motion]:not([data-motion="reduced"]) .intro::before { height: calc(var(--costura) + var(--in-funde)); }
   /* Costura de abajo: la foto 3 se funde con el carbón de "La carta" al soltarse el escenario. */

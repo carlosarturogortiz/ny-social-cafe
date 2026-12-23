@@ -39,11 +39,11 @@ async function manifest(page) {
   return { url, M, base: url.slice(0, url.lastIndexOf('/') + 1) };
 }
 
-// Pone el centro del escenario a la fracción u (0-1) del banner k, sin esperar a nada.
+// Pone el scroll a la fracción u (0-1) del tramo del banner k (su zona: del borde de arriba al de abajo; con el scroll
+// corto los banners se solapan y la frontera es la mitad del solape, NYWBanners.estado().zonas), sin esperar a nada.
 const irA = (page, k, u = 0.5) => page.evaluate(([k, u]) => {
-  const b = document.querySelector(`#banner-${k}`).getBoundingClientRect();
-  const esc = document.querySelector('.banners__escenario');
-  const y = b.top + scrollY + u * b.height - parseFloat(getComputedStyle(esc).top) - esc.clientHeight / 2;
+  const [a, z] = NYWBanners.estado().zonas[k - 1];
+  const y = a + u * (z - a);
   if (window.NYWMotion && NYWMotion.lenis) NYWMotion.lenis.scrollTo(y, { immediate: true, force: true });
   else window.scrollTo(0, y);
 }, [k, u]);
@@ -182,8 +182,8 @@ test('en reposo sobre cada banner el fotograma está dentro de su tramo, y se di
     await expect.poll(async () => { const s = await estado(page); return s.dibujado === s.objetivo; }, { timeout: 10000 }).toBe(true);
     expect(await lienzoPintado(page)).toBe(true);
   }
-  // El 01 arranca quieto en el fotograma 0 y el 03 termina quieto en el último (el vaso posado).
-  await irA(page, 3, 0.75);
+  // El 01 arranca quieto en el fotograma 0 y el 03 termina quieto en el último (el vaso posado) al soltarse el escenario.
+  await irA(page, 3, 1);
   expect((await estado(page)).frame).toBe(M.tramos[3][1]);
   expect(M.tramos[3][1]).toBe(M.d.n - 1);
   expect(e).toEqual([]);
@@ -217,7 +217,7 @@ test('un fling de arriba a abajo y de vuelta termina en el fotograma correcto, s
   });
   // La ventana se llena (nada en vuelo y al menos un cuarto del límite retenido: la ventana es proporcional en cada secuencia).
   await expect.poll(async () => { const s = await estado(page); return s.enVuelo === 0 && s.retenidos >= (s.limite - 1) / 4; }, { timeout: 12000 }).toBe(true);
-  // La memoria queda acotada al límite calculado de la secuencia activa (2 * suelta + 1 + protegidos), nunca todos los fotogramas.
+  // La memoria queda acotada al límite calculado de la secuencia activa (suelta adelante + suelta atrás + 1 + protegidos), nunca todos los fotogramas.
   const mem = await estado(page);
   expect(mem.n).toBeGreaterThan(60); // 162 en d, 81 en m
   expect(mem.cargados).toBeGreaterThan(0);
@@ -1180,19 +1180,22 @@ test('el título va algo más lento que el scroll', async ({ page }) => {
   expect(dT).toBeGreaterThan(dX * 0.7);
 });
 
-test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo alcanzable con su pausa', async ({ page }) => {
-  test.setTimeout(90000); // ~330 pasos de scroll: en WebKit con la máquina cargada pasaba de 30 s
+// Scroll corto (2026-12-23, el dueño: "que todos los efectos de inmersión de la página principal necesiten menos
+// scroll", la mitad): los reposos a ~0,4 escenarios (antes 0,85 y 0,7, y 1 al principio) y el sticky entero ~0,96
+// escenarios de scroll (antes 1,9).
+test('recorrido corto: ~0,4 escenarios entre reposos, el sticky la mitad que antes, y cada tramo alcanzable con su pausa', async ({ page }) => {
+  test.setTimeout(90000); // ~140 pasos de scroll: en WebKit con la máquina cargada pasaba de 30 s
   await abrir(page);
   const { M } = await manifest(page);
-  const { R, vh, esc } = await page.evaluate(() => ({ R: NYWBanners.estado().reposos, vh: innerHeight, esc: document.querySelector('.banners__escenario').clientHeight }));
-  const pasos = R.slice(1).map((r, i) => (r - R[i]) / vh);
-  for (const p of pasos) { expect(p).toBeGreaterThan(0.55); expect(p).toBeLessThan(0.9); }
-  const media = pasos.reduce((a, b) => a + b, 0) / pasos.length;
-  expect(media, `pasos ${pasos.map((p) => p.toFixed(2))}`).toBeGreaterThan(0.6);
-  expect(media).toBeLessThan(0.8);
-  // El sticky entero: 1,55 escenarios (2,4 con el banner 04, 3 al principio).
+  const { R, esc, alto } = await page.evaluate(() => ({ R: NYWBanners.estado().reposos, esc: document.querySelector('.banners__escenario').clientHeight, alto: document.querySelector('.banners').offsetHeight }));
+  const pasos = R.slice(1).map((r, i) => (r - R[i]) / esc);
+  for (const p of pasos) { expect(p, `pasos ${pasos.map((x) => x.toFixed(2))}`).toBeGreaterThan(0.3); expect(p).toBeLessThan(0.5); }
   expect(R.length).toBe(3);
-  expect((R[2] - R[0]) / esc).toBeLessThanOrEqual(1.6);
+  expect((R[2] - R[0]) / esc).toBeLessThanOrEqual(0.85);
+  // La sección: el escenario + ~0,96 de recorrido (antes 2,9 escenarios: 1,9 de recorrido); ni más de 1,05 ni tan
+  // corto que los reposos se pisen.
+  expect(alto / esc - 1, 'recorrido del sticky en escenarios').toBeGreaterThan(0.85);
+  expect(alto / esc - 1).toBeLessThanOrEqual(1.05);
   // En cada reposo el fotograma está en su tramo; el 01 en el 0; el 03 a mitad de su tramo (el vaso aún no se posó: el
   // título se lee, dueño 2026-12-11) y el último fotograma (vaso posado) justo cuando se suelta el escenario; entre el
   // 01 y la suelta pasa por todos.
@@ -1201,7 +1204,7 @@ test('recorrido más corto: unos 70 svh entre reposos (antes 100) y cada tramo a
   expect(fr[0]).toBe(0);
   expect(fr[2]).toBeLessThanOrEqual(M.tramos[3][1] - 15);
   const suelta = await page.evaluate(() => { const e = document.querySelector('.banners__escenario'); return document.querySelector('.banners').getBoundingClientRect().bottom + scrollY - parseFloat(getComputedStyle(e).top) - e.clientHeight; });
-  expect(suelta - R[2], 'el vaso se posa en un tramo de scroll tras el reposo del 03').toBeGreaterThan(0.25 * esc);
+  expect(suelta - R[2], 'el vaso se posa en un tramo de scroll tras el reposo del 03').toBeGreaterThan(0.15 * esc);
   await irY(page, suelta); expect((await estado(page)).frame).toBe(M.tramos[3][1]);
   await irY(page, suelta - 0.1 * esc); expect((await estado(page)).frame).toBeLessThan(M.tramos[3][1]);
   for (const k of [2, 3]) expect(enTramo(fr[k - 1], M.tramos[k]), `reposo ${k}: ${fr[k - 1]}`).toBe(true);

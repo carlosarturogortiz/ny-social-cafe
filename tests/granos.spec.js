@@ -215,7 +215,7 @@ test('una sola secuencia por tamaño (la regla de los banners) y los puntos de f
   }
 });
 
-test('nada de la secuencia (ni el manifest) se pide hasta que la sección está a ~1,5 pantallas', async ({ page }) => {
+test('nada de la secuencia (ni el manifest) se pide hasta que la sección está a ~0,9 pantallas (con el primer scroll)', async ({ page }) => {
   const pedidos = [];
   page.on('request', (r) => { if (esGranos(r.url())) pedidos.push([r.url(), Date.now()]); });
   await page.goto('/index.html');
@@ -224,12 +224,16 @@ test('nada de la secuencia (ni el manifest) se pide hasta que la sección está 
   await page.waitForTimeout(800);
   expect(pedidos).toEqual([]);
   expect((await estado(page)).cerca).toBe(false);
-  // Con el borde de abajo de la pantalla a 2 pantallas de la sección todavía nada; a 1,2 ya se pide el manifest y
-  // luego los fotogramas. (irPos(-k): el escenario empieza k pantallas bajo el header; la pantalla mide ~1 escenario.)
-  await irPos(page, -3);
+  // Scroll corto (2026-12-23): arriba del todo la sección queda a ~0,95 pantallas bajo el borde de abajo y CERCA es 0,9:
+  // con unos px de scroll todavía nada; a 0,7 pantallas ya se pide el manifest y luego los fotogramas. (irPos(-k): el
+  // escenario empieza k pantallas bajo el header; la pantalla mide ~1 escenario: el borde de abajo, a k - 1.)
+  await irPos(page, -3); // arriba del todo
   await page.waitForTimeout(400);
   expect(pedidos).toEqual([]);
-  await irPos(page, -2.2);
+  await irPos(page, -1.95);
+  await page.waitForTimeout(400);
+  expect(pedidos).toEqual([]);
+  await irPos(page, -1.7);
   await expect.poll(() => pedidos.some(([u]) => u.endsWith('manifest.json'))).toBe(true);
   await expect.poll(() => pedidos.some(([u]) => esFotograma(u)), { timeout: 8000 }).toBe(true);
 });
@@ -249,7 +253,7 @@ test('las fotos de la intro no se piden al cargar la página; sí al acercarse, 
   await irPos(page, -3);
   await page.waitForTimeout(300);
   expect(fotos).toEqual([]);
-  // A ~1,5 pantallas (no a la distancia perezosa del navegador): primero la foto 1, luego la 2 y la 3.
+  // A ~0,9 pantallas (CERCA; no a la distancia perezosa del navegador): primero la foto 1, luego la 2 y la 3.
   await irPos(page, -1.2);
   await expect.poll(() => fotos.length).toBe(3);
   expect(fotos[0], 'la foto 1 primero').toContain(`/${FOTOS[1].archivo}-`);
@@ -563,8 +567,9 @@ test('costuras: el primer fotograma de T1 y el del impacto casan con la foto 1, 
     expect(d.media, `fotograma ${f}: diferencia media`).toBeLessThanOrEqual(f === M.t1[0] ? 0.5 : 7);
     expect(d.malos, `fotograma ${f}: píxeles muy distintos`).toBeLessThan(f === M.t1[0] ? 0.0005 : 0.02);
   }
-  // La foto 3 justo al terminar T2: desde la intro de 3 pantallas (2026-12-06; la pausa sigue en 0,6) la costura de abajo (carbón, 0,42
-  // escenarios) ya cubre parte del escenario a mitad de la pausa y la captura no sería la foto sola.
+  // La foto 3 justo al terminar T2: desde la intro de 3 pantallas (2026-12-06) la costura de abajo (carbón; 0,32
+  // escenarios con el scroll corto, pausa de 0,36) ya cubre parte del escenario a mitad de la pausa y la captura no
+  // sería la foto sola.
   await irA(page, 'foto3', 0.1);
   await expect.poll(() => fotosVistas(page)).toEqual([{ n: 3, lista: true }]);
   const foto3 = await capturaEscenario(page);
@@ -882,7 +887,16 @@ test('en las costuras (crema al entrar, carbón al salir) el texto visible sigue
     await estilo.evaluate((e) => e.remove());
   }
   for (const s in medidos) expect(medidos[s], `${s} medido en las costuras`).toBeGreaterThanOrEqual(3);
-  expect(velados, 'la costura de abajo vela algún bloque al soltarse').toBeGreaterThan(0);
+  // La costura de abajo vela un bloque al soltarse si llega a él con alfa > 0,06 en su borde (alfa (1 - h/C)^1,5 a h px
+  // del pie): en vertical el texto va abajo y siempre; en escritorio, con la costura de 0,32 escenarios del scroll corto
+  // (antes 0,42), el enlace queda por encima y nada se vela (ni hace falta: el texto se va entero con el escenario).
+  const alcanza = await page.evaluate(() => {
+    const sec = document.querySelector('.intro'), e = sec.querySelector('.intro__escenario');
+    const C = parseFloat(getComputedStyle(sec, '::after').height);
+    const pie = Math.max(...[...sec.querySelectorAll('.intro__texto > *')].map((x) => x.getBoundingClientRect().bottom - e.getBoundingClientRect().top));
+    return e.offsetHeight - pie < C * (1 - Math.pow(0.06, 2 / 3));
+  });
+  if (alcanza) expect(velados, 'la costura de abajo vela algún bloque al soltarse').toBeGreaterThan(0);
 });
 
 test('Tab llega a "Leer sobre nosotros" con el foco visible, a la vista y sin nada encima', async ({ page, browserName }) => {
@@ -1102,12 +1116,13 @@ for (const vp of [{ width: 844, height: 390 }, { width: 667, height: 375 }, { wi
     // Las fotos tampoco se piden al cargar (la puerta sigue; la maqueta estática les reserva el sitio).
     expect((await estado(page)).lejos).toBe(true);
     const altoAntes = await page.locator('.intro').evaluate((s) => s.offsetHeight);
-    // (irPos mide en escenarios; aquí no hay escenario) el borde de abajo de la pantalla a 2 pantallas: aún nada; a 1.
+    // (irPos mide en escenarios; aquí no hay escenario) el borde de abajo de la pantalla a 2 pantallas: aún nada; a 0,8
+    // (CERCA es 0,9 desde el scroll corto, antes 1,5), ya.
     const aPantallas = (k) => page.evaluate((k) => window.scrollTo(0, document.querySelector('.intro').getBoundingClientRect().top + scrollY - innerHeight * (1 + k)), k);
     await aPantallas(2);
     await page.waitForTimeout(300);
     expect((await estado(page)).lejos).toBe(true);
-    await aPantallas(1);
+    await aPantallas(0.8);
     await expect.poll(async () => (await estado(page)).lejos).toBe(false);
     expect(await page.locator('.intro').evaluate((s) => s.offsetHeight), 'el alto no cambia al mostrar las fotos').toBe(altoAntes);
     // El texto y el enlace, enteros en pantalla, visibles y sin nada encima.
@@ -1233,31 +1248,35 @@ test('la página usa la secuencia final (assets/img/granos/) y nada apunta al bo
 });
 
 // Banners 3D (spec 2026-12-06): "debo hacer mucho scroll para ver la animación de los granos": la intro pasó de 4,3 a
-// 3 pantallas. Intro natural (2026-12-11): "que pasen un poco más despacio": las dos transiciones con ~60 % más de
-// scroll (0,8 → ~1,3), las pausas iguales; unas 4 pantallas y sigue mostrando cada fase en orden.
-test('recorrido de la intro de unas 4 pantallas (transiciones ~1,3), con las cinco fases alcanzables en orden', async ({ page }) => {
-  test.setTimeout(90000); // ~150 posiciones: en WebKit con la máquina cargada pasaba de 30 s
+// 3 pantallas. Intro natural (2026-12-11): "que pasen un poco más despacio": 4,15 pantallas. Scroll corto (2026-12-23,
+// el dueño: "que todos los efectos de inmersión de la página principal necesiten menos scroll"): la mitad, ~2,1
+// pantallas, y sigue mostrando cada fase en orden.
+test('recorrido de la intro de ~2 pantallas (la mitad de 4,15), con las cinco fases alcanzables en orden', async ({ page }) => {
+  test.setTimeout(90000); // ~220 posiciones: en WebKit con la máquina cargada pasaba de 30 s
   await abrir(page);
-  const { T, D, esc, vh } = await page.evaluate(() => {
+  const { T, D, esc, vh, alto, costura } = await page.evaluate(() => {
     const sec = document.querySelector('.intro');
     const e = sec.querySelector('.intro__escenario');
-    return { T: NYWGranos.estado().tramos, D: sec.offsetHeight - e.offsetHeight, esc: e.offsetHeight, vh: innerHeight };
+    return { T: NYWGranos.estado().tramos, D: sec.offsetHeight - e.offsetHeight, esc: e.offsetHeight, vh: innerHeight, alto: sec.offsetHeight, costura: parseFloat(getComputedStyle(sec, '::after').height) };
   });
   const total = T.reduce((a, b) => a + b, 0);
-  expect(total).toBeGreaterThan(3.8);
-  expect(total).toBeLessThanOrEqual(4.3);
+  expect(total).toBeGreaterThanOrEqual(1.9);
+  expect(total).toBeLessThanOrEqual(2.2);
+  expect(alto / esc, 'la sección mide 1 + la suma de los tramos, en escenarios (home.css)').toBeCloseTo(1 + total, 2);
   expect(D / esc).toBeCloseTo(total, 1); // el recorrido real del sticky = la suma de los tramos, en escenarios
-  expect(D / vh).toBeLessThanOrEqual(4.3);
-  // Más despacio: cada transición ~60 % más larga que antes (0,8), entre 1,25 y 1,4 pantallas.
-  for (const t of [T[1], T[3]]) { expect(t).toBeGreaterThanOrEqual(1.25); expect(t).toBeLessThanOrEqual(1.4); }
-  // Las pausas en las fotos siguen como estaban (la de la foto 2 puede crecer) y las transiciones son las más largas.
-  expect([T[0], T[4]]).toEqual([0.5, 0.6]);
-  expect(T[2]).toBeGreaterThanOrEqual(0.4);
+  expect(D / vh).toBeLessThanOrEqual(2.2);
+  // Las transiciones siguen siendo lo más largo (~0,55 pantallas, ~9 px de scroll por fotograma) y la foto 2 se ve.
+  for (const t of [T[1], T[3]]) { expect(t).toBeGreaterThanOrEqual(0.5); expect(t).toBeLessThanOrEqual(0.7); }
+  expect(T[2]).toBeGreaterThanOrEqual(0.25);
   expect(Math.min(T[1], T[3])).toBeGreaterThan(Math.max(T[0], T[2], T[4]));
+  // Las pausas de arriba y abajo cubren las costuras: T1 empieza con la de arriba ya fuera del escenario y T2 termina
+  // (y la foto 3 al 10 % de su pausa, la prueba de las costuras) antes de que entre la de abajo.
+  expect(T[0] * esc).toBeGreaterThanOrEqual(costura);
+  expect(T[4] * 0.9 * esc).toBeGreaterThanOrEqual(costura);
   // Bajando de a poco se pasa por las cinco fases en orden, y dentro de T1 y T2 por casi todos los fotogramas.
   const { M } = await manifest(page);
   const fases = [], vistos = new Set();
-  for (let pos = -0.05; pos <= total + 0.05; pos += 0.02) {
+  for (let pos = -0.05; pos <= total + 0.05; pos += 0.01) { // ~220 posiciones (cada 0,01: con transiciones de 0,55 pantallas, cada 0,02 se saltaba la mitad de los fotogramas de la muestra)
     await irPos(page, pos);
     const s = await estado(page);
     if (fases[fases.length - 1] !== s.fase) fases.push(s.fase);
