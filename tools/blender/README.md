@@ -576,3 +576,38 @@ BPY=$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.* | h
 fondo y el medio apenas desenfocados (profundidad; en alfa premultiplicado), las capas con alfa recortadas a su caja (+2 px,
 sus % van a `CAJAS` en `assets/js/finca-ny.js`) y `fijo.webp` = las tres compuestas (movimiento reducido y sin JS). Deja
 el compuesto completo en `crudo/finca-ny/<v>/completo-final.png`. Bytes: ver la sección 24 de la verificación.
+
+## Vuelta de realismo (2026-12-23)
+
+Tras la primera revisión ("Nueva York parece una maqueta", "todo lavado en sepia", "el cafetal turbio", "el vapor
+parece una fuente", "envés blanco en la ramita"):
+
+- **Nueva York.** Un edificio de ladrillo **cerca** (frente a 52 m, costado al valle; `edificio_real`): a esa distancia
+  se lee el aparejo de `ladrillo_av` de `metro.py` (mortero, relieve, chorreones, hollín). `fachada_real` hace el muro
+  con huecos de verdad: mochetas de 30 cm, el vidrio al fondo (refleja el cielo), bastidor de guillotina, dintel y
+  alféizar de piedra, cortinas en ~30 %, ~7 % encendidas (cálidas), aires acondicionados y **chorreones de mugre bajo
+  cada alféizar** (`mat_mugre`, calcomanía con alfa). `cornisa` con ménsulas y friso; pretil con remate; escalera de
+  incendios con barrotes más gruesos alineada a los pisos (sus sombras caen en el ladrillo); el tanque de agua en la
+  azotea. La manzana de 150-175 m usa las mismas fachadas, con dos cuerpos retranqueados más altos; la fila de 250 m
+  sigue con las de `metro.py`. Skyline: 230 torres con retranqueos, coronas y mástiles (las del centro, detrás del
+  vapor, más bajas) y un suelo lejano.
+- **Bruma solo lejos.** `grupo_bruma_propio` reemplaza `cielo_bruma` de `metro.py`: nada hasta `BRUMA_D0` (230 m),
+  luego escala `BRUMA_D` (2,6 km): el cafetal, el edificio y la manzana nítidos; la loma B apenas; la cordillera y el
+  skyline se desvanecen. Los planos de niebla solo desde 300 m. La luz del cielo que llena las sombras es fría
+  (`LUZ_CIELO`); la cámara sigue viendo el cielo dorado (contraste de color con el sol). El cielo arriba, menos marrón.
+  En la exportación: punto negro, contraste 1,08, saturación 1,1; solo el fondo se desenfoca.
+- **Cafetal.** Cinco cafetos al pie de la terraza (`CERCA`, un bancal en `altura()`) cuyas copas asoman sobre el pretil:
+  hojas elípticas verde oscuro brillantes (`coat` 0,7) y racimos de cerezas en los nudos; los surcos de la loma A con
+  verdes más ricos y tierra roja; menos racimos por rama (la masa roja turbia de lejos). **Guadua**: culmos gruesos
+  (r 11 cm) con nudos cada ~40 cm (`mat_guadua`: anillo pálido con borde oscuro y relieve), que se arquean de verdad, y
+  follaje más tupido.
+- **Vapor.** `trazo_vapor`: hilos que suben del café retorciéndose (ruido de Perlin creciente), se frenan y se van de
+  lado; 7 hacia la finca (suben más, llegan más lejos), 6 hacia NY (más bajos, se deshacen sobre la azotea y el tanque),
+  5 que solo suben; cada uno se deshace en un punto distinto (`fin` de `mat_vapor`) y con hebras más rotas: nada de
+  arcos simétricos. Sobre el cielo claro el vapor tenue desaparecía en el render final: los hilos laterales llevan alfa
+  0,6-0,85 y la emisión baja a 0,7 (más claro que el cielo, con el lado sin sol algo gris), y el cielo de arriba es un
+  poco más hondo (`CIELO`).
+- **Ramita del pretil.** Las mitades curvadas de las hojas salían casi blancas: era el reflejo grande del relleno de
+  producto (luz enlazada a la colección `producto`) en una hoja con laca, más el envés verde muy pálido de `privados.py`.
+  Ahora la ramita y los granos van fuera de esa colección (solo el sol y el cielo), con `mat_hoja_cerca` (verde de cafeto
+  por las dos caras, nervios, brillo satinado) y hojas menos curvadas.

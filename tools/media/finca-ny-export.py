@@ -7,8 +7,8 @@ Se corre con un Python con numpy (el de Blender) y usa ffmpeg y cwebp; no render
     "$BPY" -I tools/media/finca-ny-export.py [d m]
 
 Por variante (d: render 2400x1000 -> 1920x800; m: render 1000x1250 -> 780x975):
-  - el mismo retoque a las tres capas (saturación y un poco de contraste: AgX deja la tarde algo lavada);
-  - profundidad: el fondo y el medio, apenas desenfocados (la taza es el foco; desenfoque en alfa premultiplicado);
+  - el mismo retoque a las tres capas (saturación, contraste y el punto negro: AgX deja la tarde algo lavada);
+  - profundidad: solo el fondo (cordillera, skyline) apenas desenfocado; el medio y la taza, nítidos;
   - fondo.webp (opaco, el cuadro entero), medio.webp y taza.webp (alfa, recortadas a su caja de alfa + 2 px);
   - fijo.webp: las tres compuestas (movimiento reducido y sin JS).
 Imprime las cajas en % del cuadro (van al CSS de index.html: --x, --y, --w, --h de cada capa) y las deja en
@@ -22,8 +22,8 @@ RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 CRUDO = os.path.join(RAIZ, "tools", "media", "crudo", "finca-ny")
 DEST = os.path.join(RAIZ, "ny-workcafe", "assets", "img", "finca-ny")
 SALIDA = {"d": (1920, 800), "m": (780, 975)}
-BLUR = {"fondo": 2.2, "medio": 0.9, "taza": 0.0}       # sigma en px del render
-SAT, CONTRASTE = 1.16, 1.06
+BLUR = {"fondo": 1.6, "medio": 0.0, "taza": 0.0}       # sigma en px del render: solo lo lejano, lo cercano nítido
+SAT, CONTRASTE, NEGRO = 1.1, 1.08, 0.018                 # NEGRO: el punto negro (los oscuros vuelven a ser oscuros)
 Q = {"fondo": ["-q", "72"], "medio": ["-q", "72", "-alpha_q", "80"], "taza": ["-q", "80", "-alpha_q", "88"],
      "fijo": ["-q", "72"]}
 
@@ -58,6 +58,7 @@ def retoque(rgb):
     l = (rgb * np.array([0.2126, 0.7152, 0.0722], np.float32)).sum(-1, keepdims=True)
     rgb = l + (rgb - l) * SAT
     rgb = 0.5 + (rgb - 0.5) * CONTRASTE
+    rgb = (rgb - NEGRO) / (1 - NEGRO)
     return np.clip(rgb, 0, 1)
 
 

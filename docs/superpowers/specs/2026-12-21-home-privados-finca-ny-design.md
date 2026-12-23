@@ -45,3 +45,8 @@ Que toda la sección se sienta "cafetera" y muestre la mezcla de la cultura de N
   alto) y se funde con el crema arriba y abajo; el texto y la foto enmarcada suben sobre el frente del pretil.
   `assets/js/finca-ny.js` (después del `load`, cuando la sección está cerca) pone las capas y los granos.
 - Pruebas: `tests/home-privados.spec.js`. Verificación: sección 24 de `2026-11-28-verificacion.md`.
+- Vuelta de realismo (2026-12-23, tras la revisión del coordinador): Nueva York con un edificio cercano de ladrillo real
+  (ventanas con hueco, dinteles, cortinas, encendidas, aires, mugre, cornisa, escalera de incendios con sombra, tanque),
+  bruma solo a lo lejos y más contraste y color, cafetos cercanos con hojas brillantes y cerezas, guadua de culmos
+  gruesos con nudos, vapor en hilos que suben y se deshacen de lado (asimétrico) y la ramita sin envés blanco. Detalle en
+  `tools/blender/README.md`.

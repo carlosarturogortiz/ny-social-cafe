@@ -172,7 +172,7 @@ def nuevo(nombre):
     return MT.nuevo_mat(nombre)
 
 
-def mat_follaje(nombre, c0, c1, c2=None, brillo=0.35, trasl=0.25, bruma=1.0, escala_var=0.6):
+def mat_follaje(nombre, c0, c1, c2=None, brillo=0.35, trasl=0.25, bruma=1.0, escala_var=0.6, coat=0.25):
     """Hoja: color por instancia/objeto (Random) y manchas; algo de translucidez (contraluz dorado)."""
     m, n, b = nuevo(nombre)
     info = n.add("ShaderNodeObjectInfo")
@@ -183,7 +183,7 @@ def mat_follaje(nombre, c0, c1, c2=None, brillo=0.35, trasl=0.25, bruma=1.0, esc
     if c2:
         c = n.mix(n.rampa(var, 0.55, 0.75), c, lin(c2))
     MT.conectar(n, c, b, "Base Color")
-    MT.P(b, rough=brillo, coat=0.25, coat_rough=0.2, spec=0.5)
+    MT.P(b, rough=brillo, coat=coat, coat_rough=0.12, spec=0.5)
     # translucidez: mezcla con un Translucent del mismo color
     out = next(x for x in m.node_tree.nodes if x.type == "OUTPUT_MATERIAL")
     tr = n.add("ShaderNodeBsdfTranslucent")
@@ -250,11 +250,11 @@ def mat_terreno():
     r2 = n.ruido(0.25, co, det=6)
     surco = n.math("SINE", n.math("MULTIPLY", sx[1], math.pi / 2.0 * 2))   # franjas cada 2 m (los surcos)
     tierra = n.math("MULTIPLY", n.rampa(surco, 0.4, 0.9), n.rampa(r2, 0.35, 0.6))
-    c = n.mix(n.rampa(r, 0.3, 0.7), lin("#4c5a26"), lin("#62702e"))
-    c = n.mix(n.math("MULTIPLY", tierra, 0.75), c, lin("#6e4330"))
+    c = n.mix(n.rampa(r, 0.3, 0.7), lin("#3d5d1e"), lin("#5a7a2a"))
+    c = n.mix(n.math("MULTIPLY", tierra, 0.8), c, lin("#7a4630"))
     MT.conectar(n, c, b, "Base Color")
     MT.P(b, rough=0.92)
-    MT.bruma(m, 1.6)
+    MT.bruma(m, 1.0)
     return m
 
 
@@ -314,7 +314,7 @@ def mat_bruma_niebla(nombre, densidad=0.55, escala=0.035, color="#f2e2cf"):
     return m
 
 
-def mat_vapor(nombre, fuerza=0.42, semilla=0.0):
+def mat_vapor(nombre, fuerza=0.42, semilla=0.0, fin=0.72):
     """Vapor en cinta: alfa = borde suave (v) x hebras estiradas a lo largo (u) x entrada/salida; translúcido y con
     algo de emisión crema (lo enciende el sol de lado)."""
     m, n, b = nuevo(nombre)
@@ -334,13 +334,13 @@ def mat_vapor(nombre, fuerza=0.42, semilla=0.0):
     n.link(n.math("MULTIPLY", v, 1.6), vec.inputs[1])
     vec.inputs[2].default_value = semilla
     hebras = n.ruido(2.2, vec.outputs[0], det=6, rough=0.62, dist=0.9)
-    hebras = n.rampa(hebras, 0.32, 0.72)
+    hebras = n.rampa(hebras, 0.36, 0.76)
     vec2 = n.add("ShaderNodeCombineXYZ")
     n.link(n.math("MULTIPLY", u, 22.0), vec2.inputs[0])
     n.link(n.math("MULTIPLY", v, 4.0), vec2.inputs[1])
     vec2.inputs[2].default_value = semilla + 3.0
     fino = n.rampa(n.ruido(3.0, vec2.outputs[0], det=4, rough=0.5, dist=0.4), 0.3, 0.8, 0.55, 1.0)
-    largo = n.math("MULTIPLY", n.rampa(u, 0.0, 0.08), n.rampa(u, 0.72, 1.0, 1.0, 0.0))
+    largo = n.math("MULTIPLY", n.rampa(u, 0.0, 0.06), n.rampa(u, fin, 1.0, 1.0, 0.0))
     a = n.math("MULTIPLY", n.math("MULTIPLY", borde, hebras), n.math("MULTIPLY", fino, largo))
     a = n.math("MULTIPLY", a, fuerza, clamp=True)
     col = lin("#fbf3e8")
@@ -351,7 +351,7 @@ def mat_vapor(nombre, fuerza=0.42, semilla=0.0):
     df.inputs["Color"].default_value = col
     em = n.add("ShaderNodeEmission")
     em.inputs["Color"].default_value = lin("#fff4e6")
-    em.inputs["Strength"].default_value = 1.25
+    em.inputs["Strength"].default_value = 0.7     # más claro que el cielo (se lee sobre él) sin perder la forma
     s1 = n.add("ShaderNodeAddShader")
     n.link(tl.outputs[0], s1.inputs[0])
     n.link(df.outputs[0], s1.inputs[1])
@@ -363,6 +363,52 @@ def mat_vapor(nombre, fuerza=0.42, semilla=0.0):
     n.link(tr.outputs[0], mx.inputs[1])
     n.link(s2.outputs[0], mx.inputs[2])
     n.link(mx.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def mat_guadua():
+    """Culmo de guadua: verde con vetas, nudos cada ~40 cm (un anillo pálido con su borde oscuro y relieve; la uv v va a
+    lo largo del culmo), algunos culmos viejos amarillentos con liquen."""
+    m, n, b = nuevo("guadua_culmo")
+    uvn = n.add("ShaderNodeUVMap")
+    uvn.uv_map = "UVMap"
+    s_ = n.sep(uvn.outputs["UV"])
+    info = n.add("ShaderNodeObjectInfo")
+    co = n.coords("Object")
+    nudo = n.math("FRACT", n.math("MULTIPLY", s_[1], 44.0))
+    anillo = n.math("MAXIMUM", n.rampa(nudo, 0.0, 0.05, 1.0, 0.0), n.rampa(nudo, 0.97, 1.0))
+    borde = n.math("MULTIPLY", n.rampa(nudo, 0.05, 0.09, 1.0, 0.0), n.rampa(nudo, 0.0, 0.05))
+    veta = n.ruido(1.0, n.escalar(co, (40.0, 40.0, 1.2)), det=4)
+    viejo = n.rampa(n.ruido(0.05, co, det=2), 0.55, 0.65)
+    c = n.mix(n.rampa(veta, 0.3, 0.7), lin("#3a5a1c"), lin("#55762a"))
+    c = n.mix(n.math("MULTIPLY", viejo, 0.7), c, lin("#8a8a44"))
+    c = n.mix(anillo, c, lin("#c9c49a"))
+    c = n.mix(n.math("MULTIPLY", borde, 0.8), c, lin("#1e2a10"))
+    MT.conectar(n, c, b, "Base Color")
+    MT.P(b, rough=0.38, coat=0.4, coat_rough=0.2)
+    MT.conectar(n, n.bump(anillo, 0.6, 0.01), b, "Normal")
+    MT.bruma(m, 1.0)
+    return m
+
+
+def mat_hoja_cerca():
+    """La hoja de la ramita del pretil: verde oscuro de cafeto por las dos caras (la de privados.py tenía el envés verde
+    muy pálido y, con la luz rasante del atardecer, las mitades curvadas salían casi blancas), el nervio central algo
+    más claro, brillo satinado (no laca que refleje el cielo)."""
+    m, n, b = nuevo("hoja_cerca")
+    uvn = n.add("ShaderNodeUVMap")
+    uvn.uv_map = "UVMap"
+    s_ = n.sep(uvn.outputs["UV"])
+    vc = n.math("ABSOLUTE", n.math("SUBTRACT", n.math("MULTIPLY", s_[1], 2.0), 1.0))
+    nervio = n.rampa(vc, 0.0, 0.04, 1.0, 0.0)
+    lat = n.math("SINE", n.math("MULTIPLY", n.math("SUBTRACT", n.math("MULTIPLY", s_[0], 9.0), n.math("MULTIPLY", vc, 2.2)), 2 * math.pi))
+    lateral = n.math("MULTIPLY", n.rampa(lat, 0.9, 1.0), n.rampa(vc, 0.06, 0.85, 1.0, 0.0))
+    var = n.ruido(6.0, uvn.outputs["UV"], det=4)
+    c = n.mix(n.rampa(var, 0.3, 0.7), lin("#12321a"), lin("#1f4a22"))
+    c = n.mix(n.math("MAXIMUM", nervio, n.math("MULTIPLY", lateral, 0.5)), c, lin("#4f6e34"))
+    MT.conectar(n, c, b, "Base Color")
+    MT.P(b, rough=0.55, coat=0.1, coat_rough=0.35, spec=0.3)
+    MT.conectar(n, n.bump(n.math("MAXIMUM", nervio, n.math("MULTIPLY", lateral, 0.6)), 0.25, 0.0006), b, "Normal")
     return m
 
 
@@ -384,11 +430,14 @@ def mat_tronco_palma():
 
 
 # ====================================================================================================== el Eje Cafetero
+CERCA = [(-3.3, 5.6), (-4.6, 6.9), (-5.9, 5.4), (-7.0, 7.4), (-8.4, 6.1)]   # cafetos al pie de la terraza (x, y)
+
+
 def altura(x, y):
-    """El Eje Cafetero (x < 0): la loma A, cerca (30-290 m), con los surcos de café en la cara que mira a la cámara y su
-    filo un poco sobre el horizonte; una cañada la parte; detrás, tras un collado con bruma, la loma B (alta, con
-    potreros, monte y las palmas de cera). Todo baja al valle del centro (x ~ 0), donde se junta con Nueva York.
-    Vale para la malla y para poner los cafetos, las palmas, la guadua y el sombrío."""
+    """El Eje Cafetero (x < 0). Al pie de la terraza, a la izquierda, un bancal con unos cafetos cuyas copas asoman sobre
+    el pretil (se ven las hojas y los racimos). Luego la ladera cae y vuelve a subir: la loma A (55-280 m) con los
+    surcos en la cara que mira a la cámara; tras un collado con bruma, la loma B (potreros, monte, palmas de cera).
+    Hacia el centro (x ~ 0) todo cae al valle, donde se junta con Nueva York."""
     sA = suave(-x, 6.0, 85.0)
     sB = suave(-x, 15.0, 190.0)
     valle = SUELO_Z - 4.0
@@ -396,12 +445,15 @@ def altura(x, y):
     Bh = 64.0 * suave(y, 270.0, 540.0)
     lomo = 5.0 * noise.noise(Vector((x / 60.0, y / 70.0, 0.3))) + 1.8 * noise.noise(Vector((x / 17.0, y / 19.0, 1.7)))
     canada = -6.0 * math.exp(-((x + 70 + 10 * math.sin(y / 45.0)) / 8.0) ** 2) * suave(y, 60.0, 130.0) * (1 - suave(y, 150.0, 200.0))
-    return valle + sA * (A + lomo + canada) + sB * Bh
+    z = valle + sA * (A + lomo + canada) + sB * Bh
+    # el bancal de cerca (x -2.5..-11, y 3..10), que cae a la ladera detrás
+    banco = suave(-x, 2.0, 3.0) * (1 - suave(y, 10.0, 16.0)) * suave(y, 1.0, 3.0)
+    return z + banco * (-1.75 - z)
 
 
 def ladera(col, M):
-    X0, X1, Y0, Y1 = -420.0, 30.0, 22.0, 760.0
-    nx, ny = 300, 300
+    X0, X1, Y0, Y1 = -420.0, 30.0, 2.0, 760.0
+    nx, ny = 380, 380
     xs = X0 + (X1 - X0) * (np.arange(nx) / (nx - 1)) ** 1.0
     ys = Y0 + (Y1 - Y0) * (np.arange(ny) / (ny - 1)) ** 1.6
     vs = [(x, y, altura(x, y)) for y in ys for x in xs]
@@ -470,8 +522,8 @@ def cafeto(nombre, semilla, col, M, cargado=1.0):
                         dh = (lat * lado * rnd.uniform(0.7, 1.0) + d * rnd.uniform(0.35, 0.7) + Vector((0, 0, rnd.uniform(-0.1, 0.35)))).normalized()
                         lh = rnd.uniform(0.12, 0.17) * (1.05 - 0.3 * q / nn)
                         hoja_simple(ac, p, dh, lado, lh, lh * 0.44, rnd.uniform(0.12, 0.3), mi=0, giro=rnd.uniform(-0.7, 0.7))
-                    if q <= max(2, nn - 2) and rnd.random() < 0.8 * cargado and zf < 0.85:
-                        for c in range(rnd.randint(6, 12)):
+                    if q <= max(2, nn - 2) and rnd.random() < 0.55 * cargado and zf < 0.85:
+                        for c in range(rnd.randint(4, 10)):
                             off = Vector((rnd.uniform(-0.02, 0.02), rnd.uniform(-0.02, 0.02), rnd.uniform(-0.035, 0.0)))
                             esfera(ac, p + off, rnd.uniform(0.0075, 0.0095), mi=2 if rnd.random() < 0.78 else 3)
         # brote de arriba
@@ -546,22 +598,21 @@ def surcos(col, M, semilla=5):
     var = coleccion("cafetos_var", enlazar=False)
     for k in range(5):
         cafeto(f"cafeto_{k}", 100 + k, var, M, cargado=1.0)
-    pts = []
-    y = 26.0
-    paso_y = 2.5
-    while y < 430.0:
+    pts = [(x, y, altura(x, y) - 0.03) for (x, y) in CERCA]
+    y = 50.0
+    while y < 470.0:
         ondula = rnd.uniform(0, 6.28)
-        x = -8.0 - rnd.uniform(0, 1.2)
-        xmin = -(y * 0.72 + 12.0)
+        x = -7.0 - rnd.uniform(0, 1.2)
+        xmin = -(y * 0.66 + 8.0)
+        paso_x = 1.3 * (1.0 + y / 420.0)
         while x > xmin:
-            yy = y + 3.0 * math.sin(x / 31.0 + ondula) + 1.4 * math.sin(x / 9.0 + ondula * 2)
-            # claros: potreros y sombrío (sin cafetos)
+            yy = y + 2.2 * math.sin(x / 29.0 + ondula) + 0.9 * math.sin(x / 9.0 + ondula * 2)
             claro = noise.noise(Vector((x / 55.0, yy / 45.0, 4.2)))
-            if claro < (0.28 if yy < 240 else 0.05) and not (240 < yy < 300):
-                z = altura(x, yy)
-                pts.append((x + rnd.uniform(-0.2, 0.2), yy + rnd.uniform(-0.25, 0.25), z - 0.05))
-            x -= 1.35 * (1.0 + y / 400.0)
-        y += paso_y * (1.0 + max(0.0, y - 80.0) / 300.0)
+            ok = (claro < 0.3) if yy < 240 else (claro < 0.05 and not (240 < yy < 300))
+            if ok:
+                pts.append((x + rnd.uniform(-0.2, 0.2), yy + rnd.uniform(-0.25, 0.25), altura(x, yy) - 0.05))
+            x -= paso_x
+        y += 2.3 * (1.0 + max(0.0, y - 80.0) / 300.0)
     me = bpy.data.meshes.new("surcos_pts")
     me.from_pydata(pts, [], [])
     o = objeto("surcos", me, col)
@@ -657,16 +708,16 @@ def guadual(ac, base, rnd, n=34, mi_culmo=0, mi_hoja=1):
         for q in range(nq):
             pts.append(p.copy())
             p = p + d * (h / (nq - 1))
-            d = (d + Vector((math.cos(az), math.sin(az), 0)) * arco * 0.045 * (q / nq) - Vector((0, 0, arco * 0.03 * (q / nq)))).normalized()
-        tubo(ac, pts, [0.08 * (1 - 0.65 * q / (nq - 1)) for q in range(nq)], n=5, mi=mi_culmo)
-        for q in range(5, nq):
+            d = (d + Vector((math.cos(az), math.sin(az), 0)) * arco * 0.11 * (q / nq) - Vector((0, 0, arco * 0.05 * (q / nq)))).normalized()
+        tubo(ac, pts, [0.11 * (1 - 0.6 * q / (nq - 1)) for q in range(nq)], n=7, mi=mi_culmo)
+        for q in range(4, nq):
             p = pts[q]
-            for j in range(3 if q < nq - 3 else 4):
+            for j in range(5 if q < nq - 3 else 6):
                 dj = (Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.7, 0.1))).normalized() + (pts[q] - pts[q - 1]).normalized() * 0.4).normalized()
                 L_ = rnd.uniform(0.6, 1.4)
                 ramo = [p, p + dj * L_ * 0.5, p + dj * L_ + Vector((0, 0, -0.2))]
                 tubo(ac, ramo, 0.012, n=3, mi=mi_culmo)
-                for _ in range(12):
+                for _ in range(18):
                     q2 = rnd.uniform(0.3, 1.0)
                     pp = Vector(ramo[0]).lerp(Vector(ramo[2]), q2)
                     dl = (dj * 0.6 + Vector((rnd.uniform(-0.7, 0.7), rnd.uniform(-0.7, 0.7), -0.9))).normalized()
@@ -688,13 +739,13 @@ def eje_cafetero(colm, colf, M):
     objeto("palmas", ac.malla("palmas", [M["palma_tronco"], M["palma_hoja"], M["palma_seca"]]), colm)
     # guaduales en la cañada de la loma A y abajo junto al valle
     ac = Acum()
-    for (x, y) in [(-70, 96), (-74, 118), (-68, 140), (-24, 88), (-34, 104), (-16, 80), (-48, 175), (-12, 150)]:
-        guadual(ac, (x, y, altura(x, y)), rnd, n=rnd.randint(26, 36))
+    for (x, y) in [(-70, 96), (-74, 120), (-26, 92), (-40, 108), (-52, 175)]:
+        guadual(ac, (x, y, altura(x, y)), rnd, n=rnd.randint(26, 34))
     objeto("guadua", ac.malla("guadua", [M["guadua"], M["guadua_hoja"]]), colm)
     # sombrío: pocos árboles entre los cafetos; monte en el collado y en la falda de la loma B
     ac = Acum()
-    for k in range(16):
-        y = rnd.uniform(60, 200)
+    for k in range(10):
+        y = rnd.uniform(100, 220)
         x = -rnd.uniform(14, y * 0.6 + 8)
         arbol_sombrio(ac, (x, y, altura(x, y)), rnd.uniform(9, 14), rnd)
     for k in range(160):
@@ -704,9 +755,9 @@ def eje_cafetero(colm, colf, M):
             arbol_sombrio(ac, (x, y, altura(x, y)), rnd.uniform(11, 18), rnd)
     objeto("sombrio", ac.malla("sombrio", [M["tronco"], M["copa"]]), colm)
     # bruma: en el collado entre las lomas, en el valle del centro (donde se juntan los dos mundos) y al fondo
-    for k, (x, y, w, h, z, dens) in enumerate([(-120, 262, 260, 22, -12, 0.4), (0, 330, 260, 26, -26, 0.45),
-                                                (-40, 610, 420, 36, -10, 0.4), (60, 720, 520, 40, -28, 0.45),
-                                                (-250, 900, 700, 60, 0, 0.4)]):
+    for k, (x, y, w, h, z, dens) in enumerate([(-170, 300, 240, 20, -14, 0.3), (10, 360, 260, 24, -28, 0.32),
+                                                (-40, 640, 420, 36, -10, 0.4), (60, 760, 520, 40, -28, 0.42),
+                                                (-250, 950, 700, 60, 0, 0.42)]):
         me = malla(f"niebla_{k}", [(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, h), (-w / 2, 0, h)], [(0, 1, 2, 3)],
                    mat_bruma_niebla(f"niebla_{k}", dens, escala=2.5 / w), suave=False)
         objeto(f"niebla_{k}", me, colm, loc=(x, y, z))
@@ -733,10 +784,10 @@ def eje_cafetero(colm, colf, M):
 
 
 # ====================================================================================================== Nueva York
-def escalera_incendio(ac, x0, x1, yf, z0, z1, piso=3.25, mi_metal=0, rnd=None):
+def escalera_incendio(ac, x0, x1, yf, z0, z1, piso=3.2, mi_metal=0, rnd=None):
     """Escalera de incendios de hierro negro en una fachada que mira a -Y (yf): balcones por piso con baranda de
     barrotes, escaleras en diagonal entre pisos y la escalera de mano abajo."""
-    z = z0 + piso * 1.35
+    z = z0 + 4.2 - 0.25
     k = 0
     fondo = 1.05
     while z < z1 - 1.2:
@@ -745,7 +796,7 @@ def escalera_incendio(ac, x0, x1, yf, z0, z1, piso=3.25, mi_metal=0, rnd=None):
         caja(ac, ((x0 + x1) / 2, yf - fondo, z + 0.95), (x1 - x0, 0.04, 0.04), mi_metal)
         caja(ac, ((x0 + x1) / 2, yf - fondo, z + 0.5), (x1 - x0, 0.025, 0.025), mi_metal)
         for xx in np.arange(x0, x1 + 0.01, 0.16):
-            caja(ac, (xx, yf - fondo, z + 0.48), (0.018, 0.018, 0.95), mi_metal)
+            caja(ac, (xx, yf - fondo, z + 0.48), (0.026, 0.026, 0.95), mi_metal)
         for xx in (x0, x1):
             caja(ac, (xx, yf - fondo / 2, z + 0.95), (0.035, fondo, 0.035), mi_metal)
             caja(ac, (xx, yf - fondo / 2, z + 0.48), (0.018, fondo, 0.018), mi_metal)
@@ -835,44 +886,192 @@ def mat_madera_tanque():
     return m
 
 
+# ---- fachadas de verdad (vuelta de realismo, 2026-12-23): ventanas con hueco, mochetas, vidrio retranqueado,
+# marcos, dinteles y alféizares de piedra, cortinas, ventanas encendidas cálidas, aires acondicionados y la mugre que
+# chorrea bajo los alféizares. El ladrillo es el de la avenida de metro.py (aparejo con mortero y relieve).
+# Índices de material de la malla: ver MATS_FACHADA.
+MATS_FACHADA = ("ladrillo", "piedra_marco", "vidrio_ventana", "ventana_luz", "cortina", "marco_ventana", "aire", "mugre")
+
+
+def fachada_real(ac, eje, plano, u0, u1, z0, z1, rnd, mi_lad=0, piso=3.2, paso=2.45, hueco=(1.05, 1.68), fondo=0.3,
+                 luz=0.07, cortina=0.3, aire=0.14):
+    """Una fachada que mira a -Y (eje 'y': plano y = plano, u = x) o a -X (eje 'x': plano x = plano, u = y), de z0 a z1.
+    El muro es una placa con huecos (u0..u1); cada hueco tiene mochetas de `fondo` m, el vidrio al fondo y su marco."""
+    def P(u, n, z):
+        return (u, plano + n, z) if eje == "y" else (plano + n, u, z)
+
+    def quad(a, b, c, d, mi, uv=None):
+        ac.add([P(*a), P(*b), P(*c), P(*d)], [(0, 1, 2, 3)], uv or [(0, 0), (1, 0), (1, 1), (0, 1)], mi)
+
+    def box(u, n, z, du, dn, dz, mi):
+        c = P(u, n, z)
+        d = (du, dn, dz) if eje == "y" else (dn, du, dz)
+        caja(ac, c, d, mi)
+
+    W = u1 - u0
+    nb = max(1, int((W - 1.2) / paso))
+    margen = (W - nb * paso) / 2
+    cols = [u0 + margen + paso * (i + 0.5) for i in range(nb)]
+    hw, hh = hueco
+    filas = []
+    z = z0 + 4.2
+    while z + hh + 0.6 < z1 - 1.2:
+        filas.append(z)
+        z += piso
+    # la placa del muro: bandas horizontales completas y, en cada fila de ventanas, los machones entre huecos
+    zs = [z0] + [v for f in filas for v in (f, f + hh)] + [z1]
+    for i in range(0, len(zs) - 1, 2):
+        quad((u0, 0, zs[i]), (u1, 0, zs[i]), (u1, 0, zs[i + 1]), (u0, 0, zs[i + 1]), mi_lad)
+    for f in filas:
+        bordes = [u0] + [v for c in cols for v in (c - hw / 2, c + hw / 2)] + [u1]
+        for i in range(0, len(bordes) - 1, 2):
+            quad((bordes[i], 0, f), (bordes[i + 1], 0, f), (bordes[i + 1], 0, f + hh), (bordes[i], 0, f + hh), mi_lad)
+    for f in filas:
+        for c in cols:
+            a, b = c - hw / 2, c + hw / 2
+            t, s = f + hh, f
+            # mochetas (el grueso del muro)
+            quad((a, 0, s), (a, fondo, s), (a, fondo, t), (a, 0, t), mi_lad)
+            quad((b, fondo, s), (b, 0, s), (b, 0, t), (b, fondo, t), mi_lad)
+            quad((a, fondo, t), (b, fondo, t), (b, 0, t), (a, 0, t), mi_lad)
+            quad((a, 0, s), (b, 0, s), (b, fondo, s), (a, fondo, s), 1)
+            r = rnd.random()
+            vid = 3 if r < luz else 2
+            quad((a, fondo - 0.04, s), (b, fondo - 0.04, s), (b, fondo - 0.04, t), (a, fondo - 0.04, t), vid)
+            if vid == 2 and rnd.random() < cortina:      # cortina recogida a un lado o a media altura
+                if rnd.random() < 0.5:
+                    lado = rnd.choice((a, b - hw * 0.42))
+                    quad((lado, fondo - 0.02, s), (lado + hw * 0.42, fondo - 0.02, s), (lado + hw * 0.42, fondo - 0.02, t), (lado, fondo - 0.02, t), 4)
+                else:
+                    zz = t - hh * rnd.uniform(0.3, 0.55)
+                    quad((a, fondo - 0.02, zz), (b, fondo - 0.02, zz), (b, fondo - 0.02, t), (a, fondo - 0.02, t), 4)
+            # marco y guillotina (bastidor de madera pintada)
+            for uu in (a + 0.04, b - 0.04):
+                box(uu, fondo - 0.07, (s + t) / 2, 0.08, 0.07, hh, 5)
+            box(c, fondo - 0.07, t - 0.04, hw, 0.07, 0.08, 5)
+            box(c, fondo - 0.09, (s + t) / 2 + 0.02, hw, 0.09, 0.07, 5)
+            box(c, fondo - 0.07, (s + t) / 2 + 0.38, 0.035, 0.05, hh * 0.45, 5)
+            # dintel y alféizar de piedra
+            box(c, -0.03, t + 0.13, hw + 0.36, 0.14, 0.26, 1)
+            box(c, -0.06, s - 0.05, hw + 0.2, 0.2, 0.1, 1)
+            # mugre que chorrea bajo el alféizar (calcomanía con alfa)
+            ac.add([P(a - 0.12, -0.004, s - 1.7), P(b + 0.12, -0.004, s - 1.7), P(b + 0.12, -0.004, s - 0.1), P(a - 0.12, -0.004, s - 0.1)],
+                   [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)], 7)
+            if rnd.random() < aire and vid == 2:      # aire acondicionado en la ventana de abajo
+                box(c, -0.18, s + 0.24, 0.66, 0.5, 0.42, 6)
+                box(c, -0.18, s + 0.03, 0.7, 0.5, 0.04, 6)
+    return filas
+
+
+def cornisa(ac, eje, plano, u0, u1, z, mi=1, vuelo=0.7):
+    """Cornisa de lámina con ménsulas: tres escalones y una fila de ménsulas debajo."""
+    def box(u, n, zz, du, dn, dz):
+        caja(ac, (u, plano + n, zz) if eje == "y" else (plano + n, u, zz), (du, dn, dz) if eje == "y" else (dn, du, dz), mi)
+    W = u1 - u0
+    c = (u0 + u1) / 2
+    box(c, -vuelo / 2, z + 0.15, W + 2 * vuelo, vuelo, 0.3)
+    box(c, -vuelo * 0.35, z - 0.1, W + vuelo, vuelo * 0.7, 0.2)
+    box(c, -0.12, z - 0.35, W + 0.3, 0.24, 0.3)
+    k = u0 + 0.35
+    while k < u1 - 0.3:
+        box(k, -vuelo * 0.4, z - 0.32, 0.18, vuelo * 0.8, 0.5)
+        k += 0.75
+    # friso con un dentellón
+    box(c, -0.05, z - 0.75, W + 0.1, 0.1, 0.25)
+
+
+def mat_mugre():
+    """Chorreones de mugre bajo los alféizares: oscuros arriba, se deshilachan hacia abajo."""
+    m, n, b = nuevo("mugre_alfeizar")
+    t = m.node_tree
+    out = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL")
+    uvn = n.add("ShaderNodeUVMap")
+    uvn.uv_map = "UVMap"
+    s = n.sep(uvn.outputs["UV"])
+    vec = n.add("ShaderNodeCombineXYZ")
+    n.link(n.math("MULTIPLY", s[0], 9.0), vec.inputs[0])
+    n.link(n.math("MULTIPLY", s[1], 0.6), vec.inputs[1])
+    info = n.add("ShaderNodeObjectInfo")
+    n.link(n.math("MULTIPLY", n.sep(n.coords("Object"))[0], 3.1), vec.inputs[2])
+    hilos = n.rampa(n.ruido(1.8, vec.outputs[0], det=4), 0.42, 0.7)
+    caida = n.math("POWER", s[1], 1.6)
+    lados = n.math("MULTIPLY", n.rampa(s[0], 0.0, 0.25), n.rampa(s[0], 0.75, 1.0, 1.0, 0.0))
+    a = n.math("MULTIPLY", n.math("MULTIPLY", hilos, caida), n.math("MULTIPLY", lados, 0.55))
+    MT.P(b, color=lin("#1c1410"), rough=0.9)
+    tr = n.add("ShaderNodeBsdfTransparent")
+    mx = n.add("ShaderNodeMixShader")
+    n.link(a, mx.inputs[0])
+    n.link(tr.outputs[0], mx.inputs[1])
+    n.link(b.outputs[0], mx.inputs[2])
+    for lk in list(out.inputs["Surface"].links):
+        t.links.remove(lk)
+    n.link(mx.outputs[0], out.inputs["Surface"])
+    void = info
+    return m
+
+
+def edificio_real(colm, M, nombre, x0, x1, yf, fondo_ed, alto, rnd, mat="ladrillo_av", costado=False, tanque=None, escalera=None,
+                  esc=None, tq=None):
+    """Un edificio de ladrillo con la fachada de frente (y el costado izquierdo si se ve) de verdad, cornisa, pretil."""
+    z0, z1 = SUELO_Z, SUELO_Z + alto
+    ac = Acum()
+    fachada_real(ac, "y", yf, x0, x1, z0, z1, rnd)
+    cornisa(ac, "y", yf, x0, x1, z1 - 0.6)
+    if costado:
+        fachada_real(ac, "x", x0, yf, yf + fondo_ed, z0, z1, rnd)
+        cornisa(ac, "x", x0, yf, yf + fondo_ed, z1 - 0.6)
+    mats = [M[mat]] + [M[k] for k in MATS_FACHADA[1:]]
+    objeto(nombre + "_fachada", ac.malla(nombre + "_fachada", mats, suave=False), colm)
+    # el volumen, metido 0,32 m (detrás de los vidrios), y el pretil de la azotea
+    MT.cajas(nombre, [((x0 + x1) / 2 + (0.32 if costado else 0) / 2, yf + 0.32 + (fondo_ed - 0.32) / 2, (z0 + z1) / 2,
+                       x1 - x0 - (0.32 if costado else 0), fondo_ed - 0.32, alto - 0.02)], M[mat], colm)
+    MT.cajas(nombre + "_pretil", [((x0 + x1) / 2, yf + 0.2, z1 + 0.45, x1 - x0, 0.4, 0.9),
+                                  (x0 + 0.2, yf + fondo_ed / 2, z1 + 0.45, 0.4, fondo_ed, 0.9)], M[mat], colm)
+    MT.cajas(nombre + "_remate", [((x0 + x1) / 2, yf + 0.2, z1 + 0.93, x1 - x0 + 0.1, 0.5, 0.08)], M["piedra_marco"], colm)
+    if escalera and esc is not None:
+        a, b = escalera
+        escalera_incendio(esc, a, b, yf - 0.02, z0, z1 - 0.6)
+    if tanque and tq is not None:
+        tanque_agua(tq, tanque[:3], r=tanque[3], h=tanque[4])
+
+
 def nueva_york(colm, colf, M):
+    """Nueva York a la derecha: un edificio de ladrillo cerca (55 m: se lee el aparejo, las ventanas con hueco, la
+    escalera de incendios y el tanque de agua), la manzana a 150 m con las mismas fachadas, una fila más alta detrás,
+    y el skyline en la bruma (solo él y la cordillera se desvanecen)."""
     rnd = random.Random(2412)
-    FB = {k: bmesh.new() for k in ("piedra_marco", "marco_ventana", "aire", "vidrio_ventana", "ventana_luz", "negro_mate")}
     esc = Acum()
     tq = Acum()
-    edif = []
-    # manzana cercana (fachadas a -Y, y un costado a -X que mira al valle y al sol)
-    x = 14.0
-    for k, (w, h, yf, mat) in enumerate([(16, 17, 150, "ladrillo_av"), (20, 23, 158, "ladrillo_rojo"), (14, 15, 146, "ladrillo_av"),
-                                          (22, 27, 170, "piedra_ny"), (18, 19, 152, "ladrillo_rojo"), (24, 24, 164, "ladrillo_av"),
-                                          (20, 29, 176, "ladrillo_rojo"), (26, 21, 156, "ladrillo_av"), (22, 25, 166, "ladrillo_rojo")]):
-        d = 28.0
-        z0 = SUELO_Z
-        cx = x + w / 2
-        MT.cajas(f"ny_{k}", [(cx, yf + d / 2, z0 + h / 2, w, d, h)], M[mat], colm)
-        # pretil de azotea
-        MT.cajas(f"ny_{k}_pretil", [(cx, yf + 0.15, z0 + h + 0.55, w, 0.3, 1.1), (x + 0.15, yf + d / 2, z0 + h + 0.55, 0.3, d, 1.1)],
-                 M[mat], colm)
-        MT.fachada(FB, rnd, False, -1, yf, x, x + w, h, z0=z0)             # la fachada de frente
-        if k == 0:
-            MT.fachada(FB, rnd, True, -1, x, yf, yf + d, h, z0=z0)         # el costado que mira al valle
-        if k in (0, 1, 3, 4, 6):
-            fx0 = x + w * rnd.uniform(0.15, 0.3)
-            escalera_incendio(esc, fx0, fx0 + min(7.5, w * 0.5), yf, z0, z0 + h)
+    # el de cerca: frente a -Y en y = 52 y el costado que mira al valle (y al sol) en x = 9
+    edificio_real(colm, M, "ny_cerca", 9.0, 33.0, 52.0, 22.0, 21.0, rnd, "ladrillo_av", costado=True,
+                  tanque=(20.5, 63.0, SUELO_Z + 21.0 + 0.9, 1.95, 3.9), escalera=(14.2, 20.6), esc=esc, tq=tq)
+    # la manzana a 150-175 m: alturas y retranqueos distintos
+    x = 36.0
+    lista = [(16, 17, 150, "ladrillo_av"), (20, 23, 158, "ladrillo_rojo"), (14, 15, 146, "ladrillo_av"),
+             (22, 27, 170, "piedra_ny"), (18, 19, 152, "ladrillo_rojo"), (24, 24, 164, "ladrillo_av"),
+             (20, 29, 176, "ladrillo_rojo"), (26, 21, 156, "ladrillo_av"), (22, 25, 166, "ladrillo_rojo")]
+    x = 2.0
+    for k, (w, h, yf, mat) in enumerate(lista):
+        tanque = None
         if k in (1, 4, 6):
-            tanque_agua(tq, (x + w * rnd.uniform(0.35, 0.65), yf + d * 0.45, z0 + h), r=rnd.uniform(2.1, 2.6), h=rnd.uniform(4.0, 4.8))
-        elif rnd.random() < 0.6:
-            MT.cajas(f"ny_{k}_caseta", [(x + w * 0.5, yf + d * 0.5, z0 + h + 1.3, 3.5, 3.0, 2.6)], M["techo"], colm)
-        edif.append((x, w, h))
+            tanque = (x + w * rnd.uniform(0.35, 0.65), yf + 12.0, SUELO_Z + h + 0.9, rnd.uniform(2.0, 2.5), rnd.uniform(3.9, 4.6))
+        escalera = (x + w * 0.2, x + w * 0.2 + min(7.0, w * 0.45)) if k in (0, 1, 3, 4, 6) else None
+        edificio_real(colm, M, f"ny_{k}", x, x + w, yf, 26.0, h, rnd, mat, costado=(k == 0), tanque=tanque, escalera=escalera,
+                      esc=esc, tq=tq)
+        if k in (3, 6):   # retranqueo: un cuerpo más alto y más atrás
+            hb = h + rnd.uniform(8, 14)
+            edificio_real(colm, M, f"ny_{k}b", x + 3, x + w - 3, yf + 10, 14.0, hb, rnd, mat)
         x += w + rnd.uniform(0.0, 0.6)
-    # segunda fila, más atrás y más alta
+    # segunda fila, más atrás y más alta (las fachadas sencillas de metro.py: a 250 m ya no se distingue el hueco)
+    FB = {k: bmesh.new() for k in ("piedra_marco", "marco_ventana", "aire", "vidrio_ventana", "ventana_luz", "negro_mate")}
     x = 4.0
     while x < 330:
         w = rnd.uniform(16, 30)
-        h = rnd.uniform(26, 44)
+        h = rnd.uniform(26, 46)
         yf = rnd.uniform(240, 300)
         mat = rnd.choice(("ladrillo_av", "ladrillo_rojo", "piedra_ny", "ladrillo"))
-        MT.cajas(f"ny2_{int(x)}", [(x + w / 2, yf + 15, SUELO_Z + h / 2, w, 30, h)], M[mat], colm)
+        MT.cajas(f"ny2_{int(x)}", [(x + w / 2, yf + 15, SUELO_Z + h / 2, w, 30, h), (x + w / 2, yf + 0.2, SUELO_Z + h + 0.5, w + 0.6, 0.8, 1.0)],
+                 M[mat], colm)
         MT.fachada(FB, rnd, False, -1, yf, x, x + w, h, z0=SUELO_Z)
         if rnd.random() < 0.45:
             tanque_agua(tq, (x + w * rnd.uniform(0.3, 0.7), yf + 12, SUELO_Z + h), r=2.5, h=4.6)
@@ -882,22 +1081,30 @@ def nueva_york(colm, colf, M):
     objeto("ny_escaleras", esc.malla("ny_escaleras", [M["hierro"]], suave=False), colm)
     objeto("ny_tanques", tq.malla("ny_tanques", [M["tanque_madera"], M["hierro"], M["techo_tanque"]], suave=False), colm)
     MT.cajas("ny_calle", [(160, 400, SUELO_Z - 0.5, 400, 800, 1.0)], M["asfalto"], colm)
-    # skyline lejano (fondo): torres genéricas en la bruma, más altas hacia el centro-derecha
-    for i in range(140):
-        y = rnd.uniform(1500, 4000)
+    # skyline (fondo): más torres, retranqueos, coronas y mástiles; se van en la bruma con la distancia
+    for i in range(230):
+        y = rnd.uniform(900, 4200)
         xr = rnd.uniform(0.0, 1.0)
-        xx = y * (0.0 + 0.66 * xr)
-        w, d = rnd.uniform(25, 55), rnd.uniform(25, 55)
-        h = rnd.uniform(60, 200) * (0.45 + 0.8 * suave(xr, 0.0, 0.45)) if rnd.random() < 0.85 else rnd.uniform(200, 300)
-        mat = rnd.choice((M["torre"], M["torre"], M["piedra"], M["ladrillo"]))
+        xx = y * (0.1 + 0.58 * xr)
+        w, d = rnd.uniform(22, 50), rnd.uniform(22, 50)
+        h = rnd.uniform(50, 190) * (0.45 + 0.8 * suave(xr, 0.0, 0.45)) * (0.7 + 0.3 * suave(y, 900, 2000))
+        if rnd.random() < 0.12 and y > 2200:
+            h = rnd.uniform(200, 300)
+        if xr < 0.22:
+            h = min(h, 0.07 * y)      # cerca del centro (detrás del vapor), torres más bajas
+        mat = rnd.choice((M["torre"], M["torre"], M["piedra"], M["ladrillo"], M["piedra"]))
         lista = [(xx, y, SUELO_Z + h / 2, w, d, h)]
-        if rnd.random() < 0.5:
-            h2 = h * rnd.uniform(0.15, 0.35)
-            lista.append((xx, y, SUELO_Z + h + h2 / 2, w * 0.7, d * 0.7, h2))
-        if rnd.random() < 0.15:
-            lista.append((xx, y, SUELO_Z + h + 25, 1.5, 1.5, 50))
+        zt = SUELO_Z + h
+        for _ in range(rnd.choice((0, 1, 2, 2, 3))):
+            w, d = w * rnd.uniform(0.6, 0.8), d * rnd.uniform(0.6, 0.8)
+            h2 = h * rnd.uniform(0.08, 0.2)
+            lista.append((xx, y, zt + h2 / 2, w, d, h2))
+            zt += h2
+        if rnd.random() < 0.25:
+            lista.append((xx, y, zt + 3, w * 0.5, d * 0.5, 6))            # caja de máquinas / corona
+        if rnd.random() < 0.12:
+            lista.append((xx, y, zt + 20, 1.2, 1.2, 40))                 # mástil
         MT.cajas(f"torre_{i}", lista, mat, colf)
-    # una aguja tipo art déco (genérica) en el skyline
     ex, ey = 760.0, 2900.0
     pisos = [(70, 50, 0, 25), (58, 42, 25, 90), (44, 34, 90, 250), (30, 26, 250, 285), (22, 20, 285, 300), (14, 14, 300, 312)]
     MT.cajas("aguja", [(ex, ey, SUELO_Z + (a + b_) / 2, w, d, b_ - a) for (w, d, a, b_) in pisos], M["piedra"], colf)
@@ -905,7 +1112,8 @@ def nueva_york(colm, colf, M):
     MT.cilindro_bm(bm, (ex, ey, SUELO_Z + 312), 3.0, 18, "Z", 16, r2=2.2)
     MT.cilindro_bm(bm, (ex, ey, SUELO_Z + 330), 1.0, 55, "Z", 12, r2=0.2)
     MT.bm_a_objeto("aguja_mastil", bm, [M["piedra"]], colf)
-    return edif
+    # el suelo lejano bajo el skyline y la cordillera (para que el fondo no enseñe cielo bajo el horizonte)
+    MT.cajas("suelo_lejano", [(0, 3000, SUELO_Z - 40, 12000, 5000, 2)], M["asfalto"], colf)
 
 
 # ====================================================================================================== el pretil y la taza
@@ -961,45 +1169,57 @@ def bezier(p0, p1, p2, p3, n):
 
 
 VAPOR = {
-    # ancho de la mitad del arco (m, a la profundidad de la taza), altura de la cima y de las puntas sobre el pretil
-    "d": dict(x=0.40, cima=0.25, punta=0.10, fondo=0.35),
-    "m": dict(x=0.27, cima=0.27, punta=0.12, fondo=0.25),
+    # alto: cuánto sube el penacho sobre el pretil antes de irse de lado; izq / der: cuánto deriva cada brazo (m, a la
+    # profundidad de la taza). Asimétrico: hacia la finca sube más y llega más lejos; hacia NY es más corto y bajo.
+    "d": dict(alto=0.25, izq=0.46, der=0.34),
+    "m": dict(alto=0.28, izq=0.29, der=0.22),
 }
 
 
-def vapor(col, enc):
-    """El vapor: un penacho que sube de la taza y se abre en dos arcos, uno hacia cada mundo (izquierda: la finca;
-    derecha: NY), que se arquean y bajan hasta perderse en la bruma de cada lado: el puente entre los dos. Cada arco
-    son varias tiras finas con fases distintas (volumen sin volúmenes: determinista, sin ruido)."""
+def trazo_vapor(rnd, lado, V, sem, n=72):
+    """Un hilo de vapor: sube del café retorciéndose (ruido), se frena y deriva de lado, cada vez más turbulento."""
     z0 = 0.066
+    alcance = (V["izq"] if lado < 0 else V["der"]) * rnd.uniform(0.55, 1.15)
+    sube = V["alto"] * (1.0 if lado < 0 else 0.62) * rnd.uniform(0.75, 1.12)
+    giro_t = rnd.uniform(0.18, 0.34)            # cuándo empieza a irse de lado
+    caida = 0.0 if lado < 0 else rnd.uniform(0.02, 0.07)
+    p0 = Vector((rnd.uniform(-0.024, 0.024), rnd.uniform(-0.02, 0.02), z0))
+    pts = []
+    for i in range(n):
+        t = i / (n - 1)
+        lat = suave(t, giro_t * 0.6, 1.0) ** 1.35
+        p = Vector((p0.x * (1 - t) + lado * alcance * lat,
+                    p0.y + 0.16 * t * rnd.uniform(0.9, 1.1),
+                    z0 + sube * (1 - (1 - min(1.0, t / 0.85)) ** 2) - caida * suave(t, 0.7, 1.0)))
+        amp = 0.003 + 0.04 * t ** 1.4
+        q = Vector((p.x * 9.0 + sem, p.y * 9.0, p.z * 7.0 - sem * 0.3))
+        p += noise.noise_vector(q) * amp
+        pts.append(tuple(p))
+    return pts
+
+
+def vapor(col, enc):
+    """El vapor: sube de la taza en hilos que se retuercen, se frena y se va deshaciendo de lado, más hacia la finca y
+    un poco menos hacia NY. Cada hilo es una tira fina con alfa de hebras (sin volúmenes: determinista) que empieza y
+    se deshace en un punto distinto: nada de cuerdas simétricas."""
     V = VAPOR[enc]
-    rnd = random.Random(4)
-    N = 80
-    for lado in (-1, 1):
-        for k in range(7):
-            f = k / 6
-            sem = lado * 10 + k * 1.7
-            dx = rnd.uniform(-0.006, 0.006)
-            ab = rnd.uniform(-0.04, 0.04)
-            p0 = (dx + lado * 0.003, 0.0, z0)
-            p1 = (lado * 0.015 + dx, 0.03, z0 + V["cima"] * (0.75 + 0.1 * f))
-            p2 = (lado * V["x"] * (0.42 + 0.1 * f), V["fondo"] * 0.7, z0 + V["cima"] * (1.08 + 0.08 * f) + ab)
-            p3 = (lado * V["x"] * (1.0 + 0.12 * f), V["fondo"] * (1.0 + 0.2 * f), V["punta"] + ab * 2)
-            pts = bezier(p0, p1, p2, p3, N)
-            pts = [tuple(Vector(p) + Vector((0.008 * math.sin(i * 0.31 + sem), 0, 0.009 * math.cos(i * 0.23 + sem))) * (0.3 + i / N))
-                   for i, p in enumerate(pts)]
-            anchos = [0.010 + (0.075 + 0.05 * f) * (V["x"] / 0.46) * (i / (N - 1)) ** 1.0 for i in range(N)]
-            giro = [lado * (0.9 * math.sin(i / (N - 1) * math.pi * 1.8 + sem) + 0.3 * f) for i in range(N)]
-            cinta_vapor(col, f"vapor_{lado}_{k}", pts, anchos, giro, mat_vapor(f"vapor_{lado}_{k}", 0.42 + 0.16 * (1 - f), sem))
-    # hebras finas que suben derechas sobre la taza (el penacho)
-    for k in range(6):
-        sem = 40 + k
-        x0 = rnd.uniform(-0.025, 0.025)
-        n = 30
-        alto = V["cima"] * rnd.uniform(0.45, 0.8)
-        pts = [(x0 + 0.012 * math.sin(i * 0.4 + k) * i / n, 0.004 * k, z0 + alto * i / (n - 1)) for i in range(n)]
-        cinta_vapor(col, f"hebra_{k}", pts, [0.008 + 0.03 * i / (n - 1) for i in range(n)], [0.6 * math.sin(i / 6 + k) for i in range(n)],
-                    mat_vapor(f"hebra_{k}", 0.2, sem))
+    rnd = random.Random(9)
+    k = 0
+    for lado, cuantos in ((-1, 7), (1, 6), (0, 5)):
+        for j in range(cuantos):
+            sem = k * 3.7 + 1.3
+            if lado == 0:     # hilos que solo suben y se pierden sobre la taza
+                pts = trazo_vapor(rnd, rnd.choice((-1, 1)), dict(V, izq=0.05, der=0.05, alto=V["alto"] * 0.8), sem)
+            else:
+                pts = trazo_vapor(rnd, lado, V, sem)
+            n = len(pts)
+            w0, w1 = 0.007, rnd.uniform(0.05, 0.1) * (V["izq"] / 0.42 if enc == "m" else 1.0)
+            anchos = [w0 + (w1 - w0) * (i / (n - 1)) ** 1.15 for i in range(n)]
+            giro = [rnd.uniform(-0.6, 0.6) + 1.6 * math.sin(i / (n - 1) * math.pi * rnd.uniform(1.0, 2.2) + sem) for i in range(n)]
+            fin = rnd.uniform(0.45, 0.85) if lado else rnd.uniform(0.3, 0.6)
+            fuerza = rnd.uniform(0.6, 0.85) if lado else rnd.uniform(0.35, 0.5)
+            cinta_vapor(col, f"vapor_{k}", pts, anchos, giro, mat_vapor(f"vapor_{k}", fuerza, sem, fin))
+            k += 1
 
 
 def ramita_y_granos(col, M):
@@ -1013,7 +1233,7 @@ def ramita_y_granos(col, M):
     for q, (lado, ang) in enumerate([(1, 0.6), (-1, -0.7), (1, 0.9), (-1, -0.5)]):
         p = rama[1 + q]
         d = (Vector((0.6, 0.0, 0.0)) + Vector((0, lado * 0.9, 0.0))).normalized()
-        me_h = PV.hoja(f"hoja_r{q}", rnd.uniform(0.10, 0.13), rnd.uniform(0.042, 0.05), M["hoja_cerca"], 3 + q, curva=0.35, pliegue=0.24)
+        me_h = PV.hoja(f"hoja_r{q}", rnd.uniform(0.10, 0.13), rnd.uniform(0.042, 0.05), M["hoja_cerca"], 3 + q, curva=0.16, pliegue=0.16)
         o = objeto(f"hoja_r{q}", me_h, col, loc=p)
         o.rotation_euler = (math.radians(rnd.uniform(-8, 8)), math.radians(rnd.uniform(-14, -4)), math.atan2(d.y, d.x) + rnd.uniform(-0.3, 0.3))
     # racimo de cerezas en el nudo del medio
@@ -1035,40 +1255,44 @@ def ramita_y_granos(col, M):
 def materiales():
     if not bpy.data.node_groups.get("cielo_color"):
         grupo_cielo_propio()
+    if not bpy.data.node_groups.get("cielo_bruma"):
+        grupo_bruma_propio()
     M = MT.materiales()
     M.update(L.materiales())         # sticker, etc. (latte)
     M["piedra_pretil"] = mat_piedra_pretil()
     M["estuco"] = mat_estuco()
     M["ladera"] = mat_terreno()
-    M["hoja_cafe"] = mat_follaje("hoja_cafeto", "#173219", "#24431f", "#2f4f25", brillo=0.3, trasl=0.2, bruma=1.6)
-    M["rama"] = mat_simple("rama_cafeto", "#4d4630", 0.7, 1.6)
-    c = PV.mat_cereza("cereza_lejos", "#b3170f", "#7d0a08")
-    MT.bruma(c, 1.6)
+    M["hoja_cafe"] = mat_follaje("hoja_cafeto", "#0e2b10", "#1c4318", "#2d5a1f", brillo=0.2, trasl=0.15, bruma=1.0, coat=0.7)
+    M["rama"] = mat_simple("rama_cafeto", "#5a4a32", 0.7, 1.0)
+    c = PV.mat_cereza("cereza_lejos", "#c4160c", "#8a0a07")
+    MT.bruma(c, 1.0)
     M["cereza"] = c
-    c = PV.mat_cereza("pinton_lejos", "#d8681a", "#b8440e")
-    MT.bruma(c, 1.6)
+    c = PV.mat_cereza("pinton_lejos", "#e0701a", "#c0480e")
+    MT.bruma(c, 1.0)
     M["pinton"] = c
     M["palma_tronco"] = mat_tronco_palma()
     M["palma_hoja"] = mat_follaje("palma_hoja", "#2c4a26", "#3d5a30", "#7e8f6a", brillo=0.45, trasl=0.25, bruma=1.0)
     M["palma_seca"] = mat_follaje("palma_seca", "#7a6a48", "#5e5238", brillo=0.7, trasl=0.1, bruma=1.0)
-    M["guadua"] = mat_simple("guadua_culmo", "#3f5a22", 0.45, 1.4, var="#5a6e2c", escala=2.0)
-    M["guadua_hoja"] = mat_follaje("guadua_hoja", "#3b5a1e", "#56742a", "#6a8434", brillo=0.5, trasl=0.3, bruma=1.4)
+    M["guadua"] = mat_guadua()
+    M["guadua_hoja"] = mat_follaje("guadua_hoja", "#2f5418", "#4c7424", "#6a8a30", brillo=0.45, trasl=0.3, bruma=1.0)
     M["tronco"] = mat_simple("tronco", "#4a3f32", 0.8, 1.4)
-    M["copa"] = mat_follaje("copa_sombrio", "#2a4722", "#3d5c2c", "#4f6a34", brillo=0.6, trasl=0.15, bruma=1.4, escala_var=0.15)
+    M["copa"] = mat_follaje("copa_sombrio", "#1f4419", "#355e24", "#4c7030", brillo=0.5, trasl=0.15, bruma=1.0, escala_var=0.15)
+    M["cortina"] = mat_simple("cortina", "#dccbb0", 0.85, 1.0, var="#bca586", escala=6.0)
+    M["mugre"] = mat_mugre()
     M["hierro"] = mat_simple("hierro_ny", "#161412", 0.55, 1.3, var="#3a2416", escala=4.0, metal=0.3)
     M["tanque_madera"] = mat_madera_tanque()
     M["techo_tanque"] = mat_simple("techo_tanque", "#2c2620", 0.8, 1.3, var="#4a3b2e")
     M["ladrillo_rojo"] = ladrillo_variante("ladrillo_rojo", (0.2, 0.065, 0.04), (0.26, 0.1, 0.06), 1.3)
     M["piedra_ny"] = ladrillo_variante("piedra_ny", (0.36, 0.3, 0.24), (0.42, 0.36, 0.28), 1.3, ancho=0.6, fila=0.35)
     # la ramita del pretil: las hojas y cerezas de privados.py, sin bruma
-    M["hoja_cerca"] = PV.mat_hoja()
+    M["hoja_cerca"] = mat_hoja_cerca()
     M["cereza_cerca"] = PV.mat_cereza("cereza_cerca", "#b3170f", "#7d0a08")
     M["pinton_cerca"] = PV.mat_cereza("pinton_cerca", "#d8681a", "#b8440e")
     M["grano"] = PV.mat_grano_tostado()
     # ventanas que devuelven el sol de la tarde (naranja), no ventanas encendidas
     b_ = next(x for x in M["ventana_luz"].node_tree.nodes if x.type == "BSDF_PRINCIPLED")
-    b_.inputs["Emission Color"].default_value = (1.0, 0.46, 0.18, 1.0)
-    b_.inputs["Emission Strength"].default_value = 1.2
+    b_.inputs["Emission Color"].default_value = (1.0, 0.6, 0.3, 1.0)     # interior encendido, cálido
+    b_.inputs["Emission Strength"].default_value = 1.1
     # las fachadas de metro.py: ladrillo_av lleva bruma 5 (la avenida a 100-400 m). Aquí están a 110-130 m: 1,3.
     for k in ("ladrillo_av", "piedra_marco", "marco_ventana", "aire", "vidrio_ventana", "ventana_luz"):
         nt = M[k].node_tree
@@ -1099,7 +1323,7 @@ def ladrillo_variante(nombre, c0, c1, densidad, ancho=0.21, fila=0.075):
 
 
 CIELO = [  # (elevación del rayo en grados, color sRGB): bruma dorada de la tarde, más clara arriba (se funde con el crema)
-    (-5.0, "#e9a56c"), (0.0, "#f3b77e"), (2.5, "#f5c896"), (7.0, "#efcaa3"), (14.0, "#e4c19f"), (30.0, "#d9b796"), (70.0, "#d2b294")]
+    (-5.0, "#e9a56c"), (0.0, "#f3b57a"), (2.5, "#f5c693"), (7.0, "#ecc49c"), (14.0, "#dcc1a5"), (30.0, "#c9bfb4"), (70.0, "#bcbfc0")]
 HALO_SOL = (0.55, 6.0)
 CIELO_LUZ = 0.4           # fuerza del cielo para la luz (la cámara lo ve a MT.CIELO_FUERZA)    # intensidad y exponente del halo hacia el sol
 
@@ -1144,6 +1368,52 @@ def grupo_cielo_propio():
     return g
 
 
+BRUMA_D0 = 230.0     # m: hasta aquí nada de bruma (el cafetal, el edificio de cerca y la manzana quedan nítidos)
+BRUMA_D = 2600.0     # m: escala de la bruma más allá (la loma B apenas; la cordillera y el skyline se desvanecen)
+LUZ_CIELO = "#aab8cc"  # el cielo que alumbra las sombras: frío (contraste de color con el sol dorado)
+
+
+def grupo_bruma_propio():
+    """Reemplaza el grupo "cielo_bruma" de metro.py (antes de que lo arme): la misma mezcla con el color del cielo en
+    la dirección de la vista, pero solo pasados BRUMA_D0 metros: lo cercano no se lava."""
+    g = bpy.data.node_groups.new("cielo_bruma", "ShaderNodeTree")
+    g.interface.new_socket("Shader", in_out="INPUT", socket_type="NodeSocketShader")
+    so = g.interface.new_socket("Densidad", in_out="INPUT", socket_type="NodeSocketFloat")
+    so.default_value = 1.0
+    g.interface.new_socket("Shader", in_out="OUTPUT", socket_type="NodeSocketShader")
+    nd, li = g.nodes, g.links
+    gi, go = nd.new("NodeGroupInput"), nd.new("NodeGroupOutput")
+    geo = nd.new("ShaderNodeNewGeometry")
+    cam = nd.new("ShaderNodeCameraData")
+    neg = nd.new("ShaderNodeVectorMath"); neg.operation = "SCALE"; neg.inputs["Scale"].default_value = -1.0
+    li.new(geo.outputs["Incoming"], neg.inputs[0])
+    sxyz = nd.new("ShaderNodeSeparateXYZ"); li.new(neg.outputs[0], sxyz.inputs[0])
+    mz = nd.new("ShaderNodeMath"); mz.operation = "MAXIMUM"; mz.inputs[1].default_value = 0.02
+    li.new(sxyz.outputs[2], mz.inputs[0])
+    cxyz = nd.new("ShaderNodeCombineXYZ")
+    li.new(sxyz.outputs[0], cxyz.inputs[0]); li.new(sxyz.outputs[1], cxyz.inputs[1]); li.new(mz.outputs[0], cxyz.inputs[2])
+    sky = nd.new("ShaderNodeGroup"); sky.node_tree = bpy.data.node_groups["cielo_color"]
+    li.new(cxyz.outputs[0], sky.inputs[0])
+    emi = nd.new("ShaderNodeEmission")
+    li.new(sky.outputs[0], emi.inputs["Color"])
+    emi.inputs["Strength"].default_value = MT.CIELO_FUERZA * MT.BRUMA_TONO
+    d0 = nd.new("ShaderNodeMath"); d0.operation = "SUBTRACT"; d0.inputs[1].default_value = BRUMA_D0
+    li.new(cam.outputs["View Distance"], d0.inputs[0])
+    d1 = nd.new("ShaderNodeMath"); d1.operation = "MAXIMUM"; d1.inputs[1].default_value = 0.0
+    li.new(d0.outputs[0], d1.inputs[0])
+    m1 = nd.new("ShaderNodeMath"); m1.operation = "MULTIPLY"; m1.inputs[1].default_value = -1.0 / BRUMA_D
+    li.new(d1.outputs[0], m1.inputs[0])
+    m2 = nd.new("ShaderNodeMath"); m2.operation = "MULTIPLY"
+    li.new(m1.outputs[0], m2.inputs[0]); li.new(gi.outputs["Densidad"], m2.inputs[1])
+    m3 = nd.new("ShaderNodeMath"); m3.operation = "EXPONENT"; li.new(m2.outputs[0], m3.inputs[0])
+    m4 = nd.new("ShaderNodeMath"); m4.operation = "SUBTRACT"; m4.inputs[0].default_value = 1.0
+    li.new(m3.outputs[0], m4.inputs[1])
+    mx = nd.new("ShaderNodeMixShader")
+    li.new(m4.outputs[0], mx.inputs[0]); li.new(gi.outputs[0], mx.inputs[1]); li.new(emi.outputs[0], mx.inputs[2])
+    li.new(mx.outputs[0], go.inputs[0])
+    return g
+
+
 def luz():
     sc = bpy.context.scene
     w = bpy.data.worlds.new("cielo")
@@ -1153,7 +1423,13 @@ def luz():
     sky = nt.nodes.new("ShaderNodeGroup")
     sky.node_tree = MT.grupo_color_cielo()
     nt.links.new(tc.outputs["Generated"], sky.inputs[0])
-    nt.links.new(sky.outputs[0], bg.inputs["Color"])
+    # la cámara ve el cielo dorado; la luz del cielo (sombras, rebotes) es más fría: contraste de color
+    mixc = nt.nodes.new("ShaderNodeMix"); mixc.data_type = "RGBA"
+    lpc = nt.nodes.new("ShaderNodeLightPath")
+    nt.links.new(lpc.outputs["Is Camera Ray"], mixc.inputs[0])
+    mixc.inputs[6].default_value = lin(LUZ_CIELO)
+    nt.links.new(sky.outputs[0], mixc.inputs[7])
+    nt.links.new(mixc.outputs[2], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = MT.CIELO_FUERZA
     # la cámara ve el cielo entero; para la luz rinde menos (el sol dorado manda, con sombras)
     lp = nt.nodes.new("ShaderNodeLightPath")
@@ -1220,7 +1496,7 @@ def construir(enc):
     pretil(taza, M)
     prod = coleccion("producto", taza)
     taza_ny(prod, M)
-    ramita_y_granos(prod, M)
+    ramita_y_granos(taza, M)     # fuera de la luz de producto: su reflejo grande blanqueaba las hojas
     vapor(taza, enc)
     luces = coleccion("luces")
     luz()

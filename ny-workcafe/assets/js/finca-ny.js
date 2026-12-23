@@ -29,8 +29,8 @@
 
   // Cajas de las capas recortadas, en % del cuadro (tools/media/finca-ny-export.py → crudo/finca-ny/cajas.json).
   const CAJAS = {
-    d: { medio: [0, 6.75, 100, 93.25], taza: [0, 2.75, 100, 97.25] },
-    m: { medio: [0, 22.256, 100, 77.744], taza: [0, 18.462, 100, 81.538] },
+    d: { medio: [0, 7.0, 100, 93.0], taza: [0, 0, 100, 100] },
+    m: { medio: [0, 22.462, 100, 77.538], taza: [0, 7.385, 100, 92.615] },
   };
   // Parallax: desplazamiento vertical (fracción del alto de la escena) en p = ±1. El fondo se queda atrás (más lento que
   // la página), el medio menos y la taza va con la página.

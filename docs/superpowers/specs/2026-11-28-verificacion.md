@@ -940,13 +940,14 @@ sin Atelier ni modelos generativos (US$0); la foto `cafe4` (con personas) solo s
 
 | Archivo (KB) | fondo | medio | taza | capas | fijo |
 |---|---|---|---|---|---|
-| d | 8,1 | 84,5 | 226,8 | 319,4 | 44,7 |
-| m | 3,4 | 27,9 | 112,7 | 144,0 | 17,4 |
+| d | 9,8 | 156,2 | 223,6 | 389,6 | 97,6 |
+| m | 3,6 | 45,8 | 106,0 | 155,4 | 28,3 |
 
-  Con el motor (`finca-ny.js`, 14,5 KB sin minificar), el atlas de granos (91,9 KB, el mismo de Brunch privados, en
-  caché si ya se visitó esa página) y `privados-granos.css` (3,5 KB): **d ≈ 429 KB, m ≈ 254 KB** añadidos, todo después del
-  `load` y solo cerca de la sección (presupuesto pedido: ≤ ~700 / ≤ ~450 KB). Con movimiento reducido o sin JS: solo el
-  fijo (45 / 17 KB, perezoso).
+  (Cifras tras la vuelta de realismo de abajo; la primera versión pesaba d 319 / m 144 KB de capas.) Con el motor
+  (`finca-ny.js`, 14,5 KB sin minificar), el atlas de granos (91,9 KB, el mismo de Brunch privados, en caché si ya se
+  visitó esa página) y `privados-granos.css` (3,5 KB): **d ≈ 500 KB, m ≈ 265 KB** añadidos, todo después del `load` y
+  solo cerca de la sección (presupuesto pedido: ≤ ~700 / ≤ ~450 KB). Con movimiento reducido o sin JS: solo el fijo
+  (98 / 28 KB, perezoso).
 - **LCP/CLS** (`node tools/medicion/lcp.mjs <url> 5`, perfil estricto; main 06d016f en 127.0.0.1:8080, la rama en
   127.0.0.1:8097, mismo `http-server`): main móvil 1,59 s / CLS 0,003, escritorio 1,59 s / CLS 0; rama móvil 1,58 s /
   CLS 0,003, escritorio 1,60 s / CLS 0. Mismo elemento LCP (`f-000.webp`) y los mismos fotogramas pedidos.
@@ -960,3 +961,11 @@ sin Atelier ni modelos generativos (US$0); la foto `cafe4` (con personas) solo s
   regulares) y la loma cafetera es más suave que una foto; a tamaño de página (1440 px) la escena se lee bien. Las
   hojas de la ramita del pretil enseñan el envés claro (curvadas). Entregables en el scratchpad (`finca-ny/`):
   capturas a 1440, 1024, 390 y 360, `escena-detalle.jpg` y `finca-ny-1440.mp4` (≈18 s, baja y sube).
+- **Vuelta de realismo (2026-12-23)**, tras la revisión ("NY parece una maqueta", "todo lavado en sepia", "el cafetal
+  turbio", "el vapor parece una fuente", "envés blanco"): edificio de ladrillo cercano con fachadas de verdad, bruma solo
+  pasados 230 m y luz de cielo fría en las sombras, cafetos cercanos sobre el pretil, guadua con nudos, vapor en hilos
+  asimétricos, hojas de la ramita oscuras (detalle en `tools/blender/README.md`). Bytes: la tabla de arriba.
+  LCP/CLS de nuevo (mismo perfil): main móvil 1,58 s / CLS 0,003, escritorio 1,59 s / CLS 0; rama móvil 1,59 s /
+  CLS 0,003, escritorio 1,60 s / CLS 0; mismo elemento LCP. Suites: Chromium (escritorio, móvil, tablet) **1305 passed,
+  93 skipped, 0 failed** (esta vez "SEO conservado" pasó: depende de la red hacia las fuentes externas del sitio viejo,
+  falla igual en main cuando no responden); WebKit **428 passed, 38 skipped, 0 failed**; `home-privados.spec.js` 25/25.
