@@ -190,8 +190,37 @@
     .space__datos { align-items: start; }
     .space__datos h3 { font-size: var(--t-5); }
 
-    /* 6 · Private: brunch y eventos, sobre la banda café */
+    /* 6 · Private: "De la finca a NY" sobre el crema (los granos oscuros resaltan). La escena (.finca-ny, decorativa) va
+       arriba al ancho de la pantalla con la proporción del render (m 4:5, d 12:5 desde 48rem: reserva su alto, sin CLS) y
+       se funde con el crema arriba y abajo; el texto y la foto suben sobre el frente del pretil (nunca sobre la taza). */
+    .private { position: relative; isolation: isolate; overflow: hidden; padding-top: 0; background: var(--c-crema); }
     .private .split__body p:not(.meta) { max-width: 44ch; }
+    .finca-ny { position: relative; z-index: 0; aspect-ratio: 780 / 975; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 15%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 15%, #000 88%, transparent); }
+    .finca-ny > * { position: absolute; inset: 0; }
+    .finca-ny img { display: block; width: 100%; height: 100%; }
+    /* Con movimiento el cuadro quieto no se pide (oculto, una imagen perezosa no se descarga): lo reemplazan las capas;
+       si finca-ny.js no llega o falla, .sin-capas lo vuelve a mostrar. */
+    html[data-motion="full"] .finca-ny:not(.sin-capas) .finca-ny__fijo, html[data-motion="mobile"] .finca-ny:not(.sin-capas) .finca-ny__fijo { display: none; }
+    .finca-ny__capa { opacity: 0; transition: opacity 0.6s ease; }
+    .finca-ny.is-capas .finca-ny__capa { opacity: 1; }
+    .granos--finca { z-index: 1; }
+    .private > .container { position: relative; z-index: 2; margin-top: calc(-100vw * 975 / 780 * 0.1); }
+    .finca-ny__grid { align-items: start; }
+    .finca-ny__grid .split__body { padding-top: var(--s-4); }
+    /* La foto real del salón en el marco de café de la tarjeta de 24 oz: filete habano, marco café oscuro, franja crema
+       y filete de oro; en dos esquinas, las ramitas de café (marco-cafe/ne, so: la esquina de la foto cae en el 70 %/30 %). */
+    .finca-ny__foto { --orn: clamp(7.5rem, 24vw, 10rem); --marco: 0.375rem; position: relative; justify-self: center; width: min(72vw, 22rem); margin: calc(var(--orn) * 0.32) 0 calc(var(--orn) * 0.32); padding: 0.3125rem; border: var(--marco) solid var(--c-cafe-oscuro); border-radius: var(--r-1); background: var(--c-crema); box-shadow: 0 0 0 1px var(--c-habano), 0 1.2rem 2.5rem -1.25rem rgb(27 26 24 / 0.45); }
+    .finca-ny__foto img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 1708; object-fit: cover; }
+    .finca-ny__foto::after { content: ''; position: absolute; inset: 0.3125rem; border: 1px solid var(--c-oro); pointer-events: none; }
+    .finca-ny__foto::before, .finca-ny__foto > .finca-ny__rama { content: ''; position: absolute; z-index: 1; width: var(--orn); aspect-ratio: 1; background: center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 0.2rem 0.35rem rgb(27 26 24 / 0.3)); }
+    .finca-ny__foto::before { top: calc(-0.3 * var(--orn) - var(--marco)); right: calc(-0.3 * var(--orn) - var(--marco)); background-image: url(assets/img/marco-cafe/ne.webp); }
+    .finca-ny__foto > .finca-ny__rama { bottom: calc(-0.3 * var(--orn) - var(--marco)); left: calc(-0.3 * var(--orn) - var(--marco)); background-image: url(assets/img/marco-cafe/so.webp); }
+    @media (min-width: 48rem) {
+      .finca-ny { aspect-ratio: 12 / 5; }
+      .private > .container { margin-top: calc(-100vw * 5 / 12 * 0.13); }
+      .finca-ny__grid { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-8); }
+      .finca-ny__foto { width: 22rem; margin-inline: 0 calc(var(--orn) * 0.32); }
+    }
 
     /* 7 · Invite: CTA final, dirección, horario y mapa estático */
     .invite h2 { max-width: 16ch; margin-inline: auto; }
@@ -577,22 +606,36 @@
       </div>
     </section>
 
-    <!-- 6 · PRIVATE: brunch y eventos privados -->
-    <section class="section section--cafe private" data-section="private" aria-labelledby="private-title">
+    <!-- 6 · PRIVATE: brunch y eventos privados. "De la finca a NY" (2026-12-21): detrás, una vista de Blender
+         (tools/blender/finca_ny.py) desde el pretil de una terraza al atardecer: a la izquierda el Eje Cafetero (surcos de
+         café con cerezas, palmas de cera, guadua y bruma), a la derecha Nueva York (ladrillo, escaleras de incendio, tanques
+         de agua, el skyline) y en el centro la taza de NY Workcafe, cuyo vapor se abre en dos arcos, uno hacia cada mundo.
+         Decorativa (aria-hidden). Sin JS o con movimiento reducido: el cuadro quieto (fijo.webp, perezoso). Con movimiento,
+         finca-ny.js (después del load, cuando la sección está a 1,5 pantallas) pone las tres capas (fondo, medio, taza) que
+         se desplazan a distinta velocidad con el scroll y los granos y cerezas que flotan. El texto y la foto real del salón
+         (en su marco de café) van en HTML, sobre el crema. -->
+    <section class="section private" data-section="private" aria-labelledby="private-title">
+      <div class="finca-ny" aria-hidden="true">
+        <picture class="finca-ny__fijo">
+          <source media="(min-width: 48rem)" srcset="assets/img/finca-ny/d/fijo.webp" width="1920" height="800">
+          <img src="assets/img/finca-ny/m/fijo.webp" width="780" height="975" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
       <div class="container">
-        <div class="split" data-reveal-group>
+        <div class="split finca-ny__grid" data-reveal-group>
           <div class="split__body">
             <h2 id="private-title" data-reveal>Brunch y eventos privados para 8 a 25 personas</h2>
             <p class="lede" data-reveal>Cumpleaños, reuniones de trabajo, talleres y lanzamientos en un espacio privado del café, con menú a tu medida. Hay WiFi, proyector, pantalla y sonido.</p>
             <p class="meta" data-reveal>Tres paquetes: Básico, Medio y Full.</p>
             <a class="btn btn--primary" href="brunch-privados.html" data-reveal>Solicitar información <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           </div>
-          <figure class="split__media arco" data-reveal>
+          <figure class="finca-ny__foto" data-reveal>
             <img loading="lazy" decoding="async" width="1280" height="1708"
                  src="assets/img/v2/cafe4-1280.webp"
                  srcset="assets/img/v2/cafe4-640.webp 640w, assets/img/v2/cafe4-1280.webp 1280w, assets/img/v2/cafe4-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 30rem, 100vw"
+                 sizes="(min-width: 48rem) 22rem, 72vw"
                  alt="Grupo reunido en el salón, bajo las plantas colgantes y los arcos">
+            <span class="finca-ny__rama" aria-hidden="true"></span>
           </figure>
         </div>
       </div>
@@ -680,6 +723,19 @@
     // sin JS o si falla, el bloque se queda con su foto, su texto y el tren parado (o el fondo, con movimiento).
     (function () {
       function va() { var s = document.createElement('script'); s.src = 'assets/js/ritual.js'; document.body.appendChild(s); }
+      if (document.readyState === 'complete') va(); else addEventListener('load', va, { once: true });
+    })();
+  </script>
+  <script>
+    // De la finca a NY (brunch y eventos privados): finca-ny.js llega después del load (las capas y los granos, cuando la
+    // sección está cerca). Si no llega, el cuadro quieto vuelve a mostrarse (.sin-capas).
+    (function () {
+      function va() {
+        var s = document.createElement('script');
+        s.src = 'assets/js/finca-ny.js';
+        s.onerror = function () { var e = document.querySelector('.finca-ny'); if (e) e.classList.add('sin-capas'); };
+        document.body.appendChild(s);
+      }
       if (document.readyState === 'complete') va(); else addEventListener('load', va, { once: true });
     })();
   </script>
