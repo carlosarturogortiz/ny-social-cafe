@@ -969,3 +969,57 @@ sin Atelier ni modelos generativos (US$0); la foto `cafe4` (con personas) solo s
   CLS 0,003, escritorio 1,60 s / CLS 0; mismo elemento LCP. Suites: Chromium (escritorio, móvil, tablet) **1305 passed,
   93 skipped, 0 failed** (esta vez "SEO conservado" pasó: depende de la red hacia las fuentes externas del sitio viejo,
   falla igual en main cuando no responden); WebKit **428 passed, 38 skipped, 0 failed**; `home-privados.spec.js` 25/25.
+
+## 25. Scroll corto en la home: los efectos de inmersión con la mitad de scroll (2026-12-23, rama `scroll-corto`)
+
+Pedido del dueño: "que todos los efectos de inmersión de la página principal necesiten menos scroll para ejecutarse,
+que sea muy amigable al usuario y no pierda la dinámica cuando esté navegando"; eligió **la mitad de scroll por
+efecto**. Solo tiempos en CSS/JS (ningún render nuevo).
+
+- **Banners** (`home.css`, `banners.js`): el 02 y el 03 suben sobre el banner anterior (`--bn-solapa-2` 0,43 y
+  `--bn-solapa-3` 0,34 escenarios, solo con movimiento y desde 30rem de alto), el aterrizaje del vaso pasa de 0,35 a
+  0,18 escenarios (`--bn-aterriza` = `ATERRIZA`). Cada banner conserva su alto, así en su reposo se ve igual que antes;
+  la frontera entre dos tramos es la mitad del solape (`zonas()`), los títulos se funden antes (`TITULO` [0,1, 0,2],
+  antes [0,22, 0,46]), la pausa del reposo es ±0,05 banner (antes 0,1) y el texto del 03 entra en [−0,05, −0,01] (con
+  [−0,08, −0,01] pisaba un momento el grupo flotante en 390x844, también en main). Mientras banners.js no toma las capas
+  (`.is-capas`), el título y el texto del 02 y del 03 (que ahora quedan bajo la primera pantalla) no se ven
+  (`bn-espera`, 4 s como mucho).
+- **Intro granos** (`granos.js`, `home.css`): `TRAMOS` `[0,34, 0,55, 0,3, 0,55, 0,36]` = 2,1 pantallas (antes 4,15), la
+  sección mide 3,1 escenarios (antes 5,15); las costuras pasan de 0,42 a 0,32 escenarios para que T1 empiece con la de
+  arriba fuera del escenario y T2 termine antes de la de abajo (la prueba de las costuras compara esos fotogramas con las
+  fotos quietas). `CERCA` 0,9 pantallas (antes 1,5): con la sección más arriba, 1,5 la pedía al cargar; 0,9 la pide con
+  el primer scroll (~40 px). En escritorio la costura de abajo ya no llega al enlace: nada se vela al soltarse (la
+  prueba lo exige solo si la costura alcanza el texto).
+- **Metro** (`ritual.js`): fotograma 0 con el centro de la franja del tren en el borde de abajo, el último al 72 %
+  (`PARA`; antes, del borde de la franja asomando al centro en el 62 %).
+- **Carga**: la animación pasa el doble de rápido por px, así que la ventana de fotogramas mira el doble de lejos hacia
+  donde va el scroll: banners 48 adelante / 8 atrás (antes ±24; retenidos ≤ 56 + 16 + 1 + protegidos), granos 28 / 6
+  (antes ±14; `limite` 48 de 96). En los banners, si falta el fotograma exacto se dibuja uno de atrás (no se adelanta al
+  fijo del banner siguiente y vuelve). Tras el `load`, sin scroll, la home pide 27 fotogramas de banners en móvil (antes
+  16, ~+120 KB) y 52 en escritorio (antes 29, ~+350 KB).
+- Sin cambios: reduced motion, sin JS, pantallas bajas; los revelados de `motion.js` (88-90 % de la pantalla) y la
+  finca (parallax al pasar, sin fijar el scroll).
+
+| Scroll por efecto | 1440x900 main | 1440x900 rama | 390x844 main | 390x844 rama |
+|---|---|---|---|---|
+| Banners (escenario fijo) | 1573 px (1,75 pant.) | 795 px (0,88) | 1482 px (1,76) | 749 px (0,89) |
+| Intro granos (escenario fijo) | 3436 px (3,82) | 1739 px (1,93) | 3237 px (3,84) | 1638 px (1,94) |
+| Metro (del fotograma 0 al tren parado) | 508 px (0,56) | 252 px (0,28) | 420 px (0,50) | 236 px (0,28) |
+| Alto de la home | 14239 px (15,8 pant.) | 11763 px (13,1) | 14201 px (16,8) | 11869 px (14,1) |
+
+- **LCP/CLS** (`node tools/medicion/lcp.mjs <url> 5`, perfil estricto; main c340071 en 127.0.0.1:8080, la rama en
+  127.0.0.1:8097): main móvil 1,60 s / CLS 0,003, escritorio 1,61 s / CLS 0; rama móvil 1,62 s / CLS 0,003,
+  escritorio 1,64 s / CLS 0. Mismo elemento LCP (`f-000.webp`).
+- **Fotogramas a tiempo** (bajando a ritmo constante, `objetivo` contra `dibujado` en cada rAF): en local, a 500 y
+  700 px/s, banners ≤ 2 fotogramas de retraso y granos y metro 0. Con la red limitada por CDP a 10 Mbit/s y 60 ms, en
+  frío: granos y metro siguen a tiempo; los banners se retrasan más que en main al bajar rápido (la secuencia d, 2,4 MB,
+  se recorre en la mitad de scroll): a 250 px/s, 71 muestras con > 6 fotogramas de retraso en escritorio (main 20) y 9
+  en móvil (main 0). El vaso se queda atrás un momento, nunca un hueco ni un salto adelante.
+- **Pruebas** actualizadas: los recorridos (`banners` ~0,4 escenarios entre reposos y sticky 0,85-1,05; `granos` total
+  1,9-2,2, sección = 1 + total escenarios, pausas que cubren las costuras; `ritual` el tren para entre el 76 % y el
+  70 %), la puerta de carga de la intro (`CERCA`), `irA` de los banners por zonas (`estado().zonas`).
+  - `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` (escritorio, móvil, tablet): **1305 passed, 93 skipped,
+    0 failed**.
+  - `NYW_WEBKIT=1 NYW_NUEVO=http://127.0.0.1:8097 npx playwright test --project webkit`: **428 passed, 38 skipped, 0 failed**.
+- Entregables en el scratchpad (`scroll-corto/`): `antes-despues.md`, `home-390.mp4` y `home-1440.mp4` (de arriba
+  abajo a 500 px/s), capturas de cada reposo y la comparación de reposos main/rama.

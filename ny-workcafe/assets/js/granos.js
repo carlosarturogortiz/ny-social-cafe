@@ -27,10 +27,10 @@
          desaparece cuando la lente cubre la caja: desde ahí la foto 3 va sin máscara ni filtro, idéntica a la foto 3
          quieta. Solo se escriben transform, filter, mask-image y opacity (nada que mueva el layout).
    Carga: nada (ni el manifest ni las fotos: data-lejos en la sección las esconde con display: none, y una <img> perezosa
-   escondida no se pide) hasta que la sección está a ~1,5 pantallas; entonces se quita data-lejos y las fotos se piden ya
+   escondida no se pide) hasta que la sección está a ~0,9 pantallas (CERCA); entonces se quita data-lejos y las fotos se piden ya
    (loading = eager); antes de `load` solo el fotograma que hace
-   falta; después una ventana de ±14 fotogramas alrededor del objetivo (el más cercano primero; se sueltan los de más
-   de 20: memoria acotada en móviles), las peticiones que quedan fuera se cancelan, un fotograma que falla se reintenta
+   falta; después una ventana de 28 fotogramas adelante (hacia donde va el scroll) y 6 atrás alrededor del objetivo (el
+   más cercano primero; se sueltan los de más de 34 / 12: memoria acotada en móviles), las peticiones que quedan fuera se cancelan, un fotograma que falla se reintenta
    con espera creciente (y al volver la red). Se da por cargado tras decode(). Mientras falta un fotograma se dibuja el
    más cercano ya cargado de la misma transición, y si no hay ninguno se ve la foto quieta que toca: nunca un hueco.
    Una foto que aún no cargó no se muestra: se queda la anterior (y se repinta al llegar).
@@ -42,15 +42,22 @@
 
   const ANCHO = '(min-width: 48rem) and (min-aspect-ratio: 1/1)'; // como los banners; m es el complemento exacto
   const POOL = 6; // peticiones de fotogramas a la vez
-  const VENTANA = 14; // fotogramas que se piden a cada lado del objetivo
-  const SUELTA = 20; // se sueltan los de más allá (histéresis)
-  const CERCA = 1.5; // pantallas antes de la sección desde las que se pide el manifest y la secuencia
+  // Fotogramas que se piden alrededor del objetivo: más hacia donde va el scroll (adelante) que hacia atrás. Con el scroll
+  // corto la secuencia pasa el doble de rápido por px y la ventana de adelante se dobló (antes ±14): mira igual de lejos.
+  const VENTANA = 28, VENTANA_ATRAS = 6;
+  const SUELTA = 34, SUELTA_ATRAS = 12; // se sueltan los de más allá (histéresis)
+  // Pantallas antes de la sección desde las que se pide el manifest y la secuencia. Con el scroll corto la sección
+  // empieza a ~0,95 pantallas del final de la primera: con 0,9 se pide con el primer scroll (~0,05 pantallas), nunca
+  // al cargar (no compite con el LCP), y quedan ~2 pantallas de scroll hasta T1 (antes 1,5, con ~2,9 pantallas).
+  const CERCA = 0.9;
   // Tramos del recorrido (pantallas de scroll, se reparten sobre el recorrido real de la sección): foto 1, T1, foto 2,
-  // T2, foto 3. Las pausas de arriba y abajo incluyen las costuras (0,42 pantallas de degradado). 4,15 pantallas en
-  // total: las transiciones tienen ~60 % más de scroll que en la versión de 3 pantallas (0,8 → 1,3 y 1,35; el dueño,
-  // 2026-12-11: "que pasen un poco más despacio"), las pausas quedan (la de la foto 2 crece a 0,4); home.css da a la
-  // sección 1 + 4,15 escenarios. La pausa de la foto 3 es algo más larga: la costura de abajo (0,42) la cubre al final.
-  const TRAMOS = [0.5, 1.3, 0.4, 1.35, 0.6];
+  // T2, foto 3. Scroll corto (2026-12-23, el dueño: "que todos los efectos de inmersión necesiten menos scroll"): la
+  // mitad de antes, 2,1 pantallas (antes 4,15: [0,5, 1,3, 0,4, 1,35, 0,6]); home.css da a la sección 1 + 2,1
+  // escenarios. Las transiciones siguen siendo lo más largo (~9 px de scroll por fotograma); la foto 2, la única que se
+  // ve entera fuera de las costuras, conserva 0,3. Las pausas de arriba y abajo cubren las costuras (los degradados
+  // crema y carbón de home.css, --costura: 0,32 escenarios, antes 0,42) con un margen: T1 empieza con la costura de
+  // arriba ya fuera del escenario y T2 termina antes de que entre la de abajo.
+  const TRAMOS = [0.34, 0.55, 0.3, 0.55, 0.36];
   // Costuras (los degradados crema y carbón de home.css, encima del escenario): un texto se vela (se funde fuera) si la
   // costura lo cubre con más alfa que esto en su borde: con más, tiñe el texto y el fondo y el contraste baja de AA.
   // El h2 es texto grande (AA 3:1) y aguanta más.
@@ -77,7 +84,7 @@
     frames: [], est: [], sondas: [], fallos: [], imgs: [], reintentos: new Map(), vuelo: 0, max: 0, pedidos: 0,
     cargaLista: false, cerca: false, bajo: false, fotoBase: 1, manifestPedido: false, manifestFallos: 0, manifestEspera: 0,
     textos: [], sondaIntentos: 0, sondasRendidas: 0,
-    fase: 'foto1', u: 0, objetivo: -1, centro: 0, dibujado: -1, pintado: false,
+    fase: 'foto1', u: 0, objetivo: -1, centro: 0, dir: 1, dibujado: -1, pintado: false,
     geo: { top: 0, D: 1, stTop: 0, alto: 0 }, caja: { w: 0, h: 0 }, vista: '', raf: 0, sondaCtx: null,
     borde: null, abre: null, portal: null,
   };
@@ -193,7 +200,10 @@
     const [a, b] = S.fase === 't1' ? M.t1 : S.fase === 't2' ? M.t2 : [0, 0];
     S.objetivo = S.fase === 't1' || S.fase === 't2' ? clamp(Math.round(a + u * (b - a)), 0, S.n - 1) : -1;
     // Centro de la ventana de carga: en las pausas, el borde de la transición siguiente/anterior.
-    S.centro = S.objetivo >= 0 ? S.objetivo : S.fase === 'foto1' ? M.t1[0] : S.fase === 'foto2' ? M.t1[1] : M.t2[1];
+    const centro = S.objetivo >= 0 ? S.objetivo : S.fase === 'foto1' ? M.t1[0] : S.fase === 'foto2' ? M.t1[1] : M.t2[1];
+    if (centro !== S.centro) S.dir = centro > S.centro ? 1 : -1; // hacia dónde va el scroll
+    if (centro === 0 || centro === S.n - 1) S.dir = centro === 0 ? 1 : -1; // en un extremo solo se puede ir hacia el otro
+    S.centro = centro;
   }
 
   function rango(f) {
@@ -400,7 +410,7 @@
     const listo = () => {
       if (gen !== S.gen || S.imgs[i] !== img) return; // cancelada mientras se decodificaba
       S.vuelo--; S.imgs[i] = null;
-      if (Math.abs(i - S.centro) > SUELTA) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde
+      if (fuera(i, SUELTA, SUELTA_ATRAS)) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde
       else { S.est[i] = 2; S.frames[i] = img; S.sondas[i] = sonda(img); S.max = Math.max(S.max, retenidos()); }
       pedir(); bombear();
     };
@@ -450,7 +460,7 @@
   function recortar() {
     let libre = false;
     for (let i = 0; i < S.n; i++) {
-      if (Math.abs(i - S.centro) <= SUELTA || i === S.dibujado) continue;
+      if (!fuera(i, SUELTA, SUELTA_ATRAS) || i === S.dibujado) continue;
       if (S.est[i] === 2) {
         const img = S.frames[i];
         S.frames[i] = null;
@@ -476,12 +486,19 @@
     if (S.objetivo >= 0 && S.est[S.objetivo] === 0 && S.vuelo < 2) pedirImg(S.objetivo);
   }
 
+  // ¿El fotograma i queda fuera de la ventana (adelante hasta `ad`, atrás hasta `at`, según hacia dónde va el scroll)?
+  function fuera(i, ad, at) {
+    const d = (i - S.centro) * S.dir;
+    return d >= 0 ? d > ad : -d > at;
+  }
+
   function siguiente() {
     let mejor = -1, md = Infinity;
-    const lo = Math.max(0, S.centro - VENTANA), hi = Math.min(S.n - 1, S.centro + VENTANA);
+    const [ad, at] = S.dir > 0 ? [VENTANA, VENTANA_ATRAS] : [VENTANA_ATRAS, VENTANA];
+    const lo = Math.max(0, S.centro - at), hi = Math.min(S.n - 1, S.centro + ad);
     for (let i = lo; i <= hi; i++) {
       if (S.est[i] !== 0) continue;
-      const d = Math.abs(i - S.centro) + (i < S.centro ? 0.5 : 0); // a igual distancia, primero hacia adelante
+      const d = Math.abs(i - S.centro) + ((i - S.centro) * S.dir < 0 ? 0.5 : 0); // a igual distancia, primero hacia adelante
       if (d < md) { md = d; mejor = i; }
     }
     return mejor;
@@ -721,7 +738,7 @@
       modo: S.modo, bajo: S.bajo, lejos: !!S.seccion && S.seccion.hasAttribute('data-lejos'), seq: S.seq, fase: S.fase, n: S.n, manifest: S.url,
       objetivo: S.objetivo, dibujado: S.dibujado, centro: S.centro, cerca: S.cerca,
       cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max,
-      limite: 2 * SUELTA + 2, enVuelo: S.vuelo, pedidos: S.pedidos, manifestListo: !!S.M,
+      limite: SUELTA + SUELTA_ATRAS + 2, enVuelo: S.vuelo, pedidos: S.pedidos, manifestListo: !!S.M,
       manifestFallos: S.manifestFallos, sondasRendidas: S.sondasRendidas, velados: S.textos.filter((t) => t.velado).length,
       fotos: vista, caja: { w: S.caja.w, h: S.caja.h }, tramos: TRAMOS.slice(),
       abre: S.abre && { a: S.abre.a, b: S.abre.b }, portal: S.portal && { ...S.portal },

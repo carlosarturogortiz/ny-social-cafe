@@ -15,13 +15,19 @@
    Fotograma = tramo del banner que está bajo el centro del escenario, con una pausa corta en su reposo (el banner
    centrado en el escenario, acotado al recorrido: el 01 arranca quieto en el fotograma 0, el LCP; el 03, el último, reposa a
    mitad de su tramo, con el título legible, y el vaso se posa en los ATERRIZA escenarios siguientes: el último fotograma
-   llega justo cuando se suelta el escenario). El 02 mide 0,7 escenarios y el 03 0,85 más el aterrizaje (home.css).
+   llega justo cuando se suelta el escenario). El 02 mide 0,7 escenarios y el 03 0,85 más el aterrizaje (home.css), y
+   desde el scroll corto (2026-12-23) cada uno sube sobre el anterior (--bn-solapa-*): los reposos quedan a ~0,4
+   escenarios. Con banners solapados, la frontera entre dos tramos es la mitad del solape (zonas()).
    La secuencia tiene fondo transparente: cada fotograma se pinta sobre el lienzo limpio, y con un fotograma ya pintado
    la imagen LCP se esconde (.is-pintado en el escenario) para no verse debajo.
    Carga: el fotograma 0 es la imagen LCP del HTML; tras `load` se piden el 0 y los fijos y luego los fotogramas
-   en una ventana de ±24 fotogramas de referencia (proporcional en m) alrededor del actual (el más cercano primero); los de fuera se sueltan (el caché HTTP
-   guarda los bytes): así solo hay unas 70 imágenes retenidas y decodificadas en d (unas 40 en m), no 162 (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado, y si no
-   hay ninguno se ve la imagen LCP: el escenario nunca queda en blanco. Con reduced motion no se pide nada: cada
+   en una ventana alrededor del actual, más larga hacia donde va el scroll: 48 fotogramas de referencia adelante y 8
+   atrás (proporcional en m; antes ±24: con el scroll corto la animación pide el doble de fotogramas por px y la
+   ventana de adelante se dobló para mirar igual de lejos en px), el más cercano primero; los de fuera se sueltan (el
+   caché HTTP guarda los bytes): así solo hay unas 80 imágenes retenidas y decodificadas en d (unas 45 en m), no 162
+   (memoria en móviles). Mientras falta el fotograma exacto se dibuja el más cercano ya cargado (de los de atrás, si
+   hay uno en la ventana: el vaso no se adelanta al scroll), y si no hay ninguno se ve la imagen LCP: el escenario nunca
+   queda en blanco. Con reduced motion no se pide nada: cada
    banner lleva su fotograma fijo en el HTML (el JS solo mantiene el header claro).
    También mantiene la variante clara del header (.is-claro) mientras los banners (crema) están bajo él.
    Capas (capas()): según la distancia de cada banner a su reposo, el título Didone (con su velo) se funde y se
@@ -42,13 +48,14 @@
   const ANCHO = '(min-width: 48rem) and (min-aspect-ratio: 1/1)'; // la misma query de los <picture>/preloads del HTML; todo lo demás (m) es su complemento exacto (`not all and ...`)
   const POOL = 6; // peticiones de fotogramas a la vez
   // En fotogramas de referencia (d); empezar() los pasa a la secuencia activa (m puede tener menos fotogramas).
-  const VENTANA = 24; // fotogramas retenidos a cada lado del objetivo (más el 0 y los fijos): acota la memoria decodificada
-  const SUELTA = VENTANA + 8; // se sueltan los de más allá (histéresis: sin idas y vueltas al borde)
-  const PAUSA = 0.1; // media pausa alrededor del reposo, en fracción del alto del banner: el fotograma casi no se mueve
+  // Fotogramas que se piden hacia donde va el scroll (adelante) y hacia atrás (más el 0 y los fijos): acotan la memoria
+  // decodificada. Se sueltan los de más allá de la ventana + HOLGURA (histéresis: sin idas y vueltas al borde).
+  const VENTANA = 48, VENTANA_ATRAS = 8, HOLGURA = 8;
+  const PAUSA = 0.05; // media pausa alrededor del reposo, en fracción del alto del banner: el fotograma casi no se mueve (0,1 con los reposos a 0,7-0,85 escenarios)
   const PAUSA_P = 0.03; // lo que avanza el tramo (0-1) en media pausa (el 01, nada)
   // El último banner (03) reposa a mitad de su tramo (el vaso aún no tapa el título) y el vaso se posa en los últimos
   // ATERRIZA escenarios antes de soltarse el escenario (el mismo --bn-aterriza de home.css, el relleno de abajo del 03).
-  const ATERRIZA = 0.35;
+  const ATERRIZA = 0.18; // 0,35 antes del scroll corto
   // Velo del título (::before del h1): un bloque crema casi uniforme detrás de todo el título, con esta opacidad detrás
   // de las líneas de tinta y de la caramelo, calculada contra la sombra más oscura de las fotos (home.css); fundidos de
   // FUNDE_VELO em fuera del bloque. Antes 0,5 / 0,9 por línea: se veían franjas y la foto competía con las letras
@@ -59,9 +66,13 @@
   const ALTO_FUNDIDO = '(min-height: 30rem)'; // en pantallas más bajas (móvil apaisado) nada se funde ni se desplaza
   // Distancia al reposo d = (scrollY - reposo) / alto del escenario: < 0 el banner aún sube hacia su reposo, > 0 ya pasó.
   const TEXTO_ENTRA = [-0.2, -0.05]; // el texto pequeño aparece cuando su banner ya casi llega (más pronto, en vertical, pasaba bajo el grupo flotante)...
-  const TEXTO_ENTRA_ULT = [-0.08, -0.01]; // el último (03) acaba al pie del escenario y su texto va al pie: aparece ya en el reposo
+  // El último (03) acaba al pie del escenario y su texto va al pie: aparece ya en el reposo (en vertical queda a ~29 px
+  // del grupo flotante: a media opacidad, 0,03 escenarios antes del reposo, aún no lo pisa; con -0,08 lo pisaba).
+  const TEXTO_ENTRA_ULT = [-0.05, -0.01];
   const TEXTO_SALE = [0.04, 0.14]; // ...y se va enseguida al pasar: nunca sube sobre la acción ni coincide con el siguiente
-  const TITULO = [0.22, 0.46]; // el título entero cerca del reposo, invisible desde 0,46 escenarios
+  // El título entero cerca del reposo, invisible desde 0,2 escenarios (antes [0,22, 0,46], con los reposos a 0,7-0,85:
+  // con el scroll corto están a ~0,4 y el título que se va ya no está cuando llega el siguiente).
+  const TITULO = [0.1, 0.2];
   // En 16:9 el vaso del tramo 2 y su cuerda pasan por el centro (x 0,35-0,8 del escenario) a la altura de la segunda
   // línea del título del 02, y tapaban "SIN PRISA." (dueño, 2026-12-12: "que se pueda leer bien … café con leche, sin
   // prisa"). Sin volver a renderizar: el canvas del escenario se desplaza a la derecha DESPLAZA_02 de su ancho alrededor
@@ -81,7 +92,7 @@
     seccion: null, canvas: null, ctx: null, escenario: null, lcp: null, header: null,
     url: '', base: '', M: null, modo: 'inicio',
     seq: 'd', n: 0, gen: 0, frames: [], est: [], vuelo: 0, cargaLista: false,
-    objetivo: 0, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
+    objetivo: 0, dir: 1, dibujado: -1, prot: new Set(), max: 0, fallos: [], reintentos: new Map(), imgs: [], pos: [0.5, 0.5], geo: null, raf: 0, cw: 0, ch: 0,
     textos: [], titulos: [], fundible: false, focoT: -1e9, lcpVisto: false, sondaCtx: null, sondaIntentos: 0, sondasRendidas: 0,
   };
 
@@ -386,18 +397,27 @@
   }
 
   /* ---- Fotograma según el scroll ---- */
-  // Progreso (0-1) dentro del tramo del banner k con el centro del escenario en `pos` (coordenadas del documento): de
-  // su borde de arriba al reposo (menos media pausa) llega a p0, en la pausa casi no se mueve y del reposo a su borde de
-  // abajo llega a 1. p0 = 0 en el 01 (arranca en el fotograma 0), 1 en el último banner (termina en el último fotograma), 0,5 en los demás.
-  function progreso(k, pos) {
-    const G = S.geo, b = G.banners[k], ult = G.banners.length - 1;
+  // La zona de cada banner (en la coordenada del centro del escenario): del borde de arriba del banner al de abajo; si
+  // un banner sube sobre el anterior (el scroll corto), la frontera entre los dos es la mitad del solape. El último
+  // termina justo cuando se suelta el escenario (no al final del banner).
+  function zonas() {
+    const G = S.geo, bs = G.banners, ult = bs.length - 1;
+    // Sin solape (el banner empieza donde acaba el anterior) la frontera es ese borde, como antes.
+    const frontera = (k) => (bs[k].top + bs[k].h + Math.min(bs[k].top + bs[k].h, bs[k + 1].top)) / 2;
+    return bs.map((b, k) => [k === 0 ? b.top : frontera(k - 1), k === ult ? Math.min(b.top + b.h, G.suelta) : frontera(k)]);
+  }
+
+  // Progreso (0-1) dentro del tramo del banner k con el centro del escenario en `pos` (coordenadas del documento): del
+  // principio de su zona al reposo (menos media pausa) llega a p0, en la pausa casi no se mueve y del reposo al final de
+  // su zona llega a 1. p0 = 0 en el 01 (arranca en el fotograma 0), 1 en el último banner (termina en el último fotograma), 0,5 en los demás.
+  function progreso(k, pos, z) {
+    const G = S.geo, b = G.banners[k];
     const R = G.reposo[k] + G.top + G.alto / 2; // el reposo, en la misma coordenada que pos
     const H = PAUSA * b.h;
     const p0 = k === 0 ? 0 : 0.5;
     const dp = k === 0 ? 0 : PAUSA_P;
-    // El último termina en el último fotograma justo cuando se suelta el escenario (no al final del banner).
-    const fin = k === ult ? Math.min(b.top + b.h, G.suelta) : b.top + b.h;
-    if (pos < R - H) return rampa(pos, b.top, Math.max(b.top + 1, R - H)) * (p0 - dp);
+    const [ini, fin] = z[k];
+    if (pos < R - H) return rampa(pos, ini, Math.max(ini + 1, R - H)) * (p0 - dp);
     if (pos <= R + H) return p0 - dp + (H > 0 ? (pos - (R - H)) / (2 * H) : 0) * 2 * dp;
     return p0 + dp + rampa(pos, R + H, Math.max(R + H + 1, fin)) * (1 - p0 - dp);
   }
@@ -407,12 +427,13 @@
     const tramos = S.M && S.M.tramos;
     if (!tramos || !G.banners.length) return 0;
     const pos = window.scrollY + G.top + G.alto / 2; // el centro del escenario
+    const zs = G.zonas || (G.zonas = zonas());
     let k = G.banners.length - 1;
     for (let i = 0; i < G.banners.length; i++) {
-      if (pos < G.banners[i].top + G.banners[i].h) { k = i; break; }
+      if (pos < zs[i][1]) { k = i; break; }
     }
     const [a, z] = tramos[String(k + 1)];
-    return Math.round(a + clamp(progreso(k, pos), 0, 1) * (z - a));
+    return Math.round(a + clamp(progreso(k, pos, zs), 0, 1) * (z - a));
   }
 
   function frame() {
@@ -437,9 +458,18 @@
       const claro = window.scrollY + G.hh < G.fin; // los banners (crema) siguen bajo el header
       if (S.header.classList.contains('is-claro') !== claro) S.header.classList.toggle('is-claro', claro);
     }
-    if (S.modo !== 'fijos') { capas(); pintarFotos(); }
+    if (S.modo !== 'fijos') {
+      capas();
+      // Las capas ya tienen su opacidad: home.css deja de esconder el 02 y el 03 (que con el solape asoman en la
+      // primera pantalla) mientras se esperaba al script.
+      if (!S.seccion.classList.contains('is-capas')) S.seccion.classList.add('is-capas');
+      pintarFotos();
+    }
     if (!S.n) return;
-    S.objetivo = clamp(aSeq(calcular()), 0, S.n - 1);
+    const obj = clamp(aSeq(calcular()), 0, S.n - 1);
+    if (obj !== S.objetivo) S.dir = obj > S.objetivo ? 1 : -1; // hacia dónde va el scroll (la ventana mira más lejos hacia allí)
+    if (obj === 0 || obj === S.n - 1) S.dir = obj === 0 ? 1 : -1; // en un extremo solo se puede ir hacia el otro
+    S.objetivo = obj;
     if (recortar()) bombear();
     asegurar();
     dibujar();
@@ -528,7 +558,9 @@
     S.imgs = new Array(S.n).fill(null); // las imágenes en vuelo (para cancelarlas)
     S.max = 0;
     S.ventana = Math.max(4, aSeq(VENTANA));
-    S.suelta = Math.max(S.ventana + 2, aSeq(SUELTA));
+    S.atras = Math.max(2, aSeq(VENTANA_ATRAS));
+    S.suelta = S.ventana + Math.max(2, aSeq(HOLGURA));
+    S.sueltaAtras = S.atras + Math.max(2, aSeq(HOLGURA));
     S.prot = new Set([0, S.n - 1, ...Object.values(S.M.fijos).map(aSeq)]);
     S.vuelo = 0;
     S.dibujado = -1;
@@ -575,7 +607,7 @@
     const listo = () => {
       if (gen !== S.gen || S.imgs[i] !== img) return; // cancelada mientras se decodificaba (recortar / cambiarSeq)
       S.vuelo--; S.imgs[i] = null;
-      if (!S.prot.has(i) && Math.abs(i - S.objetivo) > S.suelta) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde: ya no hace falta
+      if (!S.prot.has(i) && fuera(i, S.suelta, S.sueltaAtras)) { S.est[i] = 0; img.onload = img.onerror = null; } // llegó tarde: ya no hace falta
       else { S.est[i] = 2; S.frames[i] = img; S.max = Math.max(S.max, retenidos()); }
       pedir(); bombear();
     };
@@ -601,12 +633,18 @@
     return c;
   }
 
+  // ¿El fotograma i queda fuera de la ventana (adelante hasta `ad`, atrás hasta `at`, según hacia dónde va el scroll)?
+  function fuera(i, ad, at) {
+    const d = (i - S.objetivo) * S.dir;
+    return d >= 0 ? d > ad : -d > at;
+  }
+
   // Suelta los fotogramas lejos del objetivo (menos el 0, el último y los fijos) y cancela las peticiones en vuelo
   // que ya quedaron fuera de la ventana: así no ocupan el POOL tras un salto largo. Devuelve si liberó plazas.
   function recortar() {
     let libre = false;
     for (let i = 0; i < S.n; i++) {
-      if (S.prot.has(i) || Math.abs(i - S.objetivo) <= S.suelta) continue;
+      if (S.prot.has(i) || !fuera(i, S.suelta, S.sueltaAtras)) continue;
       if (S.est[i] === 2) {
         const img = S.frames[i];
         S.frames[i] = null;
@@ -638,8 +676,9 @@
     for (let i = 0; i < S.n; i++) {
       if (S.est[i] !== 0) continue;
       const d = Math.abs(i - S.objetivo);
-      if (!S.prot.has(i) && d > S.ventana) continue;
-      const clave = S.prot.has(i) && d > S.ventana ? 1000 + i : d; // dentro de la ventana, el más cercano; los fijos de fuera, después
+      const fueraV = fuera(i, S.ventana, S.atras);
+      if (!S.prot.has(i) && fueraV) continue;
+      const clave = S.prot.has(i) && fueraV ? 1000 + i : d + ((i - S.objetivo) * S.dir < 0 ? 0.5 : 0); // dentro de la ventana, el más cercano (a igual distancia, el de adelante); los fijos de fuera, después
       if (clave < md) { md = clave; mejor = i; }
     }
     return mejor;
@@ -658,11 +697,21 @@
   /* ---- Dibujo ---- */
   function masCercano(f) {
     if (S.est[f] === 2) return f;
-    for (let d = 1; d < S.n; d++) {
-      if (f - d >= 0 && S.est[f - d] === 2) return f - d;
-      if (f + d < S.n && S.est[f + d] === 2) return f + d;
+    // El más cercano de atrás (por donde ya pasó el scroll) y el de adelante. Con la red lenta el vaso se queda un poco
+    // atrás en vez de adelantarse (p. ej. al fijo del banner siguiente) y volver: uno de adelante solo si está a 3
+    // fotogramas o menos y más cerca, o si atrás no hay ninguno en la ventana.
+    let at = -1, ad = -1;
+    for (let d = 1; d < S.n && (at < 0 || ad < 0); d++) {
+      const j = f - d * S.dir, k = f + d * S.dir;
+      const jOk = j >= 0 && j < S.n, kOk = k >= 0 && k < S.n;
+      if (!jOk && !kOk) break;
+      if (at < 0 && jOk && S.est[j] === 2) at = j;
+      if (ad < 0 && kOk && S.est[k] === 2) ad = k;
     }
-    return -1;
+    if (at < 0 || ad < 0) return at < 0 ? ad : at;
+    const dAt = Math.abs(at - f), dAd = Math.abs(ad - f);
+    if (dAd < dAt && (dAd <= 3 || dAt > S.ventana)) return ad;
+    return at;
   }
 
   // El lienzo quedó vacío (tamaño nuevo, otra secuencia): se vuelve a ver la imagen LCP hasta el próximo dibujo.
@@ -728,11 +777,12 @@
     return {
       modo: S.modo, seq: S.seq, manifest: S.url, n: S.n,
       frame: frame(), objetivo: S.objetivo, dibujado: S.dibujado,
-      cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max, limite: 2 * S.suelta + 1 + S.prot.size, enVuelo: S.vuelo,
+      cargados: S.est.filter((v) => v === 2).length, retenidos: retenidos(), maxRetenidos: S.max, limite: S.suelta + S.sueltaAtras + 1 + S.prot.size, enVuelo: S.vuelo,
       manifestListo: !!S.M, sondasRendidas: S.sondasRendidas,
       fotos: F.fotos.map((f) => (f && f.img ? f.url : null)), // la foto cargada de cada banner (null: aún no)
       fotosPintadas: F.pintado.slice(), // [banner (0-), alfa, zoom] de lo que hay ahora en el canvas de las fotos
       reposos: S.geo ? S.geo.reposo.slice() : [], // scrollY del reposo de cada banner
+      zonas: S.geo && S.geo.banners.length ? zonas().map((z) => z.map((v) => v - S.geo.top - S.geo.alto / 2)) : [], // [desde, hasta] en scrollY del tramo de cada banner
       desplazamiento: S.dx || 0, // px que el canvas del escenario va a la derecha (alrededor del reposo del 02, en d)
     };
   }

@@ -279,7 +279,10 @@ test.describe('el metro de la oferta de 24 oz', () => {
     }
   });
 
-  test('con el scroll el tren llega y frena (0 al asomar, el último al centro) y retrocede al subir', async ({ page }) => {
+  // Scroll corto (2026-12-23, el dueño: "que todos los efectos de inmersión necesiten menos scroll"): el fotograma 0
+  // cuando el centro de la franja llega al borde de abajo y el último cuando llega al 72 % de la pantalla: ~0,28
+  // pantallas de recorrido (antes, del borde de arriba de la franja asomando al centro en el 62 %: ~0,5).
+  test('con el scroll el tren llega y frena en ~0,28 pantallas (0 con el centro de la franja abajo, el último al 72 %) y retrocede al subir', async ({ page }) => {
     test.setTimeout(60000);
     await page.goto('/index.html', { waitUntil: 'load' });
     await listo(page);
@@ -289,24 +292,28 @@ test.describe('el metro de la oferta de 24 oz', () => {
     });
     const v = await variante(page);
     const f = MAN[v].f.at(-1), H = MAN[v].h;
-    const banda = { top: geo.top + geo.h * f[7] / H, h: geo.h * f[9] / H };
-    // la franja del tren parado justo bajo el borde de abajo: fotograma 0
-    await ir(page, banda.top - geo.vh + 2);
+    const centro = geo.top + geo.h * (f[7] + f[9] / 2) / H; // el centro de la franja del tren parado, en el documento
+    // el centro de la franja justo bajo el borde de abajo: fotograma 0
+    await ir(page, centro - geo.vh - 2);
     await secuencia(page);
     await expect.poll(() => page.evaluate(() => NYWRitual.estado().objetivo)).toBe(0);
-    // a medio camino: un fotograma intermedio
-    await ir(page, banda.top + banda.h / 2 - geo.vh * 0.8);
+    // a medio camino (el centro al 86 %): un fotograma intermedio
+    await ir(page, centro - geo.vh * 0.86);
     await page.waitForTimeout(300);
     const medio = await page.evaluate(() => NYWRitual.estado());
     expect(medio.objetivo).toBeGreaterThan(0);
     expect(medio.objetivo).toBeLessThan(medio.n - 1);
-    // el centro de la franja por encima del 62 %: parado, el último fotograma dibujado
-    await ir(page, banda.top + banda.h / 2 - geo.vh * 0.45);
+    // al 76 % aún no ha parado (el recorrido no es más corto de la cuenta)
+    await ir(page, centro - geo.vh * 0.76);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => NYWRitual.estado().objetivo)).toBeLessThan(medio.n - 1);
+    // el centro de la franja al 70 % (0,3 pantallas después del fotograma 0): parado, el último fotograma dibujado
+    await ir(page, centro - geo.vh * 0.7);
     await page.waitForFunction(() => { const e = NYWRitual.estado(); return e.objetivo === e.n - 1 && e.dibujado === e.n - 1; }, null, { timeout: 10000 });
     // de vuelta arriba: retrocede
-    await ir(page, banda.top + banda.h / 2 - geo.vh * 0.8);
+    await ir(page, centro - geo.vh * 0.86);
     await page.waitForFunction((m) => { const e = NYWRitual.estado(); return e.objetivo === m && e.dibujado === m; }, medio.objetivo, { timeout: 10000 });
-    await ir(page, banda.top - geo.vh - 40);
+    await ir(page, centro - geo.vh - 40);
     await page.waitForFunction(() => { const e = NYWRitual.estado(); return e.objetivo === 0 && e.dibujado === 0; }, null, { timeout: 10000 });
   });
 
