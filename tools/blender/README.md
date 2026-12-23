@@ -534,3 +534,45 @@ $B -b --python tools/blender/marco_cafe.py -- --esquina ne --prueba 100 256
 $B -b --python tools/blender/marco_cafe.py -- --esquina so --prueba 100 256
 sh tools/media/marco-cafe-export.sh      # -> ny-workcafe/assets/img/marco-cafe/{ne,so}.webp (480 px)
 ```
+
+# De la finca a NY: "Brunch y eventos privados" de la home (`finca_ny.py`, 2026-12-21)
+
+La vista detrás de la sección de eventos privados (spec `docs/superpowers/specs/2026-12-21-home-privados-finca-ny-design.md`):
+desde el pretil de piedra de una terraza, al atardecer. En el pretil, en el centro, la taza de NY Workcafe (la taza de
+cerámica `caliente` de `bebidas.py` con el sticker NY de `latte.py`, un latte con corazón) con una ramita de café de
+`privados.py` (hojas, cerezas maduras y pintonas) y granos de `granos.py`; el vapor sube y se abre en **dos arcos**, uno
+hacia cada mundo, que bajan hasta perderse en la bruma de cada lado (`vapor()`, `VAPOR`: tiras finas con alfa de
+hebras, sin volúmenes: determinista). A la izquierda el **Eje Cafetero** (`eje_cafetero()`, `altura()`): la loma A con
+los surcos de café en la cara que mira a la cámara (`surcos()`: ~5.900 cafetos instanciados con nodos de geometría desde 5
+variantes de `cafeto()`, con racimos de cerezas), una cañada con guaduales (`guadual()`), árboles de sombrío
+(`arbol_sombrio()`: racimos de hojas, sin esferas), la loma B con potreros, monte y palmas de cera (`palma_cera()`), bruma
+en el collado y el valle (`mat_bruma_niebla`) y la cordillera lejana. A la derecha **Nueva York** (`nueva_york()`):
+una manzana de ladrillo (las fachadas, el ladrillo y la bruma de `metro.py`) con escaleras de incendio de barrotes
+(`escalera_incendio()`), tanques de agua de duelas con aros, patas y riostras (`tanque_agua()`), una segunda fila más alta
+y un skyline genérico (con una aguja art déco genérica) en la bruma. Sin marcas ni letreros.
+
+Luz: el sol bajo (7°) a la izquierda y detrás de la cámara (`MT.SOL_AZ` −132°), dorado; el cielo es un grupo propio
+`cielo_color` (`grupo_cielo_propio`, `CIELO`: bruma dorada clara arriba, más ámbar en el horizonte) que reemplaza al de
+`metro.py` antes de que este lo arme, así la bruma de cada material usa el mismo color; para la luz el cielo rinde
+`CIELO_LUZ` (la cámara lo ve entero). AgX, Medium High Contrast, exposición 0,25 (`FNY_LOOK`/`FNY_EXPO`/`FNY_CIELO` para
+pruebas). Relleno de producto (luz enlazada a la colección de la taza).
+
+**Capas para el parallax.** La cámara no se mueve; cada capa es entera (las otras, invisibles para la cámara pero dando
+luz, sombra y reflejos), así al desplazarse en la página se ve lo de detrás: `fondo` (cielo, cordillera, skyline; opaca),
+`medio` (las lomas, la guadua, las palmas, la bruma, NY; alfa) y `taza` (el pretil, la taza, la ramita, los granos y el
+vapor; alfa). Encuadres: **d** 2400x1000 (12:5, 30 mm, la taza a 0,66 m) y **m** 1000x1250 (4:5, 34 mm vertical, su
+propia cámara a 0,70 m). Render final: fondo y medio 256 muestras, taza 384 (en el M3: d 35 / 62 / 104 s, m 26 / 36 / ~60 s).
+
+```sh
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --python tools/blender/finca_ny.py -- --encuadre d --capa completo --pct 40 --spp 32   # look-dev (todo junto)
+$B -b --python tools/blender/finca_ny.py -- --muestra                                       # las plantas sueltas
+sh tools/blender/finca-ny-render.sh d m                    # las 6 capas -> tools/media/crudo/finca-ny/{d,m}/
+BPY=$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.* | head -1)
+"$BPY" -I tools/media/finca-ny-export.py d m               # -> ny-workcafe/assets/img/finca-ny/ (+ cajas.json)
+```
+
+`finca-ny-export.py` (numpy + ffmpeg + cwebp): el mismo retoque a las tres capas (saturación 1,16, contraste 1,06), el
+fondo y el medio apenas desenfocados (profundidad; en alfa premultiplicado), las capas con alfa recortadas a su caja (+2 px,
+sus % van a `CAJAS` en `assets/js/finca-ny.js`) y `fijo.webp` = las tres compuestas (movimiento reducido y sin JS). Deja
+el compuesto completo en `crudo/finca-ny/<v>/completo-final.png`. Bytes: ver la sección 24 de la verificación.

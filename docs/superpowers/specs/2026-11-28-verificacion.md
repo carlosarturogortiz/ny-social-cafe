@@ -922,3 +922,41 @@ edificio, que parezca una valla gigante". Sin estudio ni gasto; la foto de 24 oz
 - **Entregables** (`scratchpad/metro-real/`): `metro-1440.mp4` (22 s a 1440x900: llega, frena, retrocede al subir),
   capturas a 1440, 1366, 1024, 390 y 360 (parado y llegando; el bloque entero en móvil), `valla-detalle.jpg` y
   `frente-detalle.jpg`, y los fijos del look-dev en `lookdev/`.
+
+## 24. Brunch y eventos privados: "De la finca a NY" (2026-12-21, rama `finca-ny`)
+
+Diseño aprobado: `docs/superpowers/specs/2026-12-21-home-privados-finca-ny-design.md`. Todo en Blender (Cycles, Metal),
+sin Atelier ni modelos generativos (US$0); la foto `cafe4` (con personas) solo se usa en la página, como siempre.
+
+- **Escena** (`tools/blender/finca_ny.py`, README): desde el pretil de una terraza al atardecer; la taza de NY Workcafe
+  (taza y sticker de `bebidas.py`/`latte.py`) con una ramita de café y granos; el vapor se abre en dos arcos hacia los
+  dos mundos. Izquierda: la loma con ~5.900 cafetos en surcos (cerezas rojas y pintonas), guaduales, sombrío, la loma
+  alta con palmas de cera, bruma y la cordillera. Derecha: ladrillo, escaleras de incendio, tanques de agua, el skyline
+  en la bruma. Sin marcas. Look-dev revisado en fijos (`crudo/finca-ny/ld/`): se corrigieron cafetos ralos (ahora
+  cónicos y tupidos), árboles de sombrío de esferas (ahora racimos de hojas), guadua de cañas sueltas, cielo gris (grupo
+  de cielo propio, dorado) y un vapor que no se leía sobre el cielo claro (arcos que bajan sobre las lomas y el ladrillo).
+- **Capas** (`tools/blender/finca-ny-render.sh` + `tools/media/finca-ny-export.py`): `fondo` (opaca), `medio` y `taza`
+  (alfa, recortadas), `fijo` (compuesto). d 1920x800 (12:5, desde 48 rem), m 780x975 (4:5, cámara propia).
+
+| Archivo (KB) | fondo | medio | taza | capas | fijo |
+|---|---|---|---|---|---|
+| d | 8,1 | 84,5 | 226,8 | 319,4 | 44,7 |
+| m | 3,4 | 27,9 | 112,7 | 144,0 | 17,4 |
+
+  Con el motor (`finca-ny.js`, 14,5 KB sin minificar), el atlas de granos (91,9 KB, el mismo de Brunch privados, en
+  caché si ya se visitó esa página) y `privados-granos.css` (3,5 KB): **d ≈ 429 KB, m ≈ 254 KB** añadidos, todo después del
+  `load` y solo cerca de la sección (presupuesto pedido: ≤ ~700 / ≤ ~450 KB). Con movimiento reducido o sin JS: solo el
+  fijo (45 / 17 KB, perezoso).
+- **LCP/CLS** (`node tools/medicion/lcp.mjs <url> 5`, perfil estricto; main 06d016f en 127.0.0.1:8080, la rama en
+  127.0.0.1:8097, mismo `http-server`): main móvil 1,59 s / CLS 0,003, escritorio 1,59 s / CLS 0; rama móvil 1,58 s /
+  CLS 0,003, escritorio 1,60 s / CLS 0. Mismo elemento LCP (`f-000.webp`) y los mismos fotogramas pedidos.
+- **Pruebas**: `tests/home-privados.spec.js` (ver CLAUDE.md). Resultados de las suites completas: abajo.
+  - `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` (escritorio, móvil, tablet): 1302 passed, 93 skipped, 3 failed:
+    `fundacion.spec.js` "SEO conservado" (móvil, tablet) y "sin Material Symbols…" (tablet), por tiempo (30 s). Solo,
+    "Material Symbols" pasa; "SEO conservado" se queda cargando el sitio viejo en :8081 (sus Google Fonts externas no
+    responden desde este equipo) y falla igual **contra main** en :8080 (3 de 3 con `--repeat-each 3`): es la red, no la rama.
+  - `NYW_WEBKIT=1 NYW_NUEVO=http://127.0.0.1:8097 npx playwright test --project webkit`: 428 passed, 38 skipped, 0 failed.
+- **Para el dueño**: de cerca, las fachadas de Nueva York todavía se leen algo de maqueta (muros planos, ventanas
+  regulares) y la loma cafetera es más suave que una foto; a tamaño de página (1440 px) la escena se lee bien. Las
+  hojas de la ramita del pretil enseñan el envés claro (curvadas). Entregables en el scratchpad (`finca-ny/`):
+  capturas a 1440, 1024, 390 y 360, `escena-detalle.jpg` y `finca-ny-1440.mp4` (≈18 s, baja y sube).
