@@ -686,7 +686,7 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 BPY=$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.* | head -1)
 "$BPY" -I tools/blender/ubicacion_datos.py                       # una vez (datos.json)
 $B -b --python tools/blender/ubicacion.py -- --encuadre d --t 1 --pct 50 --spp 32   # look-dev de un punto de la bajada
-SPP=64 FIJO_SPP=192 sh tools/blender/ubicacion-render.sh d m      # 32 + 28 fotogramas y los dos fijos (~60-80 s cada uno en el M3)
+SPP=64 PCT=75 FIJO_SPP=192 caffeinate -i bash tools/blender/ubicacion-render.sh d m   # 30 + 26 fotogramas (~45 s cada uno en el M3); el fijo existente no se rehace
 "$BPY" -I tools/media/ubicacion-export.py d m                      # -> ny-workcafe/assets/img/ubicacion/ (+ manifest.json)
 ```
 

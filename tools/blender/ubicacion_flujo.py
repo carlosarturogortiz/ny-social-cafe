@@ -11,7 +11,7 @@ import glob, json, math, os, statistics as st, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ubicacion_camino as CAM
 
-N = {"d": 32, "m": 28}
+N = {"d": 30, "m": 26}
 
 
 def inversiones(xs, tol=0.0005):

@@ -4,7 +4,7 @@
 #   sh tools/blender/ubicacion-render.sh          # d y m: los fotogramas y el fijo -> tools/media/crudo/ubicacion/<v>/
 #   sh tools/blender/ubicacion-render.sh m        # solo una variante
 #   FORZAR=1 sh ...                               # rehace los que ya existen
-#   N_D=32 N_M=28 SPP=96 FIJO_SPP=256 PCT=100     # (los valores por defecto)
+#   N_D=30 N_M=26 SPP=96 FIJO_SPP=256 PCT=100     # (los valores por defecto)
 # Antes: tools/blender/ubicacion_datos.py (datos.json). Después: tools/media/ubicacion-export.py
 set -eu
 cd "$(dirname "$0")/../.."
@@ -15,7 +15,7 @@ FIJO_SPP=${FIJO_SPP:-256}
 PCT=${PCT:-100}
 C=${CRUDO:-tools/media/crudo/ubicacion}   # CRUDO=…/anim PCT=25 SPP=8: el animatic
 for v in $VARIANTES; do
-  if [ "$v" = d ]; then n=${N_D:-32}; else n=${N_M:-28}; fi
+  if [ "$v" = d ]; then n=${N_D:-30}; else n=${N_M:-26}; fi
   mkdir -p "$C/$v"
   i=0
   while [ $i -lt $n ]; do
