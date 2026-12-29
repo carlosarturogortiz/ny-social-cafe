@@ -4,8 +4,9 @@ Baja (una vez; queda en caché en tools/media/crudo/ubicacion/osm/, gitignored) 
   - OpenStreetMap por la API de Overpass (© colaboradores de OpenStreetMap, ODbL): las huellas de los edificios, las
     calles, plazas, parques y usos del suelo alrededor del café, y los centroides de los edificios de toda la ciudad
     (las luces de los barrios);
-  - el relieve: teselas "terrarium" del conjunto abierto de AWS (elevation-tiles-prod; en Colombia, SRTM ~30 m) a tres
-    niveles: z11 (la región hasta el Nevado del Ruiz), z13 (la ciudad y sus lomas) y z15 (el centro);
+  - el relieve: teselas "terrarium" del conjunto abierto de AWS (elevation-tiles-prod; en Colombia, SRTM ~30 m) a cuatro
+    niveles: z9 (las cordilleras hasta 100 km, el horizonte), z11 (la región hasta el Nevado del Ruiz), z13 (la ciudad y
+    sus lomas) y z15 (el centro);
 y escribe tools/media/crudo/ubicacion/datos.json en metros locales (x al este, y al norte, z arriba; el origen en la
 puerta del café, al nivel del terreno) con las distancias a pie a las referencias, calculadas sobre la red de calles de OSM.
 
@@ -485,6 +486,7 @@ def main(args):
         "nevado": [round(nx), round(ny)],
         "edificios": edificios, "calles": calles, "areas": areas, "faroles": faroles, "arboles": arboles,
         "referencias": refs, "luces_ciudad": luces, "vias_ciudad": vias_m, "suelo_ciudad": suelo_m,
+        "dem_lejos": relieve(9, 100000.0, 800.0),
         "dem_region": relieve(11, 34000.0, 160.0),
         "dem_ciudad": relieve(13, 7000.0, 25.0),
         "dem_centro": relieve(15, 1400.0, 5.0),

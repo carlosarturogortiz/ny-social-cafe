@@ -611,3 +611,70 @@ parece una fuente", "envés blanco en la ramita"):
   producto (luz enlazada a la colección `producto`) en una hoja con laca, más el envés verde muy pálido de `privados.py`.
   Ahora la ramita y los granos van fuera de esa colección (solo el sol y el cielo), con `mat_hoja_cerca` (verde de cafeto
   por las dos caras, nervios, brillo satinado) y hojas menos curvadas.
+
+# Del aire a la esquina: "Te esperamos en la Calle 22 # 23-23" de la home (`ubicacion.py`, 2026-12-28)
+
+La bajada detrás de la última sección de la home (spec `docs/superpowers/specs/2026-12-28-home-ubicacion-aire-design.md`):
+desde lo alto, al noroeste de Manizales, con la ciudad sobre su cuchilla y el Nevado del Ruiz detrás, la cámara baja
+girando hasta quedar sobre el eje de la Calle 22, al sur del café, mirando al norte: el Edificio Concha López a la
+derecha de la calle, el pin dorado de NY Workcafe en la calzada frente a la puerta, la esquina con la Carrera 23, la
+Catedral Basílica al frente de ella y la Plaza de Bolívar detrás. La luz pasa de dorada (sol a 7,5°) a la de la puesta
+(3,6°) y se encienden vitrinas, ventanas, faroles y los reflectores de la Catedral. Sin modelos de terceros ni IA (US$0).
+
+**Datos reales** (`ubicacion_datos.py`, se corre una vez con el Python de Blender; baja con curl, User-Agent genérico, y
+deja todo en `tools/media/crudo/ubicacion/`, gitignored):
+- OpenStreetMap por Overpass (© colaboradores de OpenStreetMap, ODbL; el crédito está siempre a la vista en la página):
+  ~11.800 huellas de edificios a 1,6 km del café (pisos de OSM cuando los tiene; si no, por el área: el centro histórico
+  de 3 a 6 pisos con alguna torre), las calles a 2,2 km (ancho por tipo, adoquín donde OSM dice `sett`), plazas, parques,
+  usos del suelo, los ~50.000 centroides de edificios a 9 km (las casas lejanas y sus luces) y las vías a 9 km (filas de
+  faroles).
+- El relieve: teselas "terrarium" del conjunto abierto de AWS (SRTM) a z9 (100 km: las cordilleras del horizonte), z11
+  (34 km: el Nevado), z13 (7 km) y z15 (1,4 km, suavizado: el SRTM trae algo de los edificios). Con curvatura de la
+  Tierra y refracción. Cada rejilla se funde con la más gruesa en su borde (sin escalón).
+- La puerta: el cruce de los ejes de la Calle 22 y la Carrera 23 en OSM, 23 m por la Calle 22 hacia el sur, sobre la
+  fachada oeste del Concha López (way 538813982): **5.0668466, −75.5175604** (el `mapa.webp` y el JSON-LD usan el centro
+  de la huella del mismo edificio, 5.0668299, −75.517433). `--distancias` imprime las distancias a pie desde la puerta por
+  la red de calles de OSM (la Plaza de Bolívar se cruza a pie): Catedral 41 m (cruzando la Carrera 23), Plaza de Bolívar
+  98 m (1 cuadra), Gobernación 176 m (2 cuadras), Palacio de Justicia 46 m.
+
+**La escena** (`ubicacion.py`): terreno de cuatro rejillas con coberturas por vértice (ciudad, monte, cafetal, potrero:
+de los usos de OSM y, donde no hay, por pendiente, altura y ruido) y un shader con surcos de café que siguen las curvas
+de nivel, potreros por parches, dosel del monte, tierra roja en lo muy empinado, páramo, roca y nieve en el Nevado;
+árboles instanciados (geometry nodes, cinco prototipos de un objeto cada uno: las instancias de colección con "Pick
+Instance" hacían que Cycles tardara más de 15 minutos en sincronizar); los edificios del centro extruidos con pretil
+(fachada procedural sobre UV en metros: paleta por edificio, ladrillo a la vista en algunos, vanos verticales o corridos,
+vidrio que refleja el cielo con cortinas, marcos, entrepisos, vitrinas, mugre), tanques negros y cuartos de máquinas en las
+azoteas; las casas lejanas como cajas instanciadas alineadas con su calle; calles con andenes, cebras en la esquina,
+faroles con luz (los cercanos) y carros; la Catedral modelada aparte (planta en cruz sobre la huella de OSM, naves con
+contrafuertes y pináculos, cuatro torres menores, la torre central de ~106 m con linterna y aguja, reflectores); la Plaza
+con el Bolívar Cóndor; el poste de la esquina con sus dos letreros verdes a tamaño real (los nombres legibles van en HTML);
+cirros altos. Cielo de dispersión múltiple de Blender; bajo el horizonte un color de horizonte cálido hacia el sol.
+
+**La bruma solo lejos** (compositor): por la distancia real (pase Position), nada hasta 1,5 km y luego
+1 − e^(−(d − 1,5 km)/25 km), hacia un color de horizonte que cambia con la dirección (cálido hacia el sol). Solo sobre lo
+que no es cielo: el pase Environment da la parte de cielo de cada píxel (en las siluetas, parcial; sin esto quedaba una
+raya oscura en el horizonte). Luego un balance de color (luces algo cálidas, sombras algo frías) y un bloom suave.
+
+**Cuidado**: `cam.matrix_world` no está al día justo después de mover la cámara; `_main` llama a
+`view_layer.update()` antes de armar el compositor y orientar el pin (si no, la bruma se mide desde el origen y el pin
+mira de lado).
+
+Encuadres: **d** 1920x1080 (16:9, 32 → 28 mm) y **m** 1080x1920 (9:16, su propia cámara vertical, 24 → 21 mm). Cada
+render escribe al lado un `.json` con la proyección de las anclas de las etiquetas (pin, esquina, catedral, plaza en el
+Bolívar Cóndor, gobernación...) y si se ven o las tapa algo (rayo desde la cámara).
+
+```sh
+B=/Applications/Blender.app/Contents/MacOS/Blender
+BPY=$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.* | head -1)
+"$BPY" -I tools/blender/ubicacion_datos.py                       # una vez (datos.json)
+$B -b --python tools/blender/ubicacion.py -- --encuadre d --t 1 --pct 50 --spp 32   # look-dev de un punto de la bajada
+SPP=64 FIJO_SPP=192 sh tools/blender/ubicacion-render.sh d m      # 18 + 14 fotogramas y los dos fijos (~60 s cada uno en el M3)
+"$BPY" -I tools/media/ubicacion-export.py d m                      # -> ny-workcafe/assets/img/ubicacion/ (+ manifest.json)
+```
+
+`ubicacion-export.py` (ffmpeg + cwebp): los fotogramas a d 960x540 / m 432x768 (WebP q 38/40: se ven pasar en 0,8
+pantallas y la ciudad es puro detalle fino; a 1280x720 q 58 la secuencia d pesaba 2,2 MB), el fijo nítido a d 1920x1080 /
+m 900x1600 (q 70/72) y el manifest con las anclas por fotograma (y las del fijo, que van al CSS de index.html). La
+etiqueta es una píldora encima de la escena: el manifest solo dice si el ancla cae dentro del cuadro (el rayo de
+"oculto" queda en el `.json` crudo, pero no se usa: la esquina queda detrás de un edificio y la Catedral se tapa a sí
+misma). Bytes: ver la sección 26 de la verificación.
