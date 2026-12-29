@@ -616,7 +616,7 @@ parece una fuente", "envés blanco en la ramita"):
 
 La bajada detrás de la última sección de la home (spec `docs/superpowers/specs/2026-12-28-home-ubicacion-aire-design.md`):
 desde lo alto, al noroeste de Manizales, con la ciudad sobre su cuchilla y el Nevado del Ruiz detrás, la cámara baja
-girando hasta quedar a ~85 m sobre la esquina noroeste de la Plaza de Bolívar, mirando al sureste: la Plaza abajo a la
+hasta quedar a ~85 m sobre la esquina noroeste de la Plaza de Bolívar, mirando al sureste: la Plaza abajo a la
 izquierda (solo en d), la Catedral Basílica, la esquina de la Calle 22 con la Carrera 23 y, 23 m más allá, el pin dorado
 de NY Workcafe en el andén frente a la puerta del Concha López, con el Nevado al fondo. (La primera versión terminaba en
 el eje de la Calle 22 al sur del café mirando al norte; desde ahí la esquina quedaba justo detrás del pin y los
@@ -664,9 +664,20 @@ raya oscura en el horizonte). Luego un balance de color (luces algo cálidas, so
 `view_layer.update()` antes de armar el compositor y orientar el pin (si no, la bruma se mide desde el origen y el pin
 mira de lado).
 
-Encuadres: **d** 1920x1080 (16:9, 32 → 30 → 22 mm) y **m** 1080x1920 (9:16, su propia cámara vertical, 24 → 23 → 17 mm
-con el ancho del sensor vertical de 24 mm: la Catedral y el pin caben en el ancho). Para probar otro final sin tocar
-`CAMINO`: `UBI_FIN_D` / `UBI_FIN_M` = "x,y,z,mx,my,mz,lente" (posición, punto al que mira, mm). Cada
+**El trayecto** (`ubicacion_camino.py`, matemática pura sin bpy; 2026-12-29, el dueño: "que el movimiento no se vea tan
+brusco, que sea más armónico"): un solo gesto. La cámara no tiene claves de posición (las de antes la hacían ir a un lado,
+al otro y volver, y acercarse un 45 % por fotograma hacia el final); se describe respecto al café con la distancia en
+logaritmo, el rumbo, la elevación, el sitio del café en el cuadro y la lente, y todo va de `INICIO` a `FINAL` una vez, sin
+devolverse, con el mismo avance (rampas de quinto grado: arranque 30 %, llegada 50 %). La cámara gira ~4° en toda la
+bajada: el horizonte y el Nevado quedan quietos y la ciudad se acerca. `FINAL` es el plano aprobado: no se toca. El pin
+está desde arriba (allá es un punto) y baja 60 m con la cámara, sin rebote (`caida_pin`); su aro y su charco de luz se
+encienden poco a poco. Los fotogramas llevan desenfoque real de cámara (`OBTURADOR` 0,08 del paso, leve; el último, nítido).
+Antes de renderizar, medir: `python3 tools/blender/ubicacion_flujo.py` (inversiones de sentido: 0; pico / mediana del
+acercamiento ≤ 2) y un animático de todos los fotogramas:
+`CRUDO=tools/media/crudo/ubicacion/anim PCT=25 SPP=8 FIJO_SPP=8 caffeinate -i bash tools/blender/ubicacion-render.sh d m`.
+
+Encuadres: **d** 1920x1080 (16:9, 27 → 22 mm) y **m** 1080x1920 (9:16, su propia cámara vertical, 21 → 17 mm
+con el ancho del sensor vertical de 24 mm: la Catedral y el pin caben en el ancho). Cada
 render escribe al lado un `.json` con la proyección de las anclas de las etiquetas (pin, esquina, catedral, plaza en el
 Bolívar Cóndor, gobernación...) y si se ven o las tapa algo (rayo desde la cámara).
 
@@ -675,13 +686,15 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 BPY=$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.* | head -1)
 "$BPY" -I tools/blender/ubicacion_datos.py                       # una vez (datos.json)
 $B -b --python tools/blender/ubicacion.py -- --encuadre d --t 1 --pct 50 --spp 32   # look-dev de un punto de la bajada
-SPP=64 FIJO_SPP=192 sh tools/blender/ubicacion-render.sh d m      # 18 + 14 fotogramas y los dos fijos (~60 s cada uno en el M3)
+SPP=64 PCT=75 FIJO_SPP=192 caffeinate -i bash tools/blender/ubicacion-render.sh d m   # 30 + 26 fotogramas (~45 s cada uno en el M3); el fijo existente no se rehace
 "$BPY" -I tools/media/ubicacion-export.py d m                      # -> ny-workcafe/assets/img/ubicacion/ (+ manifest.json)
 ```
 
-`ubicacion-export.py` (ffmpeg + cwebp): los fotogramas a d 960x540 / m 432x768 (WebP q 34/40: se ven pasar en 0,8
+`ubicacion-export.py` (ffmpeg + cwebp): los fotogramas a d 960x540 / m 432x768 (WebP q 30/28: se ven pasar en 0,8
 pantallas y la ciudad es puro detalle fino; a 1280x720 q 58 la secuencia d pesaba 2,2 MB), el fijo nítido a d 1600x900 /
 m 900x1600 (q 66/72; con el final nuevo, más cerca y con más detalle, el fijo d a 1920 q 70 pesaba 206 KB) y el manifest con las anclas por fotograma (y las del fijo, que van al CSS de index.html). La
 etiqueta es una píldora encima de la escena: el manifest solo dice si el ancla cae dentro del cuadro (el rayo de
 "oculto" queda en el `.json` crudo, pero no se usa: la esquina queda detrás de un edificio y la Catedral se tapa a sí
-misma). Bytes: ver la sección 26 de la verificación.
+misma). El manifest lleva también la cámara de cada
+fotograma (`cam`: x, y, z, rumbo, inclinación, lente; `sensor`): con ella la página alinea los dos fotogramas vecinos
+antes de mezclarlos. Bytes: ver las secciones 26 y 27 de la verificación.

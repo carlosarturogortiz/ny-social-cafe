@@ -30,6 +30,7 @@ from bpy_extras.object_utils import world_to_camera_view
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import metro as MT
+import ubicacion_camino as CAM
 
 RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 CRUDO = os.path.join(RAIZ, "tools", "media", "crudo", "ubicacion")
@@ -911,25 +912,14 @@ def faroles(col, M, centro, radio, radio_luz):
 
 
 def pin(col, M, t):
-    """El pin dorado con el logo de NY Workcafe: aterriza en el andén frente a la puerta del café (Calle 22) entre
-    t = 0,58 y 0,9, con un rebote corto; un aro de luz dorada en el piso cuando llega. Mira a la cámara (giro en z)."""
+    """El pin dorado con el logo de NY Workcafe, en el andén frente a la puerta del café (Calle 22). Está desde arriba
+    (allá es un punto) y baja PIN_CAIDA metros con la cámara, en un solo gesto sin rebote (caida_pin); el aro y el charco
+    de luz en el piso se encienden poco a poco cuando se posa. Mira a la cámara (giro en z)."""
     p = DATOS["puerta"]
     x, y = p[0] + PIN_DX, p[1]
     z = alt(x, y) + 0.15
-    k = (t - 0.58) / (0.9 - 0.58)
-    if k <= 0:
-        return None
-    k = min(1.0, k)
-    # caída con salida lenta y llegada con rebote corto
-    alto_caida = 70.0
-    if k < 0.82:
-        u = k / 0.82
-        dz = alto_caida * (1 - u * u)
-    else:
-        u = (k - 0.82) / 0.18
-        dz = 3.0 * math.sin(math.pi * u) * (1 - u)
-    if t > 0.9:
-        dz = 0.0
+    dz = caida_pin(t)
+    luz = suave((t - 0.66) / 0.22)
     B = Bm()
     R = PIN_R
     hc = PIN_HC
@@ -961,7 +951,7 @@ def pin(col, M, t):
     o.location = (x, y, z + dz)
     o["base"] = (x, y, z)
     # al llegar: un aro de luz en el piso y un charco de luz cálida en la calle (un foco encima, hacia abajo)
-    if t >= 0.86:
+    if luz > 0:
         bm = bmesh.new()
         a = bmesh.ops.create_circle(bm, cap_ends=False, segments=72, radius=R * 1.15, matrix=Matrix.Translation((x, y, z + 0.08)))
         b2 = bmesh.ops.create_circle(bm, cap_ends=False, segments=72, radius=R * 0.95, matrix=Matrix.Translation((x, y, z + 0.08)))
@@ -970,9 +960,11 @@ def pin(col, M, t):
         bm.to_mesh(ma)
         bm.free()
         ma.materials.append(M["aro"])
+        b = next(n for n in M["aro"].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Emission Strength"].default_value *= luz
         objeto("pin_aro", ma, col)
         fl = bpy.data.lights.new("pin_charco", "SPOT")
-        fl.energy = PIN_CHARCO * min(1.0, (t - 0.86) / 0.1)
+        fl.energy = PIN_CHARCO * luz
         fl.color = (1.0, 0.72, 0.38)
         fl.spot_size = math.radians(95)
         fl.spot_blend = 0.9
@@ -980,12 +972,19 @@ def pin(col, M, t):
         objeto("pin_charco", fl, col, (x, y, z + hc + R + 6.0))
         # y un brillo suave delante de la cara (el oro y el logo se leen en la penumbra)
         fp = bpy.data.lights.new("pin_cara", "POINT")
-        fp.energy = PIN_CARA
+        fp.energy = PIN_CARA * luz
         fp.color = (1.0, 0.86, 0.66)
         fp.shadow_soft_size = 3.0
         objeto("pin_cara", fp, col, (x, y, z + hc))
         bpy.data.objects["pin_cara"]["frente"] = True
     return o
+
+
+PIN_CAIDA = 60.0   # de cuánto baja el pin (m)
+
+
+def caida_pin(t):
+    return PIN_CAIDA * (1 - suave(t / 0.85))
 
 
 PIN_GROSOR = 0.42  # el pin aplanado de frente (fracción del radio en y)
@@ -1819,74 +1818,49 @@ BRUMA_MAX = 0.86
 
 
 # ===================================================================================================== cámara
-# Trayecto: claves (t, posición, mira, lente). t = 0 arriba (la ciudad y el Nevado), t = 1 el plano de dron en la esquina.
-CAMINO = {
-    # desde el noroeste, alto: la ciudad sobre su cuchilla y detrás, a la derecha, el Nevado del Ruiz; baja girando
-    # hasta quedar a ~85 m sobre la esquina noroeste de la Plaza de Bolívar, mirando al sureste: la Catedral a la
-    # izquierda, la esquina de la Calle 22 con la Carrera 23 y, 23 m más allá, el pin frente a la puerta del café, con
-    # el Nevado al fondo. (Hasta el 2026-12-28 terminaba en el eje de la Calle 22 al sur del café, mirando al norte: el
-    # pin tapaba la esquina, que quedaba justo detrás.)
-    "d": [
-        (0.0, (-4300.0, 2100.0, 1250.0), (2400.0, -2300.0, -250.0), 32.0),
-        (0.5, (-1150.0, -1050.0, 460.0), (200.0, 80.0, -20.0), 30.0),
-        (1.0, (-125.0, 100.0, 85.0), (-34.4, 57.7, 58.2), 22.0),
-    ],
-    "m": [
-        (0.0, (-4300.0, 2100.0, 1300.0), (2400.0, -2300.0, -350.0), 24.0),
-        (0.5, (-1050.0, -1000.0, 500.0), (150.0, 80.0, -40.0), 23.0),
-        (1.0, (-120.0, 97.0, 90.0), (-36.1, 42.5, 59.4), 17.0),
-    ],
-}
-
-
+# El trayecto (un solo gesto, sin devolverse) está en ubicacion_camino.py, sin bpy.
 def suave(t):
+    t = min(1.0, max(0.0, t))
     return t * t * (3 - 2 * t)
 
 
-def interpolar(enc, t):
-    """Catmull-Rom entre las claves (posición y mira), con un tiempo suavizado (sale lento, llega lento)."""
-    K = list(CAMINO[enc])
-    fin = os.environ.get("UBI_FIN_" + enc.upper())   # look-dev: "x,y,z,mx,my,mz,lente" en lugar de la última clave
-    if fin:
-        v = [float(c) for c in fin.split(",")]
-        K[-1] = (1.0, tuple(v[0:3]), tuple(v[3:6]), v[6])
-    ts = [k[0] for k in K]
-    tt = suave(min(1.0, max(0.0, t)))
-    i = 0
-    while i < len(K) - 2 and tt > ts[i + 1]:
-        i += 1
-    u = (tt - ts[i]) / (ts[i + 1] - ts[i])
-
-    def cr(idx):
-        p = [Vector(K[max(0, min(len(K) - 1, j))][idx]) for j in (i - 1, i, i + 1, i + 2)]
-        u2, u3 = u * u, u * u * u
-        return 0.5 * ((2 * p[1]) + (-p[0] + p[2]) * u + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * u2 +
-                      (-p[0] + 3 * p[1] - 3 * p[2] + p[3]) * u3)
-    pos = cr(1)
-    mira = cr(2)
-    lente = K[i][3] + (K[i + 1][3] - K[i][3]) * u
-    # la bajada en altura sigue una curva exponencial (de 1.500 m a 90 m: la velocidad aparente es pareja)
-    return pos, mira, lente
+OBTURADOR = 0.08   # fracción del paso con el obturador abierto (desenfoque real de cámara, leve: quieto a mitad de camino se ve nítido)
 
 
-def camara(enc, t):
+def camara(enc, t, paso=0.0):
+    """La cámara en t. Con paso (t entre fotogramas), se anima alrededor de t y Cycles hace el desenfoque de movimiento."""
     sc = bpy.context.scene
     cd = bpy.data.cameras.new("cam")
     o = objeto("cam", cd, sc.collection)
-    pos, mira, lente = interpolar(enc, t)
-    o.location = pos
-    o.rotation_euler = (mira - pos).to_track_quat("-Z", "Y").to_euler()
-    cd.lens = lente
     cd.sensor_width = 36.0
     cd.sensor_fit = "HORIZONTAL" if enc == "d" else "VERTICAL"
     cd.clip_start = 1.0
     cd.clip_end = 120000.0
+
+    def poner(tt):
+        pos, rumbo, inc, lente = CAM.camara(enc, tt)
+        o.location = pos
+        o.rotation_euler = (math.pi / 2 + inc, 0.0, -rumbo)
+        cd.lens = lente
     sc.camera = o
+    if paso:
+        for f, k in ((0, -1), (1, 0), (2, 1)):
+            poner(t + k * paso)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("rotation_euler", frame=f)
+            cd.keyframe_insert("lens", frame=f)
+        sc.render.use_motion_blur = True
+        sc.render.motion_blur_shutter = OBTURADOR
+        for x in bpy.data.objects:   # solo se mueve la cámara
+            if x is not o:
+                x.cycles.use_motion_blur = False
+        sc.frame_set(1)
+    poner(t)
     return o
 
 
 # ===================================================================================================== etiquetas
-def anclas():
+def anclas(t):
     p = DATOS["puerta"]
     e = DATOS["esquina"]
     refs = DATOS["referencias"]
@@ -1896,7 +1870,7 @@ def anclas():
     }
     pc = refs["plaza"]["centro"] if "plaza" in refs else (15.2, 126.2)
     A["plaza"] = (pc[0], pc[1], alt(pc[0], pc[1]) + 2.0)   # el centro de la plaza (desde el final, abajo a la izquierda)
-    A["pin"] = (p[0] + PIN_DX, p[1], alt(p[0] + PIN_DX, p[1]) + PIN_HC + PIN_R + 1.0)
+    A["pin"] = (p[0] + PIN_DX, p[1], alt(p[0] + PIN_DX, p[1]) + PIN_HC + PIN_R + 1.0 + caida_pin(t))
     for k in ("catedral", "gobernacion", "palacio_justicia", "parque_caldas", "inmaculada"):
         if k in refs:
             c = refs[k]["centro"]
@@ -1905,11 +1879,11 @@ def anclas():
     return A
 
 
-def proyectar(sc, cam):
+def proyectar(sc, cam, t):
     dg = bpy.context.evaluated_depsgraph_get()
     out = {}
     origen = cam.matrix_world.translation
-    for k, co in anclas().items():
+    for k, co in anclas(t).items():
         v = Vector(co)
         x, y, d = world_to_camera_view(sc, cam, v)
         vis = d > 0 and 0 <= x <= 1 and 0 <= y <= 1
@@ -1963,7 +1937,7 @@ def luz_dia(t):
 
 
 def ajustar_noche(M, t):
-    noche = max(0.0, min(1.0, (t - 0.25) / 0.75))
+    noche = suave((t - 0.1) / 0.9)
     for x in M["fachada"].node_tree.nodes:
         if x.label == "ENCENDIDAS":
             x.outputs[0].default_value = 0.0 + 0.12 * noche
@@ -1975,7 +1949,7 @@ def ajustar_noche(M, t):
 
 
 def ajustar_faroles(t):
-    noche = max(0.0, min(1.0, (t - 0.25) / 0.75))
+    noche = suave((t - 0.1) / 0.9)
     for ld in bpy.data.lights:
         if ld.name.startswith("farol_"):
             ld.energy = 650.0 * (0.2 + 0.8 * noche)
@@ -2020,7 +1994,7 @@ def _main(args):
     construir(enc, t)
     ajustes(spp)
     sc = bpy.context.scene
-    cam = camara(enc, t)
+    cam = camara(enc, t, 1 / (n - 1) if n else 0.0)
     orientar_pin(cam)
     bpy.context.view_layer.update()   # matrix_world de la cámara y del pin al día (bruma, proyección)
     componer(cam)
@@ -2031,9 +2005,9 @@ def _main(args):
     os.makedirs(os.path.dirname(salida), exist_ok=True)
     if "--guardar" in args:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(CRUDO, f"ubicacion-{enc}.blend"))
-    proy = proyectar(sc, cam)
+    proy = proyectar(sc, cam, t)
     with open(os.path.splitext(salida)[0] + ".json", "w") as f:
-        json.dump({"t": t, "encuadre": enc, "anclas": proy}, f, indent=1)
+        json.dump({"t": t, "encuadre": enc, "anclas": proy, "cam": CAM.camara(enc, t)}, f, indent=1)
     sc.render.filepath = salida
     t1 = time.time()
     bpy.ops.render.render(write_still=True)

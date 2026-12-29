@@ -214,7 +214,7 @@
        proporción del render (d 16:9 desde 48 rem, m 9:16: reserva su alto, sin CLS), cabe en el 88 % del alto de la
        pantalla y se funde con el carbón por los cuatro lados. Sin JS o con movimiento reducido: el fijo (la esquina con
        el pin) y las etiquetas en su sitio (--xd/--yd, --xm/--ym, de la proyección del fijo). Con movimiento
-       (ubicacion.js, después del load y cerca) el lienzo con la bajada; el fijo nítido se funde al final (.is-final) o
+       (ubicacion.js, después del load y cerca) el lienzo con la bajada; el fijo nítido entra al final (--fijo) o
        vuelve si el motor no llega (.sin-capas). Las etiquetas son HTML encima: letreros verdes de las calles al estilo
        de Nueva York (sin logos), referencias con su distancia a pie (OSM) y el café. */
     .invite h2 { max-width: 16ch; margin-inline: auto; }
@@ -229,13 +229,12 @@
     }
     .ubicacion__fijo, .ubicacion__lienzo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
     .ubicacion__fijo img { display: block; width: 100%; height: 100%; }
-    .ubicacion__fijo { z-index: 1; transition: opacity 0.5s ease; }
+    .ubicacion__fijo { z-index: 1; }
     .ubicacion__lienzo { z-index: 0; opacity: 0; transition: opacity 0.4s ease; }
     .ubicacion.is-pintado .ubicacion__lienzo { opacity: 1; }
+    /* con movimiento, el fijo nítido entra poco a poco al final de la bajada (--fijo, ubicacion.js) */
     html[data-motion="full"] .ubicacion:not(.sin-capas) .ubicacion__fijo,
-    html[data-motion="mobile"] .ubicacion:not(.sin-capas) .ubicacion__fijo { opacity: 0; visibility: hidden; }
-    html[data-motion="full"] .ubicacion.is-final:not(.sin-capas) .ubicacion__fijo,
-    html[data-motion="mobile"] .ubicacion.is-final:not(.sin-capas) .ubicacion__fijo { opacity: 1; visibility: visible; }
+    html[data-motion="mobile"] .ubicacion:not(.sin-capas) .ubicacion__fijo { opacity: var(--fijo, 0); transition: opacity 0.2s linear; }
     .ubicacion__etiquetas { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
     .ubicacion__et {
       --x: var(--xm); --y: var(--ym);

@@ -87,3 +87,10 @@ vistazo que el café está en la esquina de la Catedral, a una cuadra de la Plaz
   la Plaza, la Catedral, cruzar la Carrera 23) y el Nevado sale al fondo. El pin crece (cabeza de 8,5 m, un marcador más
   alto que una casa), lleva el logo en crema sobre carbón (con el disco crema se lavaba) y deja un charco de luz cálida
   en la calle. Las etiquetas crecen con la escena (unidades `cqi`): ≥ 15 px en una escena de escritorio de 1440.
+- **Un solo gesto (2026-12-29; el dueño: "quiero que el movimiento no se vea tan brusco, que sea más armónico")**: el
+  trayecto por claves de posición zigzagueaba (el café iba a un lado, al otro y volvía) y se acercaba a tirones. Ahora la
+  distancia al café baja en escala logarítmica, la cámara casi no gira (~4°) y el café deriva una sola vez hacia su sitio
+  final; empieza más cerca (3 km en vez de 4,9), todavía sobre la ciudad con las montañas y el Nevado. El plano final
+  aprobado no cambia. En la página, lo que se ve persigue al scroll con un suavizado corto (0,13 s) y los fotogramas
+  vecinos se alinean con sus cámaras antes de mezclarse (WebGL; si no hay, el fundido de antes): sin imágenes dobles. El
+  scroll sigue en 0,8 pantallas, sin fijar. Presupuesto nuevo: escritorio ≤ 1,6 MB, teléfono ≤ 900 KB.

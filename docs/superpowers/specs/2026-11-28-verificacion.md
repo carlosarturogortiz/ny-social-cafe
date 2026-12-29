@@ -1111,3 +1111,49 @@ ubicación". Todo en Blender (Cycles, Metal), sin Atelier ni modelos generativos
   (la sección entera al final: título, botones, escena, enlace y crédito, horario, teléfono y dirección),
   `escena-final-1440.jpg` y `escena-final-390.jpg` (los fijos a resolución completa) y `ubicacion-1440.mp4` /
   `ubicacion-390.mp4` (bajando a ritmo constante).
+
+## 27. "Te esperamos en la Calle 22 # 23-23": un movimiento más armónico (2026-12-29, rama `ubicacion-suave`)
+
+El dueño: "quiero que el movimiento no se vea tan brusco, que sea más armónico". Misma escena, mismo plano final (el
+aprobado, sin volver a renderizarlo: la proyección de las anclas coincide exacta) y mismas 0,8 pantallas de scroll.
+
+- **Qué lo hacía brusco**, medido en los `.json` de la secuencia anterior (`tools/blender/ubicacion_flujo.py CARPETA`): el
+  café iba a un lado del cuadro, al otro y volvía; la cámara se acercaba a tirones; con 18/14 fotogramas el fundido
+  mostraba dos imágenes corridas; y la imagen seguía al scroll sin suavizado (un tirón del dedo o un paso de la rueda =
+  un salto).
+
+| por paso entre fotogramas | d antes | d ahora | m antes | m ahora |
+|---|---|---|---|---|
+| fotogramas | 18 | 30 | 14 | 26 |
+| el café cambia de sentido en x / y | 2 / 3 | **0 / 0** | 2 / 4 | **0 / 0** |
+| camino del café en el cuadro / desplazamiento neto | 0,81 / 0,33 | **0,20 / 0,20** | 1,35 / 0,41 | **0,17 / 0,17** |
+| paso mayor del café (fracción del cuadro) | 0,127 | **0,011** | 0,314 | **0,011** |
+| acercamiento, pico | 74 % | **18 %** | 94 % | **22 %** |
+| acercamiento, pico / mediana | 3,11 | **1,38** | 2,69 | **1,46** |
+| giro total de la cámara | (iba y volvía) | 3,8° | (iba y volvía) | 2,9° |
+
+- **El trayecto** (`tools/blender/ubicacion_camino.py`): un solo gesto respecto al café (distancia en logaritmo, rumbo,
+  elevación, sitio del café en el cuadro, lente) con un solo avance de rampas suaves. Antes del render final se vio un
+  animático de todos los fotogramas (hoja de contactos y diferencias entre vecinos: suben y bajan una sola vez).
+- **Entre fotogramas** (`ubicacion.js`, WebGL): los dos vecinos se llevan a la cámara intermedia antes de mezclarlos. Medido
+  en el animático contra el fotograma real del medio (saltándose uno): error medio 22-28 niveles con el fundido simple,
+  8-12 alineando (el ruido del animático incluido). Sin WebGL, el fundido simple.
+- **La reproducción**: lo que se ve persigue al scroll con una constante de 0,13 s; a los 140 ms sin scroll sigue en el mismo
+  sentido hasta el fotograma entero más cercano (menos de uno; en la revisión, una pausa entre dos dejaba un fantasma en la
+  torre de la Catedral) y el rAF se detiene; al subir, igual. El fijo nítido entra entre p 0,9 y 0,98 (la cámara ya casi no se mueve: 0,7 % de acercamiento).
+  Las etiquetas, entre 0,64 y 0,9. El pin baja con la cámara, sin rebote.
+- **Bytes** (fotogramas d 960x540 q 30, m 432x768 q 28; los fijos, byte a byte los de antes):
+
+| KB | fotogramas | fijo | manifest | ubicacion.js | total | presupuesto |
+|---|---|---|---|---|---|---|
+| d | 1371,3 (30) | 153,1 | 17,9 | 17,8 | **1560,1** | 1600 |
+| m | 682,1 (26) | 126,4 | 17,9 | 17,8 | **844,2** | 900 |
+
+- **LCP/CLS** (`node tools/medicion/lcp.mjs <url> 5`; main 24fb638 en :8080, la rama en :8097): main móvil 1,71 s / CLS
+  0,003, escritorio 1,71 s / CLS 0; rama móvil 1,65 s / CLS 0,003, escritorio 1,68 s / CLS 0. Mismo elemento LCP
+  (`f-000.webp` de la intro) y los mismos fotogramas pedidos (27 / 52): la escena no carga nada antes del `load`.
+- **Pruebas** nuevas en `tests/home-ubicacion.spec.js`: el manifest (sin cambios de sentido, pico / mediana ≤ 2, giro
+  total < 10°, el último fotograma en el plano fijo) y la reproducción (persigue sin pasarse, llega antes de 0,7 s, se
+  asienta exacto, el rAF se detiene, igual al subir). `npx playwright test` contra :8097: **1342 passed, 95 skipped,
+  0 failed**; `NYW_WEBKIT=1 … --project webkit`: **440 passed, 39 skipped, 0 failed**.
+- **Límite conocido**: probado en Chromium y WebKit de escritorio emulando teléfonos, no en un teléfono real.

@@ -18,11 +18,13 @@ import json, os, subprocess, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
-CRUDO = os.path.join(RAIZ, "tools", "media", "crudo", "ubicacion")
+sys.path.insert(0, os.path.join(RAIZ, "tools", "blender"))
+import ubicacion_camino as CAM
+CRUDO = os.path.join(os.environ.get("CRUDO") or os.path.join(RAIZ, "tools", "media", "crudo", "ubicacion"))
 DEST = os.path.join(RAIZ, "ny-workcafe", "assets", "img", "ubicacion")
 SALIDA = {"d": (960, 540), "m": (432, 768)}
 FIJO = {"d": (1600, 900), "m": (900, 1600)}
-Q = {"d": 34, "m": 40}
+Q = {"d": 30, "m": 28}
 Q_FIJO = {"d": 66, "m": 72}
 
 
@@ -46,12 +48,15 @@ def exportar(v):
         if f.endswith(".webp"):
             os.remove(os.path.join(dst, f))
     total = 0
-    anclas = []
+    anclas, cam = [], []
     w, h = SALIDA[v]
     for i, f in enumerate(cuadros):
         total += webp(os.path.join(src, f), os.path.join(dst, f"f-{i:03d}.webp"), w, h, Q[v])
         with open(os.path.join(src, f[:-4] + ".json")) as fh:
-            a = json.load(fh)["anclas"]
+            j = json.load(fh)
+        a = j["anclas"]
+        (px, py, pz), rumbo, inc, lente = j["cam"]
+        cam.append([round(px, 2), round(py, 2), round(pz, 2), round(rumbo, 5), round(inc, 5), round(lente, 3)])
         anclas.append({k: [x["x"], x["y"], int(x["visible"])] for k, x in a.items()})
     fw, fh_ = FIJO[v]
     fijo = webp(os.path.join(src, "fijo.png"), os.path.join(dst, "fijo.webp"), fw, fh_, Q_FIJO[v])
@@ -59,7 +64,7 @@ def exportar(v):
         af = json.load(fh)["anclas"]
     print(f"{v}: {len(cuadros)} fotogramas {total / 1024:.1f} KB (media {total / len(cuadros) / 1024:.1f}), fijo {fijo / 1024:.1f} KB,"
           f" total {(total + fijo) / 1024:.1f} KB")
-    return {"n": len(cuadros), "w": w, "h": h, "fijo": [fw, fh_], "anclas": anclas,
+    return {"n": len(cuadros), "w": w, "h": h, "fijo": [fw, fh_], "sensor": CAM.SENSOR[v], "cam": cam, "anclas": anclas,
             "anclas_fijo": {k: [x["x"], x["y"], int(x["visible"])] for k, x in af.items()}}
 
 
