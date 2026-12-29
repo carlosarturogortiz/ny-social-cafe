@@ -35,12 +35,14 @@ test('CTA alcanzable con teclado', async ({ page, browserName }) => {
   await expect(page.locator(':focus')).toBeInViewport();
 });
 
-test('mapa estático enlazado a Google Maps', async ({ page }) => {
+// El mapa plano (mapa.webp) lo reemplazó la escena "Del aire a la esquina" (2026-12-28, tests/home-ubicacion.spec.js):
+// su botón abre Google Maps y el crédito de OpenStreetMap sigue a la vista.
+test('la ubicación enlazada a Google Maps, sin iframe', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('a[href*="google.com/maps"] img[src*="mapa.webp"]')).toHaveCount(1);
+  await expect(page.locator('section[data-section="invite"] a[href*="google.com/maps"]')).toHaveCount(2);
   await expect(page.locator('iframe')).toHaveCount(0);
   // El nombre del enlace es la acción; el crédito de OpenStreetMap se ve, pero fuera del enlace.
-  const enlace = page.locator('a.mapa');
+  const enlace = page.locator('a.ubicacion__mapa');
   await expect(enlace).toHaveAccessibleName(/^Abrir .+ en Google Maps$/);
   await expect(enlace).not.toContainText('OpenStreetMap');
   await expect(page.locator('.mapa__credito')).toContainText('OpenStreetMap');
@@ -86,11 +88,11 @@ test.describe('corte visual', () => {
   });
 });
 
-// Fotos de Nueva York de fondo en La carta (el Empire State) y en el cierre (la pasarela del puente de Brooklyn de
-// noche), tonos café oscuros con velos de carbón: cada texto contra el píxel más claro que queda detrás (se ocultan los
+// Foto de Nueva York de fondo en La carta (el Empire State; el cierre tenía la pasarela del puente de Brooklyn de noche
+// hasta que llegó la escena de la ubicación, 2026-12-28), tonos café oscuros con velos de carbón: cada texto contra el píxel más claro que queda detrás (se ocultan los
 // textos, se captura la caja y se mide; con color semitransparente, mezclado con ese píxel). Texto grande 3:1, el resto
 // 4,5:1. Decorativas (alt vacío), perezosas y sin pedirse al cargar la página.
-test('fotos de fondo de La carta y del cierre: decorativas, perezosas y con el texto en AA delante', async ({ page }) => {
+test('foto de fondo de La carta: decorativa, perezosa y con el texto en AA delante', async ({ page }) => {
   const pedidas = [];
   page.on('request', (r) => { if (/\/assets\/img\/ny\/(empire|brooklyn-pasarela-noche)-/.test(r.url())) pedidas.push(r.url()); });
   await page.goto('/index.html');
@@ -98,7 +100,6 @@ test('fotos de fondo de La carta y del cierre: decorativas, perezosas y con el t
   expect(pedidas, 'nada se pide arriba del todo').toEqual([]);
   const casos = [
     ['.offer__foto', ['#carta-title', '#carta .section__head .lede']],
-    ['.invite__foto', ['#invite-title', '.invite .lede', '.invite .acciones .btn--ghost', '.invite__datos dt']],
   ];
   for (const [capa, textos] of casos) {
     const img = page.locator(`${capa} > img`);
