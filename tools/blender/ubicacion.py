@@ -1824,7 +1824,7 @@ def suave(t):
     return t * t * (3 - 2 * t)
 
 
-OBTURADOR = 0.2   # fracción del paso entre fotogramas con el obturador abierto (desenfoque real de cámara)
+OBTURADOR = 0.08   # fracción del paso con el obturador abierto (desenfoque real de cámara, leve: quieto a mitad de camino se ve nítido)
 
 
 def camara(enc, t, paso=0.0):

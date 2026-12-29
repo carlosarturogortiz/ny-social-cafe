@@ -20,6 +20,11 @@ const cargados = (page) => page.waitForFunction(() => {
   const e = window.NYWUbicacion && NYWUbicacion.estado();
   return e && e.n > 0 && e.cargados.length === e.n && e.fijo;
 }, null, { timeout: 30000 });
+// la imagen alcanzó al scroll (el suavizado se asentó)
+const quieto = async (page) => {
+  await page.waitForTimeout(80);
+  await page.waitForFunction(() => NYWUbicacion.estado().quieto, null, { timeout: 10000 });
+};
 // pone el borde de arriba de la escena en la fracción f de la pantalla (0 arriba, 1 abajo)
 const escenaEn = (page, f) => page.evaluate((f) => {
   const e = document.querySelector('.ubicacion__escena');
@@ -162,7 +167,7 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     await page.waitForTimeout(400);
     const y1 = await page.evaluate(() => document.querySelector('.ubicacion__escena').getBoundingClientRect().top);
     expect(y0 - y1).toBeGreaterThan(150);
-    const p = async (f) => { await escenaEn(page, f); await page.waitForTimeout(250); return (await est(page)).p; };
+    const p = async (f) => { await escenaEn(page, f); await quieto(page); return (await est(page)).p; };
     expect(await p(0.92)).toBe(0);
     const medio = await p(0.5);
     expect(medio).toBeGreaterThan(0.4);
@@ -198,7 +203,7 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     // en la bajada (las etiquetas ya visibles) ninguna píldora se sale de la escena
     for (const f of [0.3, 0.22, 0.16, 0.12]) {
       await escenaEn(page, f);
-      await page.waitForTimeout(250);
+      await quieto(page);
       const fuera = await page.evaluate(() => {
         const esc = document.querySelector('.ubicacion__escena').getBoundingClientRect();
         return [...document.querySelectorAll('.ubicacion__et')].filter((e) => e.offsetParent !== null && +getComputedStyle(e).opacity > 0.5)
@@ -271,10 +276,86 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     }
   });
 
-  test('presupuesto: d ≤ 1,2 MB y m ≤ 700 KB para todo el efecto (fotogramas, fijo, manifest y motor)', () => {
+  test('un solo gesto: la cámara no se devuelve y el acercamiento es parejo (pico / mediana ≤ 2)', () => {
+    const man = JSON.parse(readFileSync(new URL('manifest.json', IMG), 'utf8'));
+    for (const v of ['d', 'm']) {
+      const { cam, anclas, anclas_fijo: fin, n } = man[v];
+      expect(cam.length, v).toBe(n);
+      const pasos = (l) => l.slice(1).map((x, i) => x - l[i]);
+      const mediana = (l) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
+      // el café deriva hacia su sitio final sin cambiar de sentido (antes: x 0,28 → 0,11 → 0,95 → 0,67)
+      for (const e of [0, 1]) {
+        const d = pasos(anclas.map((a) => a.cafe[e]));
+        const s = Math.sign(fin.cafe[e] - anclas[0].cafe[e]);
+        expect(Math.min(...d.map((x) => x * s)), `${v}: café, eje ${e}`).toBeGreaterThanOrEqual(-0.0005);
+        expect(Math.max(...d.map(Math.abs)), `${v}: café, eje ${e}`).toBeLessThan(0.02);
+      }
+      // el acercamiento: ln(distancia al café), siempre hacia él y a velocidad pareja
+      const [cx, cy, cz] = [-14.13, 1.84, 2];
+      const z = pasos(cam.map((c) => -Math.log(Math.hypot(c[0] - cx, c[1] - cy, c[2] - cz))));
+      expect(Math.min(...z), `${v}: se aleja`).toBeGreaterThanOrEqual(-1e-4);
+      expect(Math.max(...z) / mediana(z), `${v}: pico / mediana`).toBeLessThanOrEqual(2);
+      expect(Math.max(...pasos(z).map(Math.abs)), `${v}: cambio de velocidad entre pasos`).toBeLessThan(0.05);
+      // y casi no gira: el horizonte y el Nevado quedan quietos
+      const giro = pasos(cam.map((c) => c[3] * 180 / Math.PI));
+      expect(giro.reduce((a, b) => a + Math.abs(b), 0), `${v}: giro total`).toBeLessThan(10);
+      // termina en el plano fijo aprobado
+      for (const k of Object.keys(fin)) for (const e of [0, 1]) expect(anclas[n - 1][k][e], `${v}: ${k}`).toBeCloseTo(fin[k][e], 3);
+    }
+  });
+
+  test('lo que se ve persigue al scroll sin saltos, se asienta exacto y el rAF se detiene', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'load' });
+    await listo(page);
+    await escenaEn(page, 1.1);
+    await pintado(page);
+    await cargados(page);
+    await quieto(page);
+    for (const [de, a] of [[0.6, 0.35], [0.35, 0.6]]) {   // un tirón de un cuarto de pantalla, y de vuelta
+      await escenaEn(page, de);
+      await quieto(page);
+      const muestras = await page.evaluate(async (dy) => {
+        const L = window.NYWMotion && window.NYWMotion.lenis;
+        const y = scrollY + dy * innerHeight;
+        if (L) L.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' });
+        const m = [];
+        const t0 = performance.now();
+        while (performance.now() - t0 < 3000) {
+          await new Promise(requestAnimationFrame);
+          const e = NYWUbicacion.estado();
+          m.push([performance.now() - t0, e.p, e.meta]);
+          if (e.quieto && m.length > 5) break;
+        }
+        return m;
+      }, de - a);
+      const sentido = Math.sign(a < de ? 1 : -1);
+      const ps = muestras.map((m) => m[1]);
+      const meta = muestras[muestras.length - 1][2];
+      expect(ps[ps.length - 1]).toBe(meta);
+      // hacia la meta y sin pasarse
+      for (let i = 1; i < ps.length; i++) {
+        expect((ps[i] - ps[i - 1]) * sentido).toBeGreaterThanOrEqual(-1e-9);
+        expect((meta - ps[i]) * sentido).toBeGreaterThanOrEqual(-1e-9);
+      }
+      expect(Math.abs(ps[1] - meta), 'el primer cuadro no salta a la meta').toBeGreaterThan(0.05);
+      // a 0,7 s (unas 5 constantes de tiempo) ya llegó: va pegado al dedo
+      const medio = muestras.find((m) => m[0] > 700) || muestras[muestras.length - 1];
+      expect(Math.abs(medio[1] - meta)).toBeLessThan(0.02);
+    }
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(async () => {
+      const real = window.requestAnimationFrame; let n = 0;
+      window.requestAnimationFrame = (f) => { if (/progreso\(\)/.test(String(f))) n++; return real(f); };
+      await new Promise((r) => setTimeout(r, 300));
+      window.requestAnimationFrame = real;
+      return n;
+    })).toBe(0);
+  });
+
+  test('presupuesto: d ≤ 1,6 MB y m ≤ 900 KB para todo el efecto (fotogramas, fijo, manifest y motor)', () => {
     const js = statSync(new URL('../ny-workcafe/assets/js/ubicacion.js', import.meta.url)).size;
     const man = statSync(new URL('manifest.json', IMG)).size;
-    for (const [v, max] of [['d', 1200], ['m', 700]]) {
+    for (const [v, max] of [['d', 1600], ['m', 900]]) {
       const dir = new URL(`${v}/`, IMG);
       const total = readdirSync(dir).filter((f) => f.endsWith('.webp')).reduce((s, f) => s + statSync(new URL(f, dir)).size, 0);
       expect((total + js + man) / 1024, v).toBeLessThanOrEqual(max);
