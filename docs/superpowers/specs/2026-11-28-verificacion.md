@@ -1023,3 +1023,66 @@ efecto**. Solo tiempos en CSS/JS (ningún render nuevo).
   - `NYW_WEBKIT=1 NYW_NUEVO=http://127.0.0.1:8097 npx playwright test --project webkit`: **428 passed, 38 skipped, 0 failed**.
 - Entregables en el scratchpad (`scroll-corto/`): `antes-despues.md`, `home-390.mp4` y `home-1440.mp4` (de arriba
   abajo a 500 px/s), capturas de cada reposo y la comparación de reposos main/rama.
+
+## 26. "Te esperamos en la Calle 22 # 23-23": del aire a la esquina (2026-12-28, rama `ubicacion-aire`)
+
+Diseño aprobado: `docs/superpowers/specs/2026-12-28-home-ubicacion-aire-design.md`. Pedido del dueño: la ubicación
+inmersiva, con el mismo esquema de las otras escenas, porque "puede ayudar de guía para que los clientes conozcan nuestra
+ubicación". Todo en Blender (Cycles, Metal), sin Atelier ni modelos generativos (US$0).
+
+- **Datos y coordenadas** (`tools/blender/ubicacion_datos.py`): OpenStreetMap por Overpass (User-Agent genérico, sin
+  datos personales; © colaboradores de OpenStreetMap, ODbL, crédito siempre visible bajo la escena) y relieve SRTM
+  (teselas terrarium abiertas de AWS). La puerta: el cruce de los ejes de la Calle 22 y la Carrera 23 en OSM, 23 m por
+  la Calle 22 hacia el sur, sobre la fachada oeste del Edificio Concha López (way 538813982): **5.0668466,
+  −75.5175604**. Comprobación: `mapa.webp` y el JSON-LD usan 5.0668299, −75.517433, el centro de la huella del mismo
+  edificio (unos 14 m al este de la puerta, dentro del edificio); Nominatim ("Edificio Concha López Manizales") devuelve
+  esa misma huella, way 538813982 "Edificio Concha Lopez, Calle 22 Cauca", 8 pisos en OSM, centro 5.0668280,
+  −75.5174242, y su borde oeste, −75.5175608, es la longitud de la puerta. El pin queda en la calzada de la Calle 22 frente a la puerta (5,4 m al oeste, para que se vea desde la calle).
+- **Referencias** (distancia a pie desde la puerta por la red de calles de OSM, `--distancias`; la Plaza se cruza a
+  pie): Catedral Basílica **41 m** (cruzando la Carrera 23; en línea recta 31 m) → "40 m"; Plaza de Bolívar **98 m**
+  (cruzando la Carrera 23 y la 22) → "1 cuadra"; Gobernación de Caldas 176 m (2 cuadras) y Palacio de Justicia 46 m
+  (cruzando la Calle 22) se calcularon pero no se rotulan (la Gobernación se amontonaba con la Plaza y el Palacio real es
+  una torre que el volumen genérico no reconoce). En la escena, en HTML: los letreros verdes "Carrera 23" / "Calle 22"
+  (estilo Nueva York, sin logos) en la esquina, "Catedral Basílica · 40 m", "Plaza de Bolívar · 1 cuadra" y
+  "NY Workcafe · Local 102" sobre el pin.
+- **Escena** (`tools/blender/ubicacion.py`, README): ~11.800 edificios de OSM con fachadas procedurales, calles con
+  andenes y adoquín donde OSM dice `sett`, faroles, carros, árboles, la Catedral modelada sobre su huella (torre central
+  de ~106 m), la Plaza con el Bolívar Cóndor, casas y luces lejanas a 9 km, las cordilleras a 100 km y el Nevado del
+  Ruiz; bruma solo pasados 1,5 km. La cámara baja de 1.250 m sobre el noroeste (sol a 7,5°, dorado) al eje de la Calle
+  22 a 60 m de altura (sol a 3,6°, se encienden vitrinas, ventanas, faroles y los reflectores de la Catedral).
+  d 1920x1080 (18 fotogramas, 64 spp, ~60 s cada uno en el M3) y m 1080x1920 (14 fotogramas, cámara propia vertical);
+  fijos a 192 spp.
+- **Bytes** (`tools/media/ubicacion-export.py`): fotogramas d 960x540 q 38, m 432x768 q 40 (se ven pasar; a 1280x720
+  q 58 la secuencia d pesaba 2,2 MB); fijos d 1920x1080 q 70, m 900x1600 q 72.
+
+| KB | fotogramas | fijo | manifest | ubicacion.js | total |
+|---|---|---|---|---|---|
+| d | 1012,7 (18, 31-81 c/u) | 114,0 | 9,0 | 10,7 | **1146,4** |
+| m | 483,3 (14, 18-48 c/u) | 71,7 | 9,0 | 10,7 | **574,7** |
+
+  Presupuesto pedido: d ≤ ~1,2 MB, m ≤ ~700 KB. Todo después del `load` y solo a 1,5 pantallas de la escena (antes,
+  ninguna petición: probado). Con movimiento reducido o sin JS: solo el fijo (114 / 72 KB, perezoso).
+- **Scroll**: la bajada ocupa **0,8 pantallas** (el borde de arriba de la escena del 90 % al 10 % de la pantalla; 720 px
+  en 1440x900, 675 px en 390x844), sin fijar el scroll. Con la cámara suavizada, los últimos fotogramas casi no se
+  mueven: la llegada se lee hacia p ≈ 0,75. La sección crece porque la escena es más grande que el mapa: 1111 → 1574 px
+  en 1440x900, 1056 → 1559 px en 390x844 (home 11763 → 12226 y 11869 → 12372 px).
+- **LCP/CLS** (`node tools/medicion/lcp.mjs <url> 5`, perfil estricto; main cb78c6e en 127.0.0.1:8080, la rama en
+  127.0.0.1:8097): main móvil 1,62 s / CLS 0,003, escritorio 1,64 s / CLS 0; rama móvil 1,64 s / CLS 0,003, escritorio
+  1,66 s / CLS 0. Mismo elemento LCP (`f-000.webp` de la intro) y los mismos fotogramas pedidos (27 / 52).
+- **Pruebas**: `tests/home-ubicacion.spec.js` (contenido y enlaces de Google Maps y WhatsApp sin cambios, crédito OSM
+  visible fuera del enlace, las demás secciones byte a byte iguales a main, AA, carga perezosa, 0,8 pantallas sin fijar
+  y retroceso, etiquetas ≥ 12 px dentro de la escena y sin pisarse, presupuesto, movimiento reducido, sin JS, pantalla
+  baja); `tests/home.spec.js` (el mapa: dos enlaces a Google Maps, ningún iframe). `banners.spec.js` exige que la home
+  use cada archivo de `assets/img/ny/`: se quitaron los `brooklyn-pasarela-noche-*` (y su línea de `ny-fondos.sh`).
+  - `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` (escritorio, móvil, tablet): **1335 passed, 93 skipped, 0 failed** (la primera vuelta, 1334 + 1 failed: el `banners.spec.js` de los archivos de `assets/img/ny/`, antes de quitar la pasarela de noche).
+  - `NYW_WEBKIT=1 NYW_NUEVO=http://127.0.0.1:8097 npx playwright test --project webkit`: **438 passed, 38 skipped, 0 failed**.
+- **Para el dueño**: de lejos la escena se lee como una foto aérea (relieve real, el Nevado, la ciudad sobre la
+  cuchilla); de cerca, los edificios del centro siguen siendo volúmenes con fachadas genéricas (alturas estimadas cuando
+  OSM no las trae, ningún edificio real reconocible salvo la Catedral, que es una aproximación) y el Concha López es un
+  volumen genérico (no hay foto de la fachada). El pin va en la calzada frente a la puerta, no en la fachada. Las
+  etiquetas son HTML (nítidas y traducibles); la esquina queda detrás de un edificio en el encuadre de escritorio y su
+  letrero se dibuja al lado. En el móvil, al final de la bajada, el grupo flotante de WhatsApp tapa a medias "Abrir el
+  mapa en Google Maps" hasta seguir bajando (el mismo grupo de siempre). Entregables en el scratchpad
+  (`ubicacion-aire/`): `seccion-1440.png` y `seccion-390.png` (a la izquierda, a un 30 % de la bajada; a la derecha, el
+  final), `escena-final-1440.jpg` y `escena-final-390.jpg` (los fijos a resolución completa) y `ubicacion-1440.mp4` /
+  `ubicacion-390.mp4` (bajando a ritmo constante).

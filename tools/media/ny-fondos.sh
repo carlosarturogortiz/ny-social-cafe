@@ -52,8 +52,8 @@ exportar "$CRUDO/dumbo.avif" "$SAL/dumbo-937.webp" "$SEPIA" 1.2 937
 exportar "$CRUDO/dumbo.avif" "$SAL/dumbo-m-450.webp" "$SEPIA" 1.2 450 0.5
 
 Q=74
-# Oscuras: el Empire State detrás de "La carta" y la pasarela de noche detrás del cierre.
+# Oscura: el Empire State detrás de "La carta". (La pasarela de noche, brooklyn-pasarela-noche-*, iba detrás del cierre
+# hasta 2026-12-28; la reemplazó la escena "Del aire a la esquina" y se quitó del disco: está en el historial de git.)
 for w in 960 1600 2400; do
   exportar "$CRUDO/empire-2k.png" "$SAL/empire-$w.webp" "$OSCURO" 0.6 $w
-  exportar "$CRUDO/brooklyn-pasarela-2k.png" "$SAL/brooklyn-pasarela-noche-$w.webp" "$OSCURO" 0.6 $w
 done
