@@ -175,7 +175,7 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     expect(await p(0.1)).toBeGreaterThan(0.995);
     // recorrido: empieza cuando el borde de arriba pasa el 90 % de la pantalla y termina en el 10 %: 0,8 pantallas
     const ida = [];
-    for (const f of [0.9, 0.88, 0.7, 0.5, 0.3, 0.12, 0.1]) ida.push(await p(f));
+    for (const f of [0.9, 0.88, 0.7, 0.5, 0.3, 0.15, 0.1]) ida.push(await p(f));
     expect(ida).toEqual([...ida].sort((a, b) => a - b));
     expect(ida[0]).toBeLessThan(0.005);
     expect(ida[1]).toBeGreaterThan(0);
@@ -304,7 +304,7 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     }
   });
 
-  test('lo que se ve persigue al scroll sin saltos, se asienta exacto y el rAF se detiene', async ({ page }) => {
+  test('lo que se ve persigue al scroll sin saltos, se posa en un fotograma entero sin retroceder y el rAF se detiene', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
     await listo(page);
     await escenaEn(page, 1.1);
@@ -323,7 +323,7 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
         while (performance.now() - t0 < 3000) {
           await new Promise(requestAnimationFrame);
           const e = NYWUbicacion.estado();
-          m.push([performance.now() - t0, e.p, e.meta]);
+          m.push([performance.now() - t0, e.p, e.destino, e.meta, e.n]);
           if (e.quieto && m.length > 5) break;
         }
         return m;
@@ -332,6 +332,10 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
       const ps = muestras.map((m) => m[1]);
       const meta = muestras[muestras.length - 1][2];
       expect(ps[ps.length - 1]).toBe(meta);
+      // en reposo, un fotograma entero (nunca la mezcla de dos), a menos de uno de donde quedó el scroll
+      const [, , , scroll, n] = muestras[muestras.length - 1];
+      expect(Math.abs(meta * (n - 1) - Math.round(meta * (n - 1)))).toBeLessThan(1e-6);
+      expect(Math.abs(meta - scroll) * (n - 1)).toBeLessThan(1);
       // hacia la meta y sin pasarse
       for (let i = 1; i < ps.length; i++) {
         expect((ps[i] - ps[i - 1]) * sentido).toBeGreaterThanOrEqual(-1e-9);
@@ -342,6 +346,22 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
       const medio = muestras.find((m) => m[0] > 700) || muestras[muestras.length - 1];
       expect(Math.abs(medio[1] - meta)).toBeLessThan(0.02);
     }
+    // a pasitos (rueda lenta, con pausas): siempre hacia adelante
+    const pasos = await page.evaluate(async () => {
+      const L = window.NYWMotion && window.NYWMotion.lenis, m = [];
+      for (let k = 0; k < 8; k++) {
+        const y = scrollY + 11;
+        if (L) L.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' });
+        const t0 = performance.now();
+        while (performance.now() - t0 < 260) { await new Promise(requestAnimationFrame); m.push(NYWUbicacion.estado().p); }
+      }
+      return m;
+    });
+    const n = (await est(page)).n;
+    // (hasta 0,15 de fotograma puede volver al posarse: no se nota)
+    for (let i = 1; i < pasos.length; i++) expect(pasos[i] - pasos[i - 1]).toBeGreaterThanOrEqual(-0.16 / (n - 1));
+    expect(pasos[pasos.length - 1]).toBeGreaterThan(pasos[0]);
+    await quieto(page);
     await page.waitForTimeout(200);
     expect(await page.evaluate(async () => {
       const real = window.requestAnimationFrame; let n = 0;

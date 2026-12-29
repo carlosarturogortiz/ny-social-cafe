@@ -1138,8 +1138,9 @@ aprobado, sin volver a renderizarlo: la proyección de las anclas coincide exact
 - **Entre fotogramas** (`ubicacion.js`, WebGL): los dos vecinos se llevan a la cámara intermedia antes de mezclarlos. Medido
   en el animático contra el fotograma real del medio (saltándose uno): error medio 22-28 niveles con el fundido simple,
   8-12 alineando (el ruido del animático incluido). Sin WebGL, el fundido simple.
-- **La reproducción**: lo que se ve persigue al scroll con una constante de 0,13 s, se asienta exacto y el rAF se detiene;
-  al subir, igual. El fijo nítido entra entre p 0,9 y 0,98 (la cámara ya casi no se mueve: 0,7 % de acercamiento).
+- **La reproducción**: lo que se ve persigue al scroll con una constante de 0,13 s; a los 140 ms sin scroll sigue en el mismo
+  sentido hasta el fotograma entero más cercano (menos de uno; en la revisión, una pausa entre dos dejaba un fantasma en la
+  torre de la Catedral) y el rAF se detiene; al subir, igual. El fijo nítido entra entre p 0,9 y 0,98 (la cámara ya casi no se mueve: 0,7 % de acercamiento).
   Las etiquetas, entre 0,64 y 0,9. El pin baja con la cámara, sin rebote.
 - **Bytes** (fotogramas d 960x540 q 30, m 432x768 q 28; los fijos, byte a byte los de antes):
 

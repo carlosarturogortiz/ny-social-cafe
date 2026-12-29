@@ -12,7 +12,8 @@
  *  2. La bajada sigue el scroll, medido en svh: 0 cuando el borde de arriba de la escena llega al 90 % de la pantalla,
  *     1 cuando llega al 10 % (0,8 pantallas, sin fijar el scroll; al subir, retrocede). Lo que se ve persigue al scroll
  *     con un suavizado exponencial (TAU, igual a cualquier frecuencia de pantalla: un tirón del dedo o un paso de la
- *     rueda no se ven como salto), se asienta exacto en su sitio y ahí el rAF se detiene hasta el siguiente scroll.
+ *     rueda no se ven como salto). Al soltar el scroll sigue, en el mismo sentido, hasta el fotograma más cercano (menos
+ *     de uno: entre dos, las torres altas quedarían con un fantasma) y ahí el rAF se detiene hasta el siguiente scroll.
  *     Entre dos fotogramas no se funden dos imágenes corridas: el lienzo WebGL lleva cada una a la cámara intermedia
  *     (las cámaras van en el manifest; el suelo es un plano a SUELO m, el horizonte queda quieto) y mezcla las dos ya
  *     alineadas. Sin WebGL, el fundido simple en 2D. Al final entra poco a poco el fijo nítido (la misma cámara). Las
@@ -34,6 +35,8 @@
   const DESDE = 0.9, HASTA = 0.1;      // el borde de arriba de la escena: de 90 % a 10 % de la pantalla
   const TAU = 0.13;                    // s: constante de tiempo con que lo que se ve alcanza al scroll
   const QUIETO = 4e-4;                 // a menos de esto (0,3 px de scroll) se asienta y el rAF se detiene
+  const PAUSA = 140;                   // ms sin scroll para posarse en un fotograma entero
+  const TAU_POSAR = 0.22;              // s: más lento que TAU, como la inercia de la cámara
   const SUELO = 8;                     // m: altura del plano con que se alinean los fotogramas (azoteas bajas del centro)
   const ETIQUETAS = [0.64, 0.9];       // las etiquetas aparecen en este tramo de la bajada
   const FIJO = [0.9, 0.98];            // el fijo nítido entra en este (la cámara ya casi no se mueve)
@@ -43,9 +46,9 @@
   const tramo = (p, [a, b]) => { const x = clamp((p - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const esperar = (k) => (k < 3 ? [1500, 6000, 24000][k] : 30000);
 
-  const est = { estado: 'lejos', variante: null, n: 0, p: 0, meta: 0, quieto: true, pintor: null, dibujado: -1, forzado: null, pedidos: 0, fallos: 0,
+  const est = { estado: 'lejos', variante: null, n: 0, p: 0, meta: 0, destino: 0, quieto: true, pintor: null, dibujado: -1, forzado: null, pedidos: 0, fallos: 0,
     pintado: false, fijo: false, final: false };
-  let man = null, V = null, pintor = null, lienzo = null, raf = 0, antes = 0, saltar = true, cerca = false, gen = 0, svh = 0, fijoImg = null;
+  let man = null, V = null, pintor = null, lienzo = null, raf = 0, antes = 0, movido = 0, sentido = 1, posado = false, saltar = true, cerca = false, gen = 0, svh = 0, fijoImg = null;
   let cuadros = [];
   const etiquetas = escena ? Array.from(escena.querySelectorAll('[data-ancla]')) : [];
 
@@ -323,17 +326,32 @@ gl_FragColor=vec4(mix(texture2D(A,ua).rgb,texture2D(B,ub).rgb,w),1.);}`;
     etiquetas.forEach((e, k) => e.style.setProperty('--dx', fuera[k].toFixed(1) + 'px'));
   }
 
+  // A dónde va la imagen: con el scroll en marcha, a su sitio; en pausa, al fotograma entero que sigue en ese sentido
+  // (o al que acaba de pasar, si está a menos de 0,15). Si al posarse quedó adelante del scroll, lo espera ahí: seguir
+  // bajando nunca la hace retroceder.
+  function destino(meta, posar) {
+    const n = est.n - 1, x = meta * n;
+    if (posar) { posado = true; return clamp(sentido > 0 ? Math.ceil(x - 0.15) : Math.floor(x + 0.15), 0, n) / n; }
+    const adelante = (est.p - meta) * sentido * n;
+    if (posado && adelante > 0 && adelante <= 1) return est.p;
+    posado = false;
+    return meta;
+  }
+
   function cuadro(ahora) {
     raf = 0;
     if (!V || !cerca) { antes = 0; return; }
     const meta = progreso();
     const dt = antes ? Math.min(0.1, Math.max(0, (ahora - antes) / 1000)) : 1 / 60;
     antes = ahora;
-    if (Math.abs(meta - est.meta) > 1e-4) { est.meta = meta; bomba(); }
+    if (Math.abs(meta - est.meta) > 1e-4) { sentido = meta > est.meta ? 1 : -1; movido = ahora; est.meta = meta; bomba(); }
     est.meta = meta;
+    const posar = est.forzado == null && ahora - movido >= PAUSA;
+    est.destino = est.forzado != null ? meta : destino(meta, posar);
     // forzado (pruebas), el primer cuadro o tras cambiar de variante: directo; si no, lo persigue
-    est.p = est.forzado != null || saltar || Math.abs(meta - est.p) < QUIETO ? meta : est.p + (meta - est.p) * (1 - Math.exp(-dt / TAU));
-    est.quieto = est.p === meta;
+    est.p = est.forzado != null || saltar || Math.abs(est.destino - est.p) < QUIETO ? est.destino
+      : est.p + (est.destino - est.p) * (1 - Math.exp(-dt / (posar ? TAU_POSAR : TAU)));
+    est.quieto = est.p === est.destino && (posar || est.forzado != null);
     const f = est.p * (est.n - 1);
     dibujar(f);
     if (est.pintado) { saltar = false; etiquetar(f); }
