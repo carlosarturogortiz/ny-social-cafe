@@ -202,6 +202,16 @@
       e.style.setProperty('--y', y.toFixed(4));
       e.style.opacity = (vis * ve * (x > 0.02 && x < 0.98 && y > 0.02 && y < 0.98 ? 1 : 0)).toFixed(3);
     }
+    // si una etiqueta se saldría de la escena por un lado (en la bajada el pin y la Catedral pasan cerca del borde),
+    // se corre su píldora (el palito y el punto siguen en el ancla); se lee después de escribir todas
+    if (vis <= 0) return;
+    const R = escena.getBoundingClientRect(), m = 8;
+    const fuera = etiquetas.map((e) => {
+      if (!(+e.style.opacity > 0)) return 0;
+      const r = e.getBoundingClientRect();
+      return r.left < R.left + m ? R.left + m - r.left : r.right > R.right - m ? R.right - m - r.right : 0;
+    });
+    etiquetas.forEach((e, k) => e.style.setProperty('--dx', fuera[k].toFixed(1) + 'px'));
   }
 
   function cuadro() {

@@ -1048,20 +1048,22 @@ ubicación". Todo en Blender (Cycles, Metal), sin Atelier ni modelos generativos
 - **Escena** (`tools/blender/ubicacion.py`, README): ~11.800 edificios de OSM con fachadas procedurales, calles con
   andenes y adoquín donde OSM dice `sett`, faroles, carros, árboles, la Catedral modelada sobre su huella (torre central
   de ~106 m), la Plaza con el Bolívar Cóndor, casas y luces lejanas a 9 km, las cordilleras a 100 km y el Nevado del
-  Ruiz; bruma solo pasados 1,5 km. La cámara baja de 1.250 m sobre el noroeste (sol a 7,5°, dorado) al eje de la Calle
-  22 a 60 m de altura (sol a 3,6°, se encienden vitrinas, ventanas, faroles y los reflectores de la Catedral).
+  Ruiz; bruma solo pasados 1,5 km. La cámara baja de 1.250 m sobre el noroeste (sol a 7,5°, dorado) hasta ~85 m sobre
+  la esquina noroeste de la Plaza de Bolívar, mirando al sureste (sol a 3,6°, se encienden vitrinas, ventanas, faroles
+  y los reflectores de la Catedral): la Plaza, la Catedral, la esquina y, 23 m más allá, el pin (ronda de pulido, abajo).
   d 1920x1080 (18 fotogramas, 64 spp, ~60 s cada uno en el M3) y m 1080x1920 (14 fotogramas, cámara propia vertical);
   fijos a 192 spp.
-- **Bytes** (`tools/media/ubicacion-export.py`): fotogramas d 960x540 q 38, m 432x768 q 40 (se ven pasar; a 1280x720
-  q 58 la secuencia d pesaba 2,2 MB); fijos d 1920x1080 q 70, m 900x1600 q 72.
+- **Bytes** (`tools/media/ubicacion-export.py`): fotogramas d 960x540 q 34, m 432x768 q 40 (se ven pasar; a 1280x720
+  q 58 la secuencia d pesaba 2,2 MB); fijos d 1600x900 q 66, m 900x1600 q 72. (Primera versión, antes de la ronda de
+  pulido: d 1146,4 KB, m 574,7 KB; el final nuevo, más cerca, tiene más detalle.)
 
 | KB | fotogramas | fijo | manifest | ubicacion.js | total |
 |---|---|---|---|---|---|
-| d | 1012,7 (18, 31-81 c/u) | 114,0 | 9,0 | 10,7 | **1146,4** |
-| m | 483,3 (14, 18-48 c/u) | 71,7 | 9,0 | 10,7 | **574,7** |
+| d | 997,0 (18) | 153,1 | 9,0 | 10,7 | **1169,9** |
+| m | 512,8 (14) | 126,4 | 9,0 | 10,7 | **658,9** |
 
   Presupuesto pedido: d ≤ ~1,2 MB, m ≤ ~700 KB. Todo después del `load` y solo a 1,5 pantallas de la escena (antes,
-  ninguna petición: probado). Con movimiento reducido o sin JS: solo el fijo (114 / 72 KB, perezoso).
+  ninguna petición: probado). Con movimiento reducido o sin JS: solo el fijo (153,1 / 126,4 KB, perezoso).
 - **Scroll**: la bajada ocupa **0,8 pantallas** (el borde de arriba de la escena del 90 % al 10 % de la pantalla; 720 px
   en 1440x900, 675 px en 390x844), sin fijar el scroll. Con la cámara suavizada, los últimos fotogramas casi no se
   mueven: la llegada se lee hacia p ≈ 0,75. La sección crece porque la escena es más grande que el mapa: 1111 → 1574 px

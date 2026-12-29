@@ -251,6 +251,7 @@
     .ubicacion__et::before { content: ''; position: absolute; bottom: -0.2rem; left: 50%; width: 0.4rem; height: 0.4rem; margin-left: -0.2rem; border-radius: 50%; background: var(--c-crema); box-shadow: 0 0 0 2px rgb(27 26 24 / 0.55); }
     .ubicacion__ref > span { padding: 0.3em 0.65em; border-radius: 999px; background: rgb(244 229 211 / 0.95); color: var(--c-tinta); box-shadow: 0 0.3rem 0.9rem -0.3rem rgb(0 0 0 / 0.5); }
     .ubicacion__ref b { font-weight: 600; }
+    .ubicacion__et > span { transform: translateX(var(--dx, 0px)); }   /* ubicacion.js corre la píldora si se saldría */
     .ubicacion__ref small { font-size: inherit; color: var(--c-tinta-suave); }
     /* el café: la etiqueta más marcada (carbón, borde y palo dorados) apunta a la cabeza del pin */
     .ubicacion__cafe { font-size: clamp(0.875rem, 1.4cqi, 1.25rem); }

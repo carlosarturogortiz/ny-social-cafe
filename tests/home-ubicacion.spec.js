@@ -195,6 +195,18 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     await page.waitForTimeout(300);
     const op0 = await page.locator('.ubicacion__et').evaluateAll((l) => l.map((e) => +getComputedStyle(e).opacity));
     expect(Math.max(...op0)).toBe(0);
+    // en la bajada (las etiquetas ya visibles) ninguna píldora se sale de la escena
+    for (const f of [0.3, 0.22, 0.16, 0.12]) {
+      await escenaEn(page, f);
+      await page.waitForTimeout(250);
+      const fuera = await page.evaluate(() => {
+        const esc = document.querySelector('.ubicacion__escena').getBoundingClientRect();
+        return [...document.querySelectorAll('.ubicacion__et')].filter((e) => e.offsetParent !== null && +getComputedStyle(e).opacity > 0.5)
+          .flatMap((e) => [...e.children].map((c) => [e.dataset.ancla, c.getBoundingClientRect()]))
+          .filter(([, r]) => r.left < esc.left - 1 || r.right > esc.right + 1).map(([k]) => k);
+      });
+      expect(fuera, `bajada en ${f}`).toEqual([]);
+    }
     await escenaEn(page, 0.05);
     await page.waitForTimeout(700);
     const cajas = await page.evaluate(() => {
