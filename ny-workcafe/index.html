@@ -81,18 +81,6 @@
           linear-gradient(to left, rgb(27 26 24 / 0.6), rgb(27 26 24 / 0) 18%);
       }
     }
-    /* El cierre: la pasarela de noche a todo el ancho detrás del título, el texto y los botones (centrados sobre la
-       torre), fundida con el carbón abajo y arriba. */
-    .invite__foto { height: 40rem; }
-    .invite__foto img { object-position: 50% 45%; }
-    .invite__foto::after {
-      background:
-        radial-gradient(ellipse 60% 55% at 50% 38%, rgb(27 26 24 / 0.55), rgb(27 26 24 / 0.2) 100%),
-        linear-gradient(to bottom, rgb(27 26 24) 0, rgb(27 26 24 / 0) 22%, rgb(27 26 24 / 0) 55%, rgb(27 26 24 / 0.85) 82%, rgb(27 26 24) 100%);
-    }
-    @media (min-width: 48rem) {
-      .invite__foto { height: min(44rem, 95svh); }
-    }
 
     /* 4 · Ritual: oferta 24 oz y combos, split alternado 50/50 */
     .ritual__stack > * + * { margin-top: var(--s-8); }
@@ -222,68 +210,89 @@
       .finca-ny__foto { width: 22rem; margin-inline: 0 calc(var(--orn) * 0.32); }
     }
 
-    /* 7 · Invite: CTA final, dirección, horario y mapa estático */
+    /* 7 · Invite: "Del aire a la esquina" (2026-12-28). La escena (.ubicacion__escena, role=img) va a lo ancho con la
+       proporción del render (d 16:9 desde 48 rem, m 9:16: reserva su alto, sin CLS), cabe en el 88 % del alto de la
+       pantalla y se funde con el carbón por los cuatro lados. Sin JS o con movimiento reducido: el fijo (la esquina con
+       el pin) y las etiquetas en su sitio (--xd/--yd, --xm/--ym, de la proyección del fijo). Con movimiento
+       (ubicacion.js, después del load y cerca) el lienzo con la bajada; el fijo nítido se funde al final (.is-final) o
+       vuelve si el motor no llega (.sin-capas). Las etiquetas son HTML encima: letreros verdes de las calles al estilo
+       de Nueva York (sin logos), referencias con su distancia a pie (OSM) y el café. */
     .invite h2 { max-width: 16ch; margin-inline: auto; }
-    .invite__grid {
-      display: grid;
-      gap: var(--s-7);
-      margin-top: var(--s-8);
-      text-align: left;
+    .ubicacion { position: relative; margin-top: var(--s-7); }
+    .ubicacion__escena {
+      --ancho: min(100%, calc(88svh * 9 / 16));
+      position: relative; width: var(--ancho); aspect-ratio: 9 / 16; margin-inline: auto; overflow: hidden; container-type: inline-size;
+      background: linear-gradient(#5d6f8c, #a9a6a6 38%, #3a3a3d 60%, #1b1a18);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+      -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+      mask-composite: intersect;
     }
-    .mapa {
-      position: relative;
-      display: block;
-      overflow: hidden;
-      border-radius: var(--r-2);
-      background: var(--c-carbon-2);
+    .ubicacion__fijo, .ubicacion__lienzo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    .ubicacion__fijo img { display: block; width: 100%; height: 100%; }
+    .ubicacion__fijo { z-index: 1; transition: opacity 0.5s ease; }
+    .ubicacion__lienzo { z-index: 0; opacity: 0; transition: opacity 0.4s ease; }
+    .ubicacion.is-pintado .ubicacion__lienzo { opacity: 1; }
+    html[data-motion="full"] .ubicacion:not(.sin-capas) .ubicacion__fijo,
+    html[data-motion="mobile"] .ubicacion:not(.sin-capas) .ubicacion__fijo { opacity: 0; visibility: hidden; }
+    html[data-motion="full"] .ubicacion.is-final:not(.sin-capas) .ubicacion__fijo,
+    html[data-motion="mobile"] .ubicacion.is-final:not(.sin-capas) .ubicacion__fijo { opacity: 1; visibility: visible; }
+    .ubicacion__etiquetas { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .ubicacion__et {
+      --x: var(--xm); --y: var(--ym);
+      position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100% - var(--alza, 0%));
+      display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%);
+      /* crecen con la escena (cqi de .ubicacion__escena): 13 px en el móvil, ~17 px en una escena de 1400 px */
+      font-size: clamp(0.8125rem, 1.25cqi, 1.125rem); line-height: 1.25; white-space: nowrap; text-align: center;
     }
-    .mapa img {
-      width: 100%;
-      height: 100%;
-      aspect-ratio: 22 / 17;
-      object-fit: cover;
-      filter: grayscale(1) contrast(0.92) brightness(0.96);
-      transition: transform var(--d-3) var(--ease);
-    }
-    .mapa:hover img, .mapa:focus-visible img { transform: scale(1.02); }
-    .mapa__pin { transition: box-shadow var(--d-1) var(--ease); }
-    .mapa:hover .mapa__pin, .mapa:focus-visible .mapa__pin { box-shadow: 0 0 0 0.625rem rgb(197 160 90 / 0.32); }
-    .mapa__pin {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      display: grid;
-      place-items: center;
-      width: 3rem;
-      height: 3rem;
-      border-radius: 50%;
-      background: var(--c-carbon);
-      color: var(--c-oro);
-      font-size: 1.375rem;
-      transform: translate(-50%, -50%);
-      box-shadow: 0 0 0 0.375rem rgb(197 160 90 / 0.28);
-    }
-    .mapa-marco { position: relative; }
-    .mapa__credito {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      padding: 0.125rem var(--s-2);
-      border-top-left-radius: var(--r-1);
-      border-bottom-right-radius: var(--r-2);
-      pointer-events: none;
-      background: rgb(247 242 236 / 0.92);
-      color: var(--c-tinta);
-      font-size: 0.75rem;
-      line-height: 1.45;
-    }
-    .invite__datos { display: grid; gap: var(--s-5); align-content: start; }
+    html[data-motion="full"] .ubicacion:not(.sin-capas):not(.is-pintado) .ubicacion__et,
+    html[data-motion="mobile"] .ubicacion:not(.sin-capas):not(.is-pintado) .ubicacion__et { opacity: 0; }
+    /* el palito y el punto del ancla */
+    .ubicacion__et::after { content: ''; width: 1px; height: var(--palo, 1.4em); background: rgb(244 229 211 / 0.85); }
+    .ubicacion__et::before { content: ''; position: absolute; bottom: -0.2rem; left: 50%; width: 0.4rem; height: 0.4rem; margin-left: -0.2rem; border-radius: 50%; background: var(--c-crema); box-shadow: 0 0 0 2px rgb(27 26 24 / 0.55); }
+    .ubicacion__ref > span { padding: 0.3em 0.65em; border-radius: 999px; background: rgb(244 229 211 / 0.95); color: var(--c-tinta); box-shadow: 0 0.3rem 0.9rem -0.3rem rgb(0 0 0 / 0.5); }
+    .ubicacion__ref b { font-weight: 600; }
+    .ubicacion__et > span { transform: translateX(var(--dx, 0px)); }   /* ubicacion.js corre la píldora si se saldría */
+    .ubicacion__ref small { font-size: inherit; color: var(--c-tinta-suave); }
+    /* el café: la etiqueta más marcada (carbón, borde y palo dorados) apunta a la cabeza del pin */
+    .ubicacion__cafe { font-size: clamp(0.875rem, 1.4cqi, 1.25rem); }
+    .ubicacion__cafe > span { padding: 0.4em 0.8em; border: 1.5px solid var(--c-oro); border-radius: var(--r-1); background: var(--c-carbon); color: var(--c-crema); font-weight: 600; box-shadow: 0 0.3rem 1rem -0.3rem rgb(0 0 0 / 0.7); }
+    .ubicacion__cafe::after { width: 2px; height: var(--palo, 1.1em); background: var(--c-oro); }
+    .ubicacion__cafe::before { background: var(--c-oro); box-shadow: 0 0 0 2px rgb(27 26 24 / 0.6); }
+    /* el poste de la esquina con dos letreros de calle (verde, borde blanco, letra blanca) */
+    .letrero-calle { display: block; padding: 0.18em 0.55em 0.14em; border: 2px solid #fff; border-radius: 0.2rem; outline: 1px solid #0b4f32; background: #0d5c3a; color: #fff; font-weight: 600; font-size: clamp(0.875rem, 1.3cqi, 1.1875rem); letter-spacing: 0.01em; box-shadow: 0 0.25rem 0.7rem -0.25rem rgb(0 0 0 / 0.6); }
+    .ubicacion__letreros::after { width: 3px; background: #2e3230; height: var(--palo, 1.6rem); }
+    .ubicacion__poste { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
+    /* etiquetas al lado del ancla (palito horizontal): los letreros a la izquierda de la esquina (el pin queda a su
+       derecha) y la Catedral a la derecha de su torre (sin tapar la aguja ni salirse del cuadro) */
+    .ubicacion__et--izq, .ubicacion__et--der { flex-direction: row; align-items: center; transform: translate(-100%, -50%); }
+    .ubicacion__et--der { flex-direction: row-reverse; transform: translate(0, -50%); }
+    .ubicacion__et--izq::after, .ubicacion__et--der::after { width: var(--palo, 1.4em); height: 1px; }
+    .ubicacion__letreros.ubicacion__et--izq::after { width: var(--palo, 1.6rem); height: 3px; }
+    .ubicacion__et--izq::before, .ubicacion__et--der::before { top: 50%; bottom: auto; left: auto; right: -0.2rem; margin: -0.2rem 0 0; }
+    .ubicacion__et--der::before { right: auto; left: -0.2rem; }
+    /* dónde va cada ancla en el fijo (proyección de tools/blender/ubicacion.py, t = 1; ubicacion.js la mueve en la bajada) */
+    .ubicacion__et[data-ancla="catedral"] { --xd: 0.4036; --yd: 0.4772; --xm: 0.112; --ym: 0.4987; --alza: 10%; }
+    .ubicacion__et[data-ancla="plaza"] { --xd: 0.1245; --yd: 0.9536; --xm: -0.5225; --ym: 0.8626; display: none; }
+    .ubicacion__et[data-ancla="pin"] { --xd: 0.6802; --yd: 0.5875; --xm: 0.7033; --ym: 0.5567; }
+    .ubicacion__et[data-ancla="esquina"] { --xd: 0.6139; --yd: 0.8473; --xm: 0.5798; --ym: 0.7288; }
+    /* en el móvil, a la izquierda y con el ancho del grupo flotante (WhatsApp y carrito, 6,75rem + borde, a 1rem del
+       borde) libre a la derecha: al terminar la bajada este renglón queda justo a la altura de ese grupo */
+    .ubicacion__pie { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); margin: var(--s-4) auto 0; padding-inline: var(--gutter) calc(var(--s-4) + 7.5rem); text-align: left; }
+    .ubicacion__mapa { --btn-bg: transparent; }
+    .mapa__credito { color: var(--texto-suave); font-size: 0.75rem; line-height: 1.45; }
+    .invite__datos { display: grid; gap: var(--s-5); margin-top: var(--s-7); text-align: center; }
     .invite__datos dt { margin-bottom: var(--s-1); font-size: var(--t-1); font-weight: 500; color: var(--texto-suave); }
     .invite__datos dd { font-size: var(--t-3); line-height: 1.45; }
     .invite__datos dd a { --subrayado: var(--c-oro); }
 
     @media (min-width: 48rem) {
-      .invite__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--s-8); }
+      .ubicacion__escena { --ancho: min(100%, calc(88svh * 16 / 9)); aspect-ratio: 16 / 9; }
+      .ubicacion__et { --x: var(--xd); --y: var(--yd); }
+      /* en el escritorio la Catedral algo más arriba en su torre (en las tabletas no toca la del café) y se ve la Plaza (en el móvil queda fuera del cuadro) */
+      .ubicacion__et[data-ancla="catedral"] { --alza: 6%; }
+      .ubicacion__et[data-ancla="plaza"] { display: flex; }
+      .ubicacion__pie { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3) var(--s-5); padding-inline: calc(var(--s-4) + 7.5rem); text-align: center; }
+      .invite__datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6); }
     }
   </style>
 </head>
@@ -641,14 +650,14 @@
       </div>
     </section>
 
-    <!-- 7 · INVITE: visita o pide. Detrás, la pasarela del puente de Brooklyn de noche (la foto del banner 01 en tonos
-         café oscuros, decorativa) con un velo de carbón bajo el texto: AA medido en tests/home.spec.js. -->
+    <!-- 7 · INVITE: visita o pide. "Del aire a la esquina" (2026-12-28; el dueño: "puede ayudar de guía para que los
+         clientes conozcan nuestra ubicación"): una bajada de Blender (tools/blender/ubicacion.py, US$0) desde lo alto
+         de Manizales al atardecer hasta la Calle 22 frente al café, con las calles y los edificios de OpenStreetMap y el
+         relieve real. Encima, en HTML: los letreros de la esquina, las referencias con su distancia a pie (calculada
+         sobre la red de calles de OSM por tools/blender/ubicacion_datos.py) y el café. Sin JS o con movimiento
+         reducido: el fijo (la esquina con el pin). Con movimiento, ubicacion.js (después del load, cerca) la recorre
+         con el scroll en 0,8 pantallas. -->
     <section class="cta-final invite" data-section="invite" aria-labelledby="invite-title">
-      <div class="foto-fondo invite__foto">
-        <img src="assets/img/ny/brooklyn-pasarela-noche-1600.webp"
-             srcset="assets/img/ny/brooklyn-pasarela-noche-960.webp 960w, assets/img/ny/brooklyn-pasarela-noche-1600.webp 1600w, assets/img/ny/brooklyn-pasarela-noche-2400.webp 2400w"
-             sizes="(min-width: 48rem) 100vw, 290vw" width="1600" height="893" loading="lazy" decoding="async" alt="">
-      </div>
       <div class="container">
         <div data-reveal-group>
           <h2 id="invite-title" data-reveal>Te esperamos en la Calle 22 # 23-23</h2>
@@ -662,32 +671,42 @@
             </a>
           </div>
         </div>
+      </div>
 
-        <div class="invite__grid" data-reveal-group>
-          <div class="mapa-marco" data-reveal>
-            <a class="mapa" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener">
-              <img src="assets/img/mapa.webp" loading="lazy" decoding="async" width="1100" height="850"
-                   alt="Abrir el mapa de NY Workcafe, en la Calle 22 con Carrera 23, en Google Maps">
-              <span class="mapa__pin" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#map-pin"></use></svg></span>
-            </a>
-            <!-- El crédito va fuera del enlace: así el nombre del enlace es solo "Abrir … en Google Maps". -->
-            <small class="mapa__credito">© colaboradores de OpenStreetMap</small>
+      <div class="ubicacion">
+        <div class="ubicacion__escena" role="img" aria-label="Vista aérea del centro de Manizales al atardecer: NY Workcafe está en la Calle 22, a pocos metros de la esquina con la Carrera 23, al frente de la Catedral Basílica y a una cuadra de la Plaza de Bolívar.">
+          <picture class="ubicacion__fijo">
+            <source media="(min-width: 48rem)" srcset="assets/img/ubicacion/d/fijo.webp" width="1600" height="900">
+            <img src="assets/img/ubicacion/m/fijo.webp" width="900" height="1600" loading="lazy" decoding="async" alt="">
+          </picture>
+          <div class="ubicacion__etiquetas" aria-hidden="true">
+            <div class="ubicacion__et ubicacion__ref ubicacion__et--der" data-ancla="catedral"><span><b>Catedral Basílica</b> <small>· 40 m</small></span></div>
+            <div class="ubicacion__et ubicacion__ref" data-ancla="plaza"><span><b>Plaza de Bolívar</b> <small>· 1 cuadra</small></span></div>
+            <div class="ubicacion__et ubicacion__cafe" data-ancla="pin"><span>NY Workcafe · Local 102</span></div>
+            <div class="ubicacion__et ubicacion__letreros ubicacion__et--izq" data-ancla="esquina"><span class="ubicacion__poste"><span class="letrero-calle">Carrera 23</span><span class="letrero-calle">Calle 22</span></span></div>
           </div>
-          <dl class="invite__datos" data-reveal>
-            <div>
-              <dt>Horario</dt>
-              <dd>Lunes a viernes: 7:30 am – 6:30 pm<br>Sábados: 7:30 am – 1:00 pm</dd>
-            </div>
-            <div>
-              <dt>Teléfono y WhatsApp</dt>
-              <dd><a class="link-u" href="tel:+573102017139">310 201 7139</a></dd>
-            </div>
-            <div>
-              <dt>Dirección</dt>
-              <dd>Calle 22 # 23-23<br>Edificio Concha López, Local 102</dd>
-            </div>
-          </dl>
         </div>
+        <div class="ubicacion__pie">
+          <a class="cta-link ubicacion__mapa" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener">Ver en Google Maps <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+          <small class="mapa__credito">Calles y edificios: © colaboradores de OpenStreetMap</small>
+        </div>
+      </div>
+
+      <div class="container">
+        <dl class="invite__datos" data-reveal-group>
+          <div data-reveal>
+            <dt>Horario</dt>
+            <dd>Lunes a viernes: 7:30 am – 6:30 pm<br>Sábados: 7:30 am – 1:00 pm</dd>
+          </div>
+          <div data-reveal>
+            <dt>Teléfono y WhatsApp</dt>
+            <dd><a class="link-u" href="tel:+573102017139">310 201 7139</a></dd>
+          </div>
+          <div data-reveal>
+            <dt>Dirección</dt>
+            <dd>Calle 22 # 23-23<br>Edificio Concha López, Local 102</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
@@ -734,6 +753,19 @@
         var s = document.createElement('script');
         s.src = 'assets/js/finca-ny.js';
         s.onerror = function () { var e = document.querySelector('.finca-ny'); if (e) e.classList.add('sin-capas'); };
+        document.body.appendChild(s);
+      }
+      if (document.readyState === 'complete') va(); else addEventListener('load', va, { once: true });
+    })();
+  </script>
+  <script>
+    // Del aire a la esquina (la ubicación): ubicacion.js llega después del load (los fotogramas, cuando la escena está
+    // cerca). Si no llega, el fijo de la esquina vuelve a mostrarse (.sin-capas).
+    (function () {
+      function va() {
+        var s = document.createElement('script');
+        s.src = 'assets/js/ubicacion.js';
+        s.onerror = function () { var e = document.querySelector('.ubicacion'); if (e) e.classList.add('sin-capas'); };
         document.body.appendChild(s);
       }
       if (document.readyState === 'complete') va(); else addEventListener('load', va, { once: true });
