@@ -690,7 +690,7 @@ SPP=64 PCT=75 FIJO_SPP=192 caffeinate -i bash tools/blender/ubicacion-render.sh 
 "$BPY" -I tools/media/ubicacion-export.py d m                      # -> ny-workcafe/assets/img/ubicacion/ (+ manifest.json)
 ```
 
-`ubicacion-export.py` (ffmpeg + cwebp): los fotogramas a d 960x540 / m 432x768 (WebP q 34/40: se ven pasar en 0,8
+`ubicacion-export.py` (ffmpeg + cwebp): los fotogramas a d 960x540 / m 432x768 (WebP q 30/28: se ven pasar en 0,8
 pantallas y la ciudad es puro detalle fino; a 1280x720 q 58 la secuencia d pesaba 2,2 MB), el fijo nítido a d 1600x900 /
 m 900x1600 (q 66/72; con el final nuevo, más cerca y con más detalle, el fijo d a 1920 q 70 pesaba 206 KB) y el manifest con las anclas por fotograma (y las del fijo, que van al CSS de index.html). La
 etiqueta es una píldora encima de la escena: el manifest solo dice si el ancla cae dentro del cuadro (el rayo de

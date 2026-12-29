@@ -24,7 +24,7 @@ CRUDO = os.path.join(os.environ.get("CRUDO") or os.path.join(RAIZ, "tools", "med
 DEST = os.path.join(RAIZ, "ny-workcafe", "assets", "img", "ubicacion")
 SALIDA = {"d": (960, 540), "m": (432, 768)}
 FIJO = {"d": (1600, 900), "m": (900, 1600)}
-Q = {"d": 34, "m": 40}
+Q = {"d": 30, "m": 28}
 Q_FIJO = {"d": 66, "m": 72}
 
 
