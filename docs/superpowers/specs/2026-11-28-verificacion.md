@@ -1148,4 +1148,11 @@ aprobado, sin volver a renderizarlo: la proyección de las anclas coincide exact
 | d | 1371,3 (30) | 153,1 | 17,9 | 17,8 | **1560,1** | 1600 |
 | m | 682,1 (26) | 126,4 | 17,9 | 17,8 | **844,2** | 900 |
 
-RESULTADOS_27
+- **LCP/CLS** (`node tools/medicion/lcp.mjs <url> 5`; main 24fb638 en :8080, la rama en :8097): main móvil 1,71 s / CLS
+  0,003, escritorio 1,71 s / CLS 0; rama móvil 1,65 s / CLS 0,003, escritorio 1,68 s / CLS 0. Mismo elemento LCP
+  (`f-000.webp` de la intro) y los mismos fotogramas pedidos (27 / 52): la escena no carga nada antes del `load`.
+- **Pruebas** nuevas en `tests/home-ubicacion.spec.js`: el manifest (sin cambios de sentido, pico / mediana ≤ 2, giro
+  total < 10°, el último fotograma en el plano fijo) y la reproducción (persigue sin pasarse, llega antes de 0,7 s, se
+  asienta exacto, el rAF se detiene, igual al subir). `npx playwright test` contra :8097: **1342 passed, 95 skipped,
+  0 failed**; `NYW_WEBKIT=1 … --project webkit`: **440 passed, 39 skipped, 0 failed**.
+- **Límite conocido**: probado en Chromium y WebKit de escritorio emulando teléfonos, no en un teléfono real.
