@@ -287,8 +287,8 @@
     @media (min-width: 48rem) {
       .ubicacion__escena { --ancho: min(100%, calc(88svh * 16 / 9)); aspect-ratio: 16 / 9; }
       .ubicacion__et { --x: var(--xd); --y: var(--yd); }
-      /* en el escritorio la Catedral va a la altura de su ancla y se ve la Plaza (en el móvil queda fuera del cuadro) */
-      .ubicacion__et[data-ancla="catedral"] { --alza: 0%; }
+      /* en el escritorio la Catedral algo más arriba en su torre (en las tabletas no toca la del café) y se ve la Plaza (en el móvil queda fuera del cuadro) */
+      .ubicacion__et[data-ancla="catedral"] { --alza: 6%; }
       .ubicacion__et[data-ancla="plaza"] { display: flex; }
       .ubicacion__pie { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3) var(--s-5); padding-inline: calc(var(--s-4) + 7.5rem); text-align: center; }
       .invite__datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6); }
