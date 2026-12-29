@@ -1078,13 +1078,36 @@ ubicación". Todo en Blender (Cycles, Metal), sin Atelier ni modelos generativos
   use cada archivo de `assets/img/ny/`: se quitaron los `brooklyn-pasarela-noche-*` (y su línea de `ny-fondos.sh`).
   - `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` (escritorio, móvil, tablet): **1335 passed, 93 skipped, 0 failed** (la primera vuelta, 1334 + 1 failed: el `banners.spec.js` de los archivos de `assets/img/ny/`, antes de quitar la pasarela de noche).
   - `NYW_WEBKIT=1 NYW_NUEVO=http://127.0.0.1:8097 npx playwright test --project webkit`: **438 passed, 38 skipped, 0 failed**.
+- **Ronda de pulido (2026-12-28/29)**, tras la revisión ("el grupo flotante tapa 'Abrir el mapa' en el móvil", "el pin
+  es pequeño y los letreros verdes lo tapan", "las etiquetas de escritorio son muy pequeñas"):
+  - **Final nuevo**: desde el eje de la Calle 22 la esquina quedaba justo detrás del pin (misma calle, 23 m). La bajada
+    termina ahora a ~85 m sobre la esquina noroeste de la Plaza de Bolívar mirando al sureste (d 22 mm, m 17 mm con el
+    sensor vertical de 24 mm): la Plaza (solo d), la Catedral, la esquina y el pin separados, el Nevado al fondo. Se
+    probaron antes, en fijos a baja resolución, finales desde el oeste (la torre del Edificio Atlas, 23 pisos, tapaba
+    la calle) y desde más alto (sin cielo). Re-render completo (18 + 14 fotogramas y los dos fijos).
+  - **Pin**: cabeza de 8,5 m a 26 m (un marcador más alto que una casa), logo en crema sobre carbón (con el disco
+    crema se lavaba), aro de luz en el piso y un foco cálido que deja un charco en la calle; en el andén frente a la
+    puerta. La etiqueta "NY Workcafe · Local 102" (carbón, borde y palo dorados) apunta a su cabeza; los letreros
+    "Carrera 23" / "Calle 22" van a la izquierda del poste de la esquina (andén del Edificio Sanz) y no tocan el pin
+    (prueba: la franja del pin queda libre).
+  - **Etiquetas a escala**: `container-type: inline-size` en la escena y tamaños en `cqi` con `clamp`: 13 px en el
+    móvil, ~17 px (los letreros ~18) en la escena de 1440 (prueba: ≥ 15 px con escena ≥ 1300 px). En la bajada, si una
+    píldora se saldría por un lado, `ubicacion.js` la corre (el palito y el punto siguen en el ancla).
+  - **Grupo flotante**: el enlace es ahora "Ver en Google Maps"; en el móvil el renglón va a la izquierda, en columna,
+    con el ancho del grupo flotante libre a la derecha (prueba a 360, 390 y 430 px: enlace y crédito siempre a su
+    izquierda); desde 48 rem, centrado con ese margen a los dos lados.
+  - LCP/CLS de nuevo (mismo perfil; main en :8080, la rama en :8097): main móvil 1,62 s / CLS 0,003, escritorio
+    1,63 s / CLS 0; rama móvil 1,66 s / CLS 0,003, escritorio 1,67 s / CLS 0. Mismo elemento LCP (`f-000.webp`) y los
+    mismos fotogramas pedidos (27 / 52): la escena no carga nada antes del `load`.
+  - Suites (tras el último cambio): `NYW_NUEVO=http://127.0.0.1:8097 npx playwright test` **1336 passed, 95 skipped,
+    0 failed**; `NYW_WEBKIT=1 … --project webkit` **438 passed, 39 skipped, 0 failed**. Las pruebas nuevas: grupo
+    flotante a 360/390/430, franja del pin libre, ≥ 15 px a 1440 y ninguna píldora fuera de la escena en la bajada.
 - **Para el dueño**: de lejos la escena se lee como una foto aérea (relieve real, el Nevado, la ciudad sobre la
   cuchilla); de cerca, los edificios del centro siguen siendo volúmenes con fachadas genéricas (alturas estimadas cuando
   OSM no las trae, ningún edificio real reconocible salvo la Catedral, que es una aproximación) y el Concha López es un
-  volumen genérico (no hay foto de la fachada). El pin va en la calzada frente a la puerta, no en la fachada. Las
-  etiquetas son HTML (nítidas y traducibles); la esquina queda detrás de un edificio en el encuadre de escritorio y su
-  letrero se dibuja al lado. En el móvil, al final de la bajada, el grupo flotante de WhatsApp tapa a medias "Abrir el
-  mapa en Google Maps" hasta seguir bajando (el mismo grupo de siempre). Entregables en el scratchpad
-  (`ubicacion-aire/`): `seccion-1440.png` y `seccion-390.png` (a la izquierda, a un 30 % de la bajada; a la derecha, el
-  final), `escena-final-1440.jpg` y `escena-final-390.jpg` (los fijos a resolución completa) y `ubicacion-1440.mp4` /
+  volumen genérico (no hay foto de la fachada). El pin es un marcador simbólico (más alto que el edificio), no una
+  escultura en la calle. Entregables en el scratchpad (`ubicacion-aire/`): `seccion-1440.png` y `seccion-390.png` (a la
+  izquierda, a un 30 % de la bajada; a la derecha, el final), `seccion-completa-1440.png` y `seccion-completa-390.png`
+  (la sección entera al final: título, botones, escena, enlace y crédito, horario, teléfono y dirección),
+  `escena-final-1440.jpg` y `escena-final-390.jpg` (los fijos a resolución completa) y `ubicacion-1440.mp4` /
   `ubicacion-390.mp4` (bajando a ritmo constante).
