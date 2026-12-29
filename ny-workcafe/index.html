@@ -221,7 +221,7 @@
     .ubicacion { position: relative; margin-top: var(--s-7); }
     .ubicacion__escena {
       --ancho: min(100%, calc(88svh * 9 / 16));
-      position: relative; width: var(--ancho); aspect-ratio: 9 / 16; margin-inline: auto; overflow: hidden;
+      position: relative; width: var(--ancho); aspect-ratio: 9 / 16; margin-inline: auto; overflow: hidden; container-type: inline-size;
       background: linear-gradient(#5d6f8c, #a9a6a6 38%, #3a3a3d 60%, #1b1a18);
       -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
       -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
@@ -241,34 +241,42 @@
       --x: var(--xm); --y: var(--ym);
       position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100% - var(--alza, 0%));
       display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%);
-      font-size: 0.8125rem; line-height: 1.25; white-space: nowrap; text-align: center;
+      /* crecen con la escena (cqi de .ubicacion__escena): 13 px en el móvil, ~17 px en una escena de 1400 px */
+      font-size: clamp(0.8125rem, 1.25cqi, 1.125rem); line-height: 1.25; white-space: nowrap; text-align: center;
     }
     html[data-motion="full"] .ubicacion:not(.sin-capas):not(.is-pintado) .ubicacion__et,
     html[data-motion="mobile"] .ubicacion:not(.sin-capas):not(.is-pintado) .ubicacion__et { opacity: 0; }
     /* el palito y el punto del ancla */
-    .ubicacion__et::after { content: ''; width: 1px; height: var(--palo, 1.25rem); background: rgb(244 229 211 / 0.85); }
+    .ubicacion__et::after { content: ''; width: 1px; height: var(--palo, 1.4em); background: rgb(244 229 211 / 0.85); }
     .ubicacion__et::before { content: ''; position: absolute; bottom: -0.2rem; left: 50%; width: 0.4rem; height: 0.4rem; margin-left: -0.2rem; border-radius: 50%; background: var(--c-crema); box-shadow: 0 0 0 2px rgb(27 26 24 / 0.55); }
-    .ubicacion__ref > span { padding: 0.3rem 0.6rem; border-radius: 999px; background: rgb(244 229 211 / 0.95); color: var(--c-tinta); box-shadow: 0 0.3rem 0.9rem -0.3rem rgb(0 0 0 / 0.5); }
+    .ubicacion__ref > span { padding: 0.3em 0.65em; border-radius: 999px; background: rgb(244 229 211 / 0.95); color: var(--c-tinta); box-shadow: 0 0.3rem 0.9rem -0.3rem rgb(0 0 0 / 0.5); }
     .ubicacion__ref b { font-weight: 600; }
     .ubicacion__ref small { font-size: inherit; color: var(--c-tinta-suave); }
-    .ubicacion__cafe > span { padding: 0.35rem 0.7rem; border: 1px solid var(--c-oro); border-radius: var(--r-1); background: var(--c-carbon); color: var(--c-crema); font-weight: 600; box-shadow: 0 0.3rem 0.9rem -0.3rem rgb(0 0 0 / 0.6); }
-    .ubicacion__cafe::after { background: var(--c-oro); }
-    .ubicacion__cafe::before { display: none; }
+    /* el café: la etiqueta más marcada (carbón, borde y palo dorados) apunta a la cabeza del pin */
+    .ubicacion__cafe { font-size: clamp(0.875rem, 1.4cqi, 1.25rem); }
+    .ubicacion__cafe > span { padding: 0.4em 0.8em; border: 1.5px solid var(--c-oro); border-radius: var(--r-1); background: var(--c-carbon); color: var(--c-crema); font-weight: 600; box-shadow: 0 0.3rem 1rem -0.3rem rgb(0 0 0 / 0.7); }
+    .ubicacion__cafe::after { width: 2px; height: var(--palo, 1.1em); background: var(--c-oro); }
+    .ubicacion__cafe::before { background: var(--c-oro); box-shadow: 0 0 0 2px rgb(27 26 24 / 0.6); }
     /* el poste de la esquina con dos letreros de calle (verde, borde blanco, letra blanca) */
-    .letrero-calle { display: block; padding: 0.18rem 0.55rem 0.14rem; border: 2px solid #fff; border-radius: 0.2rem; outline: 1px solid #0b4f32; background: #0d5c3a; color: #fff; font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.01em; box-shadow: 0 0.25rem 0.7rem -0.25rem rgb(0 0 0 / 0.6); }
+    .letrero-calle { display: block; padding: 0.18em 0.55em 0.14em; border: 2px solid #fff; border-radius: 0.2rem; outline: 1px solid #0b4f32; background: #0d5c3a; color: #fff; font-weight: 600; font-size: clamp(0.875rem, 1.3cqi, 1.1875rem); letter-spacing: 0.01em; box-shadow: 0 0.25rem 0.7rem -0.25rem rgb(0 0 0 / 0.6); }
     .ubicacion__letreros::after { width: 3px; background: #2e3230; height: var(--palo, 1.6rem); }
     .ubicacion__poste { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
-    /* etiquetas al lado del ancla (palito horizontal): para no tapar la torre de la Catedral ni el pin */
-    .ubicacion__et--izq { flex-direction: row; align-items: center; transform: translate(-100%, -50%); }
-    .ubicacion__et--izq::after { width: var(--palo, 1.25rem); height: 1px; }
+    /* etiquetas al lado del ancla (palito horizontal): los letreros a la izquierda de la esquina (el pin queda a su
+       derecha) y la Catedral a la derecha de su torre (sin tapar la aguja ni salirse del cuadro) */
+    .ubicacion__et--izq, .ubicacion__et--der { flex-direction: row; align-items: center; transform: translate(-100%, -50%); }
+    .ubicacion__et--der { flex-direction: row-reverse; transform: translate(0, -50%); }
+    .ubicacion__et--izq::after, .ubicacion__et--der::after { width: var(--palo, 1.4em); height: 1px; }
     .ubicacion__letreros.ubicacion__et--izq::after { width: var(--palo, 1.6rem); height: 3px; }
-    .ubicacion__et--izq::before { top: 50%; bottom: auto; left: auto; right: -0.2rem; margin: -0.2rem 0 0; }
+    .ubicacion__et--izq::before, .ubicacion__et--der::before { top: 50%; bottom: auto; left: auto; right: -0.2rem; margin: -0.2rem 0 0; }
+    .ubicacion__et--der::before { right: auto; left: -0.2rem; }
     /* dónde va cada ancla en el fijo (proyección de tools/blender/ubicacion.py, t = 1; ubicacion.js la mueve en la bajada) */
-    .ubicacion__et[data-ancla="catedral"] { --xd: 0.6033; --yd: 0.4178; --xm: 0.6991; --ym: 0.4164; --alza: 5%; }
-    .ubicacion__et[data-ancla="plaza"] { --xd: 0.4984; --yd: 0.6416; --xm: 0.4915; --ym: 0.5422; }
-    .ubicacion__et[data-ancla="pin"] { --xd: 0.5072; --yd: 0.7316; --xm: 0.5043; --ym: 0.6308; }
-    .ubicacion__et[data-ancla="esquina"] { --xd: 0.5111; --yd: 0.8317; --xm: 0.5128; --ym: 0.6829; }
-    .ubicacion__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3) var(--s-5); margin: var(--s-4) auto 0; padding-inline: var(--gutter); }
+    .ubicacion__et[data-ancla="catedral"] { --xd: 0.4036; --yd: 0.4772; --xm: 0.112; --ym: 0.4987; --alza: 10%; }
+    .ubicacion__et[data-ancla="plaza"] { --xd: 0.1245; --yd: 0.9536; --xm: -0.5225; --ym: 0.8626; display: none; }
+    .ubicacion__et[data-ancla="pin"] { --xd: 0.6802; --yd: 0.5875; --xm: 0.7033; --ym: 0.5567; }
+    .ubicacion__et[data-ancla="esquina"] { --xd: 0.6139; --yd: 0.8473; --xm: 0.5798; --ym: 0.7288; }
+    /* en el móvil, a la izquierda y con el ancho del grupo flotante (WhatsApp y carrito, 6,75rem + borde, a 1rem del
+       borde) libre a la derecha: al terminar la bajada este renglón queda justo a la altura de ese grupo */
+    .ubicacion__pie { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); margin: var(--s-4) auto 0; padding-inline: var(--gutter) calc(var(--s-4) + 7.5rem); text-align: left; }
     .ubicacion__mapa { --btn-bg: transparent; }
     .mapa__credito { color: var(--texto-suave); font-size: 0.75rem; line-height: 1.45; }
     .invite__datos { display: grid; gap: var(--s-5); margin-top: var(--s-7); text-align: center; }
@@ -278,17 +286,11 @@
 
     @media (min-width: 48rem) {
       .ubicacion__escena { --ancho: min(100%, calc(88svh * 16 / 9)); aspect-ratio: 16 / 9; }
-      .ubicacion__et { --x: var(--xd); --y: var(--yd); font-size: 0.875rem; }
-      /* en escritorio la Catedral va a la derecha de la torre (en el móvil, a la izquierda y algo más arriba: en el
-         cielo, sin salirse del cuadro) y la Plaza a un lado, algo más arriba para no tocar la del café en las tabletas (en el móvil, encima de su punto) */
+      .ubicacion__et { --x: var(--xd); --y: var(--yd); }
+      /* en el escritorio la Catedral va a la altura de su ancla y se ve la Plaza (en el móvil queda fuera del cuadro) */
       .ubicacion__et[data-ancla="catedral"] { --alza: 0%; }
-      .ubicacion__et[data-ancla="plaza"] { --alza: 6%; }
-      .ubicacion__et--der-d { flex-direction: row-reverse; transform: translate(0, -50%); }
-      .ubicacion__et--der-d::before { left: -0.2rem; right: auto; }
-      .ubicacion__et--izq-d { flex-direction: row; align-items: center; transform: translate(-100%, -50%); }
-      .ubicacion__et--izq-d::after { width: var(--palo, 1.25rem); height: 1px; }
-      .ubicacion__et--izq-d::before { top: 50%; bottom: auto; left: auto; right: -0.2rem; margin: -0.2rem 0 0; }
-      .letrero-calle { font-size: 0.9375rem; }
+      .ubicacion__et[data-ancla="plaza"] { display: flex; }
+      .ubicacion__pie { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3) var(--s-5); padding-inline: calc(var(--s-4) + 7.5rem); text-align: center; }
       .invite__datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6); }
     }
   </style>
@@ -673,18 +675,18 @@
       <div class="ubicacion">
         <div class="ubicacion__escena" role="img" aria-label="Vista aérea del centro de Manizales al atardecer: NY Workcafe está en la Calle 22, a pocos metros de la esquina con la Carrera 23, al frente de la Catedral Basílica y a una cuadra de la Plaza de Bolívar.">
           <picture class="ubicacion__fijo">
-            <source media="(min-width: 48rem)" srcset="assets/img/ubicacion/d/fijo.webp" width="1920" height="1080">
+            <source media="(min-width: 48rem)" srcset="assets/img/ubicacion/d/fijo.webp" width="1600" height="900">
             <img src="assets/img/ubicacion/m/fijo.webp" width="900" height="1600" loading="lazy" decoding="async" alt="">
           </picture>
           <div class="ubicacion__etiquetas" aria-hidden="true">
-            <div class="ubicacion__et ubicacion__ref ubicacion__et--izq ubicacion__et--der-d" data-ancla="catedral"><span><b>Catedral Basílica</b> <small>· 40 m</small></span></div>
-            <div class="ubicacion__et ubicacion__ref ubicacion__et--izq-d" data-ancla="plaza"><span><b>Plaza de Bolívar</b> <small>· 1 cuadra</small></span></div>
+            <div class="ubicacion__et ubicacion__ref ubicacion__et--der" data-ancla="catedral"><span><b>Catedral Basílica</b> <small>· 40 m</small></span></div>
+            <div class="ubicacion__et ubicacion__ref" data-ancla="plaza"><span><b>Plaza de Bolívar</b> <small>· 1 cuadra</small></span></div>
             <div class="ubicacion__et ubicacion__cafe" data-ancla="pin"><span>NY Workcafe · Local 102</span></div>
             <div class="ubicacion__et ubicacion__letreros ubicacion__et--izq" data-ancla="esquina"><span class="ubicacion__poste"><span class="letrero-calle">Carrera 23</span><span class="letrero-calle">Calle 22</span></span></div>
           </div>
         </div>
         <div class="ubicacion__pie">
-          <a class="cta-link ubicacion__mapa" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener">Abrir el mapa en Google Maps <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+          <a class="cta-link ubicacion__mapa" href="https://www.google.com/maps/search/?api=1&amp;query=NY+Workcafe+Manizales" target="_blank" rel="noopener">Ver en Google Maps <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
           <small class="mapa__credito">Calles y edificios: © colaboradores de OpenStreetMap</small>
         </div>
       </div>

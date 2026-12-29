@@ -58,7 +58,7 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     await expect(page.locator('iframe')).toHaveCount(0);
     const mapa = s.locator('a.ubicacion__mapa');
     await expect(mapa).toHaveAttribute('href', MAPS);
-    await expect(mapa).toHaveAccessibleName(/^Abrir .+ en Google Maps$/);
+    await expect(mapa).toHaveAccessibleName(/^Ver en Google Maps$/);
     await expect(mapa).not.toContainText('OpenStreetMap');
     await expect(s.locator('.mapa__credito')).toContainText('© colaboradores de OpenStreetMap');
     await expect(s.locator('a .mapa__credito')).toHaveCount(0);
@@ -200,7 +200,7 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     const cajas = await page.evaluate(() => {
       const esc = document.querySelector('.ubicacion__escena').getBoundingClientRect();
       return { esc: { left: esc.left, top: esc.top, right: esc.right, bottom: esc.bottom },
-        et: [...document.querySelectorAll('.ubicacion__et')].filter((e) => +getComputedStyle(e).opacity > 0.5).map((e) => {
+        et: [...document.querySelectorAll('.ubicacion__et')].filter((e) => e.offsetParent !== null && +getComputedStyle(e).opacity > 0.5).map((e) => {
           const hijos = [...e.children].map((c) => c.getBoundingClientRect());
           return { k: e.dataset.ancla, px: Math.min(...[...e.children].map((c) => parseFloat(getComputedStyle(c).fontSize))),
             cajas: hijos.map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })) };
@@ -208,8 +208,10 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     });
     const visibles = cajas.et.map((e) => e.k).sort();
     expect(visibles).toEqual(expect.arrayContaining(['catedral', 'esquina', 'pin']));
+    // en una escena ancha de escritorio (1440: ~1400 px) las etiquetas crecen con ella: ≥ 15 px
+    const minimo = cajas.esc.right - cajas.esc.left >= 1300 ? 15 : 12;
     for (const e of cajas.et) {
-      expect(e.px, e.k).toBeGreaterThanOrEqual(12);
+      expect(e.px, e.k).toBeGreaterThanOrEqual(minimo);
       for (const c of e.cajas) {
         expect(c.left, e.k).toBeGreaterThanOrEqual(cajas.esc.left - 1);
         expect(c.right, e.k).toBeLessThanOrEqual(cajas.esc.right + 1);
@@ -220,6 +222,39 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     for (let i = 0; i < cajas.et.length; i++) {
       for (let j = i + 1; j < cajas.et.length; j++) {
         for (const a of cajas.et[i].cajas) for (const b of cajas.et[j].cajas) expect(solapa(a, b), `${cajas.et[i].k} / ${cajas.et[j].k}`).toBe(false);
+      }
+    }
+    // los letreros de la esquina no tapan el pin: la franja del pin, de su cabeza (ancla "pin") a la puerta (ancla
+    // "cafe"), con medio ancho de cabeza a cada lado, queda libre
+    const pin = await page.evaluate(async () => {
+      const v = matchMedia('(min-width: 48rem)').matches ? 'd' : 'm';
+      const a = (await (await fetch('assets/img/ubicacion/manifest.json')).json())[v].anclas_fijo;
+      const r = document.querySelector('.ubicacion__escena').getBoundingClientRect();
+      const ancho = r.width * (v === 'd' ? 0.035 : 0.06);
+      return { left: r.left + a.pin[0] * r.width - ancho, right: r.left + a.pin[0] * r.width + ancho,
+        top: r.top + a.pin[1] * r.height, bottom: r.top + a.cafe[1] * r.height };
+    });
+    for (const e of cajas.et.filter((x) => x.k !== 'pin')) for (const c of e.cajas) expect(solapa(c, pin), `${e.k} sobre el pin`).toBe(false);
+  });
+
+  test('en el teléfono, el enlace a Google Maps y el crédito nunca quedan bajo el grupo flotante (360, 390, 430)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'movil', 'anchos de teléfono');
+    for (const [w, h] of [[360, 740], [390, 844], [430, 932]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/index.html', { waitUntil: 'load' });
+      await listo(page);
+      for (const f of [0.1, 0.0]) {   // al terminar la bajada y un poco más abajo
+        await escenaEn(page, f);
+        await page.waitForTimeout(250);
+        const r = await page.evaluate(() => {
+          const b = (s) => { const x = document.querySelector(s).getBoundingClientRect(); return { left: x.left, top: x.top, right: x.right, bottom: x.bottom }; };
+          return { g: b('.float-group'), a: b('.ubicacion__mapa'), c: b('.mapa__credito') };
+        });
+        expect(solapa(r.a, r.g), `${w}x${h} (${f}): enlace`).toBe(false);
+        expect(solapa(r.c, r.g), `${w}x${h} (${f}): crédito`).toBe(false);
+        // y en cualquier scroll: a la izquierda del grupo
+        expect(r.a.right, `${w}: enlace`).toBeLessThanOrEqual(r.g.left - 4);
+        expect(r.c.right, `${w}: crédito`).toBeLessThanOrEqual(r.g.left - 4);
       }
     }
   });

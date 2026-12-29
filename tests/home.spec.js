@@ -43,7 +43,7 @@ test('la ubicación enlazada a Google Maps, sin iframe', async ({ page }) => {
   await expect(page.locator('iframe')).toHaveCount(0);
   // El nombre del enlace es la acción; el crédito de OpenStreetMap se ve, pero fuera del enlace.
   const enlace = page.locator('a.ubicacion__mapa');
-  await expect(enlace).toHaveAccessibleName(/^Abrir .+ en Google Maps$/);
+  await expect(enlace).toHaveAccessibleName(/^Ver en Google Maps$/);
   await expect(enlace).not.toContainText('OpenStreetMap');
   await expect(page.locator('.mapa__credito')).toContainText('OpenStreetMap');
   await expect(page.locator('a .mapa__credito')).toHaveCount(0);

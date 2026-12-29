@@ -931,8 +931,8 @@ def pin(col, M, t):
     if t > 0.9:
         dz = 0.0
     B = Bm()
-    R = 3.6
-    hc = 12.8
+    R = PIN_R
+    hc = PIN_HC
     # cabeza (esfera) + punta (cono): la forma de marcador
     res = bmesh.ops.create_uvsphere(B.bm, u_segments=40, v_segments=24, radius=R, matrix=Matrix.Translation((0, 0, hc)))
     for f in {f for v in res["verts"] for f in v.link_faces}:
@@ -946,12 +946,12 @@ def pin(col, M, t):
         pl.use_smooth = True
     # disco del logo, al frente (-y local) de la cabeza
     bm = bmesh.new()
-    bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=R * 0.8,
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=R * 0.84,
                             matrix=Matrix.Translation((0, -R * PIN_GROSOR - 0.05, hc)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
     uvl = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
         for l in f.loops:
-            l[uvl].uv = (0.5 + l.vert.co.x / (2 * R * 0.8), 0.5 + (l.vert.co.z - hc) / (2 * R * 0.8))
+            l[uvl].uv = (0.5 + l.vert.co.x / (2 * R * 0.84), 0.5 + (l.vert.co.z - hc) / (2 * R * 0.84))
     md = bpy.data.meshes.new("pin_logo")
     bm.to_mesh(md)
     bm.free()
@@ -960,21 +960,40 @@ def pin(col, M, t):
     ol.parent = o
     o.location = (x, y, z + dz)
     o["base"] = (x, y, z)
-    # aro de luz en el piso
+    # al llegar: un aro de luz en el piso y un charco de luz cálida en la calle (un foco encima, hacia abajo)
     if t >= 0.86:
         bm = bmesh.new()
-        bmesh.ops.create_circle(bm, cap_ends=True, segments=64, radius=3.2, matrix=Matrix.Translation((x, y, z + 0.08)))
+        a = bmesh.ops.create_circle(bm, cap_ends=False, segments=72, radius=R * 1.15, matrix=Matrix.Translation((x, y, z + 0.08)))
+        b2 = bmesh.ops.create_circle(bm, cap_ends=False, segments=72, radius=R * 0.95, matrix=Matrix.Translation((x, y, z + 0.08)))
+        bmesh.ops.bridge_loops(bm, edges=list(bm.edges))
         ma = bpy.data.meshes.new("pin_aro")
         bm.to_mesh(ma)
         bm.free()
         ma.materials.append(M["aro"])
         objeto("pin_aro", ma, col)
+        fl = bpy.data.lights.new("pin_charco", "SPOT")
+        fl.energy = PIN_CHARCO * min(1.0, (t - 0.86) / 0.1)
+        fl.color = (1.0, 0.72, 0.38)
+        fl.spot_size = math.radians(95)
+        fl.spot_blend = 0.9
+        fl.shadow_soft_size = 2.0
+        objeto("pin_charco", fl, col, (x, y, z + hc + R + 6.0))
+        # y un brillo suave delante de la cara (el oro y el logo se leen en la penumbra)
+        fp = bpy.data.lights.new("pin_cara", "POINT")
+        fp.energy = PIN_CARA
+        fp.color = (1.0, 0.86, 0.66)
+        fp.shadow_soft_size = 3.0
+        objeto("pin_cara", fp, col, (x, y, z + hc))
+        bpy.data.objects["pin_cara"]["frente"] = True
     return o
 
 
 PIN_GROSOR = 0.42  # el pin aplanado de frente (fracción del radio en y)
-PIN_DX = -5.4   # el pin en la calzada de la Calle 22, frente a la puerta (desde la cámara del final, la acera del café
-                # queda tapada por los edificios de más al sur)
+PIN_R = 8.5        # radio de la cabeza (m): el pin es un marcador, más alto que una casa, para que el destino no se pierda
+PIN_HC = 26.0      # altura del centro de la cabeza sobre la calle
+PIN_DX = -3.2      # el pin en el andén de la Calle 22, frente a la puerta del Local 102 (la fachada oeste del Concha López)
+PIN_CHARCO = 140000.0  # W del foco que hace el charco de luz en la calle
+PIN_CARA = 1500.0     # W del brillo delante de la cara del pin
 
 
 def orientar_pin(cam):
@@ -983,6 +1002,11 @@ def orientar_pin(cam):
         return
     d = cam.location - o.location   # matrix_world aún no está al día
     o.rotation_euler = (0, 0, math.atan2(d.y, d.x) + math.pi / 2)
+    fp = bpy.data.objects.get("pin_cara")
+    if fp:   # el brillo, 2,5 radios delante de la cara, hacia la cámara
+        b = Vector(o["base"])
+        h = Vector((d.x, d.y, 0)).normalized()
+        fp.location = b + h * (PIN_R * 2.5) + Vector((0, 0, PIN_HC))
 
 
 def letrero_esquina(col, M):
@@ -1297,13 +1321,15 @@ def mat_logo():
     mp.inputs["Scale"].default_value = (1 / 0.86, 1 / 0.86, 1)
     n.link(uv.outputs["UV"], mp.inputs["Vector"])
     n.link(mp.outputs[0], tex.inputs["Vector"])
+    # carbón con el logo en crema (como en el header): las líneas finas se leen de lejos y brillan un poco
     crema = lin("#f4e9d6")
-    tinta = lin("#3b2418")
-    c = n.mix(tex.outputs["Alpha"], crema, tinta)
+    carbon = lin("#1b1a18")
+    c = n.mix(tex.outputs["Alpha"], carbon, crema)
     MT.conectar(n, c, b, "Base Color")
-    MT.P(b, rough=0.35, coat=0.6, coat_rough=0.08)
-    MT.conectar(n, c, b, "Emission Color")
-    b.inputs["Emission Strength"].default_value = 0.35
+    MT.P(b, rough=0.45, coat=0.6, coat_rough=0.08)
+    e = n.mix(tex.outputs["Alpha"], (0.0, 0.0, 0.0, 1.0), crema)
+    MT.conectar(n, e, b, "Emission Color")
+    b.inputs["Emission Strength"].default_value = 1.4
     return m
 
 
@@ -1796,17 +1822,19 @@ BRUMA_MAX = 0.86
 # Trayecto: claves (t, posición, mira, lente). t = 0 arriba (la ciudad y el Nevado), t = 1 el plano de dron en la esquina.
 CAMINO = {
     # desde el noroeste, alto: la ciudad sobre su cuchilla y detrás, a la derecha, el Nevado del Ruiz; baja girando
-    # hasta el sur del café, sobre el eje de la Calle 22, mirando al norte: el café a la derecha de la calle, la
-    # esquina con la Carrera 23, la Catedral al frente de ella y la Plaza de Bolívar al fondo
+    # hasta quedar a ~85 m sobre la esquina noroeste de la Plaza de Bolívar, mirando al sureste: la Catedral a la
+    # izquierda, la esquina de la Calle 22 con la Carrera 23 y, 23 m más allá, el pin frente a la puerta del café, con
+    # el Nevado al fondo. (Hasta el 2026-12-28 terminaba en el eje de la Calle 22 al sur del café, mirando al norte: el
+    # pin tapaba la esquina, que quedaba justo detrás.)
     "d": [
         (0.0, (-4300.0, 2100.0, 1250.0), (2400.0, -2300.0, -250.0), 32.0),
         (0.5, (-1150.0, -1050.0, 460.0), (200.0, 80.0, -20.0), 30.0),
-        (1.0, (-31.0, -150.0, 60.0), (-17.0, 62.0, 38.0), 28.0),
+        (1.0, (-125.0, 100.0, 85.0), (-34.4, 57.7, 58.2), 22.0),
     ],
     "m": [
         (0.0, (-4300.0, 2100.0, 1300.0), (2400.0, -2300.0, -350.0), 24.0),
         (0.5, (-1050.0, -1000.0, 500.0), (150.0, 80.0, -40.0), 23.0),
-        (1.0, (-30.0, -150.0, 74.0), (-16.0, 62.0, 30.0), 21.0),
+        (1.0, (-120.0, 97.0, 90.0), (-36.1, 42.5, 59.4), 17.0),
     ],
 }
 
@@ -1817,7 +1845,11 @@ def suave(t):
 
 def interpolar(enc, t):
     """Catmull-Rom entre las claves (posición y mira), con un tiempo suavizado (sale lento, llega lento)."""
-    K = CAMINO[enc]
+    K = list(CAMINO[enc])
+    fin = os.environ.get("UBI_FIN_" + enc.upper())   # look-dev: "x,y,z,mx,my,mz,lente" en lugar de la última clave
+    if fin:
+        v = [float(c) for c in fin.split(",")]
+        K[-1] = (1.0, tuple(v[0:3]), tuple(v[3:6]), v[6])
     ts = [k[0] for k in K]
     tt = suave(min(1.0, max(0.0, t)))
     i = 0
@@ -1862,8 +1894,9 @@ def anclas():
         "cafe": (p[0], p[1], alt(p[0], p[1]) + 2.0),
         "esquina": (e[0] + 5.5, e[1] - 5.5, alt(e[0] + 5.5, e[1] - 5.5) + 3.2),
     }
-    A["plaza"] = (-13.0, 131.5, alt(-13.0, 131.5) + 14.0)   # el Bolívar Cóndor, en la mitad oeste de la plaza
-    A["pin"] = (p[0] + PIN_DX, p[1], alt(p[0], p[1]) + 18.0)
+    pc = refs["plaza"]["centro"] if "plaza" in refs else (15.2, 126.2)
+    A["plaza"] = (pc[0], pc[1], alt(pc[0], pc[1]) + 2.0)   # el centro de la plaza (desde el final, abajo a la izquierda)
+    A["pin"] = (p[0] + PIN_DX, p[1], alt(p[0] + PIN_DX, p[1]) + PIN_HC + PIN_R + 1.0)
     for k in ("catedral", "gobernacion", "palacio_justicia", "parque_caldas", "inmaculada"):
         if k in refs:
             c = refs[k]["centro"]

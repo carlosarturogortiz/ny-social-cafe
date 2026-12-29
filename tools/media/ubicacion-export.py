@@ -21,9 +21,9 @@ RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 CRUDO = os.path.join(RAIZ, "tools", "media", "crudo", "ubicacion")
 DEST = os.path.join(RAIZ, "ny-workcafe", "assets", "img", "ubicacion")
 SALIDA = {"d": (960, 540), "m": (432, 768)}
-FIJO = {"d": (1920, 1080), "m": (900, 1600)}
-Q = {"d": 38, "m": 40}
-Q_FIJO = {"d": 70, "m": 72}
+FIJO = {"d": (1600, 900), "m": (900, 1600)}
+Q = {"d": 34, "m": 40}
+Q_FIJO = {"d": 66, "m": 72}
 
 
 def webp(src, dst, w, h, q):

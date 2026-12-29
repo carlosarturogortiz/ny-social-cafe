@@ -80,3 +80,10 @@ vistazo que el café está en la esquina de la Catedral, a una cuadra de la Plaz
 - **Fotogramas, no vídeo**: el mismo patrón de la home (banners, metro); un vídeo no se deja recorrer con el scroll de
   forma fiable en Safari sin pesar mucho más.
 - **Sin escenario fijo**: la bajada ocurre mientras la sección pasa (como el metro); fijarla alargaría el scroll.
+- **El final mira al sureste desde la Plaza (ronda de pulido, 2026-12-28)**: la primera versión terminaba en el eje de la
+  Calle 22 al sur del café, mirando al norte; desde ahí la esquina queda justo detrás del pin (están sobre la misma
+  calle, a 23 m) y los letreros verdes lo tapaban. Desde ~85 m sobre la esquina noroeste de la Plaza de Bolívar, mirando
+  al sureste, la esquina y el pin se separan, la Catedral queda entre la Plaza y el café (el camino que haría un cliente:
+  la Plaza, la Catedral, cruzar la Carrera 23) y el Nevado sale al fondo. El pin crece (cabeza de 8,5 m, un marcador más
+  alto que una casa), lleva el logo en crema sobre carbón (con el disco crema se lavaba) y deja un charco de luz cálida
+  en la calle. Las etiquetas crecen con la escena (unidades `cqi`): ≥ 15 px en una escena de escritorio de 1440.

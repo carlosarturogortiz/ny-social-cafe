@@ -616,9 +616,11 @@ parece una fuente", "envés blanco en la ramita"):
 
 La bajada detrás de la última sección de la home (spec `docs/superpowers/specs/2026-12-28-home-ubicacion-aire-design.md`):
 desde lo alto, al noroeste de Manizales, con la ciudad sobre su cuchilla y el Nevado del Ruiz detrás, la cámara baja
-girando hasta quedar sobre el eje de la Calle 22, al sur del café, mirando al norte: el Edificio Concha López a la
-derecha de la calle, el pin dorado de NY Workcafe en la calzada frente a la puerta, la esquina con la Carrera 23, la
-Catedral Basílica al frente de ella y la Plaza de Bolívar detrás. La luz pasa de dorada (sol a 7,5°) a la de la puesta
+girando hasta quedar a ~85 m sobre la esquina noroeste de la Plaza de Bolívar, mirando al sureste: la Plaza abajo a la
+izquierda (solo en d), la Catedral Basílica, la esquina de la Calle 22 con la Carrera 23 y, 23 m más allá, el pin dorado
+de NY Workcafe en el andén frente a la puerta del Concha López, con el Nevado al fondo. (La primera versión terminaba en
+el eje de la Calle 22 al sur del café mirando al norte; desde ahí la esquina quedaba justo detrás del pin y los
+letreros lo tapaban. Mirando al sureste, la esquina y el pin se separan y la Catedral queda en medio del camino.) La luz pasa de dorada (sol a 7,5°) a la de la puesta
 (3,6°) y se encienden vitrinas, ventanas, faroles y los reflectores de la Catedral. Sin modelos de terceros ni IA (US$0).
 
 **Datos reales** (`ubicacion_datos.py`, se corre una vez con el Python de Blender; baja con curl, User-Agent genérico, y
@@ -647,7 +649,10 @@ vidrio que refleja el cielo con cortinas, marcos, entrepisos, vitrinas, mugre), 
 azoteas; las casas lejanas como cajas instanciadas alineadas con su calle; calles con andenes, cebras en la esquina,
 faroles con luz (los cercanos) y carros; la Catedral modelada aparte (planta en cruz sobre la huella de OSM, naves con
 contrafuertes y pináculos, cuatro torres menores, la torre central de ~106 m con linterna y aguja, reflectores); la Plaza
-con el Bolívar Cóndor; el poste de la esquina con sus dos letreros verdes a tamaño real (los nombres legibles van en HTML);
+con el Bolívar Cóndor; el pin (`PIN_R` 8,5 m de cabeza, `PIN_HC` 26 m: un marcador más alto que una casa, aplanado de
+frente y girado hacia la cámara; disco carbón con el logo en crema y algo de emisión, como el del header: con el disco
+crema el logo se lavaba; al llegar, un aro de luz en el piso, un foco cálido encima que deja un charco de luz en la
+calle, `PIN_CHARCO`, y un brillo suave delante de la cara, `PIN_CARA`); el poste de la esquina con sus dos letreros verdes a tamaño real (los nombres legibles van en HTML);
 cirros altos. Cielo de dispersión múltiple de Blender; bajo el horizonte un color de horizonte cálido hacia el sol.
 
 **La bruma solo lejos** (compositor): por la distancia real (pase Position), nada hasta 1,5 km y luego
@@ -659,7 +664,9 @@ raya oscura en el horizonte). Luego un balance de color (luces algo cálidas, so
 `view_layer.update()` antes de armar el compositor y orientar el pin (si no, la bruma se mide desde el origen y el pin
 mira de lado).
 
-Encuadres: **d** 1920x1080 (16:9, 32 → 28 mm) y **m** 1080x1920 (9:16, su propia cámara vertical, 24 → 21 mm). Cada
+Encuadres: **d** 1920x1080 (16:9, 32 → 30 → 22 mm) y **m** 1080x1920 (9:16, su propia cámara vertical, 24 → 23 → 17 mm
+con el ancho del sensor vertical de 24 mm: la Catedral y el pin caben en el ancho). Para probar otro final sin tocar
+`CAMINO`: `UBI_FIN_D` / `UBI_FIN_M` = "x,y,z,mx,my,mz,lente" (posición, punto al que mira, mm). Cada
 render escribe al lado un `.json` con la proyección de las anclas de las etiquetas (pin, esquina, catedral, plaza en el
 Bolívar Cóndor, gobernación...) y si se ven o las tapa algo (rayo desde la cámara).
 
@@ -672,9 +679,9 @@ SPP=64 FIJO_SPP=192 sh tools/blender/ubicacion-render.sh d m      # 18 + 14 foto
 "$BPY" -I tools/media/ubicacion-export.py d m                      # -> ny-workcafe/assets/img/ubicacion/ (+ manifest.json)
 ```
 
-`ubicacion-export.py` (ffmpeg + cwebp): los fotogramas a d 960x540 / m 432x768 (WebP q 38/40: se ven pasar en 0,8
-pantallas y la ciudad es puro detalle fino; a 1280x720 q 58 la secuencia d pesaba 2,2 MB), el fijo nítido a d 1920x1080 /
-m 900x1600 (q 70/72) y el manifest con las anclas por fotograma (y las del fijo, que van al CSS de index.html). La
+`ubicacion-export.py` (ffmpeg + cwebp): los fotogramas a d 960x540 / m 432x768 (WebP q 34/40: se ven pasar en 0,8
+pantallas y la ciudad es puro detalle fino; a 1280x720 q 58 la secuencia d pesaba 2,2 MB), el fijo nítido a d 1600x900 /
+m 900x1600 (q 66/72; con el final nuevo, más cerca y con más detalle, el fijo d a 1920 q 70 pesaba 206 KB) y el manifest con las anclas por fotograma (y las del fijo, que van al CSS de index.html). La
 etiqueta es una píldora encima de la escena: el manifest solo dice si el ancla cae dentro del cuadro (el rayo de
 "oculto" queda en el `.json` crudo, pero no se usa: la esquina queda detrás de un edificio y la Catedral se tapa a sí
 misma). Bytes: ver la sección 26 de la verificación.
