@@ -102,12 +102,36 @@ test('pasos: "Paso 2 de 5", la barra lleva a lo ya visto, Enter sigue y Atrás c
 
 test('quien entra por "Elegir" vuelve por los pasos que dejó atrás', async ({ page }) => {
   await page.goto(PAGINA, { waitUntil: 'load' });
+  await expect(page.locator('#cotiza')).toHaveClass(/is-pasos/);
   await page.locator('#paquetes a[data-elegir="full"]').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#event-form')).toHaveAttribute('data-en-paso', '4');
   await seguir(page);
   await expect(page.locator('#event-form')).toHaveAttribute('data-en-paso', '1');
   await expect(page.locator('input[name="paquete"][value="full"]')).toBeChecked();
+});
+
+test('antes de los pasos está el formulario completo, y quien ya escribía sigue en su campo', async ({ page }) => {
+  let soltar;
+  const espera = new Promise((ok) => { soltar = ok; });
+  await page.route('**/cotiza-pasos.js', async (r) => { await espera; await r.continue(); });
+  await page.goto(PAGINA, { waitUntil: 'load' });
+  await expect(page.locator('#cotiza')).not.toHaveClass(/is-pasos/);
+  await expect(page.locator('#tipo-evento')).toBeVisible();
+  await expect(page.locator('#celular')).toBeVisible();
+  await page.selectOption('#tipo-evento', 'Networking');
+  await page.fill('#invitados', '15');
+  soltar();
+  await expect(page.locator('#event-form')).toHaveAttribute('data-en-paso', '2');
+  await expect(page.locator('#invitados')).toBeFocused();
+  await expect(page.locator('#invitados')).toHaveValue('15');
+  await expect(page.locator('.tipos-op input[value="Networking"]')).toBeChecked();
+});
+
+test('quien llega directo a #cotiza lo encuentra de a un paso', async ({ page }) => {
+  await page.goto(`${PAGINA}#cotiza`, { waitUntil: 'load' });
+  await expect(page.locator('#cotiza')).toHaveClass(/is-pasos/);
+  await lista(page);
 });
 
 test('la mesa y el paso caben juntos, sin saltos ni desbordes', async ({ page }) => {
@@ -127,6 +151,21 @@ test('la mesa y el paso caben juntos, sin saltos ni desbordes', async ({ page })
     // Los botones flotantes no tapan "Siguiente".
     await expect(page.locator('.float-group')).toBeHidden();
     expect(await page.evaluate(() => window.__cls || 0), `${width}`).toBeLessThan(0.02);
+    // En el último paso, el botón de enviar y los campos no se salen de la tarjeta.
+    const fuera = await page.evaluate(() => {
+      const f = document.getElementById('event-form');
+      const [datos, enviar] = [f.querySelector('[data-paso="Datos"]'), f.querySelector('[type="submit"]')];
+      const antes = [...f.querySelectorAll('fieldset, .paso__nav .btn')].map((e) => [e, e.hidden]);
+      f.querySelectorAll('fieldset').forEach((e) => { e.hidden = e !== datos; });
+      f.querySelector('.paso__sigue').hidden = true;
+      enviar.hidden = false;
+      const s = getComputedStyle(f);
+      const max = f.getBoundingClientRect().right - parseFloat(s.paddingRight) + 1;
+      const r = [...f.querySelectorAll('.btn, input, textarea')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > max).map((e) => e.id || e.textContent.trim());
+      antes.forEach(([e, h]) => { e.hidden = h; });
+      return r;
+    });
+    expect(fuera, `${width}`).toEqual([]);
   }
 });
 
