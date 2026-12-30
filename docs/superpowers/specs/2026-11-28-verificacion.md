@@ -1173,3 +1173,23 @@ llena el bloque sin recortarse. Desde 1366 px y por debajo de 1024 no cambia nad
 
 Prueba nueva en `tests/ritual.spec.js` (la escena llena el bloque de 1024 a 1440); 1180x820 entra en la prueba de textos y
 adornos.
+
+## 29. "Cotiza tu evento": la mesa se sirve (2026-12-30, rama `mesa-cotiza`)
+
+El formulario va de a un paso (Evento, Invitados, Fecha, Paquete, Datos) y una mesa de brunch con Nueva York en la ventana
+se sirve con cada respuesta. Diseño: `2026-12-29-cotiza-mesa-design.md`. Los campos, los mensajes de error, el estimado y
+el texto de WhatsApp no cambian.
+
+- **Peso** (si alguien viera las 7 decoraciones y los 3 paquetes): 496 KB en computador y 378 KB en celular (tope: 1,3 MB y
+  700 KB). Al llegar solo se piden el salón (70 / 48 KB) y `mesa.json`; lo demás, al elegirlo.
+- **Velocidad** (`lcp.mjs`, 5 cargas, frente a main): celular 1,64 s (main 1,62-1,66); escritorio 2,38 s (main 2,33-2,35);
+  CLS máx. 0,003. La primera versión daba 2,44 s en escritorio: por eso los pasos viven en `cotiza-pasos.js/.css`, que
+  `cotiza.js` pide después del load (o de una vez si se llega a `#cotiza`). Hasta entonces, el formulario completo funciona;
+  quien ya escribía sigue en su campo.
+- **Cabe junto**: la mesa y el paso con sus botones, en una pantalla a 390x844, 820x1180, 1024x768, 1280x720 y 1440x900. A
+  375x667 la mesa se recorta por arriba; en el último paso del celular (los datos) la mesa queda arriba y se baja.
+- **Accesible**: la escena es `aria-hidden`; el foco va al título del paso ("Paso 2 de 5"); teclado completo; con movimiento
+  reducido, los mismos estados sin animación; sin JavaScript, el formulario entero de siempre.
+- **Cambios frente a la idea que se aprobó**: el nombre va en un letrero colgante, no en una tarjeta sobre la mesa (en el
+  celular no se leía). Nota nueva bajo el formulario: la mesa es una ilustración; la decoración y el menú se acuerdan.
+- **Pruebas**: `tests/cotiza-mesa.spec.js` (nuevas); adaptadas al paso a paso `brunch-privados.spec.js` y `contenido.spec.js`.

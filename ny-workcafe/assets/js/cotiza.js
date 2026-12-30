@@ -7,6 +7,8 @@
  *    llevan el formulario a la vista y le dan el foco a ese control. Sin JS son enlaces a #cotiza.
  *  - Tarjetas de paquete seleccionables (botón aria-pressed que cubre cada tarjeta; se llena de café con leche), siempre
  *    en sincronía con las opciones "Paquete" del formulario, en los dos sentidos.
+ *  - "La mesa se sirve" (2026-12-29): después del load, assets/js/cotiza-pasos.js pone el formulario de a un paso, con
+ *    estos mismos campos y validaciones.
  *  - Después del load pide assets/js/privados-capas.js (la ventana de la finca y las tazas de las características),
  *    assets/js/privados-granos.js (los granos sobre el crema; quietos con movimiento reducido) y
  *    (nunca con movimiento reducido) assets/js/privados.js, los efectos inmersivos.
@@ -29,6 +31,7 @@
   const radios = [...form.querySelectorAll('input[name="paquete"]')];
   const estimado = $('estimado');
   const estado = $('form-estado');
+  const guion = (document.currentScript && document.currentScript.src) || '';
   const reducido = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const PAQUETES = { basico: 'Paquete Básico', medio: 'Paquete Medio', full: 'Paquete Full · Mimosa' };
@@ -88,19 +91,24 @@
   }
 
   /* ── Llevar el formulario a la vista y enfocar un control ─── */
+  // El formulario arriba; si así el control quedara fuera de la pantalla, su grupo. (Con los pasos, cotiza-pasos.js.)
+  let vista = {
+    llevar(control) {
+      const cab = document.querySelector('.site-header');
+      const alto = (cab ? cab.getBoundingClientRect().height : 72) + 16;
+      const cabe = control.getBoundingClientRect().bottom - form.getBoundingClientRect().top <= window.innerHeight - alto - 24;
+      const y = Math.max(0, (cabe ? form : control.closest('fieldset') || control).getBoundingClientRect().top + window.scrollY - alto);
+      const lenis = window.NYWMotion && NYWMotion.lenis;
+      if (lenis) lenis.scrollTo(y, { immediate: reducido() });
+      else window.scrollTo({ top: y, behavior: reducido() ? 'instant' : 'smooth' });
+    },
+    mostrar() {}, enfocable: (control) => control, avisar() {}, sigue: () => false, enviado() {},
+  };
   function irA(control) {
-    const cab = document.querySelector('.site-header');
-    const alto = (cab ? cab.getBoundingClientRect().height : 72) + 16;
-    // Arriba del formulario; si así el control quedara fuera de la pantalla, arriba de su grupo.
-    let destino = form;
-    const fr = form.getBoundingClientRect();
-    const cr = control.getBoundingClientRect();
-    if (cr.bottom - fr.top > window.innerHeight - alto - 24) destino = control.closest('fieldset') || control;
-    const y = Math.max(0, destino.getBoundingClientRect().top + window.scrollY - alto);
-    const lenis = window.NYWMotion && NYWMotion.lenis;
-    if (lenis) lenis.scrollTo(y, { immediate: reducido() });
-    else window.scrollTo({ top: y, behavior: reducido() ? 'instant' : 'smooth' });
-    control.focus({ preventScroll: true });
+    vista.mostrar(control);
+    const c = vista.enfocable(control);
+    vista.llevar(c);
+    c.focus({ preventScroll: true });
   }
 
   // Un campo que recibe el foco ya "a la vista" (p. ej. el comentario al pie de la pantalla en móvil) puede quedar bajo el
@@ -131,6 +139,7 @@
       const tipo = chip.dataset.tipo;
       if ([...campos.tipo.options].some((o) => o.value === tipo)) campos.tipo.value = tipo;
       limpiarError(campos.tipo);
+      vista.avisar();
       irA(campos.tipo);
     } else if (elegir) {
       e.preventDefault();
@@ -139,6 +148,7 @@
       radio.checked = true;
       pintarEstimado();
       sincronizar();
+      vista.avisar();
       irA(radio);
     }
   });
@@ -174,7 +184,7 @@
       default: return '';
     }
   }
-  const validables = [campos.tipo, campos.fecha, campos.invitados, campos.nombre, campos.correo, campos.celular];
+  const validables = [campos.tipo, campos.invitados, campos.fecha, campos.nombre, campos.correo, campos.celular];
   function mostrarError(el, msg) {
     const p = $(`${el.id}-error`);
     el.setCustomValidity(msg);
@@ -183,10 +193,11 @@
     if (p && p.textContent !== msg) p.textContent = msg;
   }
   function limpiarError(el) { if (el.hasAttribute('aria-invalid')) mostrarError(el, mensajeDe(el)); }
-  let intentado = false;
-  function validar() {
+  const intentados = new Set(); // los campos que ya pasaron por un "Siguiente" o un envío
+  function validar(lista) {
     const malos = [];
-    for (const el of validables) {
+    for (const el of lista) {
+      intentados.add(el);
       const msg = mensajeDe(el);
       mostrarError(el, msg);
       if (msg) malos.push(el);
@@ -195,8 +206,8 @@
   }
   validables.forEach((el) => {
     // Tras el primer intento, cada campo se revisa al cambiar; antes, solo se borra un error ya corregido.
-    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => (intentado ? mostrarError(el, mensajeDe(el)) : limpiarError(el)));
-    el.addEventListener('blur', () => { if (intentado || el.value) mostrarError(el, mensajeDe(el)); });
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => (intentados.has(el) ? mostrarError(el, mensajeDe(el)) : limpiarError(el)));
+    el.addEventListener('blur', () => { if (intentados.has(el) || el.value) mostrarError(el, mensajeDe(el)); });
   });
   campos.invitados.addEventListener('input', pintarEstimado);
   radios.forEach((r) => r.addEventListener('change', () => { pintarEstimado(); sincronizar(); }));
@@ -269,6 +280,7 @@
     radio.checked = true;
     pintarEstimado();
     sincronizar();
+    vista.avisar();
   }
 
   /* ── Mensaje de WhatsApp ─────────────────── */
@@ -299,28 +311,43 @@
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    intentado = true;
-    const malos = validar();
+    if (vista.sigue()) return; // de a un paso: Enter en un campo = Siguiente
+    const malos = validar(validables);
     if (malos.length) {
       estado.textContent = malos.length === 1 ? 'Revisa el campo marcado.' : `Revisa los ${malos.length} campos marcados.`;
-      malos[0].focus();
+      irA(malos[0]);
       return;
     }
     const url = `${WA}?text=${encodeURIComponent(mensaje())}`;
     window.open(url, '_blank', 'noopener');
+    vista.enviado();
     estado.textContent = 'Listo: abrimos WhatsApp en otra pestaña con tu mensaje. Revísalo y envíalo desde allí.';
   });
 
   pintarEstimado();
   sincronizar();
   window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete };
+  // Lo que usa cotiza-pasos.js; responde con su propia "vista" (de a un paso).
+  NYWCotiza.conPasos = (armar) => {
+    vista = armar({ form, campos, radios, validables, estado, reducido, mensajeDe, validar, invitadosValidos, paqueteElegido, irA });
+    vista.avisar();
+  };
+
+  /* ── "La mesa se sirve": el formulario de a un paso (cotiza-pasos.js), después del load: su peso le costaba ~0,1 s a la
+     foto del letrero. Quien llega directo a #cotiza lo recibe de una vez. ── */
+  const pedirPasos = () => {
+    const sc = document.createElement('script');
+    sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, 'cotiza-pasos.js') : 'assets/js/cotiza-pasos.js';
+    document.body.appendChild(sc);
+  };
+  const directo = location.hash === '#cotiza';
+  if (directo) pedirPasos();
 
   /* ── Después del load, también con movimiento reducido: assets/js/privados-capas.js (la ventana de la finca y las
      tazas de "En todos los paquetes", con su CSS) y assets/js/privados-granos.js (los granos sobre el crema del letrero
      y de "Nuestro espacio"; quietos con movimiento reducido). Fuera del HTML y del CSS iniciales: con las capas de la ventana como
      imágenes perezosas (Chromium las pedía durante la carga) y su CSS en el que bloquea el render, el LCP de
      escritorio (la foto del letrero) empeoraba ~0,2 s. ── */
-  const guion = (document.currentScript && document.currentScript.src) || '';
   const capas = () => {
     for (const f of ['privados-capas.js', 'privados-granos.js']) {
       const sc = document.createElement('script');
@@ -328,8 +355,9 @@
       document.body.appendChild(sc);
     }
   };
-  if (document.readyState === 'complete') capas();
-  else window.addEventListener('load', capas, { once: true });
+  const alCargar = () => { capas(); if (!directo) pedirPasos(); };
+  if (document.readyState === 'complete') alCargar();
+  else window.addEventListener('load', alCargar, { once: true });
 
   /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, la ventana con el scroll, vapor,
      inclinación de las tarjetas) se piden después del load, para no competir con la foto del LCP, y

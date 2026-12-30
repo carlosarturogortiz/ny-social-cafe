@@ -288,18 +288,19 @@
 
 /* ---- Cotiza tu evento ---- */
 .cotiza { --error: #f0a184; } /* terracota clara: 8:1 sobre el carbón */
-.cotiza__rejilla { display: grid; gap: var(--s-7); }
-.cotiza__intro > * + * { margin-top: var(--s-5); }
-.cotiza__intro .lede { max-width: 32ch; }
-.cotiza__notas { display: grid; gap: var(--s-3); list-style: none; color: var(--texto-suave); max-width: 40ch; }
-.cotiza__notas li { display: flex; gap: var(--s-3); align-items: flex-start; }
+.cotiza__rejilla { display: grid; gap: var(--s-6); }
+.cotiza__intro > * + * { margin-top: var(--s-4); }
+.cotiza__intro .lede { max-width: 48ch; }
+.cotiza__pie { display: grid; gap: var(--s-5); justify-items: start; }
+.cotiza__notas { display: grid; gap: var(--s-3) var(--s-6); list-style: none; color: var(--texto-suave); }
+.cotiza__notas li { display: flex; gap: var(--s-3); align-items: flex-start; max-width: 40ch; }
+.cotiza__notas li[hidden] { display: none; }
 .cotiza__notas .icon { flex: none; margin-top: 0.2em; font-size: 1.125rem; color: var(--c-crema); }
-@media (min-width: 64rem) {
-  .cotiza__rejilla { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); align-items: start; }
-  .cotiza__intro { position: sticky; top: calc(var(--header-h) + var(--s-6)); }
-}
+@media (min-width: 64rem) { .cotiza__notas { grid-template-columns: repeat(3, auto); } }
 
-.cotiza__form { gap: var(--s-6); }
+.paso__preg, .is-pasos [hidden] { display: none; } /* de a un paso: cotiza-pasos.css */
+
+.cotiza__form { gap: var(--s-6); max-width: 46rem; }
 .form__ayuda { font-size: var(--t-1); color: var(--texto-suave); }
 .form__grupo { display: grid; gap: var(--s-4); min-width: 0; margin: 0; padding: 0; border: 0; }
 .form__grupo legend {

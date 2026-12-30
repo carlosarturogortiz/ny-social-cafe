@@ -88,9 +88,14 @@ test('brunch privados: el formulario arma el mensaje con el formato del sitio vi
 
   await page.goto('/brunch-privados.html');
   await capturar();
-  await page.selectOption('#tipo-evento', 'Cumpleaños');
-  await page.fill('#fecha', '2030-03-15');
+  const seguir = () => page.locator('.paso__sigue').click(); // de a un paso (2026-12-29)
+  await page.locator('.tipos-op .opcion', { hasText: 'Cumpleaños' }).click();
+  await seguir();
   await page.fill('#invitados', '12');
+  await seguir();
+  await page.fill('#fecha', '2030-03-15');
+  await seguir();
+  await seguir();
   await page.fill('#nombre', 'Ana Prueba');
   await page.fill('#correo', 'ana@correo.com');
   await page.fill('#celular', '310 000 0000');
