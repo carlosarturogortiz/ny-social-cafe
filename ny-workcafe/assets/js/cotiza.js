@@ -7,6 +7,9 @@
  *    llevan el formulario a la vista y le dan el foco a ese control. Sin JS son enlaces a #cotiza.
  *  - Tarjetas de paquete seleccionables (botón aria-pressed que cubre cada tarjeta; se llena de café con leche), siempre
  *    en sincronía con las opciones "Paquete" del formulario, en los dos sentidos.
+ *  - "La mesa se sirve" (2026-12-29): el formulario va de a un paso (Evento, Invitados, Fecha, Paquete, Datos) con los
+ *    mismos campos de siempre; "Siguiente" revisa solo ese paso. Cada cambio avisa a la mesa (evento "cotiza:mesa" con
+ *    NYWCotiza.estado()); la escena es de assets/js/mesa.js, decorativa, y se pide al acercarse.
  *  - Después del load pide assets/js/privados-capas.js (la ventana de la finca y las tazas de las características),
  *    assets/js/privados-granos.js (los granos sobre el crema; quietos con movimiento reducido) y
  *    (nunca con movimiento reducido) assets/js/privados.js, los efectos inmersivos.
@@ -29,6 +32,9 @@
   const radios = [...form.querySelectorAll('input[name="paquete"]')];
   const estimado = $('estimado');
   const estado = $('form-estado');
+  const escena = form.closest('.cotiza__escena');
+  const pasos = [...form.querySelectorAll('fieldset[data-paso]')];
+  let paso = 0;
   const reducido = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const PAQUETES = { basico: 'Paquete Básico', medio: 'Paquete Medio', full: 'Paquete Full · Mimosa' };
@@ -88,19 +94,28 @@
   }
 
   /* ── Llevar el formulario a la vista y enfocar un control ─── */
-  function irA(control) {
+  // Que se vean la mesa y el paso entero (hasta sus botones). Si no caben por poco, se recorta la mesa por arriba; si el paso
+  // es mucho más alto (los datos, en el celular), la mesa arriba y se sigue bajando.
+  function llevar(siempre) {
     const cab = document.querySelector('.site-header');
-    const alto = (cab ? cab.getBoundingClientRect().height : 72) + 16;
-    // Arriba del formulario; si así el control quedara fuera de la pantalla, arriba de su grupo.
-    let destino = form;
-    const fr = form.getBoundingClientRect();
-    const cr = control.getBoundingClientRect();
-    if (cr.bottom - fr.top > window.innerHeight - alto - 24) destino = control.closest('fieldset') || control;
-    const y = Math.max(0, destino.getBoundingClientRect().top + window.scrollY - alto);
+    const alto = (cab ? cab.getBoundingClientRect().height : 72) + 8;
+    const er = escena.getBoundingClientRect();
+    const fin = form.querySelector('.paso__nav').getBoundingClientRect().bottom;
+    const sobra = fin - er.top - (window.innerHeight - alto - 12);
+    const mesaAlto = document.getElementById('mesa').getBoundingClientRect().height;
+    const recorte = sobra > 0 && er.width < 1000 && sobra < mesaAlto * 0.6 ? sobra : 0;
+    const mueve = er.top + recorte - alto;
+    if (!siempre && Math.abs(mueve) < 24) return; // ya está a la vista
+    const y = Math.max(0, mueve + window.scrollY);
     const lenis = window.NYWMotion && NYWMotion.lenis;
     if (lenis) lenis.scrollTo(y, { immediate: reducido() });
     else window.scrollTo({ top: y, behavior: reducido() ? 'instant' : 'smooth' });
-    control.focus({ preventScroll: true });
+  }
+  function irA(control) {
+    mostrarPasoDe(control);
+    const c = enfocable(control);
+    llevar(true);
+    c.focus({ preventScroll: true });
   }
 
   // Un campo que recibe el foco ya "a la vista" (p. ej. el comentario al pie de la pantalla en móvil) puede quedar bajo el
@@ -131,6 +146,7 @@
       const tipo = chip.dataset.tipo;
       if ([...campos.tipo.options].some((o) => o.value === tipo)) campos.tipo.value = tipo;
       limpiarError(campos.tipo);
+      avisar();
       irA(campos.tipo);
     } else if (elegir) {
       e.preventDefault();
@@ -139,6 +155,7 @@
       radio.checked = true;
       pintarEstimado();
       sincronizar();
+      avisar();
       irA(radio);
     }
   });
@@ -174,7 +191,7 @@
       default: return '';
     }
   }
-  const validables = [campos.tipo, campos.fecha, campos.invitados, campos.nombre, campos.correo, campos.celular];
+  const validables = [campos.tipo, campos.invitados, campos.fecha, campos.nombre, campos.correo, campos.celular];
   function mostrarError(el, msg) {
     const p = $(`${el.id}-error`);
     el.setCustomValidity(msg);
@@ -183,10 +200,11 @@
     if (p && p.textContent !== msg) p.textContent = msg;
   }
   function limpiarError(el) { if (el.hasAttribute('aria-invalid')) mostrarError(el, mensajeDe(el)); }
-  let intentado = false;
-  function validar() {
+  const intentados = new Set(); // los campos que ya pasaron por un "Siguiente" o un envío
+  function validar(lista) {
     const malos = [];
-    for (const el of validables) {
+    for (const el of lista) {
+      intentados.add(el);
       const msg = mensajeDe(el);
       mostrarError(el, msg);
       if (msg) malos.push(el);
@@ -195,8 +213,8 @@
   }
   validables.forEach((el) => {
     // Tras el primer intento, cada campo se revisa al cambiar; antes, solo se borra un error ya corregido.
-    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => (intentado ? mostrarError(el, mensajeDe(el)) : limpiarError(el)));
-    el.addEventListener('blur', () => { if (intentado || el.value) mostrarError(el, mensajeDe(el)); });
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => (intentados.has(el) ? mostrarError(el, mensajeDe(el)) : limpiarError(el)));
+    el.addEventListener('blur', () => { if (intentados.has(el) || el.value) mostrarError(el, mensajeDe(el)); });
   });
   campos.invitados.addEventListener('input', pintarEstimado);
   radios.forEach((r) => r.addEventListener('change', () => { pintarEstimado(); sincronizar(); }));
@@ -269,6 +287,7 @@
     radio.checked = true;
     pintarEstimado();
     sincronizar();
+    avisar();
   }
 
   /* ── Mensaje de WhatsApp ─────────────────── */
@@ -299,21 +318,193 @@
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    intentado = true;
-    const malos = validar();
+    if (paso < pasos.length - 1) { siguiente(); return; } // Enter en un campo = Siguiente
+    const malos = validar(validables);
     if (malos.length) {
       estado.textContent = malos.length === 1 ? 'Revisa el campo marcado.' : `Revisa los ${malos.length} campos marcados.`;
-      malos[0].focus();
+      irA(malos[0]);
       return;
     }
     const url = `${WA}?text=${encodeURIComponent(mensaje())}`;
     window.open(url, '_blank', 'noopener');
+    llevar(false); // al volver de WhatsApp, la mesa servida
     estado.textContent = 'Listo: abrimos WhatsApp en otra pestaña con tu mensaje. Revísalo y envíalo desde allí.';
   });
 
+  /* ── De a un paso ────────────────────────── */
+  // Se arma al leer la página (el HTML trae los cinco grupos seguidos, para cuando no hay JS). Todos los campos siguen en
+  // el formulario; los de otros pasos solo están ocultos.
+  const NOMBRES = pasos.map((f) => f.dataset.paso);
+  const vistos = new Set([0]);
+  const ESPECIE = { basico: 'Bebida pequeña, pan holandés y vaso de fruta', medio: 'Bebida mediana, parfait y tostadas', full: 'Mimosa, wrap de pollo, bebida mediana y parfait', '': 'Lo definimos juntos' };
+  const nuevo = (etq, clase, html) => { const e = document.createElement(etq); if (clase) e.className = clase; if (html) e.innerHTML = html; return e; };
+
+  document.getElementById('cotiza').classList.add('is-pasos');
+  document.getElementById('mesa').hidden = false;
+  document.querySelector('.cotiza__ilustra').hidden = false;
+
+  const progreso = nuevo('ol', 'progreso');
+  progreso.setAttribute('role', 'list');
+  progreso.setAttribute('aria-label', 'Pasos de la cotización');
+  const botones = NOMBRES.map((n, i) => {
+    const li = nuevo('li');
+    const b = nuevo('button', '', `<span class="sr-only">Paso ${i + 1}: </span>${n}`);
+    b.type = 'button';
+    b.addEventListener('click', () => ir(i));
+    li.append(b);
+    progreso.append(li);
+    return b;
+  });
+  form.prepend(progreso);
+  pasos.forEach((f, i) => {
+    const l = f.querySelector('legend');
+    l.tabIndex = -1;
+    l.prepend(nuevo('span', 'sr-only', `Paso ${i + 1} de ${pasos.length}. `));
+  });
+  pasos[pasos.length - 1].querySelector('legend').after(form.querySelector('.form__ayuda'));
+
+  // Paso 1: el tipo, en opciones de un toque. Escriben en el <select> de siempre, que queda oculto.
+  const tiposOp = nuevo('div', 'opciones tipos-op');
+  tiposOp.setAttribute('role', 'radiogroup');
+  tiposOp.setAttribute('aria-label', 'Tipo de evento');
+  tiposOp.setAttribute('aria-required', 'true');
+  tiposOp.setAttribute('aria-describedby', 'tipo-evento-error');
+  const radiosTipo = [...campos.tipo.options].filter((o) => o.value).map((o) => {
+    const l = nuevo('label', 'opcion', '<input type="radio" name="tipo-op"><span></span>');
+    l.lastChild.textContent = o.value;
+    const r = l.firstChild;
+    r.value = o.value;
+    r.addEventListener('change', () => { campos.tipo.value = r.value; campos.tipo.dispatchEvent(new Event('change', { bubbles: true })); });
+    tiposOp.append(l);
+    return r;
+  });
+  campos.tipo.closest('.campo').querySelector('.campo__error').before(tiposOp);
+  campos.tipo.hidden = true;
+  form.querySelector('label[for="tipo-evento"]').hidden = true;
+
+  // Paso 2: − y + a los lados del número, y una regla (la misma cifra; para el lector de pantalla basta el número).
+  const contador = nuevo('div', 'contador');
+  campos.invitados.before(contador);
+  const mover = (d, txt, nombre) => {
+    const b = nuevo('button', '', `<span aria-hidden="true">${txt}</span><span class="sr-only">${nombre}</span>`);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      const n = Number(campos.invitados.value) || 0;
+      ponerInvitados(n ? Math.min(25, Math.max(8, n + d)) : 8);
+    });
+    return b;
+  };
+  contador.append(mover(-1, '−', 'Un invitado menos'), campos.invitados, mover(1, '+', 'Un invitado más'));
+  const regla = nuevo('input', 'regla');
+  Object.assign(regla, { type: 'range', min: 8, max: 25, step: 1, tabIndex: -1 });
+  regla.value = 8;
+  regla.setAttribute('aria-hidden', 'true');
+  regla.addEventListener('input', () => ponerInvitados(regla.value));
+  contador.after(regla);
+  function ponerInvitados(n) {
+    campos.invitados.value = n;
+    campos.invitados.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Paso 4: qué trae cada paquete, en una línea.
+  radios[0].closest('.opciones').classList.add('opciones--paquete');
+  radios.forEach((r) => { const t = nuevo('small'); t.textContent = ESPECIE[r.value]; r.nextElementSibling.append(t); });
+
+  const nav = form.querySelector('.paso__nav');
+  const enviar = nav.querySelector('[type="submit"]');
+  const atras = nuevo('button', 'btn btn--ghost paso__atras', 'Atrás');
+  const sigue = nuevo('button', 'btn btn--primary paso__sigue', 'Siguiente');
+  atras.type = sigue.type = 'button';
+  atras.addEventListener('click', () => ir(paso - 1));
+  sigue.addEventListener('click', siguiente);
+  nav.prepend(atras, sigue);
+
+  // El grupo flotante (WhatsApp y carrito) se aparta mientras los botones del paso están en pantalla: quedaba encima.
+  const flota = document.querySelector('.float-group');
+  if (flota) new IntersectionObserver((es) => flota.classList.toggle('se-aparta', es[es.length - 1].isIntersecting)).observe(nav);
+
+  const camposDe = (i) => validables.filter((el) => pasos[i].contains(el));
+  const listo = (i) => camposDe(i).every((el) => !mensajeDe(el)) && (i !== 3 || vistos.has(3));
+
+  function pintarPaso() {
+    pasos.forEach((f, i) => { f.hidden = i !== paso; });
+    atras.hidden = paso === 0;
+    sigue.hidden = paso === pasos.length - 1;
+    enviar.hidden = !sigue.hidden;
+    form.querySelector('.estimado').hidden = paso !== 3;
+    form.dataset.enPaso = paso + 1;
+    pintarProgreso();
+  }
+  function pintarProgreso() {
+    botones.forEach((b, i) => {
+      b.disabled = !vistos.has(i);
+      b.parentNode.classList.toggle('is-hecho', vistos.has(i) && listo(i));
+      if (i === paso) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+    });
+  }
+  function poner(i) { paso = i; vistos.add(i); estado.textContent = ''; pintarPaso(); avisar(); }
+  function ir(i) {
+    poner(i);
+    const l = pasos[i].querySelector('legend');
+    l.focus({ preventScroll: true }); // el lector de pantalla dice "Paso 2 de 5…"; en el celular no abre el teclado
+    llevar(false);
+  }
+  function siguiente() {
+    const malos = validar(camposDe(paso));
+    if (malos.length) { enfocable(malos[0]).focus(); return; }
+    // Quien entró por "Elegir" (paso 4) vuelve por lo que dejó atrás.
+    const falta = pasos.findIndex((f, i) => i < paso && !listo(i));
+    ir(falta >= 0 ? falta : paso + 1);
+  }
+  function mostrarPasoDe(control) {
+    const i = pasos.findIndex((f) => f.contains(control));
+    if (i >= 0 && i !== paso) poner(i);
+  }
+  function enfocable(control) {
+    return control === campos.tipo ? radiosTipo.find((r) => r.checked) || radiosTipo[0] : control;
+  }
+
+  /* ── Lo que la mesa necesita saber ───────── */
+  function estadoMesa() {
+    const n = Number(campos.invitados.value);
+    return {
+      tipo: campos.tipo.value,
+      invitados: Number.isInteger(n) && n > 0 ? Math.min(25, n) : 0,
+      fecha: campos.fecha.value && !mensajeDe(campos.fecha) ? campos.fecha.value : '',
+      paquete: paqueteElegido(),
+      nombre: campos.nombre.value.trim(),
+      completo: validables.every((el) => !mensajeDe(el)),
+    };
+  }
+  function avisar() {
+    radiosTipo.forEach((r) => { r.checked = r.value === campos.tipo.value; });
+    const mal = campos.tipo.hasAttribute('aria-invalid');
+    if (mal) tiposOp.setAttribute('aria-invalid', 'true'); else tiposOp.removeAttribute('aria-invalid');
+    if (invitadosValidos()) regla.value = campos.invitados.value;
+    pintarProgreso();
+    form.dispatchEvent(new CustomEvent('cotiza:mesa', { detail: estadoMesa() }));
+  }
+  form.addEventListener('input', avisar);
+  form.addEventListener('change', avisar);
+
   pintarEstimado();
   sincronizar();
-  window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete };
+  pintarPaso();
+  avisar(); // el navegador puede traer campos ya llenos (volver atrás)
+  window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete, estado: estadoMesa };
+
+  // La escena: después del load y cuando la sección está a menos de una pantalla.
+  const pedirMesa = () => {
+    const ver = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      ver.disconnect();
+      const sc = document.createElement('script');
+      sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, 'mesa.js') : 'assets/js/mesa.js';
+      document.body.appendChild(sc);
+    }, { rootMargin: '100% 0px' });
+    ver.observe(escena);
+  };
 
   /* ── Después del load, también con movimiento reducido: assets/js/privados-capas.js (la ventana de la finca y las
      tazas de "En todos los paquetes", con su CSS) y assets/js/privados-granos.js (los granos sobre el crema del letrero
@@ -328,8 +519,9 @@
       document.body.appendChild(sc);
     }
   };
-  if (document.readyState === 'complete') capas();
-  else window.addEventListener('load', capas, { once: true });
+  const alCargar = () => { capas(); pedirMesa(); };
+  if (document.readyState === 'complete') alCargar();
+  else window.addEventListener('load', alCargar, { once: true });
 
   /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, la ventana con el scroll, vapor,
      inclinación de las tarjetas) se piden después del load, para no competir con la foto del LCP, y

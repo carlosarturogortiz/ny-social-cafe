@@ -288,15 +288,69 @@
 
 /* ---- Cotiza tu evento ---- */
 .cotiza { --error: #f0a184; } /* terracota clara: 8:1 sobre el carbón */
-.cotiza__rejilla { display: grid; gap: var(--s-7); }
-.cotiza__intro > * + * { margin-top: var(--s-5); }
-.cotiza__intro .lede { max-width: 32ch; }
-.cotiza__notas { display: grid; gap: var(--s-3); list-style: none; color: var(--texto-suave); max-width: 40ch; }
-.cotiza__notas li { display: flex; gap: var(--s-3); align-items: flex-start; }
+.cotiza__rejilla { display: grid; gap: var(--s-6); }
+.cotiza__intro > * + * { margin-top: var(--s-4); }
+.cotiza__intro .lede { max-width: 48ch; }
+.cotiza__pie { display: grid; gap: var(--s-5); justify-items: start; }
+.cotiza__notas { display: grid; gap: var(--s-3) var(--s-6); list-style: none; color: var(--texto-suave); }
+.cotiza__notas li { display: flex; gap: var(--s-3); align-items: flex-start; max-width: 40ch; }
+.cotiza__notas li[hidden] { display: none; }
 .cotiza__notas .icon { flex: none; margin-top: 0.2em; font-size: 1.125rem; color: var(--c-crema); }
+@media (min-width: 64rem) { .cotiza__notas { grid-template-columns: repeat(3, auto); } }
+
+/* Con JS (.is-pasos, puesto al leer la página): una pregunta a la vez junto a la mesa. El hueco de la mesa se reserva aquí
+   (sin saltos); la mesa la pone mesa.js con assets/css/mesa.css. Las medidas de la escena: 1:1 en móvil, 16:9 desde 64rem. */
+.paso__preg { display: none; }
+.is-pasos .form__grupo[hidden], .is-pasos [hidden] { display: none; }
+.is-pasos .cotiza__escena { display: grid; }
+.mesa { position: relative; overflow: hidden; background: #17110d; }
+.is-pasos .mesa { height: min(100vw, 44svh); margin-inline: calc(var(--gutter) * -1); }
+.is-pasos .cotiza__form { display: flex; flex-direction: column; gap: var(--s-4); padding-top: var(--s-4); }
+.is-pasos .form__grupo { gap: var(--s-3); align-content: start; }
+.is-pasos .form__grupo legend { margin-bottom: var(--s-3); padding: 0; border: 0; letter-spacing: 0; text-transform: none; outline: none; }
+.is-pasos .paso__etq { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.is-pasos .paso__preg { display: block; font-family: var(--f-display, inherit); font-size: var(--t-4); line-height: 1.1; color: var(--c-crema); }
+.progreso { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-1); list-style: none; }
+.progreso button {
+  width: 100%; min-height: 2.75rem; padding: var(--s-2) 0 0; border: 0; border-top: 3px solid var(--linea-fuerte);
+  background: none; color: var(--texto-suave); font: inherit; font-size: 0.8125rem; line-height: 1.2; text-align: left; cursor: pointer;
+  transition: border-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+}
+.progreso button:disabled { cursor: default; }
+.progreso .is-hecho button { border-color: var(--c-crema); color: var(--c-crema); }
+.progreso [aria-current] { border-color: var(--c-oro); color: var(--c-oro); font-weight: 600; }
+.progreso .is-hecho [aria-current] { border-color: var(--c-oro); color: var(--c-oro); }
+.is-pasos .opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tipos-op .opcion:last-child { grid-column: 1 / -1; }
+.opcion small { display: block; margin-top: 0.2em; font-size: 0.8125rem; font-weight: 400; }
+.opciones--paquete .opcion span { flex-direction: column; }
+.is-pasos .opcion span { height: 100%; }
+.contador { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem; gap: var(--s-2); }
+.contador input { min-height: 3.25rem; text-align: center; font-size: var(--t-3); font-variant-numeric: tabular-nums; appearance: textfield; }
+.contador input::-webkit-inner-spin-button { appearance: none; }
+.contador button { border: 1px solid var(--linea-fuerte); border-radius: var(--r-1); background: none; color: var(--c-crema); font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.contador button:hover { border-color: var(--c-crema); }
+.campo input.regla { min-height: 2.75rem; padding: 0; border: 0; background: none; accent-color: var(--c-oro); cursor: pointer; }
+.paso__nav { display: flex; gap: var(--s-3); }
+.is-pasos .paso__nav { margin-top: auto; }
+.paso__nav .btn { flex: 1 1 auto; padding-inline: var(--s-4); }
+.paso__nav .paso__atras { flex: 0 0 auto; width: auto; }
+.is-pasos .campo textarea { min-height: 4.5rem; }
+.is-pasos .estimado { padding: var(--s-3) var(--s-4); font-size: var(--t-1); }
+.float-group { transition: opacity var(--d-1) var(--ease), visibility var(--d-1); }
+.float-group.se-aparta { opacity: 0; visibility: hidden; }
+@media (max-width: 63.99rem) { .is-pasos .form__grupo { min-height: 14rem; } }
 @media (min-width: 64rem) {
-  .cotiza__rejilla { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); align-items: start; }
-  .cotiza__intro { position: sticky; top: calc(var(--header-h) + var(--s-6)); }
+  /* La escena entera cabe bajo la cabecera; si el paso es más alto que 16:9, la fila crece y la mesa la cubre. */
+  .is-pasos .cotiza__escena { position: relative; width: min(100%, calc((100svh - var(--header-h) - var(--s-5)) * 16 / 9)); min-width: 56rem; margin-inline: auto; }
+  .is-pasos .cotiza__escena::before { content: ""; grid-area: 1 / 1; align-self: start; padding-top: 56.25%; }
+  .is-pasos .mesa { position: absolute; inset: 0; height: auto; margin: 0; border-radius: var(--r-2); }
+  .is-pasos .cotiza__form {
+    position: relative; grid-area: 1 / 1; justify-self: end; width: clamp(21rem, 35%, 28rem); margin: 1.75%;
+    padding: var(--s-5); border: 1px solid var(--linea); border-radius: var(--r-2); background: rgb(23 18 15 / 0.94);
+  }
+  .is-pasos .form__fila { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s-3); }
+  .is-pasos .form__fila input { padding-inline: var(--s-3); }
 }
 
 .cotiza__form { gap: var(--s-6); }

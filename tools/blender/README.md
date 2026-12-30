@@ -698,3 +698,21 @@ etiqueta es una píldora encima de la escena: el manifest solo dice si el ancla 
 misma). El manifest lleva también la cámara de cada
 fotograma (`cam`: x, y, z, rumbo, inclinación, lente; `sensor`): con ella la página alinea los dos fotogramas vecinos
 antes de mezclarlos. Bytes: ver las secciones 26 y 27 de la verificación.
+
+## `mesa.py`: "La mesa se sirve" (Brunch privados, Cotiza tu evento; 2026-12-29)
+
+Un salón neoyorquino al anochecer con una mesa larga de madera. La cámara no se mueve; cada respuesta del formulario pone
+una capa con alfa y su sombra (el salón entero es receptor de sombra): 25 puestos, 7 decoraciones (`-lados`, `-centro`),
+3 paquetes (`-lejos`, `-cerca`) y la luz de las guirnaldas sobre negro. Todo es de Blender: sin fotos ni modelos
+generativos. Encuadres: **d** 16:9 (el eje de la mesa al 34,5 % del ancho; el formulario va a la derecha) y **m** 1:1. El
+letrero y la hoja del calendario salen en blanco: su texto lo escribe la página (`--capa manifest` da sus esquinas).
+
+```sh
+B=/Applications/Blender.app/Contents/MacOS/Blender
+BPY=$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.* | head -1)
+$B -b --python tools/blender/mesa.py -- --encuadre m --capa prueba --todo --partes puestos,tipo-cumple,paquete-medio --pct 65 --spp 40 --salida /tmp/mesa.png   # look-dev de una combinación
+caffeinate -i sh tools/blender/mesa-render.sh            # todas las capas, d y m (~20 s la capa m, ~40 s la d en el M3)
+"$BPY" -I tools/media/mesa-export.py                      # -> ny-workcafe/assets/img/mesa/ (+ mesa.json)
+```
+
+`mesa-export.py` recorta cada capa a lo que pinta y separa los puestos con el render `indice` (un color por puesto).

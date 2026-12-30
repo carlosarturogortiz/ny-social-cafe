@@ -31,13 +31,29 @@ const abiertas = (page) => page.evaluate(() => window.__abiertas);
 const FECHA = '2030-03-15';
 const FECHA_LARGA = 'viernes, 15 de marzo de 2030';
 
+// El formulario va de a un paso (2026-12-29): ir a un paso con sus propios botones.
+const enPaso = (page) => page.locator('#event-form').evaluate((f) => Number(f.dataset.enPaso));
+async function irPaso(page, n) {
+  for (let i = 0; i < 8 && (await enPaso(page)) !== n; i++) await page.locator((await enPaso(page)) > n ? '.paso__atras' : '.paso__sigue').click();
+  expect(await enPaso(page)).toBe(n);
+}
+const seguir = (page) => page.locator('.paso__sigue').click();
+// Un campo de un paso que no está a la vista, como si se hubiera escrito.
+const poner = (page, sel, v) => page.locator(sel).evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+const opcionTipo = (page, t) => page.locator('.tipos-op').getByRole('radio', { name: t, exact: true });
+
 async function llenar(page, datos = {}) {
   const d = { tipo: 'Brunch corporativo', fecha: FECHA, invitados: '12', paquete: 'full', nombre: 'Ana Prueba', correo: 'ana@correo.com', celular: '310 000 0000', comentario: 'Mañana, con proyector', ...datos };
-  await page.selectOption('#tipo-evento', d.tipo);
-  await page.fill('#fecha', d.fecha);
+  await irPaso(page, 1);
+  await page.locator('.tipos-op .opcion', { hasText: d.tipo }).click();
+  await irPaso(page, 2);
   await page.fill('#invitados', d.invitados);
+  await irPaso(page, 3);
+  await page.fill('#fecha', d.fecha);
+  await irPaso(page, 4);
   // La opción (input transparente sobre su etiqueta) se marca como lo haría un clic, con su evento change.
   await page.locator(`input[name="paquete"][value="${d.paquete}"]`).evaluate((r) => { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
+  await irPaso(page, 5);
   await page.fill('#nombre', d.nombre);
   await page.fill('#correo', d.correo);
   await page.fill('#celular', d.celular);
@@ -111,12 +127,16 @@ test('estructura: letrero de la línea B, tipos, "En todos los paquetes", paquet
   await expect(page.locator('#invitados')).toHaveAttribute('max', '25');
   await expect(page.locator('#correo')).toHaveAttribute('type', 'email');
   await expect(page.locator('#celular')).toHaveAttribute('type', 'tel');
+  // Los cinco pasos, en orden; solo el primero a la vista.
+  expect(await page.$$eval('#event-form fieldset', (fs) => fs.map((f) => [f.dataset.paso, !f.hidden]))).toEqual([['Evento', true], ['Invitados', false], ['Fecha', false], ['Paquete', false], ['Datos', false]]);
   const opciones = await page.$$eval('#tipo-evento option', (os) => os.map((o) => o.value));
   expect(opciones).toEqual(['', 'Cumpleaños', 'Reunión de negocios', 'Taller o workshop', 'Brunch corporativo', 'Networking', 'Lanzamiento', 'Otro']);
   // Paquete: los tres y "Aún no sé" (marcado de entrada), agrupados en un fieldset con su leyenda.
-  await expect(page.getByRole('group', { name: 'Paquete' }).getByRole('radio')).toHaveCount(4);
-  await expect(page.getByRole('radio', { name: 'Aún no sé' })).toBeChecked();
-  for (const n of ['Básico', 'Medio', 'Full · Mimosa']) await expect(page.getByRole('radio', { name: n })).not.toBeChecked();
+  const grupo = page.locator('fieldset[data-paso="Paquete"]');
+  await expect(grupo.locator('legend')).toContainText('Paquete');
+  await expect(grupo.locator('input[type="radio"]')).toHaveCount(4);
+  await expect(page.locator('input[name="paquete"][value=""]')).toBeChecked();
+  for (const v of ['basico', 'medio', 'full']) await expect(page.locator(`input[name="paquete"][value="${v}"]`)).not.toBeChecked();
   // Cada tipo de evento de la lista tiene su opción en el formulario.
   const tipos = await page.$$eval('#tipos a[data-tipo]', (as) => as.map((a) => a.dataset.tipo));
   for (const t of tipos) expect(opciones, t).toContain(t);
@@ -134,8 +154,9 @@ test('un tipo de evento deja ese tipo elegido en el formulario y lleva el foco a
   for (const [chip, valor] of [['Networking', 'Networking'], ['Talleres y workshops', 'Taller o workshop']]) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await pulsar(page.locator('#tipos a.evento', { hasText: chip }));
-    const select = page.locator('#tipo-evento');
-    await expect(select).toHaveValue(valor);
+    await expect(page.locator('#tipo-evento')).toHaveValue(valor);
+    const select = opcionTipo(page, valor);
+    await expect(select).toBeChecked();
     await expect(select).toBeFocused();
     await expect(select).toBeInViewport();
     // Queda debajo del header fijo, no tapado por él.
@@ -162,51 +183,89 @@ test('"Elegir" marca el paquete en el formulario y lleva el foco a esa opción',
 });
 
 test.describe('validación', () => {
-  test('vacío: no abre WhatsApp, marca los seis obligatorios con su mensaje y lleva el foco al primero', async ({ page }) => {
+  test('vacío: cada paso pide lo suyo con su mensaje, junto al campo, y no deja seguir', async ({ page }) => {
     await page.goto(URL_PAGINA);
     await espiarWhatsApp(page);
-    await enviar(page);
-    expect(await abiertas(page)).toEqual([]);
-    const errores = {
-      'tipo-evento': 'Elige el tipo de evento.',
-      fecha: 'Elige la fecha del evento.',
-      invitados: 'Escribe cuántos invitados vienen.',
-      nombre: 'Escribe tu nombre.',
-      correo: 'Escribe tu correo.',
-      celular: 'Escribe tu celular.',
-    };
-    for (const [id, msg] of Object.entries(errores)) {
-      const campo = page.locator(`#${id}`);
-      await expect(campo, id).toHaveAttribute('aria-invalid', 'true');
+    const falla = async (id, msg) => {
+      await expect(page.locator(`#${id}`), id).toHaveAttribute('aria-invalid', 'true');
       await expect(page.locator(`#${id}-error`), id).toHaveText(msg);
       await expect(page.locator(`#${id}-error`), id).toBeVisible();
-      // El mensaje forma parte de la descripción accesible del campo.
-      await expect(campo, id).toHaveAccessibleDescription(new RegExp(msg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    };
+    const re = (msg) => new RegExp(msg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    await seguir(page);
+    await falla('tipo-evento', 'Elige el tipo de evento.');
+    await expect(page.locator('.tipos-op')).toHaveAccessibleDescription(/Elige el tipo de evento/);
+    await expect(page.locator('.tipos-op input').first()).toBeFocused();
+    expect(await enPaso(page)).toBe(1);
+    await page.locator('.tipos-op .opcion', { hasText: 'Cumpleaños' }).click();
+    await expect(page.locator('#tipo-evento-error')).toBeHidden(); // al corregir, su error se va
+    await seguir(page);
+    for (const [id, msg, valor] of [['invitados', 'Escribe cuántos invitados vienen.', '12'], ['fecha', 'Elige la fecha del evento.', FECHA]]) {
+      await seguir(page);
+      await falla(id, msg);
+      await expect(page.locator(`#${id}`)).toHaveAccessibleDescription(re(msg));
+      await expect(page.locator(`#${id}`)).toBeFocused();
+      await page.fill(`#${id}`, valor);
+      await seguir(page);
+    }
+    expect(await enPaso(page)).toBe(4); // el paquete es opcional ("Aún no sé")
+    await seguir(page);
+    await enviar(page);
+    for (const [id, msg] of [['nombre', 'Escribe tu nombre.'], ['correo', 'Escribe tu correo.'], ['celular', 'Escribe tu celular.']]) {
+      await falla(id, msg);
+      await expect(page.locator(`#${id}`)).toHaveAccessibleDescription(re(msg));
     }
     await expect(page.locator('#comentario')).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#tipo-evento')).toBeFocused();
-    await expect(page.locator('#form-estado')).toHaveText('Revisa los 6 campos marcados.');
-    // Al corregir un campo, su error se va.
+    await expect(page.locator('#nombre')).toBeFocused();
+    await expect(page.locator('#form-estado')).toHaveText('Revisa los 3 campos marcados.');
+    expect(await abiertas(page)).toEqual([]);
     await page.fill('#nombre', 'Ana');
     await expect(page.locator('#nombre')).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#nombre-error')).toBeHidden();
   });
 
-  test('invitados entre 8 y 25', async ({ page }) => {
+  test('al enviar con un paso anterior dañado, vuelve a ese paso y a ese campo', async ({ page }) => {
     await page.goto(URL_PAGINA);
     await espiarWhatsApp(page);
-    for (const [n, ok] of [['7', false], ['26', false], ['0', false], ['12.5', false], ['8', true], ['25', true]]) {
-      await llenar(page, { invitados: n });
-      await enviar(page);
-      if (ok) {
-        await expect(page.locator('#invitados'), n).not.toHaveAttribute('aria-invalid', 'true');
-      } else {
-        await expect(page.locator('#invitados'), n).toHaveAttribute('aria-invalid', 'true');
-        await expect(page.locator('#invitados-error'), n).toHaveText('Los paquetes son para grupos de 8 a 25 personas.');
-        await expect(page.locator('#invitados'), n).toBeFocused();
-      }
+    await llenar(page);
+    await poner(page, '#invitados', '40');
+    await enviar(page);
+    expect(await enPaso(page)).toBe(2);
+    await expect(page.locator('#invitados')).toBeFocused();
+    await expect(page.locator('#invitados-error')).toHaveText('Los paquetes son para grupos de 8 a 25 personas.');
+    expect(await abiertas(page)).toEqual([]);
+  });
+
+  test('invitados entre 8 y 25; − y + y la regla escriben el mismo número', async ({ page }) => {
+    await page.goto(URL_PAGINA);
+    await page.locator('.tipos-op .opcion', { hasText: 'Networking' }).click();
+    await seguir(page);
+    for (const n of ['7', '26', '0', '12.5']) {
+      await page.fill('#invitados', n);
+      await seguir(page);
+      await expect(page.locator('#invitados'), n).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.locator('#invitados-error'), n).toHaveText('Los paquetes son para grupos de 8 a 25 personas.');
+      await expect(page.locator('#invitados'), n).toBeFocused();
+      expect(await enPaso(page), n).toBe(2);
     }
-    expect((await abiertas(page)).length).toBe(2);
+    for (const n of ['8', '25']) {
+      await page.fill('#invitados', n);
+      await seguir(page);
+      expect(await enPaso(page), n).toBe(3);
+      await page.locator('.paso__atras').click();
+    }
+    const mas = page.getByRole('button', { name: 'Un invitado más' });
+    const menos = page.getByRole('button', { name: 'Un invitado menos' });
+    await mas.click();
+    await expect(page.locator('#invitados')).toHaveValue('25'); // no pasa del cupo
+    await menos.click();
+    await expect(page.locator('#invitados')).toHaveValue('24');
+    await expect(page.locator('.regla')).toHaveValue('24');
+    await poner(page, '.regla', '10');
+    await expect(page.locator('#invitados')).toHaveValue('10');
+    await page.fill('#invitados', '');
+    await mas.click();
+    await expect(page.locator('#invitados')).toHaveValue('8'); // desde vacío, el mínimo
   });
 
   test('la fecha no puede ser anterior a hoy', async ({ page }) => {
@@ -219,12 +278,15 @@ test.describe('validación', () => {
       return [f(d), f(a)];
     });
     await expect(page.locator('#fecha')).toHaveAttribute('min', hoy);
-    await llenar(page, { fecha: ayer });
-    await enviar(page);
+    await llenar(page);
+    await irPaso(page, 3);
+    await page.fill('#fecha', ayer);
+    await seguir(page);
     await expect(page.locator('#fecha')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#fecha-error')).toHaveText('La fecha no puede ser anterior a hoy.');
     expect(await abiertas(page)).toEqual([]);
     await page.fill('#fecha', hoy);
+    await irPaso(page, 5);
     await enviar(page);
     await expect(page.locator('#fecha')).not.toHaveAttribute('aria-invalid', 'true');
     expect((await abiertas(page)).length).toBe(1);
@@ -288,7 +350,7 @@ test('sin precios: cada paquete dice "por confirmar" y no aparece ningún import
   expect(await page.locator('main').innerText()).not.toMatch(/\$\s?\d/);
   await expect(page.locator('#estimado')).toHaveText('Los precios por persona están por confirmar: te los enviamos con la propuesta.');
   await pulsar(page.locator('#paquetes a[data-elegir=\"medio\"]'));
-  await page.fill('#invitados', '12');
+  await poner(page, '#invitados', '12');
   await expect(page.locator('#estimado')).toHaveText('Paquete Medio: precio por persona por confirmar. Te lo enviamos con la propuesta.');
 });
 
@@ -299,13 +361,13 @@ test('con precios (fixture): "$X por persona" en cada tarjeta y total de referen
   await expect(page.locator('#estimado')).toHaveText('Elige un paquete para ver su precio de referencia.');
   await pulsar(page.locator('#paquetes a[data-elegir=\"medio\"]'));
   await expect(page.locator('#estimado')).toHaveText('Paquete Medio: $52.000 por persona. Escribe cuántos invitados vienen para ver el total.');
-  await page.fill('#invitados', '12');
+  await poner(page, '#invitados', '12');
   await expect(page.locator('#estimado')).toHaveText('Paquete Medio: $52.000 por persona × 12 invitados = $624.000. Es una referencia: el valor final va en la propuesta.');
   // Fuera de 8-25 no hay total.
-  await page.fill('#invitados', '30');
+  await poner(page, '#invitados', '30');
   await expect(page.locator('#estimado')).not.toContainText('=');
   // Cambiar de paquete con el teclado recalcula.
-  await page.fill('#invitados', '20');
+  await poner(page, '#invitados', '20');
   await page.getByRole('radio', { name: 'Medio' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Full · Mimosa' })).toBeChecked();
@@ -324,7 +386,7 @@ test('con un solo precio (fixture): los demás siguen "por confirmar"', async ({
   await page.goto(URL_PAGINA);
   await expect(page.locator('#paquetes [data-precio-out]')).toHaveText(['Precio por persona: por confirmar', 'Precio por persona: por confirmar', '$70.000 por persona']);
   await pulsar(page.locator('#paquetes a[data-elegir=\"basico\"]'));
-  await page.fill('#invitados', '10');
+  await poner(page, '#invitados', '10');
   await expect(page.locator('#estimado')).toHaveText('Paquete Básico: precio por persona por confirmar. Te lo enviamos con la propuesta.');
 });
 
@@ -402,8 +464,12 @@ test('contraste AA: tipos, paquetes, formulario (con errores, opción elegida y 
   await conPrecios(page, { basico: 38000, medio: 52000, full: 65000 });
   await page.goto(URL_PAGINA);
   await espiarWhatsApp(page);
+  await llenar(page, { paquete: '' });
   await page.fill('#correo', 'x');
+  await page.fill('#nombre', '');
   await enviar(page); // muestra los errores y el estado
+  // Todos los pasos a la vista a la vez, para medirlos en una pasada.
+  await page.addStyleTag({ content: '.is-pasos .form__grupo[hidden], .is-pasos .estimado[hidden], .is-pasos .paso__nav [hidden] { display: block !important; }' });
   await pulsar(page.locator('#paquetes a[data-elegir=\"full\"]'));
   // La tarjeta elegida se llena de café con leche: se mide con el llenado terminado (a medias, el texto ya es tinta).
   await expect(page.locator('[data-paquete="full"]')).toHaveClass(/is-lleno/);
@@ -457,7 +523,7 @@ test('teclado: los tipos y las opciones muestran el foco y se operan sin ratón'
   expect(anillo[0]).not.toBe('none');
   expect(anillo[1]).toBeGreaterThan(0);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#tipo-evento')).toBeFocused();
+  await expect(opcionTipo(page, 'Reunión de negocios')).toBeFocused();
   await expect(page.locator('#tipo-evento')).toHaveValue('Reunión de negocios');
 
   // "Elegir" con Enter; luego las flechas cambian de opción y el anillo se ve en la opción enfocada.
@@ -472,8 +538,8 @@ test('teclado: los tipos y las opciones muestran el foco y se operan sin ratón'
   expect(foco[0]).not.toBe('none');
   expect(foco[1]).toBeGreaterThan(0);
   // Objetivos táctiles de al menos 44 px de alto (tipos, opciones, botones).
-  for (const sel of ['#tipos a.evento', '.opcion span', '#paquetes a[data-elegir]', '#event-form [type="submit"]']) {
-    const alto = await page.locator(sel).first().evaluate((e) => e.getBoundingClientRect().height);
+  for (const sel of ['#tipos a.evento', '.opcion span', '#paquetes a[data-elegir]', '.paso__sigue', '.progreso button', '.contador button']) {
+    const alto = await page.locator(sel).first().evaluate((e) => { const f = e.closest('fieldset'); const h = f && f.hidden; if (h) f.hidden = false; const a = e.getBoundingClientRect().height; if (h) f.hidden = true; return a; });
     expect(alto, sel).toBeGreaterThanOrEqual(44);
   }
 });
@@ -484,10 +550,9 @@ test('sin desbordamiento horizontal a 390 y 1440 (también con errores y precios
     await page.setViewportSize({ width, height });
     await page.goto(URL_PAGINA, { waitUntil: 'load' });
     await espiarWhatsApp(page);
-    await page.fill('#correo', 'x');
-    await enviar(page);
+    await seguir(page);
     await pulsar(page.locator('#paquetes a[data-elegir=\"full\"]'));
-    await page.fill('#invitados', '25');
+    await poner(page, '#invitados', '25');
     const r = await page.evaluate(() => ({ ancho: document.documentElement.scrollWidth, vista: window.innerWidth }));
     expect(r.ancho, `${width}`).toBeLessThanOrEqual(r.vista);
   }
@@ -547,7 +612,7 @@ test.describe('movimiento reducido', () => {
     expect(ocultos).toBe(0);
     await pulsar(page.locator('#tipos a.evento', { hasText: 'Cumpleaños' }));
     // Sin animación: el control ya está a la vista en el mismo instante.
-    const visto = await page.evaluate(() => { const r = document.getElementById('tipo-evento').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+    const visto = await page.evaluate(() => { const r = document.querySelector('.tipos-op input:checked').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
     expect(visto).toBe(true);
     await expect(page.locator('#tipo-evento')).toHaveValue('Cumpleaños');
     const transiciones = await page.$$eval('.evento, .opcion span', (els) => [...new Set(els.map((e) => parseFloat(getComputedStyle(e).transitionDuration)))]);
@@ -607,6 +672,8 @@ test.describe('paquetes seleccionables', () => {
     expect(await estadoTarjetas(page)).toEqual({ radio: '', pulsadas: ['false', 'false', 'false'], elegidas: [] });
 
     // Formulario → tarjeta (clic en la opción, como el usuario).
+    await llenar(page, { paquete: '' });
+    await irPaso(page, 4);
     await page.locator('label.opcion', { hasText: 'Básico' }).click();
     expect(await estadoTarjetas(page)).toEqual({ radio: 'basico', pulsadas: ['true', 'false', 'false'], elegidas: ['basico'] });
     await page.getByRole('radio', { name: 'Básico' }).focus();
@@ -641,10 +708,10 @@ test.describe('paquetes seleccionables', () => {
     expect(anillo.ancho).toBeGreaterThanOrEqual(2);
     await page.keyboard.press('Space');
     await expect(medio).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('radio', { name: 'Medio' })).toBeChecked();
+    await expect(page.locator('input[name="paquete"][value="medio"]')).toBeChecked();
     await page.keyboard.press('Enter');
     await expect(medio).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('radio', { name: 'Aún no sé' })).toBeChecked();
+    await expect(page.locator('input[name="paquete"][value=""]')).toBeChecked();
     // Tab sigue a "Elegir" de esa tarjeta (por encima del botón que cubre la tarjeta).
     await page.keyboard.press(tab);
     await expect(page.locator('#paquetes a[data-elegir="medio"]')).toBeFocused();
@@ -810,7 +877,7 @@ test.describe('táctil', () => {
     const d = await t.locator('.paquete__desc').boundingBox();
     await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
     await expect(pulsada(page, 'full')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('radio', { name: 'Full · Mimosa' })).toBeChecked();
+    await expect(page.locator('input[name="paquete"][value="full"]')).toBeChecked();
     expect(await t.locator('.paquete__tarjeta').evaluate((e) => e.style.transform)).toBe('');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });

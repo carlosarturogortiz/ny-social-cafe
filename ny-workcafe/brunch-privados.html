@@ -224,16 +224,15 @@
         <div class="cotiza__intro" data-reveal-group>
           <h2 id="cotiza-title" data-reveal>Cotiza tu evento</h2>
           <p class="lede" data-reveal>Cuéntanos sobre tu evento y te respondemos con una propuesta en menos de 24 horas.</p>
-          <ul class="cotiza__notas" role="list" data-reveal>
-            <li><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Al enviar se abre WhatsApp con tu mensaje listo; tú decides si lo mandas.</li>
-            <li><svg class="icon" aria-hidden="true"><use href="#check"></use></svg>Esta página no guarda tus datos ni los envía a nadie más.</li>
-          </ul>
-          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola+NY+Workcafe%2C+quiero+información+sobre+eventos+privados" target="_blank" rel="noopener" data-reveal>Prefiero escribir directamente <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
         </div>
-        <form class="form cotiza__form" id="event-form" action="https://wa.me/573102017139" method="get" target="_blank" rel="noopener" data-reveal>
+        <!-- Con JS, el formulario va de a un paso (cotiza.js) y la mesa se sirve con cada respuesta (mesa.js, después del
+             load y al acercarse; decorativa). Sin JS, el formulario completo de siempre. -->
+        <div class="cotiza__escena">
+        <div class="mesa" id="mesa" aria-hidden="true" hidden></div>
+        <form class="form cotiza__form" id="event-form" action="https://wa.me/573102017139" method="get" target="_blank" rel="noopener">
           <p class="form__ayuda">Los campos marcados con un asterisco (*) son obligatorios.</p>
-          <fieldset class="form__grupo">
-            <legend>Tu evento</legend>
+          <fieldset class="form__grupo" data-paso="Evento">
+            <legend><span class="paso__etq">Tu evento</span> <span class="paso__preg">¿Qué celebramos?</span></legend>
             <div class="campo">
               <label for="tipo-evento">Tipo de evento <span aria-hidden="true">*</span></label>
               <select id="tipo-evento" required aria-describedby="tipo-evento-error">
@@ -248,22 +247,27 @@
               </select>
               <p class="campo__error" id="tipo-evento-error"></p>
             </div>
-            <div class="form__fila">
-              <div class="campo">
-                <label for="fecha">Fecha <span aria-hidden="true">*</span></label>
-                <input type="date" id="fecha" required aria-describedby="fecha-error">
-                <p class="campo__error" id="fecha-error"></p>
-              </div>
-              <div class="campo">
-                <label for="invitados">Invitados <span aria-hidden="true">*</span></label>
-                <input type="number" id="invitados" min="8" max="25" step="1" inputmode="numeric" placeholder="De 8 a 25" required aria-describedby="invitados-ayuda invitados-error">
-                <p class="campo__ayuda" id="invitados-ayuda">De 8 a 25 personas.</p>
-                <p class="campo__error" id="invitados-error"></p>
-              </div>
+          </fieldset>
+          <fieldset class="form__grupo" data-paso="Invitados">
+            <legend><span class="paso__etq">Invitados</span> <span class="paso__preg">¿Cuántos se sientan a la mesa?</span></legend>
+            <div class="campo">
+              <label for="invitados">Invitados <span aria-hidden="true">*</span></label>
+              <input type="number" id="invitados" min="8" max="25" step="1" inputmode="numeric" placeholder="De 8 a 25" required aria-describedby="invitados-ayuda invitados-error">
+              <p class="campo__ayuda" id="invitados-ayuda">De 8 a 25 personas.</p>
+              <p class="campo__error" id="invitados-error"></p>
             </div>
           </fieldset>
-          <fieldset class="form__grupo">
-            <legend>Paquete</legend>
+          <fieldset class="form__grupo" data-paso="Fecha">
+            <legend><span class="paso__etq">Fecha</span> <span class="paso__preg">¿Qué día los esperamos?</span></legend>
+            <div class="campo">
+              <label for="fecha">Fecha <span aria-hidden="true">*</span></label>
+              <input type="date" id="fecha" required aria-describedby="fecha-ayuda fecha-error">
+              <p class="campo__ayuda" id="fecha-ayuda">Recomendamos reservar con mínimo 1 mes de anticipación.</p>
+              <p class="campo__error" id="fecha-error"></p>
+            </div>
+          </fieldset>
+          <fieldset class="form__grupo" data-paso="Paquete">
+            <legend><span class="paso__etq">Paquete</span> <span class="paso__preg">¿Qué les servimos?</span></legend>
             <div class="opciones">
               <label class="opcion"><input type="radio" name="paquete" value="basico"><span>Básico</span></label>
               <label class="opcion"><input type="radio" name="paquete" value="medio"><span>Medio</span></label>
@@ -271,8 +275,8 @@
               <label class="opcion"><input type="radio" name="paquete" value="" checked><span>Aún no sé</span></label>
             </div>
           </fieldset>
-          <fieldset class="form__grupo">
-            <legend>Tus datos</legend>
+          <fieldset class="form__grupo" data-paso="Datos">
+            <legend><span class="paso__etq">Tus datos</span> <span class="paso__preg">¿A nombre de quién?</span></legend>
             <div class="campo">
               <label for="nombre">Nombre <span aria-hidden="true">*</span></label>
               <input type="text" id="nombre" autocomplete="name" required aria-describedby="nombre-error">
@@ -301,9 +305,20 @@
           </div>
           <input type="hidden" name="text" value="Hola NY Workcafe! Me interesa un evento privado.">
           <noscript><p class="form__ayuda">Sin JavaScript, el botón abre WhatsApp con un saludo: escribe ahí los datos de tu evento.</p></noscript>
-          <button type="submit" class="btn btn--primary"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Enviar por WhatsApp</button>
+          <div class="paso__nav">
+            <button type="submit" class="btn btn--primary"><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Enviar por WhatsApp</button>
+          </div>
           <p class="form__estado" id="form-estado" role="status" aria-live="polite"></p>
         </form>
+        </div>
+        <div class="cotiza__pie" data-reveal>
+          <ul class="cotiza__notas" role="list">
+            <li><svg class="icon" aria-hidden="true"><use href="#whatsapp"></use></svg>Al enviar se abre WhatsApp con tu mensaje listo; tú decides si lo mandas.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#check"></use></svg>Esta página no guarda tus datos ni los envía a nadie más.</li>
+            <li class="cotiza__ilustra" hidden><svg class="icon" aria-hidden="true"><use href="#check"></use></svg>La mesa es una ilustración: la decoración y el menú final se acuerdan en la propuesta.</li>
+          </ul>
+          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola+NY+Workcafe%2C+quiero+información+sobre+eventos+privados" target="_blank" rel="noopener">Prefiero escribir directamente <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
+        </div>
       </div>
     </section>
 
