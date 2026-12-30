@@ -42,10 +42,10 @@ test.describe('De la finca a NY (brunch y eventos privados)', () => {
     expect(await s.locator('.finca-ny').innerText()).toBe('');
   });
 
-  test('la oferta de 24 oz y los combos no cambian (marcado y CSS byte a byte iguales a main 06d016f)', () => {
+  test('la oferta de 24 oz y los combos no cambian (marcado y CSS byte a byte iguales a main 06d016f, más la tarjeta compacta de 1024-1365)', () => {
     const sha = (a, b) => createHash('sha256').update(HTML.slice(HTML.indexOf(a), HTML.indexOf(b))).digest('hex');
     expect(sha('<section class="section section--lienzo ritual"', '<!-- 5 · SPACE')).toBe('009335bd10eb3c40dd18f6876996f185a2878c44a80618a749474d1a3e45eea9');
-    expect(sha('/* 4 · Ritual', '/* 5 · Space')).toBe('4fbb053ba18c41b4d71c037d64cb782002f74751d435acaa8918011922174e35');
+    expect(sha('/* 4 · Ritual', '/* 5 · Space')).toBe('ea3be6e09787dc450888e0b224fa216687c41227c80f97be6024d0162d8c3195');
   });
 
   test('nada antes del load ni lejos; cerca, solo las capas de su variante (sin el fijo), el atlas y su hoja', async ({ page }) => {

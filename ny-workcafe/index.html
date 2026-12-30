@@ -135,6 +135,14 @@
       .metro { background: #e3dad5; }
       .metro__escena { width: 100cqw; left: 0; -webkit-mask-image: linear-gradient(transparent, #000 6%); mask-image: linear-gradient(transparent, #000 6%); }
     }
+    /* Portátil pequeño y tablet apaisada: el alto de la escena (56,25vw) no alcanzaba para la tarjeta y arriba quedaba
+       una franja vacía; la tarjeta va más compacta y la escena llena el bloque (sin recortarla). */
+    @media (min-width: 64rem) and (max-width: 85.36rem) {
+      .ritual__xl.split { padding-block: var(--s-4) calc(var(--orn) * 0.3 + 0.75rem); }
+      .ritual__xl > .split__body { --orn: clamp(8.5rem, 12.5vw, 10.5rem); padding-block: 1.75rem var(--s-5); }
+      .ritual__xl .metro-letrero { width: min(100%, clamp(14rem, 21vw, 18rem)); }
+      .ritual__xl h2 { font-size: clamp(1.95rem, 2.9vw, 2.3rem); }
+    }
     /* Retrato y tablet: la tarjeta arriba (con su marco) y debajo la escena de la cámara m: la valla a la izquierda
        (u 0,03-0,43, v 0,31-0,57 del render, con sus reflectores) y el frente del tren parado a la derecha (u 0,49-0,87,
        v 0,46-0,68). El render (216,67vw de alto) va anclado abajo y 18 % más abajo del bloque (el andén de delante
