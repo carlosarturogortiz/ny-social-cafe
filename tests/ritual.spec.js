@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 // marco en px del render; la foto en arco de HTML ya no está: la escena es role="img" con su descripción) y la tarjeta
 // con el marco de café (adornos en ::before / ::after y la taza .marco-taza, decorativos).
 
-const TAMANOS = [[1440, 900], [1366, 657], [1024, 768], [820, 1180], [390, 844], [360, 740]];
+const TAMANOS = [[1440, 900], [1366, 657], [1180, 820], [1024, 768], [820, 1180], [390, 844], [360, 740]];
 const IMG = new URL('../ny-workcafe/assets/img/metro/', import.meta.url);
 const MAN = JSON.parse(readFileSync(new URL('manifest.json', IMG), 'utf8'));
 const kb = (p) => statSync(new URL(p, IMG)).size / 1024;
@@ -121,7 +121,7 @@ test.describe('el metro de la oferta de 24 oz', () => {
     expect(createHash('sha256').update(html.slice(a, b)).digest('hex')).toBe('348e7eaa33889e3c3c3ba5e93742174536c93896983df23c19cf49177cd3e873');
   });
 
-  test('nada tapa el h2, la entradilla, el enlace ni el letrero; los adornos no tocan el texto ni se recortan (6 tamaños, tren en tres puntos)', async ({ page }, info) => {
+  test('nada tapa el h2, la entradilla, el enlace ni el letrero; los adornos no tocan el texto ni se recortan (7 tamaños, tren en tres puntos)', async ({ page }, info) => {
     test.skip(info.project.name !== 'escritorio', 'recorre los tamaños él solo');
     test.setTimeout(180000);
     for (const [w, h] of TAMANOS) {
@@ -238,6 +238,16 @@ test.describe('el metro de la oferta de 24 oz', () => {
       expect(r.v.top, `${w}x${h}: la valla se sale del bloque`).toBeGreaterThanOrEqual(r.metro.top);
       expect(r.v.bottom).toBeLessThanOrEqual(r.metro.bottom);
       expect(solapa(r.v, r.card), `${w}x${h}: la tarjeta tapa la valla`).toBe(false);
+    }
+  });
+
+  test('escritorio: la escena llena el bloque (sin franja vacía arriba) de 1024 a 1440', async ({ page }, info) => {
+    test.skip(info.project.name !== 'escritorio', 'escritorio');
+    await page.goto('/index.html', { waitUntil: 'load' });
+    for (const w of [1024, 1100, 1180, 1279, 1280, 1365, 1366, 1440]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      const [bloque, escena] = await page.evaluate(() => ['.metro', '.metro__escena'].map((q) => document.querySelector(q).getBoundingClientRect().height));
+      expect(bloque - escena, `a ${w} px`).toBeLessThanOrEqual(1);
     }
   });
 

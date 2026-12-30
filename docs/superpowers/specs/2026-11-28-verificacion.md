@@ -1157,3 +1157,19 @@ aprobado, sin volver a renderizarlo: la proyección de las anclas coincide exact
   asienta exacto, el rAF se detiene, igual al subir). `npx playwright test` contra :8097: **1342 passed, 95 skipped,
   0 failed**; `NYW_WEBKIT=1 … --project webkit`: **440 passed, 39 skipped, 0 failed**.
 - **Límite conocido**: probado en Chromium y WebKit de escritorio emulando teléfonos, no en un teléfono real.
+
+## 28. La oferta de 24 oz sin franja vacía en pantallas medianas (2026-12-29, rama `franja-metro`)
+
+De 1024 a ~1350 px de ancho la tarjeta era más alta que la escena (56,25vw) y arriba quedaba una franja vacía con el
+edificio cortado. Ahora, de 64rem a 85.36rem, la tarjeta va más compacta (letrero, título, relleno y adornos) y la escena
+llena el bloque sin recortarse. Desde 1366 px y por debajo de 1024 no cambia nada.
+
+| ancho | sobraba arriba | ahora |
+|---|---|---|
+| 1024 | 138 px | 0 |
+| 1100 | 100 px | 0 |
+| 1180 | 63 px | 0 |
+| 1279 | 40 px | 0 |
+
+Prueba nueva en `tests/ritual.spec.js` (la escena llena el bloque de 1024 a 1440); 1180x820 entra en la prueba de textos y
+adornos.

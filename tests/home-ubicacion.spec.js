@@ -81,11 +81,11 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
     expect(await s.innerText()).not.toMatch(/MTA|NYC DOT|Transit/);
   });
 
-  test('las otras secciones de la home no cambian (marcado, CSS y scripts byte a byte iguales a main cb78c6e)', () => {
+  test('las otras secciones de la home no cambian (marcado, CSS y scripts byte a byte iguales a main cb78c6e, más la tarjeta compacta de 24 oz en 1024-1365)', () => {
     const sha = (h, a, b) => createHash('sha256').update(h.slice(h.indexOf(a), h.indexOf(b))).digest('hex');
     expect(sha(HTML, '<!DOCTYPE', '<style>')).toBe('18e934eb6434d00a53b8788d2ecc0314120439e93098d0b39c11582c4692c400');
     // el CSS hasta el de esta sección (sin las reglas de la foto de Brooklyn que tenía el cierre)
-    expect(sha(HTML, '<style>', '    /* 7 · Invite')).toBe('fb7a95e26c49092ddef5daa2e2a69310c5c1e01c1b6aef97561c52d987c022f6');
+    expect(sha(HTML, '<style>', '    /* 7 · Invite')).toBe('836df1dfda193b470821f51d7d195b29c2dc9d18034214e327ea1f925dd5f495');
     expect(sha(HTML, '<main id="main-content">', '<!-- 7 · INVITE')).toBe('bffc329026e6c91f1a29bbdac96b314fd950a4a3ddec750653bb69372fd399bc');
     expect(sha(HTML, '<div id="footer-placeholder">', '<script>\n    // Del aire')).toBe('faa5d2d8c1138deef3470cbe38295160d109d85789b3539206022fd0c6dd6818');
     expect(sha(HTML, '<!-- defer: la intro', '</html>')).toBe('bbd62f823490f68290fedd8d50b8088be921ba59b13dba10777aabe4e4e99beb');
