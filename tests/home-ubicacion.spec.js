@@ -320,10 +320,15 @@ test.describe('Del aire a la esquina (la ubicación)', () => {
         if (L) L.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' });
         const m = [];
         const t0 = performance.now();
+        // El tiempo de la animación, no el del reloj: el motor cuenta como mucho 0,1 s por cuadro para no saltar tras un
+        // tirón del equipo (con la batería casi agotada, esta prueba fallaba 1 de cada 3 veces por eso).
+        let antes = t0, animado = 0;
         while (performance.now() - t0 < 3000) {
           await new Promise(requestAnimationFrame);
-          const e = NYWUbicacion.estado();
-          m.push([performance.now() - t0, e.p, e.destino, e.meta, e.n]);
+          const e = NYWUbicacion.estado(), ahora = performance.now();
+          animado += Math.min(100, ahora - antes);
+          antes = ahora;
+          m.push([animado, e.p, e.destino, e.meta, e.n]);
           if (e.quieto && m.length > 5) break;
         }
         return m;
