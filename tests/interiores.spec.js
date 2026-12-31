@@ -66,8 +66,8 @@ test('brunch privados: tipos de evento como estaciones de la línea B y paquetes
   // Los tres paquetes entran en grupo (escalonados por motion.js).
   const grupo = page.locator('#paquetes ul.paquetes[data-reveal-group] > li[data-reveal]');
   await expect(grupo).toHaveCount(3);
-  // Fotos reales del local con parallax.
-  expect(await page.locator('.galeria img[data-parallax]').count()).toBeGreaterThanOrEqual(2);
+  // Fotos reales del local: el recorrido.
+  await expect(page.locator('#espacio .toma img')).toHaveCount(5);
   // Una sola foto de hero con prioridad.
   await expect(page.locator('main img[fetchpriority="high"]')).toHaveCount(1);
 });

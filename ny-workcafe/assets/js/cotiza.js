@@ -10,8 +10,8 @@
  *  - "La mesa se sirve" (2026-12-29): después del load (o antes, si alguien ya se acerca), assets/js/cotiza-pasos.js pone el
  *    formulario de a un paso, con estos mismos campos y validaciones. Su hueco está reservado (.con-pasos, privados.css).
  *  - Después del load pide assets/js/privados-capas.js (la ventana de la finca y las tazas de las características),
- *    assets/js/privados-granos.js (los granos sobre el crema; quietos con movimiento reducido) y
- *    (nunca con movimiento reducido) assets/js/privados.js, los efectos inmersivos.
+ *    assets/js/privados-granos.js (los granos sobre el crema; quietos con movimiento reducido) y,
+ *    nunca con movimiento reducido, assets/js/recorrido.js ("Nuestro espacio") y assets/js/privados.js (los demás efectos).
  *  - Envío: valida (mensajes propios, accesibles), arma el mensaje con el formato de siempre y abre WhatsApp en otra
  *    pestaña (el número de la casa, NYW.wa). No guarda nada ni habla con ningún servicio.
  * Sin JS el formulario valida con el navegador y su action abre WhatsApp con un saludo (ver el comentario del HTML).
@@ -380,8 +380,8 @@
   }, { rootMargin: '100% 0px' }).observe(seccion);
 
   /* ── Después del load, también con movimiento reducido: assets/js/privados-capas.js (la ventana de la finca y las
-     tazas de "En todos los paquetes", con su CSS) y assets/js/privados-granos.js (los granos sobre el crema del letrero
-     y de "Nuestro espacio"; quietos con movimiento reducido). Fuera del HTML y del CSS iniciales: con las capas de la ventana como
+     tazas de "En todos los paquetes", con su CSS) y assets/js/privados-granos.js (los granos sobre el crema del letrero;
+     quietos con movimiento reducido). Fuera del HTML y del CSS iniciales: con las capas de la ventana como
      imágenes perezosas (Chromium las pedía durante la carga) y su CSS en el que bloquea el render, el LCP de
      escritorio (la foto del letrero) empeoraba ~0,2 s. ── */
   const capas = () => {
@@ -390,12 +390,19 @@
       sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, f) : `assets/js/${f}`;
       document.body.appendChild(sc);
     }
+    // "Nuestro espacio" (assets/js/recorrido.js): la cámara por el local. Si no llega, la lista de fotos con su frase.
+    const espacio = $('espacio');
+    if (!espacio || !espacio.classList.contains('con-recorrido')) return;
+    const rec = document.createElement('script');
+    rec.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, 'recorrido.js') : 'assets/js/recorrido.js';
+    rec.onerror = () => espacio.classList.remove('con-recorrido');
+    document.body.appendChild(rec);
   };
   const alCargar = () => { capas(); pedirPasos(); };
   if (document.readyState === 'complete') alCargar();
   else window.addEventListener('load', alCargar, { once: true });
 
-  /* ── Los efectos inmersivos (assets/js/privados.js: vertido de las fotos, la ventana con el scroll, vapor,
+  /* ── Los efectos inmersivos (assets/js/privados.js: la ventana con el scroll, vapor,
      inclinación de las tarjetas) se piden después del load, para no competir con la foto del LCP, y
      nunca con movimiento reducido. ── */
   if (!reducido()) {

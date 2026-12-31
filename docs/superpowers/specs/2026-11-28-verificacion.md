@@ -1229,3 +1229,12 @@ el texto de WhatsApp no cambian.
   compara la posición de cada pieza antes y después (también en Safari) y el CLS (Chromium).
 - **Prueba intermitente, ajena a este cambio**: "vacío: cada paso pide lo suyo" fallaba a veces con el equipo cargado (el clic en
   "Siguiente" caía mientras la página aún se deslizaba; en main pasa igual). `seguir()` espera ahora a que se quede quieta.
+
+## 32. "Nuestro espacio": Entrar al café (prueba, 2026-12-30, rama `entrar-cafe`)
+
+- **Pruebas**: Chromium 1451 pasan (97 omitidas); Safari (WebKit) 476 pasan (40 omitidas). Nueva: `tests/recorrido.spec.js`.
+- **Velocidad** (`lcp.mjs`, 5 cargas): celular 1,68 s (main 1,70); escritorio 2,38 s (main 2,34); CLS máx. 0,001.
+- **Fluidez** (celular simulado, procesador 4 veces más lento, bajando toda la sección en 6 s): 16,7 ms por cuadro (mediana), 16,8 el
+  peor. Al preparar las tomas, antes de llegar, hay tareas de 65 a 165 ms. Falta verlo en un celular real.
+- **Peso propio**: 712 KB en horizontal y 598 KB en vertical, que se piden al acercarse a la sección.
+- **Contraste**: cada frase ≥ 3:1 (texto grande) y el párrafo final ≥ 4,5:1, medidos sobre cada toma (percentil 98 de luz).

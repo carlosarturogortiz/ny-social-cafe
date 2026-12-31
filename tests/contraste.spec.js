@@ -142,8 +142,8 @@ test('línea nosotros: trazo >= 3:1 también sobre el carbón', () => {
   expect(razon(valor(l.cuerpo, '--metro'), hex('--c-carbon'))).toBeGreaterThanOrEqual(3);
 });
 
-// Brunch privados sobre crema (2026-12-17, privados.css): el letrero (crema con un fundido a latte en los bordes) y
-// "Nuestro espacio" (latte). Cada color de texto de esas dos secciones, contra los dos fondos: >= 4,5:1 (AA para texto
+// Brunch privados sobre crema (2026-12-17, privados.css): el letrero (crema con un fundido a latte en los
+// bordes). Cada color de texto, contra los dos fondos: >= 4,5:1 (AA para texto
 // de cualquier tamaño). El color de cada selector se lee de privados.css (así, si cambia, esta prueba lo mide).
 // tests/brunch-privados.spec.js mide además los píxeles reales detrás de cada texto, con los granos puestos.
 const PRIVADOS = new URL('../ny-workcafe/assets/css/privados.css', import.meta.url);
@@ -155,7 +155,7 @@ const colorDe = (sel, prop = 'color') => {
   return r[r.length - 1][1];
 };
 const TEXTOS_CREMA = ['.estacion--privados', '.estacion--privados h1', '.estacion--privados .estacion__ciudad', '.estacion--privados .lede',
-  '.privados__datos', '.estacion--privados .cta-link', '.espacio', '.espacio .lede', '.espacio .cta-link'];
+  '.privados__datos', '.estacion--privados .cta-link'];
 for (const sel of TEXTOS_CREMA) {
   test(`brunch privados: ${sel} sobre crema y latte cumple AA (4,5:1)`, () => {
     const token = colorDe(sel);
