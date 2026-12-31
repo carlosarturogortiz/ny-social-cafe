@@ -113,21 +113,19 @@ test('quien entra por "Elegir" vuelve por los pasos que dejó atrás', async ({ 
   await expect(page.locator('input[name="paquete"][value="full"]')).toBeChecked();
 });
 
-test('antes de los pasos está el formulario completo, y quien ya escribía sigue en su campo', async ({ page }) => {
+test('antes de los pasos ya está la primera pregunta, y quien la respondió sigue en ella', async ({ page }) => {
   let soltar;
   const espera = new Promise((ok) => { soltar = ok; });
   await page.route('**/cotiza-pasos.js', async (r) => { await espera; await r.continue(); });
   await page.goto(PAGINA, { waitUntil: 'load' });
   await expect(page.locator('#cotiza')).not.toHaveClass(/is-pasos/);
-  await expect(page.locator('#tipo-evento')).toBeVisible();
-  await expect(page.locator('#celular')).toBeVisible();
   await page.selectOption('#tipo-evento', 'Networking');
-  await page.fill('#invitados', '15');
+  await page.locator('#tipo-evento').focus();
   soltar();
-  await expect(page.locator('#event-form')).toHaveAttribute('data-en-paso', '2');
-  await expect(page.locator('#invitados')).toBeFocused();
-  await expect(page.locator('#invitados')).toHaveValue('15');
-  await expect(page.locator('.tipos-op input[value="Networking"]')).toBeChecked();
+  await expect(page.locator('#event-form')).toHaveAttribute('data-en-paso', '1');
+  const opcion = page.locator('.tipos-op input[value="Networking"]');
+  await expect(opcion).toBeChecked();
+  await expect(opcion).toBeFocused();
 });
 
 test('quien llega directo a #cotiza lo encuentra de a un paso', async ({ page }) => {

@@ -7,8 +7,8 @@
  *    llevan el formulario a la vista y le dan el foco a ese control. Sin JS son enlaces a #cotiza.
  *  - Tarjetas de paquete seleccionables (botón aria-pressed que cubre cada tarjeta; se llena de café con leche), siempre
  *    en sincronía con las opciones "Paquete" del formulario, en los dos sentidos.
- *  - "La mesa se sirve" (2026-12-29): después del load, assets/js/cotiza-pasos.js pone el formulario de a un paso, con
- *    estos mismos campos y validaciones.
+ *  - "La mesa se sirve" (2026-12-29): después del load (o antes, si alguien ya se acerca), assets/js/cotiza-pasos.js pone el
+ *    formulario de a un paso, con estos mismos campos y validaciones. Su hueco está reservado (.con-pasos, privados.css).
  *  - Después del load pide assets/js/privados-capas.js (la ventana de la finca y las tazas de las características),
  *    assets/js/privados-granos.js (los granos sobre el crema; quietos con movimiento reducido) y
  *    (nunca con movimiento reducido) assets/js/privados.js, los efectos inmersivos.
@@ -90,6 +90,31 @@
     if (estimado.textContent !== t) estimado.textContent = t;
   }
 
+  /* ── Los pasos (cotiza-pasos.js) ─────────── */
+  const seccion = $('cotiza');
+  let pedidos = false, listos = false, pendiente = null, reloj = 0;
+  function pedirPasos() {
+    if (pedidos) return;
+    pedidos = true;
+    const sc = document.createElement('script');
+    sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, 'cotiza-pasos.js') : 'assets/js/cotiza-pasos.js';
+    sc.onerror = completo;
+    reloj = setTimeout(completo, 5000);
+    document.body.appendChild(sc);
+  }
+  // Sin los pasos (un archivo falla o tarda demasiado), el formulario completo.
+  function completo() {
+    clearTimeout(reloj);
+    if (listos) return;
+    seccion.classList.remove('con-pasos');
+    irPendiente();
+  }
+  function irPendiente() {
+    const c = pendiente;
+    pendiente = null;
+    if (c) irA(c);
+  }
+
   /* ── Llevar el formulario a la vista y enfocar un control ─── */
   // El formulario arriba; si así el control quedara fuera de la pantalla, su grupo. (Con los pasos, cotiza-pasos.js.)
   let vista = {
@@ -105,6 +130,13 @@
     mostrar() {}, enfocable: (control) => control, avisar() {}, sigue: () => false, enviado() {},
   };
   function irA(control) {
+    // Los pasos aún no llegan y el control puede estar en uno oculto: a la escena, y al llegar, a su paso.
+    if (!listos && seccion.classList.contains('con-pasos')) {
+      pendiente = control;
+      pedirPasos();
+      vista.llevar(form);
+      return;
+    }
     vista.mostrar(control);
     const c = vista.enfocable(control);
     vista.llevar(c);
@@ -326,22 +358,26 @@
 
   pintarEstimado();
   sincronizar();
-  window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete };
+  window.NYWCotiza = { mensaje, precios, calcular, elegirPaquete, completo };
   // Lo que usa cotiza-pasos.js; responde con su propia "vista" (de a un paso).
   NYWCotiza.conPasos = (armar) => {
+    clearTimeout(reloj);
+    // Llegan tarde, con el completo ya puesto: a quien lo tiene delante no se le cambia.
+    if (!seccion.classList.contains('con-pasos') && form.getBoundingClientRect().top < window.innerHeight) return;
+    listos = true;
+    seccion.classList.add('con-pasos');
     vista = armar({ form, campos, radios, validables, estado, reducido, mensajeDe, validar, invitadosValidos, paqueteElegido, irA });
     vista.avisar();
+    irPendiente();
   };
 
   /* ── "La mesa se sirve": el formulario de a un paso (cotiza-pasos.js), después del load: su peso le costaba ~0,1 s a la
-     foto del letrero. Quien llega directo a #cotiza lo recibe de una vez. ── */
-  const pedirPasos = () => {
-    const sc = document.createElement('script');
-    sc.src = guion ? guion.replace(/cotiza\.js(\?.*)?$/, 'cotiza-pasos.js') : 'assets/js/cotiza-pasos.js';
-    document.body.appendChild(sc);
-  };
-  const directo = location.hash === '#cotiza';
-  if (directo) pedirPasos();
+     foto del letrero. Quien ya está cerca (entra por #cotiza, recarga ahí o baja rápido) los recibe de una vez. ── */
+  new IntersectionObserver((es, ver) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    ver.disconnect();
+    pedirPasos();
+  }, { rootMargin: '100% 0px' }).observe(seccion);
 
   /* ── Después del load, también con movimiento reducido: assets/js/privados-capas.js (la ventana de la finca y las
      tazas de "En todos los paquetes", con su CSS) y assets/js/privados-granos.js (los granos sobre el crema del letrero
@@ -355,7 +391,7 @@
       document.body.appendChild(sc);
     }
   };
-  const alCargar = () => { capas(); if (!directo) pedirPasos(); };
+  const alCargar = () => { capas(); pedirPasos(); };
   if (document.readyState === 'complete') alCargar();
   else window.addEventListener('load', alCargar, { once: true });
 

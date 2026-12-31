@@ -298,7 +298,6 @@
 .cotiza__notas .icon { flex: none; margin-top: 0.2em; font-size: 1.125rem; color: var(--c-crema); }
 @media (min-width: 64rem) { .cotiza__notas { grid-template-columns: repeat(3, auto); } }
 
-.paso__preg, .is-pasos [hidden] { display: none; } /* de a un paso: cotiza-pasos.css */
 
 .cotiza__form { gap: var(--s-6); max-width: 46rem; }
 .form__ayuda { font-size: var(--t-1); color: var(--texto-suave); }
@@ -351,6 +350,38 @@
 .form__estado { font-size: var(--t-1); color: var(--c-crema); }
 .form__estado:empty { display: none; }
 
+.paso__preg, .is-pasos [hidden] { display: none; }
+
+/* De a un paso (el resto, en cotiza-pasos.css, después del load). .con-pasos la pone el HTML antes de pintar la sección y
+   reserva las medidas definitivas de la escena y del primer paso: al llegar los pasos nada se mueve. La quita cotiza.js si
+   algo falla (queda el formulario completo). Escena: 1:1 en móvil, 16:9 desde 64rem. */
+.con-pasos .cotiza__escena { display: grid; }
+.mesa { position: relative; overflow: hidden; background: #17110d; }
+.con-pasos .mesa { display: block; height: min(100vw, 44svh); margin-inline: calc(var(--gutter) * -1); }
+.con-pasos .cotiza__form { max-width: none; display: flex; flex-direction: column; gap: var(--s-4); padding-top: var(--s-4); }
+.con-pasos .form__grupo { gap: var(--s-3); align-content: start; }
+.con-pasos .form__grupo legend { margin-bottom: var(--s-3); padding: 0; border: 0; letter-spacing: 0; text-transform: none; outline: none; }
+.con-pasos .paso__etq { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.con-pasos .paso__preg { display: block; font-family: var(--f-display, inherit); font-size: var(--t-4); line-height: 1.1; color: var(--c-crema); }
+.con-pasos .paso__nav { margin-top: auto; }
+.con-pasos .cotiza__notas .cotiza__ilustra { display: flex; }
+@media (max-width: 63.99rem) { .con-pasos .form__grupo { min-height: 14rem; } }
+.con-pasos [data-paso="Evento"] { min-height: 17rem; } /* las siete opciones, aunque alguna ocupe dos renglones */
+/* Mientras llegan: la primera pregunta con su lista, y el lugar de la barra de pasos y de los botones. */
+.con-pasos:not(.is-pasos) :is(.form__ayuda, .estimado, [data-paso="Evento"] ~ fieldset) { display: none; }
+.con-pasos:not(.is-pasos) .cotiza__form::before { content: ""; height: 2.75rem; }
+.con-pasos:not(.is-pasos) .paso__nav { visibility: hidden; }
+@media (min-width: 64rem) {
+  /* La escena entera cabe bajo la cabecera; si el paso es más alto que 16:9, la fila crece y la mesa la cubre. */
+  .con-pasos .cotiza__escena { position: relative; width: min(100%, calc((100svh - var(--header-h) - var(--s-5)) * 16 / 9)); min-width: 56rem; margin-inline: auto; }
+  .con-pasos .cotiza__escena::before { content: ""; grid-area: 1 / 1; align-self: start; padding-top: 56.25%; }
+  .con-pasos .mesa { position: absolute; inset: 0; height: auto; margin: 0; border-radius: var(--r-2); }
+  .con-pasos .cotiza__form {
+    position: relative; grid-area: 1 / 1; justify-self: end; width: clamp(21rem, 35%, 28rem); margin: 1.75%;
+    padding: var(--s-5); border: 1px solid var(--linea); border-radius: var(--r-2); background: rgb(23 18 15 / 0.94);
+  }
+}
+@media (min-width: 64rem) and (max-width: 77rem) { .con-pasos .cotiza__form { padding: var(--s-4); } }
 
 /* ---- Nuestro espacio sobre latte (2026-12-17; era carbón) ----
    Entre "Cómo funciona" (crema) y las preguntas (lienzo): el latte las separa, con una luz crema suave detrás del collage

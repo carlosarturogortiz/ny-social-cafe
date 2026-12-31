@@ -1,7 +1,7 @@
 /**
  * NY WORKCAFE — Brunch privados: "Cotiza tu evento" de a un paso (2026-12-29)
- * La pide cotiza.js después del load (o de una vez si se llega a #cotiza) y añade assets/css/cotiza-pasos.css; cuando el CSS
- * está, pasa el formulario completo a cinco pasos: Evento, Invitados, Fecha, Paquete, Datos. Todos los campos siguen en el
+ * La pide cotiza.js después del load (antes, si alguien ya está cerca) y añade assets/css/cotiza-pasos.css; cuando el CSS
+ * está, pasa el formulario a cinco pasos: Evento, Invitados, Fecha, Paquete, Datos. Todos los campos siguen en el
  * formulario con sus mismos id (los de otros pasos solo se ocultan) y las validaciones son las de cotiza.js; "Siguiente"
  * revisa solo ese paso. Cada cambio avisa a la mesa (evento "cotiza:mesa" con NYWCotiza.estado()); la escena es de
  * assets/js/mesa.js, decorativa, y se pide al acercarse. Si algo de esto no carga, queda el formulario completo.
@@ -15,6 +15,7 @@
   estilo.rel = 'stylesheet';
   estilo.href = base + 'css/cotiza-pasos.css';
   estilo.onload = () => NYWCotiza.conPasos(armar);
+  estilo.onerror = NYWCotiza.completo;
   document.head.appendChild(estilo);
 
   function armar({ form, campos, radios, validables, estado, reducido, mensajeDe, validar, invitadosValidos, paqueteElegido, irA }) {

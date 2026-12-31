@@ -220,13 +220,14 @@
          Sin JS: valida con el navegador y abre WhatsApp con un saludo (input "text"); los demás campos no llevan
          name, así ningún dato personal viaja en la URL. -->
     <section class="section section--carbon cotiza" id="cotiza" aria-labelledby="cotiza-title">
+      <script>(c=>{c.add('con-pasos');addEventListener('load',()=>window.NYWCotiza||c.remove('con-pasos'))})(document.getElementById('cotiza').classList)</script>
       <div class="container cotiza__rejilla">
         <div class="cotiza__intro" data-reveal-group>
           <h2 id="cotiza-title" data-reveal>Cotiza tu evento</h2>
           <p class="lede" data-reveal>Cuéntanos sobre tu evento y te respondemos con una propuesta en menos de 24 horas.</p>
         </div>
         <!-- Con JS, el formulario va de a un paso (cotiza.js) y la mesa se sirve con cada respuesta (mesa.js, después del
-             load y al acercarse; decorativa). Sin JS, el formulario completo de siempre. -->
+             load y al acercarse; decorativa). Sin JS, el formulario completo. .con-pasos reserva su hueco. -->
         <div class="cotiza__escena">
         <div class="mesa" id="mesa" aria-hidden="true" hidden></div>
         <form class="form cotiza__form" id="event-form" action="https://wa.me/573102017139" method="get" target="_blank" rel="noopener">
