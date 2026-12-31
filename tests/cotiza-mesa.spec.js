@@ -5,6 +5,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 // (assets/js/mesa.js, capas de tools/blender/mesa.py). La escena es decorativa: todo está también en el formulario.
 
 const PAGINA = '/brunch-privados.html';
+// Aquí se prueba la mesa sola: sin el viaje en metro (viaje.js no llega), que es también el plan B. Con él: cotiza-viaje.spec.js.
+test.beforeEach(({ page }) => page.route('**/js/viaje.js', (r) => r.abort()));
 const DIR = 'ny-workcafe/assets/img/mesa';
 const lista = (page) => expect(page.locator('#mesa')).toHaveAttribute('data-mesa', 'lista', { timeout: 15000 });
 async function abrir(page) {

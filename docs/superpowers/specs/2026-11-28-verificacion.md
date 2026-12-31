@@ -1193,3 +1193,11 @@ el texto de WhatsApp no cambian.
 - **Cambios frente a la idea que se aprobó**: el nombre va en un letrero colgante, no en una tarjeta sobre la mesa (en el
   celular no se leía). Nota nueva bajo el formulario: la mesa es una ilustración; la decoración y el menú se acuerdan.
 - **Pruebas**: `tests/cotiza-mesa.spec.js` (nuevas); adaptadas al paso a paso `brunch-privados.spec.js` y `contenido.spec.js`.
+
+## 30. "Cotiza tu evento": viaje en metro (prueba, 2026-12-30, rama `metro-cotiza`)
+
+- **Peso propio**: 161 KB en computador y 102 KB en celular (tope 450 / 280). La mesa solo se pide desde el paso 3.
+- **Velocidad** (`lcp.mjs`, 5 cargas): celular 1,66 s (main 1,65); escritorio 2,36 s (main 2,36); CLS máx. 0,001.
+- **La vuelta**: 5 de 5 veces en cada pantalla deja la estación a la vista y las puertas cerradas. Una captura suelta salió sin
+  la estación antes de limitar `will-change` al tren en marcha; no se repitió.
+- **Encontrado por las pruebas**: el último vaso quedaba cortado en el celular; ahora van en tres filas.

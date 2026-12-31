@@ -1,0 +1,45 @@
+/* NY WORKCAFE — Cotiza tu evento, viaje en metro (brunch-privados.html). La pide viaje.js al acercarse a la sección.
+   Cuadro de proporción fija (1:1 en móvil, 16:9 desde 64rem), igual que la mesa que tiene detrás. De atrás hacia adelante:
+   la mesa (#mesa), lo que pasa por las ventanas (vía), las puertas y el vagón. */
+.is-pasos .viaje { container-type: size; position: relative; overflow: hidden; z-index: 1; height: min(100vw, 44svh); margin-inline: calc(var(--gutter) * -1); pointer-events: none; }
+.is-pasos .cotiza__escena > .mesa, .is-pasos .cotiza__escena > .viaje { grid-area: 1 / 1; }
+.is-pasos .mesa { transform-origin: 0 0; }
+.viaje__caja { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 1; translate: -50% 0; overflow: hidden; opacity: 0; transition: opacity 0.6s var(--ease); container-type: inline-size; }
+.viaje__caja.esta { opacity: 1; }
+@container (min-aspect-ratio: 103/100) {
+  .viaje__caja[data-v="m"] { mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
+}
+.viaje__caja[data-v="d"] { left: 0; translate: none; width: max(100cqw, 177.778cqh); height: auto; aspect-ratio: 16 / 9; }
+.viaje__tren { position: absolute; inset: 0; transform-origin: var(--ojo); }
+.afuera .viaje__tren { opacity: 0; }
+.viaje__via, .viaje__vagon, .viaje__parada { position: absolute; inset: 0; }
+.va .viaje__via { will-change: transform; }
+.viaje__parada { right: auto; width: 100%; }
+.viaje__fondo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; }
+.viaje__tunel { position: absolute; top: 0; height: 100%; background: #0b0806 var(--tunel) repeat-x; }
+.viaje__puerta { position: absolute; display: flex; overflow: hidden; }
+.viaje__hoja { position: relative; flex: 0 0 50%; overflow: hidden; }
+.viaje__hoja img { position: absolute; max-width: none; display: block; }
+
+/* Textos de verdad sobre las superficies en blanco del render. --n: letras, para que quepan. */
+.viaje__mosaico, .viaje__rotulo, .viaje__led, .viaje__aviso { position: absolute; display: grid; place-content: center; justify-items: center; overflow: hidden; container-type: size; text-align: center; white-space: nowrap; line-height: 1.05; }
+.viaje__mosaico span { font-weight: 600; letter-spacing: 0.02em; color: #f3e4cd; font-size: min(52cqh, calc(148cqw / var(--n, 9))); }
+.viaje__rotulo span { font-family: var(--f-display); color: #e9c989; font-size: 62cqh; }
+.viaje__led span { font-weight: 600; letter-spacing: 0.03em; color: #ffb648; text-shadow: 0 0 0.5em rgb(255 150 40 / 0.55); font-size: min(66cqh, calc(172cqw / var(--n, 9))); }
+.viaje__aviso { color: #2a1a12; }
+.viaje__aviso small { font-size: min(24cqh, calc(170cqw / var(--n, 9))); color: #7a4a2a; font-weight: 500; }
+.viaje__aviso b { margin-top: 3cqh; font-family: var(--f-display); font-weight: 400; font-size: min(48cqh, calc(200cqw / var(--n, 9))); }
+
+.viaje__vaso { position: absolute; background: var(--vaso) 0 0 / 100% 100% no-repeat; opacity: 0; transform: translateY(-35%); transition: opacity 0.2s linear, transform 0.42s cubic-bezier(0.22, 1.5, 0.36, 1); }
+.viaje__vaso.esta { opacity: 1; transform: none; }
+/* En marcha: el vagón vibra apenas y los vasos se mecen. */
+.va .viaje__vagon, .va .viaje__puerta { animation: traqueteo 0.42s steps(3) infinite; }
+.va .viaje__vaso.esta { transform-origin: 50% 90%; animation: mece 0.7s ease-in-out infinite alternate; }
+.va .viaje__vaso:nth-child(odd) { animation-delay: -0.35s; }
+@keyframes traqueteo { 0%, 100% { translate: 0 0; } 33% { translate: 0 0.12cqw; } 66% { translate: 0.08cqw -0.06cqw; } }
+@keyframes mece { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
+@media (min-width: 64rem) { .is-pasos .viaje { position: absolute; inset: 0; height: auto; margin: 0; border-radius: var(--r-2); } .is-pasos .cotiza__form { z-index: 2; } }
+@media (prefers-reduced-motion: reduce) {
+  .viaje__caja, .viaje__vaso { transition: none; transform: none; }
+  .viaje__caja * { animation: none !important; }
+}
