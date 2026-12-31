@@ -3,11 +3,6 @@
  * café" y paquetes "seleccionables, inmersivos y que tengan respuesta al cursor").
  * Lo pide cotiza.js después del load, y nunca con movimiento reducido. Primero añade assets/css/privados-efectos.css y
  * espera a que cargue; sin él no hace nada. Solo transform, opacity y máscara: nada mueve el layout (CLS 0).
- *  1. Vertido: cada foto [data-vierte] que aún no se ve se oculta (.vierte) y, al entrar en pantalla, una ola de café
- *     la revela de abajo arriba (.is-vertiendo, 1,5 s) y queda sin máscara (.is-vertido). Una vez por foto; las que ya
- *     están a la vista (o por encima) al arrancar se quedan como están.
- *  2. (Los granos y el saco del letrero salieron de aquí el 2026-12-17: los granos sobre crema del letrero y de
- *     "Nuestro espacio" son de privados-granos.js, que se carga también con movimiento reducido.)
  *  6. La ventana de la finca (#incluye, [data-ventana]): los postigos se abren con el scroll (--abre 0 → 1: cerrados
  *     cuando la ventana asoma, abiertos del todo cuando su centro llega al centro de la pantalla; reversible). Sin este
  *     script (movimiento reducido, sin JS) la ventana queda abierta (privados.css).
@@ -17,7 +12,7 @@
  *  3. Vapor: tres volutas tenues sobre la foto del letrero.
  *  4. Paquetes, solo con puntero fino: la tarjeta se inclina hacia el cursor (≤ 7°), se levanta con su sombra y un brillo
  *     de oro sigue al cursor (rAF; transform y opacity).
- * NYWPrivados.estado() → { listo, vertidos, esperando, vapor, inclinacion, ventana: null | abre (0..1), servidos }
+ * NYWPrivados.estado() → { listo, vapor, inclinacion, ventana: null | abre (0..1), servidos }
  * (diagnóstico y pruebas).
  */
 (function () {
@@ -25,7 +20,7 @@
   if (window.NYWPrivados) return;
 
   const mq = (q) => window.matchMedia(q).matches;
-  const estado = { listo: false, vertidos: 0, esperando: 0, vapor: false, inclinacion: false, ventana: null, servidos: 0 };
+  const estado = { listo: false, vapor: false, inclinacion: false, ventana: null, servidos: 0 };
   window.NYWPrivados = { estado: () => ({ ...estado }) };
   if (mq('(prefers-reduced-motion: reduce)')) return;
 
@@ -39,7 +34,6 @@
   css.href = base + 'css/privados-efectos.css';
   css.onload = () => {
     try {
-      vertido();
       vapor();
       ventana();
       iconos();
@@ -47,47 +41,12 @@
       if (fino) inclinar();
       estado.listo = true;
     } catch (err) {
-      // Ante cualquier fallo, que las fotos queden a la vista.
-      document.querySelectorAll('.vierte').forEach((f) => f.classList.remove('vierte', 'is-vertiendo'));
       const v = document.querySelector('[data-ventana]');
       if (v) v.style.removeProperty('--abre');
       if (window.console) console.warn('NYWPrivados:', err);
     }
   };
   document.head.appendChild(css);
-
-  /* ── 1. Vertido ─────────────────────────────── */
-  function vertido() {
-    if (!('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver((entradas) => {
-      for (const e of entradas) {
-        if (!e.isIntersecting) continue;
-        io.unobserve(e.target);
-        verter(e.target);
-      }
-    }, { rootMargin: '0px 0px -12% 0px' });
-    for (const f of document.querySelectorAll('[data-vierte]')) {
-      if (f.getBoundingClientRect().top < window.innerHeight) continue; // ya a la vista o por encima
-      f.classList.add('vierte');
-      estado.esperando++;
-      io.observe(f);
-    }
-  }
-  function verter(f) {
-    let hecho = false;
-    const fin = () => {
-      if (hecho) return;
-      hecho = true;
-      f.classList.remove('vierte', 'is-vertiendo');
-      f.classList.add('is-vertido');
-      estado.vertidos++;
-      estado.esperando--;
-    };
-    const img = f.querySelector('img');
-    if (img) img.addEventListener('animationend', (ev) => { if (ev.animationName === 'vierte-mascara') fin(); });
-    setTimeout(fin, 2400); // por si animationend no llega (pestaña en segundo plano)
-    f.classList.add('is-vertiendo');
-  }
 
   /* ── 3. Vapor ──────────────────────────────── */
   function vapor() {

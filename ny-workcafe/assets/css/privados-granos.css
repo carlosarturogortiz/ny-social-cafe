@@ -1,4 +1,4 @@
-/* brunch-privados.html: los granos que flotan sobre el crema del letrero y de "Nuestro espacio" (2026-12-17).
+/* brunch-privados.html: los granos que flotan sobre el crema del letrero (2026-12-17).
    No va en el HTML: privados-granos.js (que cotiza.js pide después del load, también con movimiento reducido) añade este
    <link> y espera a que cargue. Decorativos: aria-hidden, sin eventos. Solo transform y opacity (CLS 0).
    .grano (privados-granos.js: posición + parallax + cursor en transform)
@@ -9,9 +9,6 @@
 /* El letrero: detrás de la foto (z −2) o delante de ella y detrás del texto. */
 .granos--cab.granos--atras { z-index: -3; }
 .granos--cab.granos--frente { z-index: -1; }
-/* Nuestro espacio (sección aislada): detrás de las fotos del collage o delante de todas (la del medio lleva z 1). */
-.granos--espacio.granos--atras { z-index: -1; }
-.granos--espacio.granos--frente { z-index: 2; }
 
 .grano { position: absolute; top: 0; left: 0; will-change: transform; }
 .grano__vuelo, .grano__img, .grano__sombra { position: absolute; inset: 0; }

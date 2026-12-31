@@ -187,14 +187,14 @@ test('nosotros conserva la historia y los datos del local', async ({ page }) => 
   await expect(page.locator('main a[href="tel:+573102017139"]')).toHaveCount(1);
 });
 
-test('las tres páginas abren con un solo h1 y usan fotos de v2', async ({ page }) => {
+test('las tres páginas abren con un solo h1 y usan fotos de v2 (o del recorrido del local)', async ({ page }) => {
   for (const p of ['brunch-privados.html', 'nosotros.html', 'blog.html']) {
     await page.goto(`/${p}`);
     await expect(page.locator('h1'), p).toHaveCount(1);
     // Las fotos del contenido (con alt); las capas decorativas (alt="", p. ej. la ventana de Brunch privados) no cuentan.
     const fotos = await page.$$eval('main img:not([alt=""])', (is) => is.map((i) => i.getAttribute('src')));
     expect(fotos.length, p).toBeGreaterThan(1);
-    for (const f of fotos) expect(f, p).toMatch(/^assets\/img\/v2\//);
+    for (const f of fotos) expect(f, p).toMatch(/^assets\/img\/(v2|recorrido\/d)\//);
     // La misma foto no se repite en una página.
     expect(new Set(fotos).size, p).toBe(fotos.length);
   }
@@ -271,11 +271,9 @@ test('Brunch privados no repite la foto del hero de Nosotros ni una foto dentro 
   await page.goto('/nosotros.html');
   const primeraNos = base(await page.locator('main img').first().getAttribute('src'));
   expect(heroBp).not.toBe(primeraNos);
-  // El collage del local tampoco repite el de Nosotros (mismas fotos en el mismo orden).
-  const collage = async (archivo) => { await page.goto(`/${archivo}`); return page.$$eval('.galeria img', (is) => is.map((i) => i.getAttribute('src').replace(/-\d+\.webp$/, ''))); };
-  const [cBp, cNos] = [await collage('brunch-privados.html'), await collage('nosotros.html')];
-  expect(cBp[0]).not.toBe(cNos[0]);
-  expect(cBp.filter((f) => cNos.includes(f)).length, `${cBp} / ${cNos}`).toBeLessThanOrEqual(1);
+  // "Nuestro espacio" ya no es un collage: el recorrido, con sus propias fotos (tests/recorrido.spec.js).
+  await page.goto('/brunch-privados.html');
+  await expect(page.locator('.galeria')).toHaveCount(0);
   const bp = await fotos('brunch-privados.html');
   expect(bp.length).toBe(new Set(bp).size);
   await expect(page.locator('.paquete__horas')).toHaveCount(0);

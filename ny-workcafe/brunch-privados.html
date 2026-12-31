@@ -342,40 +342,55 @@
       </div>
     </section>
 
-    <!-- NUESTRO ESPACIO: el momento de la página (collage con parallax sutil), sobre latte (2026-12-17: era carbón; los
-         granos que flotan en los huecos los añade privados-granos.js después del load) -->
-    <section class="section section--latte espacio" aria-labelledby="local-title">
-      <div class="container">
-        <div class="section__head" data-reveal-group>
-          <h2 id="local-title" data-reveal>Nuestro espacio</h2>
-          <p class="lede" data-reveal>Inspirado en Nueva York y pensado para trabajar, conectar y compartir en el centro de Manizales.</p>
-          <a class="link-u cta-link" href="https://wa.me/573102017139?text=Hola%2C+quisiera+visitar+el+espacio+de+NY+Workcafe" target="_blank" rel="noopener" data-reveal>Coordinar una visita al espacio <svg class="icon arrow" aria-hidden="true"><use href="#arrow-right"></use></svg></a>
-        </div>
-        <!-- Collage en espejo y con otras fotos que el de Nosotros: el salón listo para un evento primero. Las fotos con
-             data-vierte se revelan con una ola de café al entrar (privados.js). -->
-        <div class="collage galeria galeria--espejo" data-reveal-group>
-          <figure class="galeria__a zoom-lento" data-vierte>
-            <img loading="lazy" decoding="async" width="1280" height="858"
-                 src="assets/img/v2/hero-bg-1280.webp"
-                 srcset="assets/img/v2/hero-bg-640.webp 640w, assets/img/v2/hero-bg-1280.webp 1280w, assets/img/v2/hero-bg-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 55vw, 100vw"
-                 alt="El salón vacío: barra al fondo, arcos en la pared negra y plantas colgantes">
-          </figure>
-          <figure class="galeria__b" data-vierte>
-            <img loading="lazy" decoding="async" width="1280" height="1706" data-parallax="0.12"
-                 src="assets/img/v2/cafe5-1280.webp"
-                 srcset="assets/img/v2/cafe5-640.webp 640w, assets/img/v2/cafe5-1280.webp 1280w, assets/img/v2/cafe5-1920.webp 1920w"
-                 sizes="(min-width: 48rem) 30vw, 55vw"
-                 alt="Bebida fría con el logo de NY Workcafe sobre una mesa negra">
-          </figure>
-          <figure class="galeria__c" data-vierte>
-            <img loading="lazy" decoding="async" width="1280" height="960" data-parallax="0.08"
-                 src="assets/img/v2/cafe1-1280.webp"
-                 srcset="assets/img/v2/cafe1-640.webp 640w, assets/img/v2/cafe1-1280.webp 1280w, assets/img/v2/cafe1-1920.webp 1920w"
-                 sizes="45vw"
-                 alt="Clientes trabajando con portátiles en las mesas del salón">
-          </figure>
-        </div>
+    <!-- NUESTRO ESPACIO: "Entrar al café" (2026-12-30): un recorrido por el local con fotos reales y una frase por toma. Aquí,
+         las fotos con su frase (sin JS o con movimiento reducido); con movimiento, .con-recorrido reserva el alto y
+         assets/js/recorrido.js (después del load, al acercarse) las vuelve una sola cámara que avanza con el scroll. -->
+    <section class="section section--carbon espacio" id="espacio" aria-labelledby="local-title">
+      <script>(c=>{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('con-recorrido');addEventListener('load',()=>window.NYWCotiza||c.remove('con-recorrido'))}})(document.getElementById('espacio').classList)</script>
+      <div class="recorrido">
+        <h2 class="recorrido__titulo" id="local-title">Nuestro espacio</h2>
+        <ol class="recorrido__tomas" role="list">
+          <li class="toma" data-toma="1">
+            <picture>
+              <source media="(max-aspect-ratio: 1/1)" srcset="assets/img/recorrido/m/1.webp" width="1086" height="1086">
+              <img loading="lazy" decoding="async" width="1600" height="1068" src="assets/img/recorrido/d/1.webp" alt="El salón vacío de noche: la mesa larga junto a la ventana, las plantas colgantes y los arcos encendidos">
+            </picture>
+            <p class="toma__frase">Nueva York queda en la Calle&nbsp;22.</p>
+          </li>
+          <li class="toma" data-toma="2">
+            <picture>
+              <source media="(max-aspect-ratio: 1/1)" srcset="assets/img/recorrido/m/2.webp" width="1120" height="1120">
+              <img loading="lazy" decoding="async" width="1680" height="1120" src="assets/img/recorrido/d/2.webp" alt="Los arcos con los letreros de Nueva York, las plantas colgantes y la barra al fondo">
+            </picture>
+            <p class="toma__frase">Aquí Broadway huele a café colombiano.</p>
+          </li>
+          <li class="toma" data-toma="3">
+            <picture>
+              <source media="(max-aspect-ratio: 1/1)" srcset="assets/img/recorrido/m/3.webp" width="1080" height="1166">
+              <img loading="lazy" decoding="async" width="1680" height="1120" src="assets/img/recorrido/d/3.webp" alt="La barra, con la vitrina de panadería, las pantallas con la carta y el sello NY">
+            </picture>
+            <p class="toma__frase">La ciudad que nunca duerme empezó por un café.</p>
+          </li>
+          <li class="toma" data-toma="4">
+            <picture>
+              <source media="(max-aspect-ratio: 1/1)" srcset="assets/img/recorrido/m/4.webp" width="1080" height="1190">
+              <img loading="lazy" decoding="async" width="1680" height="1120" src="assets/img/recorrido/d/4.webp" alt="Mesas con portátiles bajo el letrero NY Workcafe pintado en la pared negra">
+            </picture>
+            <p class="toma__frase">Tu oficina, pero con mejor café.</p>
+          </li>
+          <li class="toma" data-toma="5">
+            <picture>
+              <source media="(max-aspect-ratio: 1/1)" srcset="assets/img/recorrido/m/5.webp" width="1000" height="1334">
+              <img loading="lazy" decoding="async" width="1500" height="1000" src="assets/img/recorrido/d/5.webp" alt="Un café frío con el logo de NY Workcafe en la mesa de la ventana">
+            </picture>
+            <p class="toma__frase">El afán se queda afuera.</p>
+          </li>
+          <li class="toma toma--final" data-toma="6">
+            <p class="toma__frase">Por unas horas, todo esto es tuyo.</p>
+            <p class="lede">Inspirado en Nueva York y pensado para trabajar, conectar y compartir en el centro de Manizales.</p>
+            <a class="btn btn--primary" href="https://wa.me/573102017139?text=Hola%2C+quisiera+visitar+el+espacio+de+NY+Workcafe" target="_blank" rel="noopener">Coordinar una visita al espacio</a>
+          </li>
+        </ol>
       </div>
     </section>
 

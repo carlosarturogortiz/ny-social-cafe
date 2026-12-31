@@ -1,15 +1,13 @@
 /**
  * NY WORKCAFE — Brunch privados: granos de café que flotan sobre el crema (2026-12-17).
  * El dueño: "quita el saco de la imagen. Deja los granos de café con inmersión, pero que el diseño sea más atractivo, y
- * ponlos sobre el fondo … cambia el fondo a uno de nuestros tonos que los haga resaltar. Lo mismo en 'Nuestro espacio':
- * más granos". Los sprites son renders de Blender (tools/blender/granos_crema.py → tools/media/granos-crema-export.sh):
+ * ponlos sobre el fondo … cambia el fondo a uno de nuestros tonos que los haga resaltar". Los sprites son renders de Blender (tools/blender/granos_crema.py → tools/media/granos-crema-export.sh):
  * un solo atlas WebP con 8 granos tostados en ángulos distintos, una cereza, un par de cerezas, una hoja y una ramita.
  *
  * Lo pide cotiza.js después del load, SIEMPRE (también con movimiento reducido: entonces la composición queda quieta).
- * Añade assets/css/privados-granos.css, decodifica el atlas y arma dos escenas:
+ * Añade assets/css/privados-granos.css, decodifica el atlas y arma la escena:
  *   cab      el letrero: una corriente de granos que sale de detrás de la foto (arriba a la izquierda del arco en
  *            escritorio; de la esquina de abajo de la tarjeta en tableta y teléfono) y cruza el crema enmarcando el texto.
- *   espacio  "Nuestro espacio": granos en los huecos del collage, unos detrás de las fotos y otros delante.
  * Cada pieza tiene una profundidad z (0 lejos … 1 cerca): tamaño, desenfoque (los cercanos), sombra de contacto sobre el
  * crema (los lejanos casi apoyados: sombra corta y oscura; los cercanos en el aire: larga, suave y clara), parallax de
  * scroll (los cercanos suben más rápido que la página, los lejanos más despacio), respuesta al cursor (solo puntero
@@ -18,7 +16,7 @@
  * (h1-h3 y p por líneas; li, a, botones y el círculo de la línea por su caja) o una persona de la foto del letrero
  * (PERSONAS, en fracciones de cafe4-banda) o la foto con personas del collage (.galeria__c). Se rearma al cambiar el ancho.
  * Sin JS: nada (el crema y las fotos solos). Movimiento reducido: la misma composición, quieta.
- * NYWGranosCrema.estado() → { listo, reducido, formato, cab, espacio (piezas puestas por escena), rangos: { cab, espacio }
+ * NYWGranosCrema.estado() → { listo, reducido, formato, cab (piezas puestas), rangos: { cab }
  * ([p mínimo, p máximo] de cada escena) };
  * NYWGranosCrema.forzar({ p: −1..1, cx: −1..1, cy: −1..1, entrada }) fija el parallax, el cursor o la entrada en un
  * extremo (pruebas); forzar(null) lo suelta.
@@ -33,7 +31,7 @@
   const mezcla = (a, b, t) => a + (b - a) * t;
   const script = document.currentScript;
   const base = script && script.src ? script.src.replace(/js\/privados-granos\.js(\?.*)?$/, '') : 'assets/';
-  const estado = { listo: false, reducido, formato: null, cab: 0, espacio: 0, rangos: {} };
+  const estado = { listo: false, reducido, formato: null, cab: 0, rangos: {} };
   let forzado = null;
   let escenas = [];
   window.NYWGranosCrema = {
@@ -114,45 +112,6 @@
         ],
       },
     },
-    espacio: {
-      ancho: { // ≥ 48 rem: collage en espejo (la ancha a la derecha, la vertical a la izquierda, la del medio con personas)
-        desde: ['fa', 0, 0.35],
-        piezas: [
-          { s: 11, t: 7, z: 0.35, g: 24, a: 'fa', x: 1.0, y: 0.12, atras: 1 },
-          { s: 2, t: 2.2, z: 0.06, g: -30, ax: 'fa', x: 0.55, ay: 'head', y: 0.35 },
-          { s: 4, t: 2.8, z: 0.14, g: 50, ax: 'fa', x: 0.8, ay: 'head', y: 0.7 },
-          { s: 1, t: 3.6, z: 0.4, g: -150, ax: 'fa', x: 0.33, ay: 'head', y: 0.88 },
-          { s: 0, t: 3.4, z: 0.3, g: -12, ax: 'fa', x: -0.11, ay: 'fa', y: 0.22 },
-          { s: 6, t: 4.8, z: 0.5, g: 36, ax: 'gal', x: 0.28, ay: 'fa', y: 0.34 },
-          { s: 3, t: 3.2, z: 0.25, g: -64, ax: 'gal', x: 0.12, ay: 'fa', y: 0.12 },
-          { s: 9, t: 5, z: 0.62, g: 10, ax: 'gal', x: 0.16, ay: 'fa', y: 0.55 },
-          { s: 1, t: 7, z: 0.85, g: -30, ax: 'gal', x: 0.34, ay: 'fa', y: 0.68 },
-          { s: 7, t: 8, z: 0.97, g: 60, ax: 'gal', x: -0.03, ay: 'fa', y: 0.36 },
-          { s: 5, t: 3, z: 0.25, g: 80, a: 'fa', x: 1.0, y: 1.03, atras: 1 },
-          { s: 4, t: 2.6, z: 0.2, g: -20, a: 'fb', x: 0.98, y: 0.04, atras: 1 },
-          { s: 7, t: 4, z: 0.45, g: -150, ax: 'fc', x: 1.12, ay: 'fc', y: 0.35 },
-          { s: 10, t: 6.5, z: 0.7, g: -20, ax: 'fc', x: 1.17, ay: 'fc', y: 0.78 },
-          { s: 0, t: 8.5, z: 1, g: 160, ax: 'gal', x: 0.94, ay: 'sec', y: 0.99 },
-          { s: 2, t: 2.4, z: 0.1, g: 10, ax: 'gal', x: 0.6, ay: 'sec', y: 0.965 },
-          { s: 6, t: 3.6, z: 0.45, g: -40, ax: 'gal', x: 0.2, ay: 'sec', y: 0.96 },
-        ],
-      },
-      estrecho: { // teléfono: arriba a la derecha (junto al título y el enlace), detrás de las esquinas de las fotos y abajo
-        desde: ['fa', 1, 0],
-        piezas: [
-          { s: 11, t: 4.6, z: 0.3, g: -60, a: 'fa', x: 0.9, y: -0.03, atras: 1 },
-          { s: 6, t: 5, z: 0.9, g: -30, ax: 'sec', x: 0.94, ay: 'sec', y: 0.06 },
-          { s: 4, t: 2.4, z: 0.2, g: 40, ax: 'sec', x: 0.4, ay: 'sec', y: 0.045 },
-          { s: 2, t: 2.2, z: 0.12, g: -24, ax: 'sec', x: 0.74, ay: 'head', y: 0.08 },
-          { s: 0, t: 3, z: 0.45, g: 20, ax: 'sec', x: 0.86, ay: 'head', y: 0.95, alt: [{ t: 2.3, x: 0.89 }] },
-          { s: 9, t: 3.6, z: 0.6, g: -10, ax: 'fc', x: 0.55, ay: 'fc', y: 1.25 },
-          { s: 3, t: 2.4, z: 0.3, g: 60, a: 'fb', x: 1.0, y: 0.97, atras: 1 },
-          { s: 1, t: 5.4, z: 0.95, g: 40, ax: 'sec', x: 0.1, ay: 'sec', y: 0.985 },
-          { s: 5, t: 2, z: 0.1, g: -50, ax: 'sec', x: 0.48, ay: 'sec', y: 0.965 },
-          { s: 10, t: 4, z: 0.55, g: 160, ax: 'sec', x: 0.82, ay: 'sec', y: 0.955 },
-        ],
-      },
-    },
   };
 
   const css = document.createElement('link');
@@ -227,7 +186,6 @@
 
   /* ── Escenas ───────────────────────────────── */
   function formatoDe(nombre) {
-    if (nombre === 'espacio') return mq('(min-width: 48rem)') ? 'ancho' : 'estrecho';
     return mq('(min-width: 64rem)') ? 'ancho' : mq('(min-width: 48rem)') ? 'medio' : 'estrecho';
   }
 
@@ -342,14 +300,6 @@
         cab, foto, ciudad: cab.querySelector('.estacion__ciudad'), h1: cab.querySelector('h1'), lede: cab.querySelector('.lede'),
         datos: cab.querySelector('.privados__datos'), btn: cab.querySelector('.btn--primary'), cotiza: cab.querySelector('.acciones .cta-link'),
       }, (o) => personas(foto, o)));
-    }
-    const gal = document.querySelector('.galeria--espejo');
-    const sec = gal && gal.closest('section');
-    if (sec) {
-      escenas.push(escena('espacio', sec, {
-        sec, head: sec.querySelector('.section__head'), gal,
-        fa: gal.querySelector('.galeria__a'), fb: gal.querySelector('.galeria__b'), fc: gal.querySelector('.galeria__c'),
-      }, (o) => [rel(plano(gal.querySelector('.galeria__c').getBoundingClientRect()), o)]));
     }
     estado.formato = escenas.length ? escenas[0].formato : null;
     for (const e of escenas) { estado[e.nombre] = e.piezas.length; estado.rangos[e.nombre] = e.rango.map((v) => +v.toFixed(4)); }

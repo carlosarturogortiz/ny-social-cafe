@@ -383,19 +383,57 @@
 }
 @media (min-width: 64rem) and (max-width: 77rem) { .con-pasos .cotiza__form { padding: var(--s-4); } }
 
-/* ---- Nuestro espacio sobre latte (2026-12-17; era carbón) ----
-   Entre "Cómo funciona" (crema) y las preguntas (lienzo): el latte las separa, con una luz crema suave detrás del collage
-   para darle fondo a los granos (privados-granos.js los pone en los huecos, nunca sobre personas ni textos). Contexto
-   claro: tinta para el título, café para el texto y el enlace (AA medido en tests/brunch-privados.spec.js). */
-.section--latte { background: var(--c-latte); }
-.espacio {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  background: radial-gradient(70% 60% at 30% 55%, rgb(244 229 211 / 0.85), rgb(244 229 211 / 0) 100%), var(--c-latte);
-  color: var(--c-tinta);
+/* ---- Nuestro espacio: "Entrar al café" (2026-12-30; antes, un collage sobre latte) ----
+   Base (sin JS o con movimiento reducido): las cinco fotos del local, cada una con su frase, y al final la invitación.
+   .con-recorrido (la pone el HTML antes de pintar): una escena fija bajo la cabecera por la que pasan las seis tomas; el
+   alto se reserva aquí (CLS 0) y assets/js/recorrido.js mueve la cámara. La quita cotiza.js si el guion no llega. */
+.espacio .recorrido__titulo { padding: var(--s-8) var(--gutter) var(--s-5); }
+.section.espacio { padding-block: 0; }
+.recorrido__tomas { display: grid; gap: var(--s-2); list-style: none; }
+.toma { position: relative; display: grid; align-items: end; min-width: 0; }
+.toma > * { grid-area: 1 / 1; }
+.toma picture { display: grid; }
+.toma img { width: 100%; height: auto; max-height: 85svh; object-fit: cover; }
+.toma:not(.toma--final)::after { content: ""; grid-area: 1 / 1; align-self: stretch; background: linear-gradient(to top, rgb(16 13 11 / 0.88), rgb(16 13 11 / 0.55) 30%, rgb(16 13 11 / 0) 62%); }
+.toma__frase { position: relative; z-index: 1; max-width: 13ch; padding: var(--s-5) var(--gutter); font-family: var(--f-display); font-size: var(--t-6); line-height: 0.98; letter-spacing: -0.01em; text-wrap: balance; color: var(--c-crema); }
+.toma--final { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); padding: var(--s-7) var(--gutter) var(--s-8); }
+.toma--final .toma__frase { padding: 0; }
+.toma--final .lede { max-width: 34ch; color: var(--c-crema); }
+@media (min-width: 64rem) {
+  .espacio:not(.con-recorrido) .recorrido__tomas { grid-template-columns: 1fr 1fr; }
+  .espacio:not(.con-recorrido) .toma:first-child { grid-column: 1 / -1; }
 }
-.espacio .lede { color: var(--c-cafe); }
-.espacio .cta-link { color: var(--c-cafe); --subrayado: var(--c-habano); }
-.espacio .galeria--espejo { position: relative; }
-.espacio .galeria figure { box-shadow: 0 1.5rem 2.5rem -1.5rem rgb(59 36 24 / 0.45); border-radius: var(--r-2); }
+
+.con-recorrido { height: calc(100svh - var(--header-h) + 270svh); overflow: clip; }
+.con-recorrido .recorrido { position: sticky; top: var(--header-h); height: calc(100svh - var(--header-h)); overflow: hidden; isolation: isolate; background: var(--c-carbon); }
+.con-recorrido .recorrido__titulo { position: absolute; z-index: 5; top: var(--s-5); left: var(--gutter); padding: 0; font-size: var(--t-4); text-shadow: 0 1px 1rem rgb(16 13 11 / 0.9); }
+.recorrido__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.is-viva .recorrido__lienzo { opacity: 1; }
+.con-recorrido .toma, .con-recorrido .toma picture { position: absolute; inset: 0; }
+.con-recorrido .toma { pointer-events: none; }
+.con-recorrido .toma::after { content: none; }
+.con-recorrido .toma picture { z-index: -1; opacity: 0; transition: opacity 0.6s linear; }
+.con-recorrido .recorrido:not(.is-lista) .toma:first-child picture, .con-recorrido .toma.is-foto picture { opacity: 1; }
+.con-recorrido .is-viva .toma picture { visibility: hidden; }
+.con-recorrido .toma img { height: 100%; max-height: none; }
+/* la sombra que sostiene la frase, sobre cualquier foto */
+.con-recorrido .recorrido::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to top, rgb(16 13 11 / 0.9), rgb(16 13 11 / 0.7) 36%, rgb(16 13 11 / 0) 74%), linear-gradient(to bottom, rgb(16 13 11 / 0.7), rgb(16 13 11 / 0) 22%); }
+.con-recorrido .toma__frase { max-width: 13ch; padding: 0 var(--gutter) var(--s-7); font-size: clamp(2.75rem, min(7.6vw, 12svh), 7.5rem); }
+.con-recorrido .toma--final { justify-content: flex-end; padding: 0 var(--gutter) var(--s-7); gap: var(--s-4); }
+.con-recorrido .toma--final .toma__frase { padding: 0; }
+.con-recorrido .toma > :not(picture) { position: relative; z-index: 3; opacity: 0; transform: translateY(1.75rem); transition: opacity 0.3s linear, transform 0.3s ease-in; }
+.con-recorrido .toma.is-activa > :not(picture), .con-recorrido .toma:focus-within > :not(picture) { opacity: 1; transform: none; transition: opacity 0.55s linear 0.12s, transform 0.9s var(--ease) 0.12s; }
+.con-recorrido .toma--final.is-activa > a, .con-recorrido .toma--final:focus-within > a { pointer-events: auto; }
+/* en la última toma hay además un párrafo: una sombra más, solo ahí */
+.con-recorrido .toma--final::before { content: ""; position: absolute; inset: 0; z-index: 2; opacity: 0; background: radial-gradient(ellipse 80% 62% at 0% 84%, rgb(16 13 11 / 0.6), rgb(16 13 11 / 0.42) 55%, rgb(16 13 11 / 0) 100%); transition: opacity 0.6s linear; }
+.con-recorrido .toma--final.is-activa::before, .con-recorrido .toma--final:focus-within::before { opacity: 1; }
+.recorrido__marcha { position: absolute; z-index: 5; top: calc(var(--s-5) + 0.75rem); right: var(--gutter); display: flex; gap: 0.375rem; }
+.recorrido__marcha i { width: clamp(0.875rem, 2.4vw, 2.25rem); height: 2px; background: linear-gradient(var(--c-crema), var(--c-crema)) 0 0 / calc(var(--n, 0) * 100%) 100% no-repeat rgb(244 229 211 / 0.35); }
+@media (max-width: 47.99rem) { .con-recorrido .toma__frase, .con-recorrido .toma--final { padding-bottom: 6.5rem; } }
+@media (max-height: 30rem) { /* celular acostado: la frase en pocas líneas, sin tocar el título */
+  .con-recorrido .toma__frase { max-width: 24ch; padding-bottom: var(--s-5); font-size: 2.25rem; }
+  .con-recorrido .toma--final { gap: var(--s-3); padding-bottom: var(--s-5); }
+}
+@media (min-width: 64rem) { /* la frase a la izquierda: el salón queda limpio a la derecha */
+  .con-recorrido .recorrido::after { background: radial-gradient(ellipse 62% 95% at 0% 78%, rgb(16 13 11 / 0.88), rgb(16 13 11 / 0.66) 45%, rgb(16 13 11 / 0) 100%), linear-gradient(to bottom, rgb(16 13 11 / 0.66), rgb(16 13 11 / 0) 20%); }
+}
