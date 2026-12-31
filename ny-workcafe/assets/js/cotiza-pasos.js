@@ -203,7 +203,8 @@
         if (!es.some((e) => e.isIntersecting)) return;
         ver.disconnect();
         const sc = document.createElement('script');
-        sc.src = base + 'js/mesa.js';
+        sc.src = base + 'js/viaje.js'; // el viaje en metro; él pide la mesa (mesa.js) para la última estación
+        sc.onerror = () => { const o = document.createElement('script'); o.src = base + 'js/mesa.js'; document.body.appendChild(o); };
         document.body.appendChild(sc);
       }, { rootMargin: '100% 0px' });
       ver.observe(escena);

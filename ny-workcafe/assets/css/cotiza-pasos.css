@@ -16,6 +16,11 @@
   background: none; color: var(--texto-suave); font: inherit; font-size: 0.8125rem; line-height: 1.2; text-align: left; cursor: pointer;
   transition: border-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
 }
+/* La línea B: una estación por paso. */
+.progreso button { position: relative; }
+.progreso button::before { content: ""; position: absolute; top: -8px; left: 0; width: 13px; height: 13px; border: 3px solid var(--linea-fuerte); border-color: inherit; border-radius: 50%; background: #1d1713; transition: background var(--d-1) var(--ease); }
+.progreso .is-hecho button::before { background: var(--c-crema); }
+.progreso [aria-current]::before, .progreso .is-hecho [aria-current]::before { background: var(--c-oro); box-shadow: 0 0 0 3px rgb(195 155 84 / 0.28); }
 .progreso button:disabled { cursor: default; }
 .progreso .is-hecho button { border-color: var(--c-crema); color: var(--c-crema); }
 .progreso [aria-current] { border-color: var(--c-oro); color: var(--c-oro); font-weight: 600; }

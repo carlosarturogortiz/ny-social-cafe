@@ -716,3 +716,13 @@ caffeinate -i sh tools/blender/mesa-render.sh            # todas las capas, d y 
 ```
 
 `mesa-export.py` recorta cada capa a lo que pinta y separa los puestos con el render `indice` (un color por puesto).
+
+## `vagon.py`: viaje en metro (Brunch privados, Cotiza tu evento; 2026-12-30)
+El interior de un vagón de frente a las puertas, el andén, la entrada del café y el túnel, con una sola cámara por encuadre
+(d 16:9, m 1:1; el eje de la puerta cae donde el de la mesa de `mesa.py`). Capas y medidas: el encabezado del archivo.
+`panorama` (el río con el puente de Brooklyn) y `vigas` van con cámara ortográfica y sirven para los dos encuadres: solo se usa
+la de `m`. El export tiñe además las fotos de `tools/media/crudo/ny/` (otra carpeta: `CRUDO_NY=…`).
+```
+bash tools/blender/vagon-render.sh                 # todo (~5 min en un M3); solo los vasos: "d m" vasos
+/Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 -I tools/media/viaje-export.py
+```
