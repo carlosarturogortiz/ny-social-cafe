@@ -12,8 +12,19 @@
 .viaje__caja[data-v="d"] { left: 0; translate: none; width: max(100cqw, 177.778cqh); height: auto; aspect-ratio: 16 / 9; }
 .viaje__tren { position: absolute; inset: 0; transform-origin: var(--ojo); }
 .afuera .viaje__tren { opacity: 0; }
-.viaje__via, .viaje__vagon, .viaje__parada { position: absolute; inset: 0; }
-.va .viaje__via { will-change: transform; }
+.viaje__vista, .viaje__via, .viaje__vagon, .viaje__parada { position: absolute; inset: 0; }
+.viaje__vista img { position: absolute; max-width: none; display: block; }
+.viaje__vigas { position: absolute; }
+.viaje__vigas i { position: absolute; inset: 0; background-repeat: repeat-x; opacity: calc(1 - var(--barrido, 0)); }
+.viaje__vigas i + i { opacity: var(--barrido, 0); }
+.viaje__mural { position: absolute; max-width: none; display: block; object-fit: cover; border: 0.5cqw solid #3b2418; outline: 0.16cqw solid #c39b54; outline-offset: -0.3cqw; }
+/* La luz de afuera entra al vagón: sol del atardecer al aire libre, penumbra en el túnel. Solo sobre el vagón (su alfa). */
+.viaje__sol, .viaje__penumbra, .viaje__sombras { position: absolute; inset: 0; -webkit-mask: var(--vagon) 0 0 / 100% 100% no-repeat; mask: var(--vagon) 0 0 / 100% 100% no-repeat; }
+.viaje__sombras { overflow: hidden; opacity: 0; }
+.viaje__sombras i { position: absolute; top: 0; bottom: 0; left: 0; width: 250%; background: linear-gradient(100deg, transparent 34%, rgb(52 22 14 / 0.2) 44% 52%, transparent 62%) 0 0 / var(--tramo) 100% repeat-x; }
+.viaje__sol { opacity: var(--sol, 0); background: linear-gradient(105deg, rgb(255 150 70 / 0.34), rgb(255 176 96 / 0.12) 45%, rgb(110 50 80 / 0.26)); }
+.viaje__penumbra { opacity: var(--penumbra, 0); background: rgb(14 8 6 / 0.36); }
+.va .viaje__via, .va .viaje__vista { will-change: transform; }
 .viaje__parada { right: auto; width: 100%; }
 .viaje__fondo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; }
 .viaje__tunel { position: absolute; top: 0; height: 100%; background: #0b0806 var(--tunel) repeat-x; }
@@ -26,20 +37,25 @@
 .viaje__mosaico span { font-weight: 600; letter-spacing: 0.02em; color: #f3e4cd; font-size: min(52cqh, calc(148cqw / var(--n, 9))); }
 .viaje__rotulo span { font-family: var(--f-display); color: #e9c989; font-size: 62cqh; }
 .viaje__led span { font-weight: 600; letter-spacing: 0.03em; color: #ffb648; text-shadow: 0 0 0.5em rgb(255 150 40 / 0.55); font-size: min(66cqh, calc(172cqw / var(--n, 9))); }
-.viaje__aviso { color: #2a1a12; }
+.viaje__aviso { color: #2a1a12; background-size: 0 0; background-repeat: no-repeat; background-position: center; }
+.viaje__aviso.es-foto { background-size: cover; }
 .viaje__aviso small { font-size: min(24cqh, calc(170cqw / var(--n, 9))); color: #7a4a2a; font-weight: 500; }
 .viaje__aviso b { margin-top: 3cqh; font-family: var(--f-display); font-weight: 400; font-size: min(48cqh, calc(200cqw / var(--n, 9))); }
 
-.viaje__vaso { position: absolute; background: var(--vaso) 0 0 / 100% 100% no-repeat; opacity: 0; transform: translateY(-35%); transition: opacity 0.2s linear, transform 0.42s cubic-bezier(0.22, 1.5, 0.36, 1); }
-.viaje__vaso.esta { opacity: 1; transform: none; }
-/* En marcha: el vagón vibra apenas y los vasos se mecen. */
+/* El café del grupo: el portavasos se posa en la banca y cada vaso baja despacio a su puesto, sin rebote; suelta un hilo de vapor. */
+.viaje__porta, .viaje__vaso { position: absolute; background: var(--vasos) no-repeat; opacity: 0; transition: opacity 0.18s linear, transform 0.3s ease-in; }
+.viaje__porta { transform: translateY(-7%); }
+.viaje__vaso { transform: translateY(-20%); }
+.viaje__porta.esta, .viaje__vaso.esta { opacity: 1; transform: none; transition: opacity 0.22s linear var(--espera, 0ms), transform 0.55s cubic-bezier(0.33, 0, 0.15, 1) var(--espera, 0ms); }
+.viaje__vaso::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 90%; height: 95%; opacity: 0; transform-origin: 50% 100%; background: radial-gradient(ellipse 26% 42% at 44% 66%, rgb(255 246 232 / 0.5), transparent), radial-gradient(ellipse 22% 38% at 60% 34%, rgb(255 246 232 / 0.38), transparent); }
+.viaje__vaso.esta::after { animation: vapor 2.2s ease-out calc(var(--espera, 0ms) + 0.45s) 1 both; }
+@keyframes vapor { 0% { opacity: 0; transform: translateY(25%) scale(0.7, 0.6); } 30% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(-28%) scale(1.35, 1.2); } }
+/* En marcha: el vagón vibra apenas, con todo lo que lleva. */
 .va .viaje__vagon, .va .viaje__puerta { animation: traqueteo 0.42s steps(3) infinite; }
-.va .viaje__vaso.esta { transform-origin: 50% 90%; animation: mece 0.7s ease-in-out infinite alternate; }
-.va .viaje__vaso:nth-child(odd) { animation-delay: -0.35s; }
 @keyframes traqueteo { 0%, 100% { translate: 0 0; } 33% { translate: 0 0.12cqw; } 66% { translate: 0.08cqw -0.06cqw; } }
-@keyframes mece { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
 @media (min-width: 64rem) { .is-pasos .viaje { position: absolute; inset: 0; height: auto; margin: 0; border-radius: var(--r-2); } .is-pasos .cotiza__form { z-index: 2; } }
 @media (prefers-reduced-motion: reduce) {
-  .viaje__caja, .viaje__vaso { transition: none; transform: none; }
+  .viaje__caja, .viaje__porta, .viaje__vaso, .viaje__porta.esta, .viaje__vaso.esta { transition: none; transform: none; }
+  .viaje__vaso::after { display: none; }
   .viaje__caja * { animation: none !important; }
 }

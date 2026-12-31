@@ -1201,3 +1201,13 @@ el texto de WhatsApp no cambian.
 - **La vuelta**: 5 de 5 veces en cada pantalla deja la estación a la vista y las puertas cerradas. Una captura suelta salió sin
   la estación antes de limitar `will-change` al tren en marcha; no se repitió.
 - **Encontrado por las pruebas**: el último vaso quedaba cortado en el celular; ahora van en tres filas.
+
+### 30.1 Más Nueva York: Dumbo, el puente de Brooklyn y Midtown (mismo día)
+
+- **Peso propio**: 480 KB en computador y 401 KB en celular (con la lámina de vasos, 25 KB) (tope 500 / 420), por partes: cada lugar se pide una parada antes.
+- **Velocidad** (`lcp.mjs`, 5 cargas): celular 1,69 s (main 1,66); escritorio 2,38 s (main 2,38); CLS máx. 0,001.
+- **Fluidez** (celular simulado, procesador 4 veces más lento): cruce del puente a 16,7 ms por cuadro (mediana), 20,2 el peor; 25 vasos de una vez: 16,7 y 18,9.
+- **El paisaje nunca cambia a la vista**: una prueba comprueba en cada cambio, de ida y de vuelta, que el túnel tapa la caja.
+- **Corregido**: cada vaso traía un recorte cuadrado de sombra (se veía un recuadro en la banca); ahora la sombra es la huella del portavasos.
+- **Pendiente, también en main**: quien baja al formulario antes de que cargue `cotiza-pasos.js` ve un salto (CLS 0,405 a 820 px:
+  el formulario completo se vuelve de a un paso). `cotiza-mesa.spec.js:139` lo detecta solo cuando el equipo va cargado.

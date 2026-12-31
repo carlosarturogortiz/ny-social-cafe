@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readdirSync, statSync } from 'node:fs';
 
 // "Cotiza tu evento", viaje en metro (2026-12-30): cada paso es una estación de la Línea B y en la última se abren las puertas
-// a la mesa servida (assets/js/viaje.js, capas de tools/blender/vagon.py). Decorativa: todo está también en el formulario.
+// a la mesa servida. El recorrido va de Dumbo a Manhattan cruzando el río junto al puente de Brooklyn (assets/js/viaje.js, capas de tools/blender/vagon.py). Decorativa: todo está también en el formulario.
 
 const PAGINA = '/brunch-privados.html#cotiza';
 const DIR = 'ny-workcafe/assets/img/viaje';
@@ -13,7 +13,7 @@ async function abrir(page) {
   await expect(viaje(page)).toHaveAttribute('data-viaje', 'listo', { timeout: 15000 });
 }
 const estado = (page) => page.evaluate(() => NYWViaje.estado());
-const llego = (page, i, afuera = false) => expect.poll(() => estado(page), { timeout: 15000 }).toEqual({ estacion: i, afuera, moviendo: false });
+const llego = (page, i, afuera = false) => expect.poll(() => estado(page), { timeout: 15000 }).toMatchObject({ estacion: i, afuera, moviendo: false });
 const sigue = (page) => page.locator('.paso__sigue').click();
 const led = (page) => page.locator('.viaje__led span').textContent();
 const mosaicos = (page) => page.$$eval('.viaje__mosaico span', (ss) => [...new Set(ss.map((s) => s.textContent))]);
@@ -29,7 +29,7 @@ const TODO = { 'tipo-evento': 'Cumpleaños', invitados: '12', fecha: '2030-03-15
 test('de estación en estación hasta la mesa servida, y de vuelta', async ({ page }) => {
   test.slow();
   await abrir(page);
-  expect(await led(page)).toBe('Estación Evento');
+  expect(await led(page)).toBe('Dumbo, Brooklyn');
   expect(await mosaicos(page)).toEqual(['Evento']);
   await page.locator('.tipos-op .opcion', { hasText: 'Cumpleaños' }).click();
   // la estación toma el nombre de la respuesta, y un aviso del vagón la guarda
@@ -38,7 +38,8 @@ test('de estación en estación hasta la mesa servida, y de vuelta', async ({ pa
   await sigue(page);
   await expect(page.locator('#invitados')).toBeVisible(); // el formulario no espera al tren
   await llego(page, 1);
-  expect(await led(page)).toBe('Estación Invitados');
+  expect(await led(page)).toBe('Puente de Brooklyn');
+  await expect(page.locator('.viaje__vigas')).toHaveCount(1);
   await page.fill('#invitados', '12');
   await expect.poll(() => vasos(page)).toBe(12);
   expect(await led(page)).toBe('12 invitados');
@@ -89,6 +90,11 @@ test('los 25 vasos caben a la vista, y los textos en sus letreros', async ({ pag
     await abrir(page);
     await llenar(page, { ...TODO, 'tipo-evento': 'Reunión de negocios', invitados: '25' });
     await expect(page.locator('.viaje__vaso.esta')).toHaveCount(25);
+    await expect(page.locator('.viaje__porta.esta')).toHaveCount(7);
+    await llenar(page, { invitados: '9' }); // 4 y 4, y el noveno estrena portavasos
+    await expect(page.locator('.viaje__vaso.esta')).toHaveCount(9);
+    await expect(page.locator('.viaje__porta.esta')).toHaveCount(3);
+    await llenar(page, { invitados: '25' });
     const mal = await page.evaluate(() => {
       const caja = document.querySelector('.viaje').getBoundingClientRect(), f = document.getElementById('event-form').getBoundingClientRect();
       const tope = f.top < caja.bottom - 20 ? f.left : caja.right; // en escritorio la tarjeta va encima
@@ -129,7 +135,8 @@ test('con movimiento reducido no hay viaje, pero sí las mismas estaciones y la 
   await llenar(page, TODO);
   await sigue(page);
   await llego(page, 1);
-  expect(await mosaicos(page)).toEqual(['12 invitados']);
+  expect(await led(page)).toBe('12 invitados');
+  await expect(page.locator('.viaje__vigas')).toHaveCount(1);
   for (let i = 0; i < 3; i++) await sigue(page);
   await llego(page, 4, true);
   await expect(page.locator('.viaje__caja')).toBeHidden();
@@ -146,9 +153,48 @@ test('si la escena del metro falla, queda la mesa de siempre', async ({ page }) 
   await expect(viaje(page)).toHaveCount(0);
 });
 
-test('presupuesto del viaje: d ≤ 450 KB y m ≤ 280 KB', () => {
-  for (const [v, max] of [['d', 450], ['m', 280]]) {
-    const total = readdirSync(`${DIR}/${v}`).reduce((s, f) => s + statSync(`${DIR}/${v}/${f}`).size, 0);
-    expect(total / 1024, v).toBeLessThanOrEqual(max);
+test('en el puente, cada invitado acerca el tren a Manhattan, y al quitarlo se devuelve', async ({ page }) => {
+  await abrir(page);
+  await llenar(page, { 'tipo-evento': 'Cumpleaños', invitados: '8' });
+  await sigue(page);
+  await llego(page, 1);
+  const x = [];
+  for (const n of ['8', '16', '25', '8']) {
+    await llenar(page, { invitados: n });
+    await llego(page, 1);
+    x.push((await estado(page)).puente);
   }
+  expect(x[1]).toBeGreaterThan(x[0] + 0.2);
+  expect(x[2]).toBeGreaterThan(x[1] + 0.2);
+  expect(x[3]).toBeCloseTo(x[0], 2);
+  // el panorama siempre llena las ventanas
+  for (const n of ['1', '25']) {
+    await llenar(page, { invitados: n });
+    await llego(page, 1);
+    const [p, c] = await page.evaluate(() => ['.viaje__vista img', '.viaje__caja'].map((q) => document.querySelector(q).getBoundingClientRect().toJSON()));
+    expect(p.left).toBeLessThanOrEqual(c.left + 1);
+    expect(p.right).toBeGreaterThanOrEqual(c.right - 1);
+  }
+});
+
+test('el paisaje cambia solo dentro del túnel, de ida y de vuelta', async ({ page }) => {
+  test.slow();
+  await abrir(page);
+  await llenar(page, TODO);
+  await page.evaluate(() => {
+    window.cambios = [];
+    new MutationObserver(() => {
+      const c = document.querySelector('.viaje__caja').getBoundingClientRect(), t = document.querySelector('.viaje__tunel');
+      const b = t && t.getBoundingClientRect();
+      cambios.push({ a: document.querySelector('.viaje__vista').dataset.vista, tapado: !!b && b.left <= c.left + 1 && b.right >= c.right - 1 });
+    }).observe(document.querySelector('.viaje__vista'), { attributes: true, attributeFilter: ['data-vista'] });
+  });
+  for (const i of [1, 2, 3]) { await sigue(page); await llego(page, i); }
+  for (const i of [2, 1, 0]) { await page.locator('.paso__atras').click(); await llego(page, i); }
+  expect(await page.evaluate(() => cambios)).toEqual(['1', '2', '3', '2', '1', '0'].map((a) => ({ a, tapado: true })));
+});
+
+test('presupuesto del viaje, con lo común a las dos pantallas: d ≤ 500 KB y m ≤ 420 KB', () => {
+  const peso = (dir) => readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile()).reduce((s, f) => s + statSync(`${dir}/${f.name}`).size, 0);
+  for (const [v, max] of [['d', 500], ['m', 420]]) expect((peso(DIR) + peso(`${DIR}/${v}`)) / 1024, v).toBeLessThanOrEqual(max);
 });

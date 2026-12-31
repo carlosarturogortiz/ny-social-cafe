@@ -3,10 +3,14 @@
 Dentro de un vagón, de frente a las puertas. Todas las capas salen de la misma cámara y la página las mueve:
     vagon      el interior, con el hueco de las puertas y los vidrios transparentes (alfa)
     puerta     las dos hojas cerradas (alfa)
-    vaso       un vaso de café para llevar en la banca, con su sombra (alfa)
+    porta-K    un portavasos de cartón vacío a cada lado (K = 0..3; su sombra la pone viaje-export.py) (alfa)
+    vaso-K     el vaso K de cada lado (K = 0..12) ya en su puesto: lo que tapa el cartón o un vaso anterior no sale (alfa)
     tunel      la pared del túnel (el exportador la barre y la hace repetible)
     estacion   el andén: azulejo, cenefa y letreros de mosaico en blanco
     cafe       el mismo andén con la entrada de NY Workcafe: hueco transparente por el que se ve la mesa
+    aire       un andén elevado, al aire libre: baranda, techo y letreros en blanco (alfa; detrás, una foto de Nueva York)
+    vigas      un tramo de la estructura del puente por el que va el tren (alfa, se repite)
+    panorama   lo que se ve al cruzar el río: el puente de Brooklyn, el agua y Manhattan al atardecer (franja larga)
     manifest   dónde cae cada cosa (JSON, fracciones del cuadro)
 Uso: Blender -b --python tools/blender/vagon.py -- --encuadre d --capa vagon [--pct N] [--spp N] [--salida RUTA]
 Metros. La pared de las puertas es y = 0, el piso z = 0; la cámara mira a +Y sin inclinarse (lens shift).
@@ -23,7 +27,7 @@ CAM = Vector((0, -2.6, 1.3))
 ALTO, ARRIBA = 1.0, 0.375                 # tangentes: el cuadro abarca 1,0 de alto y su borde de arriba está en +0,375
 ANCHO, EJE, RES = ME.ANCHO, ME.EJE, ME.RES
 P = dict(w=1.0, h=1.93)                   # hueco de las puertas
-VEN = dict(x0=0.62, z0=1.0, z1=1.6)       # ventanas a los lados (x1 depende del encuadre)
+VEN = dict(x0=0.6, z0=0.93, z1=1.62)       # ventanas a los lados (x1 depende del encuadre)
 X1 = {"d": 1.3, "m": 1.24}
 LED = dict(w=1.02, z0=1.995, z1=2.185, y=-0.09)
 AVISO = dict(z0=1.655, z1=1.9, y=-0.03)
@@ -49,15 +53,24 @@ def letreros(enc):
     return [(s * xc, zc, w, 0.52) for s in (-1, 1)]
 
 
-def vasos(enc):
-    """25 lugares en las bancas, en tres filas de adelante hacia el respaldo, alternando lados y de las puertas hacia afuera."""
-    s = []
-    for fila, y in enumerate((-.41, -.27, -.13)):
-        for i in range(5):
-            for lado in (-1, 1):
-                if i < 4 or (lado < 0 and fila == 2):
-                    s.append((lado * (.71 + .1 * i + .045 * (fila % 2)), y, fila))
-    return s
+def letreros_aire(enc):
+    """Los del andén al aire libre: más bajos, para que por la ventana se vea la ciudad."""
+    k = (YP - CAM.y) / -CAM.y
+    return [(x, CAM.z + (1.05 - CAM.z) * k, w, .3) for x, _, w, _ in letreros(enc)]
+
+
+BANDA = (0.18, 0.58)                      # la franja del cuadro que se ve por las ventanas (fracciones del alto)
+LARGO = 5.2                               # largo del panorama, en altos de cuadro
+VIGA = 0.62                               # un tramo de la estructura, en altos de cuadro
+
+
+PASO = 0.097                              # entre vasos de un portavasos
+PORTAS = [(.735, -.182), (.955, -.182), (.735, -.378), (.955, -.378)]    # por lado: primero los del respaldo
+
+
+def lugares(lado):
+    """Los puestos de un lado, en el orden en que se llenan: siempre de atrás hacia adelante, para que el nuevo quede delante."""
+    return [(lado * (x + dx * PASO / 2), y - dy * PASO / 2, k) for k, (x, y) in enumerate(PORTAS) for dy in (-1, 1) for dx in (-1, 1)]
 
 
 def manifest(enc):
@@ -66,14 +79,14 @@ def manifest(enc):
          "led": rect(enc, -LED["w"] / 2 + .03, LED["w"] / 2 - .03, LED["y"], LED["z0"] + .025, LED["z1"] - .025),
          "avisos": [rect(enc, a, b, AVISO["y"], AVISO["z0"], AVISO["z1"]) for a, b in ((-x1 + .02, -VEN["x0"] - .1), (VEN["x0"] + .1, x1 - .02))],
          "letreros": [rect(enc, x - w / 2 + .06, x + w / 2 - .06, YP, z - h / 2 + .06, z + h / 2 - .06) for x, z, w, h in letreros(enc)],
+         "letreros_aire": [rect(enc, x - w / 2 + .04, x + w / 2 - .04, YP, z - h / 2 + .03, z + h / 2 - .05) for x, z, w, h in letreros_aire(enc)],
+         "mural": rect(enc, -.98, .98, YP, .72, 1.92), "banda": BANDA, "largo": LARGO, "viga": VIGA,
          "portal": rect(enc, -PORTAL["w"] / 2, PORTAL["w"] / 2, YP, 0, PORTAL["h"]),
          "rotulo": rect(enc, -.95, .95, YP - .1, 2.42, 2.78)}
-    base = vasos(enc)[0]
-    f0 = 1 / (base[1] - CAM.y)
     d = 1.6 - CAM.y
+    c["portas"] = [[cuadro(enc, s * x + a * .103, y + b * .096, .466) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, y in PORTAS for s in (-1, 1)]    # huella, para la sombra
+    c["tubos"] = [cuadro(enc, s * (VEN["x0"] - .04 + .015), -.48, .5)[0] for s in (-1, 1)]    # borde de afuera de las barandas
     c["tunel"] = [round(EJE[enc] - .62 / d / ANCHO[enc], 5), round(1.24 / d / ANCHO[enc], 5)]    # un tramo: de costilla a costilla
-    c["vaso0"] = cuadro(enc, base[0], base[1], .47)
-    c["vasos"] = [cuadro(enc, x, y, .47) + [round((1 / (y - CAM.y)) / f0, 4)] for x, y, _ in vasos(enc)]
     return c
 
 
@@ -132,13 +145,13 @@ def hojas(col):
     w, h = P["w"] / 2, P["h"]
     for s in (-1, 1):
         c = s * w / 2
-        vx0, vx1, vz0, vz1 = c - .15, c + .15, .98, 1.66
+        vx0, vx1, vz0, vz1 = c - .185, c + .185, .84, 1.74
         for x0, x1, z0, z1 in ((c - w / 2, vx0, 0, h), (vx1, c + w / 2, 0, h), (vx0, vx1, 0, vz0), (vx0, vx1, vz1, h)):
             bloque("hoja", col, ((x0 + x1) / 2, .06, (z0 + z1) / 2), (x1 - x0, .035, z1 - z0), ac, .0)
         marco("goma", col, vx0, vx1, vz0, vz1, .016, .04, .02, goma)
         plano("vidrio", col, [(vx0, .06, vz0), (vx1, .06, vz0), (vx1, .06, vz1), (vx0, .06, vz1)], ME.mat_vidrio())
         bloque("junta", col, (s * .008, .04, h / 2), (.015, .03, h), goma, .002)
-        bloque("placa", col, (c, .037, .42), (.36, .012, .62), pm("placa", "#b9ad9f", .35, 1.0), .01)
+        bloque("placa", col, (c, .037, .4), (.36, .012, .56), pm("placa", "#b9ad9f", .35, 1.0), .01)
 
 
 def vagon(col, enc):
@@ -196,13 +209,49 @@ def vagon(col, enc):
         bloque("lampara", col, (s * 1.35, -.62, 2.3), (2.2, .16, .03), pm("lampara", "#ffe6c4", .5, emis=5.0), .008)
 
 
-def vaso(col, x, y):
-    papel, manga, tapa = pm("papel", "#f7ecdc", .55), pm("manga", "#8a5a36", .75), pm("tapa", "#2a1a12", .35, 0, .3)
-    ob("vaso", torno("vaso", [(0, 0), (.031, 0), (.032, .003), (.043, .125), (.041, .125)], papel), col, (x, y, .467))
-    ob("manga", torno("manga", [(.0352, .032), (.0366, .032), (.0418, .092), (.0402, .092)], manga), col, (x, y, .467))
-    ob("tapa", torno("tapa", [(.0455, .121), (.0465, .124), (.0455, .131), (.042, .134), (.040, .146), (.034, .148), (.032, .143), (0, .143)], tapa), col, (x, y, .467))
-    # grano de la casa en la manga
-    ob("grano", ME.esfera_me("grano", .010, papel), col, (x, y - .0385, .467 + .062), (0, 0, 0)).scale = (.75, .25, 1.0)
+def mat_carton(nombre, color, escala, fuerza):
+    m, nt, out = G.material_vacio(nombre)
+    tc = nd(nt, "ShaderNodeTexCoord"); n = nd(nt, "ShaderNodeTexNoise", Scale=escala, Detail=6.0); ln(nt, tc.outputs["Object"], n.inputs["Vector"])
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=.92); c = lin(color)
+    ln(nt, G.mezcla(nt, G.rango(nt, n.outputs["Fac"], .35, .7, 0, 1), c, [v * .72 for v in c[:3]] + [1]), b.inputs["Base Color"])
+    bu = nd(nt, "ShaderNodeBump", Strength=fuerza, Distance=.002); ln(nt, n.outputs["Fac"], bu.inputs["Height"]); ln(nt, bu.outputs[0], b.inputs["Normal"])
+    ln(nt, b.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def porta(col, x, y):
+    """Portavasos de pulpa de cartón para cuatro: bandeja con cuatro nidos y el lomo del centro."""
+    m = mat_carton("pulpa", "#a98a66", 160, .5)
+    o = bloque("porta", col, (x, y, .467 + .024), (.206, .192, .048), m, .016)
+    lomo = bloque("lomo", col, (x, y, .467 + .05), (.03, .15, .024), m, .01)
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            c = ob("nido", torno("nido", [(0, .006), (.0345, .006), (.0405, .07), (0, .07)], m), col, (x + dx * PASO / 2, y + dy * PASO / 2, .467))
+            c.hide_render = True; c.display_type = "WIRE"
+            for q in (o, lomo):
+                b = q.modifiers.new("nido", "BOOLEAN"); b.operation, b.object, b.solver = "DIFFERENCE", c, "EXACT"
+    return [o, lomo]
+
+
+def vaso(col, x, y, k):
+    """Vaso para llevar, ninguno igual a otro: giro, inclinación, tamaño y manga cambian."""
+    rnd = random.Random(k * 7 + 3); z0, e = .467 + .008, rnd.choice((1, 1, .95))
+    papel, tapa = pm("papel", "#f3e6d3", .5), pm("tapa", "#1d130e", .32, 0, .35)
+    manga = [mat_carton("manga_a", "#9a6b42", 60, .25), mat_carton("manga_b", "#3f281c", 60, .25)][rnd.random() < .3]
+    g = bpy.data.objects.new("vaso", None); col.objects.link(g); ps = []
+    def p(nombre, perfil, mat, loc=(0, 0, 0)): q = ob(nombre, torno(nombre, perfil, mat), col, loc); q.parent = g; ps.append(q); return q
+    p("papel", [(0, .004), (.029, .004), (.030, 0), (.0315, 0), (.0425, .134), (.0445, .1355), (.0445, .139), (.041, .139)], papel)
+    p("manga", [(.0357, .046), (.0368, .0455), (.0413, .101), (.0402, .1015)], manga)
+    p("tapa", [(.0463, .1335), (.0473, .135), (.0473, .1395), (.0455, .1425), (.0428, .1435), (.0405, .1555), (.0385, .1575), (.0355, .1572), (.034, .1525), (0, .1515)], tapa)
+    boca = bloque("boca", col, (0, -.0375, .1578), (.011, .0035, .0012), pm("boca", "#050302", .9), 0); boca.parent = g; ps.append(boca)
+    # sello de la casa en la manga: un disco crema con un grano
+    a = math.radians(rnd.uniform(-15, 15))
+    for r_, d_, m_ in ((.0125, .0398, papel), (.0062, .0406, pm("grano_s", "#3b2418", .6))):
+        q = ob("sello", ME.esfera_me("sello", r_, m_), col, (math.sin(a) * d_, -math.cos(a) * d_, .0745)); q.scale = (1 if r_ > .01 else .7, .12, 1); q.rotation_euler = (math.radians(-4), 0, a); q.parent = g; ps.append(q)
+    g.location, g.scale = (x + rnd.uniform(-.001, .001), y, z0), (e, e, e)
+    g.rotation_euler = (math.radians(rnd.uniform(-1.4, 1.4)), math.radians(rnd.uniform(-1.6, 1.6)), 0)
+    boca.location = (math.sin(b := rnd.uniform(-2.6, 2.6)) * .037, -math.cos(b) * .037, .1578); boca.rotation_euler = (0, 0, b)
+    return ps
 
 
 # ------------------------------------------------------------------------------------------------------------ afuera
@@ -253,6 +302,207 @@ def anden(col, enc, cafe):
         luz("anden_l", "AREA", (x, 1.0, 3.5), 55, (1, .87, .72), 1.6, (x, YP, 1.2))
 
 
+def aire(col, enc):
+    ac, osc = pm("hierro_a", "#3a2a20", .5, .5), pm("panel_a", "#191411", .45, 0, .3)
+    blanco, md = pm("filete", "#f3e4cd", .5), PV.mat_madera("madera_anden", tono=1.0, gastada=.3, escala=1.0)
+    for x, z, w, h in letreros_aire(enc):
+        bloque("letrero", col, (x, YP, z), (w, .04, h), osc, .006)
+        bloque("filete", col, (x, YP - .024, z + h / 2 - .025), (w, .006, .014), blanco, 0)
+        for s in (-1, 1): bloque("pie", col, (x + s * (w / 2 - .06), YP + .03, z / 2), (.05, .05, z), ac, .004)
+    # baranda, bajo la línea de las ventanas de las puertas
+    k = (YP - CAM.y) / -CAM.y
+    alto = CAM.z + (.9 - CAM.z) * k
+    for z, g in ((alto, .06), (.12, .05)): bloque("baranda", col, (0, YP + .06, z), (14, .06, g), ac, .008)
+    for i in range(-60, 61): bloque("barrote", col, (i * .11, YP + .06, (alto + .12) / 2), (.018, .018, alto - .12), ac, 0)
+    for x in (-3.3, 3.3): bloque("columna", col, (x, YP - .05, 1.7), (.18, .18, 3.4), ac, .01)
+    zt = CAM.z + (1.765 - CAM.z) * k                       # alero: asoma apenas por arriba de las ventanas
+    bloque("alero", col, (0, YP + .02, zt + .16), (14, .1, .3), md, .01)
+    for i in range(-24, 25): bloque("diente", col, (i * .29, YP - .04, zt + .02), (.2, .02, .07), md, .01)
+    for i in range(26): bloque("tabla", col, (0, .32 + i * .1, -.03), (14, .094, .05), md, .003)
+    bloque("tactil", col, (0, .42, .0), (14, .3, .012), pm("tactil", "#d5a94e", .6), .003)
+    luz("sol_a", "SUN", (0, 0, 5), 2.6, (1, .72, .45), .03, None).rotation_euler = (math.radians(62), 0, math.radians(-38))
+
+
+def vigas(col):
+    """Un tramo (VIGA altos de cuadro = 1 aquí): un montante, dos tirantes y el cordón de abajo. Cámara ortográfica de frente."""
+    ac = pm("hierro_v", "#4a3224", .55, .35); rem = pm("remache", "#5e4230", .5, .4)
+    for k in range(-2, 3):
+        x = k * 1.0
+        bloque("montante", col, (x, 0, 0), (.05, .06, 4), ac, .004)
+        for s in (-1, 1): bloque("ala", col, (x + s * .032, -.035, 0), (.016, .02, 4), rem, .002)
+        for i in range(-18, 19): ob("r", ME.esfera_me("r", .0055, rem, 2), col, (x, -.034, i * .045))
+        tubo("tirante", col, [(x, .05, -.62), (x + 1, .05, .62)], .009, ac, 12)
+    bloque("cordon", col, (0, -.02, -.27), (8, .05, .035), ac, .004)
+    bloque("cordon", col, (0, -.02, -.31), (8, .03, .012), rem, .002)
+    luz("sol_v", "SUN", (0, -5, 5), 2.2, (1, .74, .5), .05).rotation_euler = (math.radians(55), 0, math.radians(-35))
+
+
+# ------------------------------------------------------------------------------------------------------ el río (panorama)
+ESC = 250.0                               # metros por alto de cuadro
+PICADO, ORILLA = math.radians(6), 392.0
+
+
+def mat_edificio():
+    m, nt, out = G.material_vacio("edificio")
+    g = nd(nt, "ShaderNodeNewGeometry"); s = nd(nt, "ShaderNodeSeparateXYZ"); ln(nt, g.outputs["Position"], s.inputs[0])
+    oi = nd(nt, "ShaderNodeObjectInfo")
+    def reja(v, paso, lleno):
+        q = G.mate(nt, "DIVIDE", v, paso)
+        return G.mate(nt, "LESS_THAN", G.mate(nt, "FRACT", q), lleno), G.mate(nt, "FLOOR", q)
+    hx, ix = reja(s.outputs[0], 1.05, .5); hz, iz = reja(s.outputs[2], 1.25, .55)
+    cb = nd(nt, "ShaderNodeCombineXYZ"); ln(nt, ix, cb.inputs[0]); ln(nt, iz, cb.inputs[1]); ln(nt, oi.outputs["Random"], cb.inputs[2])
+    w = nd(nt, "ShaderNodeTexWhiteNoise"); ln(nt, cb.outputs[0], w.inputs["Vector"])
+    vent = G.mate(nt, "MULTIPLY", hx, hz)
+    luzv = G.mate(nt, "MULTIPLY", vent, G.mate(nt, "GREATER_THAN", w.outputs["Value"], .8))
+    base = G.mezcla(nt, oi.outputs["Random"], lin("#4a3436"), lin("#7d5a4c"))
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=.55)
+    ln(nt, G.mezcla(nt, G.mate(nt, "MULTIPLY", vent, .55), base, lin("#241c24")), b.inputs["Base Color"])
+    b.inputs["Emission Color"].default_value = lin("#ffc983"); ln(nt, G.mate(nt, "MULTIPLY", luzv, 1.5), b.inputs["Emission Strength"])
+    # bruma del atardecer según la distancia
+    e = nd(nt, "ShaderNodeEmission", Strength=1.0); e.inputs[0].default_value = lin("#b9674f")
+    mx = nd(nt, "ShaderNodeMixShader"); ln(nt, G.rango(nt, s.outputs[1], 380, 660, .04, .6), mx.inputs[0])
+    ln(nt, b.outputs[0], mx.inputs[1]); ln(nt, e.outputs[0], mx.inputs[2]); ln(nt, mx.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def mat_cielo_rio(z0, z1):
+    m, nt, out = G.material_vacio("cielo_rio")
+    g = nd(nt, "ShaderNodeNewGeometry"); s = nd(nt, "ShaderNodeSeparateXYZ"); ln(nt, g.outputs["Position"], s.inputs[0])
+    r = nd(nt, "ShaderNodeValToRGB"); el = r.color_ramp.elements
+    el[0].position, el[0].color = 0, lin("#ffb35c"); el[1].position, el[1].color = 1, lin("#4c4170")
+    for p, c in ((.3, "#ff9a4e"), (.52, "#ec7a55"), (.76, "#a85a74")): el.new(p).color = lin(c)
+    ln(nt, G.rango(nt, s.outputs[2], z0, z1, 0, 1), r.inputs[0])
+    mp = nd(nt, "ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.0035, 1, .028); ln(nt, g.outputs["Position"], mp.inputs[0])
+    n = nd(nt, "ShaderNodeTexNoise", Scale=1.0, Detail=7.0); ln(nt, mp.outputs[0], n.inputs["Vector"])
+    c = G.mezcla(nt, G.rango(nt, n.outputs["Fac"], .5, .74, 0, .62), r.outputs[0], lin("#ffc489"))
+    e = nd(nt, "ShaderNodeEmission", Strength=1.0); ln(nt, c, e.inputs[0]); ln(nt, e.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def mat_granito():
+    m, nt, out = G.material_vacio("granito")
+    g = nd(nt, "ShaderNodeTexCoord"); s = nd(nt, "ShaderNodeSeparateXYZ"); ln(nt, g.outputs["Object"], s.inputs[0])
+    gp = nd(nt, "ShaderNodeNewGeometry"); sp = nd(nt, "ShaderNodeSeparateXYZ"); ln(nt, gp.outputs["Position"], sp.inputs[0])
+    cb = nd(nt, "ShaderNodeCombineXYZ"); ln(nt, G.mate(nt, "SUBTRACT", sp.outputs[0], G.mate(nt, "MULTIPLY", sp.outputs[1], .8)), cb.inputs[0]); ln(nt, sp.outputs[2], cb.inputs[1])
+    br = nd(nt, "ShaderNodeTexBrick", Scale=1.0)
+    for k, v in {"Mortar Size": .1, "Mortar Smooth": .4, "Brick Width": 3.4, "Row Height": 1.35, "Bias": 0.0}.items(): br.inputs[k].default_value = v
+    br.inputs["Color1"].default_value, br.inputs["Color2"].default_value, br.inputs["Mortar"].default_value = lin("#d6ab8a"), lin("#a98268"), lin("#5e453b")
+    ln(nt, cb.outputs[0], br.inputs["Vector"])
+    n = nd(nt, "ShaderNodeTexNoise", Scale=.09, Detail=6.0); ln(nt, gp.outputs["Position"], n.inputs["Vector"])
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=.85)
+    ln(nt, G.mezcla(nt, G.rango(nt, n.outputs["Fac"], .4, .7, 0, .4), br.outputs["Color"], lin("#7d5c4e")), b.inputs["Base Color"])
+    ln(nt, b.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def torre_puente(col, x, mat):
+    """Una torre del puente de Brooklyn: dos ojivas, contrafuertes y cornisas. De frente al río (el tablero la cruza en x)."""
+    # vista de tres cuartos: la cara con las ojivas gira hacia la cámara
+    grupo = bpy.data.objects.new("torre", None); col.objects.link(grupo)
+    cu = bpy.data.curves.new("torre", "CURVE"); cu.dimensions, cu.fill_mode, cu.extrude = "2D", "BOTH", 4
+    def poli(ps):
+        sp = cu.splines.new("POLY"); sp.points.add(len(ps) - 1); sp.use_cyclic_u = True
+        for q, (a, b) in zip(sp.points, ps): q.co = (a, b, 0, 1)
+    poli([(-21, -2), (21, -2), (21, 78), (-21, 78)])
+    for s in (-1, 1):
+        c, w, z0, z1 = s * 9.6, 5.2, 37, 58
+        arco = []
+        for i in range(9): t = i / 8 * math.radians(60); arco.append((c - w + 2 * w * (1 - math.cos(t)), z1 + 2 * w * math.sin(t)))
+        der = [(2 * c - a, b) for a, b in reversed(arco[:-1])]
+        poli([(c + w, z0), (c - w, z0)] + arco + der)
+    o = ob("torre_cara", cu, col, (0, 0, 0), (math.pi / 2, 0, 0)); cu.materials.append(mat); o.parent = grupo
+    for a in (-19.5, 0, 19.5):
+        for lado in (-1, 1): bloque("contrafuerte", col, (a, lado * 5, 38), (4.6, 2.4, 80), mat, .3).parent = grupo
+    for z, g, e in ((79, 3.2, 47), (82, 2.6, 44), (36, 1.8, 45), (4, 8, 50)): bloque("cornisa", col, (0, 0, z), (e, 14, g), mat, .3).parent = grupo
+    grupo.location = (x, 0, 0); grupo.rotation_euler = (0, 0, math.radians(24))
+
+
+def barco(col, x, y, casco, L=30):
+    """Un ferry de dos pisos: ventanas encendidas, puente de mando en cada punta y chimenea."""
+    c, bl = pm("casco" + casco, casco, .5), pm("cubierta" + casco, "#f1e2cc", .5)
+    v, nt, out = G.material_vacio("ventanas_ferry"); e = nd(nt, "ShaderNodeEmission", Strength=1.1); e.inputs[0].default_value = lin("#ffcf8c"); ln(nt, e.outputs[0], out.inputs["Surface"])
+    bloque("casco", col, (x, y, 1.1), (L, 8, 2.2), c, .7); bloque("borda", col, (x, y, 2.4), (L + 1.4, 8.6, .5), bl, .1)
+    for z, l in ((3.6, .86), (5.9, .7)):
+        bloque("piso", col, (x, y, z), (L * l, 7, 2), c, .15); bloque("techo", col, (x, y, z + 1.1), (L * l + .8, 7.6, .28), bl, .05)
+        n = int(L * l / 1.5)
+        for i in range(n): bloque("ventana", col, (x - L * l / 2 + (i + .5) * L * l / n, y - 3.55, z + .15), (.8, .1, .8), v, 0)
+    for s in (-1, 1): bloque("mando", col, (x + s * L * .27, y, 7.9), (2.6, 4, 1.6), bl, .2)
+    bloque("chimenea", col, (x, y, 8.4), (2.2, 2.2, 3), c, .2); tubo("mastil", col, [(x + L * .2, y, 7), (x + L * .2, y, 11.5)], .13, bl, 6)
+
+
+def panorama(col):
+    rnd = random.Random(1883)
+    piedra = mat_granito(); cable = pm("cable_p", "#2c1b16", .6); tab = pm("tablero", "#38241c", .7)
+    W = LARGO * ESC
+    T1, T2, H, D = .386 * W, .386 * W + 486, 82, 40
+    for x in (T1, T2): torre_puente(col, x, piedra)
+    # tablero con celosía
+    for y in (-10, 10):
+        bloque("tablero", col, (W * .43, y, D), (W * .98, 1.2, 1.5), tab, 0); bloque("tablero", col, (W * .43, y, D + 6), (W * .98, .7, .8), tab, 0)
+        for i in range(int(W / 9)):
+            tubo("celosia", col, [(i * 9, y, D), (i * 9 + 4.5, y, D + 6), (i * 9 + 9, y, D)], .28, tab, 6)
+    # cables: catenaria, péndolas y los tirantes en abanico
+    def z_cable(x):
+        if T1 <= x <= T2: u = (x - (T1 + T2) / 2) / 243; return D + 7 + (H - D - 7) * u * u
+        d = (T1 - x if x < T1 else x - T2) / 285; return H - (H - D - 2) * min(1, d) ** .92
+    for y in (-11, 11):
+        xs = [T1 - 285 + i * (1056 / 90) for i in range(91)]
+        tubo("principal", col, [(x, y, z_cable(x)) for x in xs], .75, cable, 8)
+        for i in range(int(1056 / 7.5)):
+            x = T1 - 285 + i * 7.5
+            if z_cable(x) - D > 2: tubo("pendola", col, [(x, y, D), (x, y, z_cable(x))], .16, cable, 5)
+        for t in (T1, T2):
+            for s in (-1, 1):
+                for i in range(1, 15): tubo("abanico", col, [(t, y, H - 2), (t + s * i * 9.2, y, D)], .14, cable, 5)
+    # agua
+    m, nt, out = G.material_vacio("agua"); tc = nd(nt, "ShaderNodeNewGeometry")
+    mp = nd(nt, "ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.045, .012, 1); ln(nt, tc.outputs["Position"], mp.inputs[0])
+    n = nd(nt, "ShaderNodeTexNoise", Scale=1.0, Detail=5.0); ln(nt, mp.outputs[0], n.inputs["Vector"])
+    bu = nd(nt, "ShaderNodeBump", Strength=.35, Distance=2.5); ln(nt, n.outputs["Fac"], bu.inputs["Height"])
+    b = nd(nt, "ShaderNodeBsdfPrincipled", Roughness=.12); b.inputs["Base Color"].default_value = lin("#231f2c"); b.inputs["IOR"].default_value = 1.6
+    ln(nt, bu.outputs[0], b.inputs["Normal"]); ln(nt, b.outputs[0], out.inputs["Surface"])
+    plano("agua", col, [(-400, -900, 0), (W + 400, -900, 0), (W + 400, ORILLA, 0), (-400, ORILLA, 0)], m)
+    ed = mat_edificio()
+    def torre(x, y, w, h, escalones=0, punta=0):
+        z = 0
+        if y > ORILLA + 40: bloque("edificio", col, (x, y, -30), (w, 22, 60), ed, 0)     # hasta el suelo, detrás de la orilla
+        for i in range(escalones + 1):
+            q = 1 - i * .24; hh = h * (.62 if escalones and i == 0 else (.38 / max(1, escalones) if escalones else 1))
+            bloque("edificio", col, (x, y, z + hh / 2), (w * q, 22 * q, hh), ed, 0); z += hh
+        if punta: tubo("punta", col, [(x, y, z), (x, y, z + punta)], .5, cable, 6)
+    # Brooklyn a la izquierda (bajo), y Manhattan que crece hacia la derecha
+    x = -40
+    while x < W + 60:
+        u = x / W
+        alto = 5 + 6 * rnd.random() if u < .5 else 8 + (6 + 26 * math.exp(-((u - .74) / .13) ** 2)) * rnd.uniform(.3, 1)
+        w = rnd.uniform(5, 11); torre(x + w / 2, ORILLA + rnd.uniform(0, 30), w, alto, rnd.random() < .3)
+        if u > .5: torre(x + rnd.uniform(0, 8), ORILLA + rnd.uniform(90, 230), rnd.uniform(5.5, 9.5), min(36, alto * rnd.uniform(1.0, 1.4)) - 9, rnd.choice((0, 0, 1, 2)), rnd.choice((0, 0, 0, 4)))
+        x += w + rnd.uniform(-1, 2)
+    torre(W * .685, ORILLA + 50, 8.5, 33, 0, 8)         # la más alta del sur
+    torre(W * .885, ORILLA + 45, 11, 29, 3, 8)          # la escalonada, con aguja
+    bloque("muelle", col, (W / 2, ORILLA - 4, 1), (W + 900, 8, 3), tab, 0)
+    # lo de este lado: un ferry y un remolcador
+    barco(col, W * .5, 150, "#b9a58c", 24); barco(col, W * .27, 230, "#c8641f")
+    plano("cielo", col, [(-900, 900, -200), (W + 900, 900, -200), (W + 900, 900, 500), (-900, 900, 500)], mat_cielo_rio(-60, 5))
+    luz("sol", "SUN", (0, 0, 500), 5.5, (1, .5, .22), .02).rotation_euler = (math.radians(76), 0, math.radians(-62))
+
+
+def camara_orto(capa):
+    sc = bpy.context.scene; cd = bpy.data.cameras.new("cam"); cd.type = "ORTHO"; cd.clip_end = 6000
+    o = ob("cam", cd, sc.collection); sc.camera = o
+    alto = BANDA[1] - BANDA[0]
+    if capa == "panorama":
+        W = LARGO * ESC
+        # el horizonte (la orilla, z=0) cae a la altura de los ojos del vagón
+        eje = Vector((0, math.cos(PICADO), -math.sin(PICADO))); arriba = Vector((0, math.sin(PICADO), math.cos(PICADO)))
+        c = Vector((W / 2, ORILLA, 0)) + arriba * ((ARRIBA - (BANDA[0] + BANDA[1]) / 2) * ESC)
+        o.location, o.rotation_euler = c - eje * 1500, (math.pi / 2 - PICADO, 0, 0)
+        cd.ortho_scale = W; sc.render.resolution_x, sc.render.resolution_y = int(LARGO * 900), int(alto * 900)
+    else:
+        o.location, o.rotation_euler = (.5, -5, 0), (math.pi / 2, 0, 0)
+        cd.ortho_scale = 1.0; sc.render.resolution_x, sc.render.resolution_y = int(VIGA * 900), int(alto * 900)
+
+
 def tunel(col):
     muro = pm("muro", "#4a3c33", .85); hierro = pm("hierro_t", "#241c18", .6, .4)
     bloque("muro", col, (0, 1.6, 1.3), (16, .1, 5), muro, 0)
@@ -288,27 +538,39 @@ def _main(args):
     dentro, cosa = F.coleccion("vagon"), F.coleccion("cosa")
     PV.render_base(arg(args, "--spp", 160, int))
     sc = bpy.context.scene
-    PV.mundo((1, .9, .78, 1), .25 if capa in ("vagon", "puerta", "vaso") else .06)
-    if capa in ("vagon", "puerta", "vaso"):
+    PV.mundo((1, .9, .78, 1), .25 if capa.split("-")[0] in ("vagon", "puerta", "vaso", "porta") else .4 if capa in ("aire", "vigas", "panorama") else .06)
+    if capa.split("-")[0] in ("vagon", "puerta", "vaso", "porta"):
         vagon(dentro, enc)
         luz("relleno", "AREA", (0, -2.4, 2.2), 34, (1, .9, .78), 1.6, (0, 0, .9))
         if capa == "puerta":
             hojas(cosa)
             for o in dentro.all_objects:
                 if o.type == "MESH": o.visible_camera = False
-        elif capa == "vaso":
-            x, y, _ = vasos(enc)[0]; vaso(cosa, x, y)
-            for o in dentro.all_objects:
+        elif capa[:4] in ("vaso", "port"):
+            k = int(capa.split("-")[1]); es_v = capa.startswith("vaso"); nuevos, viejos = [], []
+            for lado in (-1, 1):
+                L_ = lugares(lado); q_ = L_[k][2] if es_v else k
+                for i, (x, y) in enumerate(PORTAS[:q_ + 1]): (nuevos if not es_v and i == k else viejos).extend(porta(cosa, lado * x, y))
+                for i, (x, y, c_) in enumerate(L_):
+                    if i < k if es_v else c_ < k: viejos += vaso(cosa, x, y, i * 2 + (lado > 0))
+                    elif es_v and i == k: nuevos += vaso(cosa, x, y, i * 2 + (lado > 0))
+            for o in viejos: o.is_holdout = True
+            for o in list(dentro.all_objects):            # list(): cambiar is_holdout corta el recorrido de la colección
                 if o.type == "MESH":
-                    if o.name.startswith("asiento"): o.is_shadow_catcher = True
-                    else: o.visible_camera = o.visible_shadow = False
+                    if o.name.startswith("baranda"): o.is_holdout = True      # el tubo va por delante del cartón
+                    else: o.visible_camera = False
+            sc.render.use_border = True                       # solo las bancas
+            sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = 0, 1, .22, .5
     elif capa == "tunel": tunel(cosa)
+    elif capa == "aire": aire(cosa, enc)
+    elif capa == "vigas": vigas(cosa)
+    elif capa == "panorama": panorama(cosa)
     else: anden(cosa, enc, capa == "cafe")
     L.enum(sc.view_settings, "view_transform", "AgX"); L.enum(sc.view_settings, "look", "AgX - Medium High Contrast", "None")
-    sc.view_settings.exposure = float(os.environ.get("VIAJE_EXPO", "0.75"))
+    sc.view_settings.exposure = float(os.environ.get("VIAJE_EXPO", {"panorama": "0.1", "vigas": "0.2", "aire": "0.3"}.get(capa, "0.75")))
     sc.cycles.transparent_max_bounces = 24
-    sc.render.film_transparent = capa not in ("tunel", "estacion")
-    camara(enc)
+    sc.render.film_transparent = capa not in ("tunel", "estacion", "panorama")
+    camara_orto(capa) if capa in ("vigas", "panorama") else camara(enc)
     sc.render.resolution_percentage = arg(args, "--pct", 100, int)
     sc.render.filepath = salida
     t0 = time.time(); bpy.ops.render.render(write_still=True)
