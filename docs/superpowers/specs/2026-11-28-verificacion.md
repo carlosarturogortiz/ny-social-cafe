@@ -1211,3 +1211,21 @@ el texto de WhatsApp no cambian.
 - **Corregido**: cada vaso traía un recorte cuadrado de sombra (se veía un recuadro en la banca); ahora la sombra es la huella del portavasos.
 - **Pendiente, también en main**: quien baja al formulario antes de que cargue `cotiza-pasos.js` ve un salto (CLS 0,405 a 820 px:
   el formulario completo se vuelve de a un paso). `cotiza-mesa.spec.js:139` lo detecta solo cuando el equipo va cargado.
+
+## 31. "Cotiza tu evento": sin salto para quien ya está en el formulario (2026-12-30, rama `cotiza-sin-salto`)
+
+- **Causa**: el espacio de la escena y del primer paso solo existía al llegar `cotiza-pasos.css`, después del load; hasta entonces
+  se veía el formulario completo, con otra altura.
+- **Arreglo**: ese espacio está reservado desde la primera pintura (`#cotiza.con-pasos`, `privados.css`). Mientras llegan los pasos
+  se ve la primera pregunta con su lista. Los pasos se piden antes del load solo si la sección está a menos de una pantalla.
+- **Salto (CLS)**, en el formulario justo al `load`, antes → ahora: 390 px 0,853 → 0,003; 820 px 0,406 → 0,001; 1024 px
+  0,713 → 0,001; 1280 px 0,553 → 0,001. Recargando ahí: 0,41-0,84 → 0,003 o menos. Entrando por `#cotiza`: 0,25-0,29 → 0,001 o menos.
+- **Velocidad** (`lcp.mjs`, 5 cargas, dos rondas alternadas): celular 1,72 y 1,66 s (main 1,71 y 1,66); escritorio 2,36 y 2,35 s
+  (main 2,38 y 2,38). Versión final frente a main ya con el metro: 1,70 y 2,38 s en las dos.
+- **Si algo falla** (sin JavaScript, `cotiza.js` no llega o llega dañado, los pasos o su CSS no llegan, o tardan más de 5 s): el
+  formulario completo. Si los pasos llegan después, no se le cambian a quien ya lo tiene delante.
+- **Cambia a la vista**: el primer paso mide hasta 20 px más en celular y tableta (cabe cualquier opción de dos renglones).
+- **Pruebas**: `tests/cotiza-llegada.spec.js` retiene los pasos hasta estar en el formulario, así no depende de la carga del equipo;
+  compara la posición de cada pieza antes y después (también en Safari) y el CLS (Chromium).
+- **Prueba intermitente, ajena a este cambio**: "vacío: cada paso pide lo suyo" fallaba a veces con el equipo cargado (el clic en
+  "Siguiente" caía mientras la página aún se deslizaba; en main pasa igual). `seguir()` espera ahora a que se quede quieta.

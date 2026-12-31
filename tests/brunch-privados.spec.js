@@ -42,7 +42,11 @@ async function irPaso(page, n) {
   for (let i = 0; i < 8 && (await enPaso(page)) !== n; i++) await page.locator((await enPaso(page)) > n ? '.paso__atras' : '.paso__sigue').click();
   expect(await enPaso(page)).toBe(n);
 }
-const seguir = (page) => page.locator('.paso__sigue').click();
+// Al cambiar de paso la página se desliza ~1 s hasta la escena: con el equipo cargado, el clic siguiente caía donde el botón ya no estaba.
+const seguir = async (page) => {
+  await page.waitForFunction(() => !(window.NYWMotion && NYWMotion.lenis && NYWMotion.lenis.isScrolling));
+  await page.locator('.paso__sigue').click();
+};
 // Un campo de un paso que no está a la vista, como si se hubiera escrito.
 const poner = (page, sel, v) => page.locator(sel).evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
 const opcionTipo = (page, t) => page.locator('.tipos-op').getByRole('radio', { name: t, exact: true });

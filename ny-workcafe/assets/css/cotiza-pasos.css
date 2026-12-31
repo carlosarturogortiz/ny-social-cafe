@@ -1,15 +1,7 @@
 /* NY WORKCAFE — Cotiza tu evento de a un paso (brunch-privados.html). La añade cotiza-pasos.js: no bloquea la
    primera pintura (en privados.css le costaba ~0,1 s a la foto del letrero en escritorio). */
-/* Con JS (.is-pasos, puesto al leer la página): una pregunta a la vez junto a la mesa. El hueco de la mesa se reserva aquí
-   (sin saltos); la mesa la pone mesa.js con assets/css/mesa.css. Las medidas de la escena: 1:1 en móvil, 16:9 desde 64rem. */
-.is-pasos .cotiza__escena { display: grid; }
-.mesa { position: relative; overflow: hidden; background: #17110d; }
-.is-pasos .mesa { height: min(100vw, 44svh); margin-inline: calc(var(--gutter) * -1); }
-.is-pasos .cotiza__form { max-width: none; display: flex; flex-direction: column; gap: var(--s-4); padding-top: var(--s-4); }
-.is-pasos .form__grupo { gap: var(--s-3); align-content: start; }
-.is-pasos .form__grupo legend { margin-bottom: var(--s-3); padding: 0; border: 0; letter-spacing: 0; text-transform: none; outline: none; }
-.is-pasos .paso__etq { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.is-pasos .paso__preg { display: block; font-family: var(--f-display, inherit); font-size: var(--t-4); line-height: 1.1; color: var(--c-crema); }
+/* Una pregunta a la vez junto a la mesa (mesa.js, assets/css/mesa.css). Las medidas de la escena, de la tarjeta y del primer
+   paso NO van aquí sino en privados.css (.con-pasos): si llegan con este archivo, a quien ya está en el formulario le salta. */
 .progreso { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-1); list-style: none; }
 .progreso button {
   width: 100%; min-height: 2.75rem; padding: var(--s-2) 0 0; border: 0; border-top: 3px solid var(--linea-fuerte);
@@ -37,28 +29,17 @@
 .contador button:hover { border-color: var(--c-crema); }
 .campo input.regla { min-height: 2.75rem; padding: 0; border: 0; background: none; accent-color: var(--c-oro); cursor: pointer; }
 .paso__nav { display: flex; gap: var(--s-3); }
-.is-pasos .paso__nav { margin-top: auto; }
 .paso__nav .btn { flex: 1 1 auto; padding-inline: var(--s-4); }
 .paso__nav .paso__atras { flex: 0 0 auto; width: auto; }
 .is-pasos .campo textarea { min-height: 4.5rem; }
 .is-pasos .estimado { padding: var(--s-3) var(--s-4); font-size: var(--t-1); }
 .float-group { transition: opacity var(--d-1) var(--ease), visibility var(--d-1); }
 .float-group.se-aparta { opacity: 0; visibility: hidden; }
-@media (max-width: 63.99rem) { .is-pasos .form__grupo { min-height: 14rem; } }
 @media (min-width: 64rem) {
-  /* La escena entera cabe bajo la cabecera; si el paso es más alto que 16:9, la fila crece y la mesa la cubre. */
-  .is-pasos .cotiza__escena { position: relative; width: min(100%, calc((100svh - var(--header-h) - var(--s-5)) * 16 / 9)); min-width: 56rem; margin-inline: auto; }
-  .is-pasos .cotiza__escena::before { content: ""; grid-area: 1 / 1; align-self: start; padding-top: 56.25%; }
-  .is-pasos .mesa { position: absolute; inset: 0; height: auto; margin: 0; border-radius: var(--r-2); }
-  .is-pasos .cotiza__form {
-    position: relative; grid-area: 1 / 1; justify-self: end; width: clamp(21rem, 35%, 28rem); margin: 1.75%;
-    padding: var(--s-5); border: 1px solid var(--linea); border-radius: var(--r-2); background: rgb(23 18 15 / 0.94);
-  }
   .is-pasos .form__fila { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s-3); }
   .is-pasos .form__fila input { padding-inline: var(--s-3); }
 }
 @media (min-width: 64rem) and (max-width: 77rem) { /* la tarjeta es angosta: todo un poco más ceñido */
-  .is-pasos .cotiza__form { padding: var(--s-4); }
   .is-pasos .form__fila { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-2); }
   .is-pasos .form__fila input { padding-inline: var(--s-2); }
   .is-pasos .paso__nav { gap: var(--s-2); }
